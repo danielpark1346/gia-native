@@ -1,0 +1,21 @@
+{
+  "appId": "com.giafamily.gia",
+  "appName": "Gia",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "PushNotifications": {
+      "presentationOptions": ["badge", "sound", "alert"]
+    },
+    "SplashScreen": {
+      "launchShowDuration": 800,
+      "backgroundColor": "#000000",
+      "showSpinner": false
+    }
+  },
+  "ios": {
+    "contentInset": "always"
+  }
+}

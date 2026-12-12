@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gia 가족 앨범</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0a0a;color:#f5f5f5;font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:560px;margin:0 auto;padding:18px 14px 44px}
+.brand{font-size:21px;font-weight:800;text-align:center;padding:12px 0 18px;background:linear-gradient(45deg,#FFB3D1,#FF4F8B,#B44CFF);-webkit-background-clip:text;background-clip:text;color:transparent}
+.card{background:#151515;border:1px solid #262626;border-radius:20px;overflow:hidden}
+.hd{display:flex;align-items:center;gap:8px;padding:13px 15px}
+.hd b{font-size:15px}.hd small{color:#888;font-size:12.5px;margin-left:auto}
+.media img,.media video{width:100%;display:block;background:#000}
+.media img+img,.media video+*,.media *+video{margin-top:2px}
+.cap{padding:13px 15px;font-size:14.5px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+.cta{margin-top:18px;background:linear-gradient(135deg,rgba(255,79,139,.16),rgba(180,76,255,.14));border:1px solid rgba(255,79,139,.3);border-radius:18px;padding:20px 18px;text-align:center}
+.cta p{font-size:15px;font-weight:700;line-height:1.5}
+.cta small{display:block;color:#aaa;font-weight:500;margin-top:6px;font-size:12.5px}
+.foot{text-align:center;color:#666;font-size:12px;margin-top:22px}
+.empty{text-align:center;padding:60px 20px;color:#999;line-height:1.6}
+</style></head>
+<body><div class="wrap" id="wrap"><div class="empty">불러오는 중…</div></div>
+<script>
+var SB='https://nisdhfbrswznycpozprl.supabase.co';
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
+var params=new URLSearchParams(location.search);
+var id=params.get('id');
+var pidx=params.get('p');
+var wrap=document.getElementById('wrap');
+(async function(){
+  if(!id){wrap.innerHTML='<div class="brand">👶 Gia 가족 앨범</div><div class="empty">올바른 링크가 아니에요.</div>';return;}
+  try{
+    var r=await fetch(SB+'/functions/v1/pubpost?id='+encodeURIComponent(id)+'&f=json');
+    var d=await r.json();
+    var baby=esc(d&&d.baby||'아기');
+    if(!d||!d.ok){wrap.innerHTML='<div class="brand">👶 '+baby+' 가족 앨범</div><div class="empty">게시물을 찾을 수 없어요.<br>삭제됐거나 링크가 올바르지 않아요.</div>';return;}
+    document.title=baby+' 가족 앨범';
+    var list=d.media||[];
+    if(pidx!=null && list[+pidx]) list=[list[+pidx]];   // 선택된 사진만
+    var media=list.map(function(m){return m.kind==='video'?'<video controls playsinline '+(m.poster?'poster="'+m.poster+'"':'')+' src="'+m.src+'"></video>':'<img loading="lazy" src="'+m.src+'" alt="">';}).join('');
+    wrap.innerHTML='<div class="brand">👶 '+baby+' 가족 앨범</div>'+
+      '<div class="card"><div class="hd"><b>'+esc(d.nick)+'</b><small>'+esc(d.date)+'</small></div>'+
+      '<div class="media">'+(media||'<div class="empty">사진이 없어요</div>')+'</div>'+
+      (d.caption?'<div class="cap">'+esc(d.caption)+'</div>':'')+'</div>'+
+      '<div class="cta"><p>더 많은 사진을 보고 싶으면 초대를 요청하세요!</p><small>'+baby+'의 가족에게 가족 앨범 초대를 부탁해보세요 💕</small></div>'+
+      '<div class="foot">Gia · 가족 전용 아기 앨범</div>';
+  }catch(e){ wrap.innerHTML='<div class="empty">잠시 후 다시 시도해주세요.</div>'; }
+})();
+</script></body></html>
