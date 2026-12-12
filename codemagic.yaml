@@ -25,6 +25,12 @@ workflows:
     scripts:
       - name: npm install
         script: npm install
+      - name: Add iOS platform
+        script: npx cap add ios || true
+      - name: Generate app icon / splash
+        script: |
+          npm i -D @capacitor/assets
+          npx capacitor-assets generate --ios || true
       - name: Capacitor sync (iOS)
         script: npx cap sync ios
       - name: Pods
@@ -60,6 +66,12 @@ workflows:
     scripts:
       - name: npm install
         script: npm install
+      - name: Add Android platform
+        script: npx cap add android || true
+      - name: Generate app icon / splash
+        script: |
+          npm i -D @capacitor/assets
+          npx capacitor-assets generate --android || true
       - name: Capacitor sync (Android)
         script: npx cap sync android
       - name: Build aab
