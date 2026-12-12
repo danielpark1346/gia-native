@@ -4866,7 +4866,7 @@ function inboxRooms() {
   const last = room => { for (let i = S.allMsgs.length - 1; i >= 0; i--) { const m = S.allMsgs[i]; if ((m.room || 'family') === room && visibleMsg(m)) return m; } return null; };
   const tier = r => r === 'family' ? 0 : (r === 'paternal' || r === 'maternal') ? 1 : 2;
   return [...set].map(room => ({ room, last: last(room), unread: unreadIn(room) }))
-    .sort((a, b) => (tier(a.room) - tier(b.room)) || ((b.last?.id || 0) - (a.last?.id || 0)) || (S.rooms[b.room]?.created_at || '').localeCompare(S.rooms[a.room]?.created_at || ''));
+    .sort((a, b) => ((b.last?.id || 0) - (a.last?.id || 0)) || (tier(a.room) - tier(b.room)) || (S.rooms[b.room]?.created_at || '').localeCompare(S.rooms[a.room]?.created_at || ''));
 }
 function renderInbox() {
   const rows = inboxRooms();
