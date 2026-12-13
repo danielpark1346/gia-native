@@ -963,6 +963,7 @@ span.av-s{display:inline-grid}
   .app.room-mode .top{display:none}
   .app.room-mode aside{grid-row:1/-1;min-height:0}
   body.kb-up .app.room-mode{height:var(--vvh,100dvh)}
+  body.kb-up .app.room-mode .chat-f{padding-bottom:8px}
   .app.room-mode .chat-f{padding-bottom:calc(10px + var(--safe-b))}
   .app.room-mode #chatHead{padding-top:var(--safe-t)}
   .chip{padding:3px 10px 3px 3px}
@@ -5263,7 +5264,7 @@ function renderChat(forceBottom) {
   if (forceBottom || nearBottom || kbUp) { scrollChat(); box.querySelectorAll('img').forEach(img => img.addEventListener('load', () => (forceBottom || nearBottom || document.body.classList.contains('kb-up')) && scrollChat(), { once: true })); }
   markRead(); renderBadge(); hydrateLinkPreviews();
 }
-function scrollChat() { const c = $('#chat'); if (!c) return; const go = () => c.scrollTop = c.scrollHeight; requestAnimationFrame(go); setTimeout(go, 60); setTimeout(go, 180); }   // iOS 키보드 상태에서도 확실히 바닥으로
+function scrollChat() { const c = $('#chat'); if (!c) return; const kb = document.body.classList.contains('kb-up'); const go = () => { if (kb) window.scrollTo(0, 0); c.scrollTop = c.scrollHeight; }; requestAnimationFrame(go); setTimeout(go, 60); setTimeout(go, 180); }   // iOS 키보드 상태에서도 페이지를 위로 재고정하고 바닥으로
 function renderBadge() { const n = S.me ? totalUnread() : 0; const b = $('#chatBadge'); b.textContent = n > 99 ? '99+' : n; b.classList.toggle('hidden', !n); }
 
 const chatVisible = () => document.visibilityState === 'visible' && $('#s-app') && !$('#s-app').classList.contains('hidden')
@@ -5840,22 +5841,26 @@ if (window.visualViewport) {
   // 안드로이드는 resizes-content(카톡처럼 콘텐츠가 밀려 올라감)로 처리. iOS만 visualViewport 고정 필요.
   const isIOS = (window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'ios')
     || /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const onVV = (fromResize) => {
+  const inRoomNow = () => S.tab === 'chat' && S.chatView === 'room' && matchMedia('(max-width:900px)').matches;
+  // 키보드 열림/닫힘(=resize)에서만 상태를 토글. scroll 이벤트로는 절대 끄지 않음(새 메시지로 iOS가 스크롤해도 유지).
+  const onResize = () => {
     if (!isIOS) { if (document.body.classList.contains('kb-up')) scrollChat(); return; }
-    const inRoom = S.tab === 'chat' && S.chatView === 'room' && matchMedia('(max-width:900px)').matches;
     const kb = Math.max(0, window.innerHeight - vv.height - (vv.offsetTop || 0));
-    if (inRoom && kb > 120) {
-      // 앱 높이를 '보이는 영역'만큼으로 줄이고, iOS가 키보드 때문에 밀어올린 페이지를 다시 맨 위로 당김
-      // → 입력창과 최신 메시지가 항상 키보드 위에. (resize=키보드 열/닫힐 때만 당겨서 사용자의 위로 스크롤은 방해 안 함)
+    if (inRoomNow() && kb > 120) {
       document.documentElement.style.setProperty('--vvh', vv.height + 'px');
       document.body.classList.add('kb-up');
-      if (fromResize) { window.scrollTo(0, 0); scrollChat(); }
+      // iOS 키보드 애니메이션(~300ms) 동안 계속 밀리므로 여러 번 당겨 고정
+      [0, 60, 180, 320].forEach(d => setTimeout(() => { window.scrollTo(0, 0); scrollChat(); }, d));
     } else {
       document.body.classList.remove('kb-up');
     }
   };
-  vv.addEventListener('resize', () => onVV(true));
-  vv.addEventListener('scroll', () => onVV(false));
+  // scroll 중에도 키보드가 떠 있으면 높이만 갱신(상태는 유지)
+  const onScroll = () => {
+    if (isIOS && document.body.classList.contains('kb-up')) document.documentElement.style.setProperty('--vvh', vv.height + 'px');
+  };
+  vv.addEventListener('resize', onResize);
+  vv.addEventListener('scroll', onScroll);
 }
 let _typingAt = 0;
 function sendTyping() { if (!channel || S.chatView !== 'room') return; const now = Date.now(); if (now - _typingAt < 1500) return; _typingAt = now;
