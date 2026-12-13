@@ -1773,8 +1773,9 @@ async function startApp() {
   setTab(S.tab);
   if (started) return; started = true;
   renderChatAll();
-  loadPosts(); loadDay(); loadFeeds(); loadMessages(); loadEvents(); loadGrowth();
+  loadPosts(); loadMessages();   // 핵심(앨범·채팅) 먼저 로드
   loadStories().then(renderStories);
+  setTimeout(() => { loadDay(); loadFeeds(); loadEvents(); loadGrowth(); }, 500);   // 보조 탭 데이터는 잠시 뒤 → 핵심 로딩 대역폭 확보
   subscribe(); routeHash(); consumePendingNav();
   touchSeen(); setInterval(touchSeen, 120000);   // 마지막 접속 시간 갱신 (2분마다)
   sb.rpc('bump_visit').then(() => { const m = S.members[S.me.user_id]; if (m) m.visit_count = (m.visit_count || 0) + 1; }).catch(() => {});   // 방문 횟수 +1
@@ -4906,9 +4907,9 @@ async function loadMessages() {
   pickRoomMsgs(); renderChatAll();   // 새로고침은 강제 바닥 스크롤 안 함 → 열어둔 방의 스크롤 위치 유지(말려올라감 방지)
   cacheSave();
 }
-const signMsgMedia = async list => {   // 원본 + 채팅용 480px 썸네일 동시 서명 (채팅 사진 빠르게)
+const signMsgMedia = async list => {   // 원본(배치 서명) + 채팅용 480px 썸네일. 썸네일은 개별 요청이라 비싸므로 '최근 이미지 메시지'만 서명(나머지는 원본 폴백)
   const paths = list.flatMap(m => [m.media_path, m.media_poster].filter(Boolean));
-  const imgPaths = list.filter(m => m.kind === 'image' && m.media_path).map(m => m.media_path);
+  const imgPaths = list.filter(m => m.kind === 'image' && m.media_path).map(m => m.media_path).slice(-80);
   await Promise.all([signUrls(paths), imgPaths.length ? signThumbs(imgPaths, 480) : Promise.resolve()]);
 };
 function pickRoomMsgs() { S.msgs = S.allMsgs.filter(m => (m.room || 'family') === S.room && visibleMsg(m)); }
