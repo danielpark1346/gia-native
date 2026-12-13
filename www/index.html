@@ -5836,8 +5836,10 @@ if (window.visualViewport) {
   const vv = window.visualViewport;
   // iOS/안드로이드 동일 처리: viewport가 resizes-content라 레이아웃은 자동으로 줄어듦.
   // 키보드가 열리고 닫힐 때(=resize) 채팅방이면 바닥으로 스크롤만.
+  // 키보드가 실제로 떠 있을 때(입력창 포커스)만 바닥으로. iOS 주소창 show/hide로 인한 resize에는 반응하지 않아 첫 입장 튐 방지.
   vv.addEventListener('resize', () => {
-    if (S.tab === 'chat' && S.chatView === 'room') scrollChat();
+    const ae = document.activeElement;
+    if (S.tab === 'chat' && S.chatView === 'room' && ae && ae.closest && ae.closest('.chat-f')) scrollChat();
   });
 }
 let _typingAt = 0;
