@@ -68,6 +68,8 @@ workflows:
         script: npm install
       - name: Add Android platform
         script: npx cap add android || true
+      - name: Firebase config (google-services.json)
+        script: cp native-config/google-services.json android/app/google-services.json
       - name: Generate app icon / splash
         script: |
           npm i -D @capacitor/assets

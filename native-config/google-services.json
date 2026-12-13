@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "585986363402",
+    "project_id": "gia-4733f",
+    "storage_bucket": "gia-4733f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:585986363402:android:e76b7b2de89018f7b04ff3",
+        "android_client_info": {
+          "package_name": "com.giafamily.gia"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyASSw5IPFymyhvp9uAn62ZitVXLN1d63XI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
