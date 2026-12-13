@@ -962,7 +962,7 @@ span.av-s{display:inline-grid}
   .app.chat-mode .chat-f{padding-bottom:calc(76px + var(--safe-b))}
   .app.room-mode .top{display:none}
   .app.room-mode aside{grid-row:1/-1;min-height:0}
-  body.kb-up .app.room-mode{height:calc(100dvh - var(--kb, 0px))}
+  body.kb-up .app.room-mode{position:fixed;left:0;right:0;top:0;width:100%;height:var(--vvh,100dvh);transform:translateY(var(--vvtop,0px));z-index:40}
   .app.room-mode .chat-f{padding-bottom:calc(10px + var(--safe-b))}
   .app.room-mode #chatHead{padding-top:var(--safe-t)}
   .chip{padding:3px 10px 3px 3px}
@@ -5841,6 +5841,9 @@ if (window.visualViewport) {
     const kb = Math.max(0, window.innerHeight - vv.height - (vv.offsetTop || 0));
     const inRoom = S.tab === 'chat' && S.chatView === 'room' && matchMedia('(max-width:900px)').matches;
     if (inRoom && kb > 120) {
+      // 채팅방을 실제 보이는 영역(visualViewport)에 고정 → iOS에서 키보드가 콘텐츠를 덮지 않음
+      document.documentElement.style.setProperty('--vvh', vv.height + 'px');
+      document.documentElement.style.setProperty('--vvtop', (vv.offsetTop || 0) + 'px');
       document.documentElement.style.setProperty('--kb', kb + 'px');
       document.body.classList.add('kb-up');
       scrollChat();
