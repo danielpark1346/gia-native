@@ -13,9 +13,13 @@
       "launchShowDuration": 800,
       "backgroundColor": "#000000",
       "showSpinner": false
+    },
+    "Keyboard": {
+      "resize": "native",
+      "resizeOnFullScreen": true
     }
   },
   "ios": {
-    "contentInset": "always"
+    "contentInset": "never"
   }
 }

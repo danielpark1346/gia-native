@@ -962,7 +962,6 @@ span.av-s{display:inline-grid}
   .app.chat-mode .chat-f{padding-bottom:calc(76px + var(--safe-b))}
   .app.room-mode .top{display:none}
   .app.room-mode aside{grid-row:1/-1;min-height:0}
-  body.kb-up{position:fixed;left:0;right:0;top:0;bottom:0;overflow:hidden}
   body.kb-up .app.room-mode{height:var(--vvh,100dvh)}
   .app.room-mode .chat-f{padding-bottom:calc(10px + var(--safe-b))}
   .app.room-mode #chatHead{padding-top:var(--safe-t)}
@@ -5848,7 +5847,6 @@ if (window.visualViewport) {
     if (inRoom && kb > 120) {
       document.documentElement.style.setProperty('--vvh', vv.height + 'px');
       document.body.classList.add('kb-up');
-      window.scrollTo(0, 0);   // 페이지가 키보드 때문에 밀려 올라간 걸 다시 위로 고정
       scrollChat();
     } else {
       document.body.classList.remove('kb-up');
