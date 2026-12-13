@@ -5841,6 +5841,18 @@ if (window.visualViewport) {
     if (S.tab === 'chat' && S.chatView === 'room') scrollChat();
   });
 }
+// iOS 전용: 입력창 첫 포커스 때 iOS가 window를 억지로 스크롤해 레이아웃이 튀는 것 방지 → 페이지를 맨 위로 되돌림
+if (/iphone|ipad|ipod/i.test(navigator.userAgent) || (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) {
+  document.addEventListener('focusin', (e) => {
+    if (!e.target.closest || !e.target.closest('.chat-f')) return;
+    [0, 50, 150, 300].forEach(d => setTimeout(() => {
+      const se = document.scrollingElement || document.documentElement;
+      if (se) se.scrollTop = 0;
+      window.scrollTo(0, 0);
+      scrollChat();
+    }, d));
+  });
+}
 let _typingAt = 0;
 function sendTyping() { if (!channel || S.chatView !== 'room') return; const now = Date.now(); if (now - _typingAt < 1500) return; _typingAt = now;
   try { channel.send({ type: 'broadcast', event: 'typing', payload: { room: S.room, uid: S.me.user_id, nick: S.me.nickname } }); } catch (e) {} }
