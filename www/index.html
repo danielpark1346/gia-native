@@ -1517,6 +1517,16 @@ async function afterAuth() {
   const { data: { session } } = await sb.auth.getSession();
   const uid = session?.user?.id;
   if (!uid) return show('gate');
+  // 캐시된 내 멤버 정보가 있으면 즉시 시작(메인 로딩 대기 제거) + 최신은 백그라운드로 확인
+  try {
+    const snap = JSON.parse(localStorage.getItem(CKEY) || 'null');
+    if (snap && snap.uid === uid && snap.ts && Date.now() - snap.ts < 7 * 864e5 && snap.members?.[uid]?.nickname) {
+      S.me = snap.members[uid];
+      startApp();
+      sb.from('members').select('*').eq('user_id', uid).maybeSingle().then(({ data: m }) => { if (m && m.nickname) { S.me = m; renderHeader && renderHeader(); } }).catch(() => {});
+      return;
+    }
+  } catch (e) {}
   const { data: me } = await sb.from('members').select('*').eq('user_id', uid).maybeSingle();
   if (!me) return show('gate');
   S.me = me;
