@@ -1330,6 +1330,8 @@ span.av-s{display:inline-grid}
 <div id="viewer" class="viewer hidden"><div class="viewer-box" id="viewerBox"></div><div id="viewerNav"></div><div class="viewer-bar"><button id="viewerSave">⬇ 저장</button><button id="viewerShare">↗ 공유</button></div><button id="viewerX" class="viewer-x">✕</button></div>
 
 <script>
+/* @capgo OTA 롤백 방지: 실행 '즉시'(10초 타임아웃 전) 준비됨 신호. 다른 로직·네트워크보다 최우선. */
+try { var _C0 = window.Capacitor; if (_C0 && _C0.isNativePlatform && _C0.isNativePlatform()) { var _CU0 = (_C0.Plugins && _C0.Plugins.CapacitorUpdater) || window.CapacitorUpdater; if (_CU0 && _CU0.notifyAppReady) _CU0.notifyAppReady(); } } catch (e) {}
 /* =========================================================
  *  ★ 설정 ★  anon(public) key 만 넣으세요. service_role 키 절대 금지!
  * ========================================================= */
@@ -5693,25 +5695,37 @@ const PREF_UI = [
   ['cal', '📅', '캘린더 일정 알림', () => '예방접종·병원·가족 일정의 알림 시간에'],
 ];
 async function pushActive() {
-  try { return pushSupported() && Notification.permission === 'granted' && !!(await (await navigator.serviceWorker.ready).pushManager.getSubscription()); } catch { return false; }
+  try {
+    if (isNative()) { const PN = Cap.Plugins && Cap.Plugins.PushNotifications; if (!PN) return false; const perm = await PN.checkPermissions(); return perm.receive === 'granted'; }
+    return pushSupported() && Notification.permission === 'granted' && !!(await (await navigator.serviceWorker.ready).pushManager.getSubscription());
+  } catch { return false; }
 }
 async function setPref(k, v) {
   const p = prefs(); p[k] = v; LS.set('jia_prefs', p);
+  if (isNative()) {
+    if (!(await pushActive())) { _nativePushInit = false; await initNativePush(); if (!(await pushActive())) return false; }
+    try { await sb.from('push_subscriptions').update({ ['notify_' + k]: v }).eq('user_id', S.me.user_id).like('endpoint', 'native:%'); } catch (e) { console.warn('setPref native', e); }
+    return true;
+  }
   if (!(await pushActive())) { let r; try { r = await subscribePush(true); } catch (err) { toast('알림 켜기 실패: ' + (err.message || err), 5000); return false; } if (r !== 'granted') return false; }
   const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
   await sb.from('push_subscriptions').update({ ['notify_' + k]: v }).eq('endpoint', sub.endpoint);
   return true;
 }
 async function openNotiSettings() {
+  const native = isNative();
   const active = await pushActive(), p = prefs();
-  const blocked = pushSupported() && Notification.permission === 'denied';
-  const iosWeb = isIOS() && !isStandalone();
+  const supported = native || pushSupported();
+  let blocked = false;
+  if (native) { try { const PN = Cap.Plugins && Cap.Plugins.PushNotifications; const perm = PN ? await PN.checkPermissions() : null; blocked = !!(perm && perm.receive === 'denied'); } catch {} }
+  else { blocked = pushSupported() && Notification.permission === 'denied'; }
+  const iosWeb = isIOS() && !isStandalone() && !native;
   openModal(`<div class="sheet-h"><h3>🔔 알림 설정</h3><button data-close>✕</button></div>
-    <p class="muted" style="margin:0 0 10px;line-height:1.5">${!pushSupported() ? (iosWeb ? '아이폰은 <b>홈 화면에 추가한 앱</b>에서만 알림을 받을 수 있어요.' : '이 브라우저는 알림을 지원하지 않아요.')
-      : blocked ? '알림이 차단돼 있어요. 휴대폰 <b>설정 → 앱(브라우저) → 알림</b>에서 허용한 뒤 다시 열어주세요.'
+    <p class="muted" style="margin:0 0 10px;line-height:1.5">${!supported ? (iosWeb ? '아이폰은 <b>홈 화면에 추가한 앱</b>에서만 알림을 받을 수 있어요.' : '이 브라우저는 알림을 지원하지 않아요.')
+      : blocked ? '알림이 차단돼 있어요. 휴대폰 <b>설정 → 앱 → 알림</b>에서 허용한 뒤 다시 열어주세요.'
       : active ? '이 휴대폰에서 받을 알림을 고르세요. 앱을 닫아도 와요.' : '알림이 꺼져 있어요. 아래에서 받고 싶은 알림을 켜면 바로 시작돼요.'}</p>
     <div class="nlist">${PREF_UI.filter(x => x[0] !== 'feed' || isParent()).map(([k, ic, t, d]) => `<label class="nrow"><span class="nic">${ic}</span><span class="ntx"><b>${t}</b><small>${d()}</small></span>
-      <input type="checkbox" class="sw" data-k="${k}" ${active && p[k] ? 'checked' : ''} ${!pushSupported() || blocked ? 'disabled' : ''}></label>`).join('')}</div>
+      <input type="checkbox" class="sw" data-k="${k}" ${active && p[k] ? 'checked' : ''} ${!supported || blocked ? 'disabled' : ''}></label>`).join('')}</div>
     ${active ? '<button class="ghost danger" id="nAllOff" style="width:100%;margin-top:14px">이 휴대폰 알림 모두 끄기</button>' : ''}`, () => {
     $$('#sheet .sw').forEach(c => c.onchange = async () => {
       c.disabled = true; const ok = await setPref(c.dataset.k, c.checked); c.disabled = false;
@@ -5807,25 +5821,28 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v166';   // 배포 때 sw.js VERSION이랑 같이 올림
+const APP_VERSION = 'gia-v168';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
-async function checkOTA() {
+const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
+async function checkOTA(manual) {
   try {
-    if (!isNative()) return;
+    if (!isNative()) return { ok: false, reason: 'web' };
     const CU = (Cap && Cap.Plugins && Cap.Plugins.CapacitorUpdater) || window.CapacitorUpdater;
-    if (!CU) return;
-    try { await CU.notifyAppReady(); } catch (_) {}            // 현재 번들 정상 → 자동 롤백 방지
+    if (!CU) return { ok: false, reason: 'no-plugin' };
+    try { await CU.notifyAppReady(); } catch (_) {}            // (조기 호출됨) 한 번 더 — 롤백 방지
     const r = await fetch(OTA_MANIFEST + '?t=' + Date.now(), { cache: 'no-store' });
-    if (!r.ok) return;
+    if (!r.ok) return { ok: false, reason: 'fetch' };
     const m = await r.json();                                   // { version, url }
-    if (!m || !m.version || !m.url) return;
-    let cur = APP_VERSION;
-    try { const c = await CU.current(); const v = c && c.bundle && c.bundle.version; if (v && /\d/.test(v)) cur = v; } catch (_) {}
-    const num = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
-    if (num(m.version) <= num(cur)) return;                     // 최신 아니면 skip
-    const bundle = await CU.download({ url: m.url, version: m.version });
-    if (bundle && bundle.id) { await CU.set(bundle); }          // 다음 실행부터 조용히 적용
-  } catch (e) { try { console.warn('OTA', e); } catch (_) {} }
+    if (!m || !m.version || !m.url) return { ok: false, reason: 'manifest' };
+    // 실행 중 번들의 버전 = APP_VERSION (OTA가 index.html째 교체하므로 항상 최신 반영)
+    const cur = otaNum(APP_VERSION);
+    if (otaNum(m.version) <= cur) return { ok: true, updated: false, cur };   // 이미 최신
+    // @capgo가 버전 문자열을 semver로 검증할 수 있어 숫자 기반 semver로 넘김
+    const semver = '0.0.' + otaNum(m.version);
+    const bundle = await CU.download({ url: m.url, version: semver });
+    if (bundle && (bundle.id || bundle.version)) { await CU.set(bundle); return { ok: true, updated: true }; }  // set()이 적용+리로드
+    return { ok: false, reason: 'download' };
+  } catch (e) { try { console.warn('OTA', e); } catch (_) {} return { ok: false, reason: (e && e.message) || 'error' }; }
 }
 
 // 로그인 직후: 알림 켜기 안내
@@ -6109,10 +6126,21 @@ async function openSettings() {
       <button class="ghost" id="sUpd" style="width:100%;margin-top:6px">지금 업데이트 확인</button></div>
     <div class="sec"><button class="danger" id="sOut" style="width:100%;padding:8px">이 기기에서 나가기</button>
       <p class="muted" style="text-align:center;margin:6px 0 0">다시 들어오려면 전화번호와 비밀번호가 필요해요.</p></div>`, async () => {
-    getSwVersion().then(v => { const el = $('#sVer'); if (el) el.innerHTML = `앱 버전 <b>${v || '알 수 없음'}</b>`; });
+    const showVer = async () => { const el = $('#sVer'); if (!el) return;
+      if (isNative()) { el.innerHTML = `앱 버전 <b>${APP_VERSION}</b> <span class="muted">(네이티브)</span>`; return; }
+      const v = await getSwVersion(); el.innerHTML = `앱 버전 <b>${v || APP_VERSION || '알 수 없음'}</b>`; };
+    showVer();
     $('#sUpd') && ($('#sUpd').onclick = async () => {
+      if (isNative()) {
+        toast('업데이트 확인 중…');
+        const res = await checkOTA(true);
+        if (res && res.updated) { toast('새 버전을 받았어요! 곧 자동 새로고침돼요 ✨', 4000); }
+        else if (res && res.ok) { toast('이미 최신 버전이에요 👍', 3000); }
+        else { toast('업데이트 확인 실패' + (res && res.reason ? ` (${res.reason})` : '') + ' · 잠시 후 다시 시도해주세요', 5000); }
+        showVer(); return;
+      }
       try { const reg = await navigator.serviceWorker?.getRegistration(); if (reg) await reg.update(); } catch (_) {}
-      const v = await getSwVersion(); const el = $('#sVer'); if (el) el.innerHTML = `앱 버전 <b>${v || '알 수 없음'}</b>`;
+      await showVer();
       toast('업데이트를 확인했어요. 새 버전이 있으면 잠시 후 자동 적용돼요. 안 되면 앱을 완전히 닫았다 다시 열어주세요.', 4000);
     });
     $('#sRen').onclick = () => openProfile(S.me.user_id);
