@@ -52,6 +52,8 @@ workflows:
     integrations:
       app_store_connect: gia_asc
     environment:
+      groups:
+        - ios_cert          # CERTIFICATE_PRIVATE_KEY (인증서 생성용 RSA 개인키) 등록 필요
       vars:
         BUNDLE_ID: "com.giafamily.gia"
         XCODE_WORKSPACE: "ios/App/App.xcworkspace"
@@ -77,9 +79,12 @@ workflows:
       - name: Set up code signing (인증서·프로파일 자동 생성)
         script: |
           keychain initialize
-          # 번들ID용 배포 인증서+App Store 프로파일을 없으면 생성해서 가져옴
-          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
-          keychain add-certificates
+          # 제공한 개인키로 배포 인증서+App Store 프로파일을 없으면 생성해서 가져옴
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --certificate-key=@env:CERTIFICATE_PRIVATE_KEY \
+            --create
+          keychain add-certificates --certificate-key=@env:CERTIFICATE_PRIVATE_KEY
           xcode-project use-profiles
       - name: Build ipa
         script: |
