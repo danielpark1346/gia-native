@@ -449,8 +449,8 @@ img.av{object-fit:cover;cursor:pointer;display:block}span.av{cursor:pointer}
 /* ---------- 대화방 ---------- */
 .on-h{padding:16px 16px 12px;border-bottom:1px solid var(--line)}
 .on-h h3{font-size:15px;margin-bottom:10px;font-weight:800}
-.ppl{display:flex;flex-wrap:wrap;gap:6px}
-.ppl span{font-size:12px;background:var(--s1);border:1px solid var(--line);border-radius:20px;padding:4px 10px 4px 8px;display:flex;align-items:center;gap:6px;color:var(--sub)}
+.ppl{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px}.ppl::-webkit-scrollbar{display:none}
+.ppl span{font-size:12px;background:var(--s1);border:1px solid var(--line);border-radius:20px;padding:4px 10px 4px 8px;display:flex;align-items:center;gap:6px;color:var(--sub);flex:0 0 auto;white-space:nowrap}
 .ppl span::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--dim)}
 .ppl span.on{color:var(--ink);font-weight:700}
 .ppl span.on::before{background:var(--ok);box-shadow:0 0 0 3px rgba(61,220,132,.18)}
@@ -5822,7 +5822,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v173';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v174';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
