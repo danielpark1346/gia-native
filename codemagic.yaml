@@ -50,14 +50,10 @@ workflows:
     integrations:
       app_store_connect: gia_asc
     environment:
-      ios_signing:
-        distribution_type: app_store
-        bundle_identifier: com.giafamily.gia
       vars:
         BUNDLE_ID: "com.giafamily.gia"
         XCODE_WORKSPACE: "ios/App/App.xcworkspace"
         XCODE_SCHEME: "App"
-        APP_STORE_APPLE_ID: "com.giafamily.gia"
       node: 20
       xcode: latest
       cocoapods: default
@@ -76,8 +72,16 @@ workflows:
         script: npx cap sync ios
       - name: Pods
         script: cd ios/App && pod install
-      - name: Apply signing profiles
-        script: xcode-project use-profiles   # ios_signing + gia_asc 연동이 인증서/프로파일 자동 생성·적용
+      - name: Set up code signing (인증서·프로파일 자동 생성)
+        script: |
+          keychain initialize
+          # 배포 인증서가 없으면 생성, 있으면 가져오기
+          app-store-connect create-certificate --type IOS_DISTRIBUTION --save 2>/dev/null || \
+            app-store-connect list-certificates --type IOS_DISTRIBUTION --save
+          # 번들ID용 App Store 프로비저닝 프로파일을 없으면 생성해서 가져오기
+          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
+          keychain add-certificates
+          xcode-project use-profiles
       - name: Build ipa
         script: |
           xcode-project build-ipa --workspace "$XCODE_WORKSPACE" --scheme "$XCODE_SCHEME"
