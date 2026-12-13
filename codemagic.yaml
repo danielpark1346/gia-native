@@ -74,6 +74,15 @@ workflows:
           npx capacitor-assets generate --ios || true
       - name: Capacitor sync (iOS)
         script: npx cap sync ios
+      - name: Info.plist 권한 문구 + 빌드번호
+        script: |
+          PLIST="ios/App/App/Info.plist"
+          DESC="가족을 초대할 때 연락처에서 이름과 전화번호를 선택하기 위해 사용해요."
+          /usr/libexec/PlistBuddy -c "Add :NSContactsUsageDescription string $DESC" "$PLIST" 2>/dev/null \
+            || /usr/libexec/PlistBuddy -c "Set :NSContactsUsageDescription $DESC" "$PLIST"
+          # 재업로드 충돌 방지: 빌드번호를 Codemagic 빌드번호로
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" "$PLIST" 2>/dev/null || true
+          echo "--- 확인 ---"; /usr/libexec/PlistBuddy -c "Print :NSContactsUsageDescription" "$PLIST"; /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$PLIST"
       - name: Bump iOS deployment target to 15.0 (Xcode 27+ 요구)
         script: |
           python3 - <<'PY'
