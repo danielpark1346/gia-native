@@ -857,6 +857,7 @@ details summary{color:var(--sub)}
 .viewer{position:fixed;inset:0;background:#000;z-index:60;display:flex;align-items:center;justify-content:center}
 .viewer-box{max-width:100%;max-height:100%;display:flex;align-items:center;justify-content:center}
 .viewer-box img,.viewer-box video{max-width:100vw;max-height:100dvh;object-fit:contain;display:block}
+.viewer-box img{touch-action:none;transform-origin:center center;will-change:transform}
 .viewer-x{position:absolute;top:calc(12px + var(--safe-t));right:14px;color:#fff;font-size:28px;background:none;border:0;cursor:pointer}
 .viewer-bar{position:absolute;left:0;right:0;bottom:calc(22px + var(--safe-b));display:flex;gap:10px;justify-content:center;z-index:2}
 .viewer-bar button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:999px;padding:11px 22px;font-size:15px;font-weight:700;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);cursor:pointer}
@@ -1892,8 +1893,14 @@ function openViewer(src, opt = {}) {
   $('#viewer').classList.remove('hidden');
   renderViewer();
 }
+// 뷰어 줌 상태 (앱 전체 줌을 막아놔서 뷰어 안에서만 커스텀 핀치/더블탭/팬 줌 구현)
+const vz = { scale: 1, tx: 0, ty: 0 };
+const vzImg = () => $('#viewerBox img');
+const vzApply = () => { const im = vzImg(); if (im) im.style.transform = `translate(${vz.tx}px,${vz.ty}px) scale(${vz.scale})`; };
+const vzReset = () => { vz.scale = 1; vz.tx = 0; vz.ty = 0; const im = vzImg(); if (im) im.style.transform = ''; };
 function renderViewer() {
   const { items, idx } = S.viewed, it = items[idx];
+  vz.scale = 1; vz.tx = 0; vz.ty = 0;   // 사진 바뀔 때 줌 초기화
   $('#viewerBox').innerHTML = (it.video
     ? `<video src="${it.src}" ${it.poster ? `poster="${it.poster}"` : ''} controls autoplay playsinline></video>`
     : `<img src="${it.src}" alt="">`)
@@ -1957,10 +1964,29 @@ $('#viewerX').onclick = closeViewer;
 $('#viewerSave').onclick = saveMedia;
 $('#viewerShare').onclick = shareMedia;
 $('#viewer').onclick = e => { if (e.target.id === 'viewer' || e.target.id === 'viewerBox') closeViewer(); };
-{ let sx = 0, sy = 0; const vw = $('#viewer');
-  vw.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
-  vw.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
-    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) viewerGo(dx < 0 ? 1 : -1); }); }
+{ const vw = $('#viewer');
+  let sx = 0, sy = 0, stx = 0, sty = 0, sdist = 0, sscale = 1, mode = null, lastTap = 0, moved = false;
+  const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  vw.addEventListener('touchstart', e => {
+    if (e.touches.length === 2) { mode = 'pinch'; sdist = dist(e.touches) || 1; sscale = vz.scale; stx = vz.tx; sty = vz.ty; }
+    else if (e.touches.length === 1) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; stx = vz.tx; sty = vz.ty; moved = false; mode = vz.scale > 1 ? 'pan' : 'swipe'; }
+  }, { passive: true });
+  vw.addEventListener('touchmove', e => {
+    if (mode === 'pinch' && e.touches.length >= 2) { vz.scale = Math.max(1, Math.min(5, sscale * dist(e.touches) / sdist)); vzApply(); moved = true; }
+    else if (mode === 'pan' && e.touches.length === 1) { e.preventDefault(); vz.tx = stx + (e.touches[0].clientX - sx); vz.ty = sty + (e.touches[0].clientY - sy); vzApply(); moved = true; }
+    else if (mode === 'swipe' && Math.abs(e.touches[0].clientX - sx) > 6) moved = true;
+  }, { passive: false });
+  vw.addEventListener('touchend', e => {
+    if (mode === 'pinch') { if (vz.scale <= 1.05) vzReset(); mode = e.touches.length === 1 ? (vz.scale > 1 ? 'pan' : 'swipe') : null; return; }
+    if (mode === 'swipe') { const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) { viewerGo(dx < 0 ? 1 : -1); mode = null; return; } }
+    if (!moved && e.changedTouches.length === 1) {   // 더블탭 줌
+      const now = Date.now();
+      if (now - lastTap < 300) { if (vz.scale > 1) vzReset(); else { vz.scale = 2.5; vzApply(); } lastTap = 0; }
+      else lastTap = now;
+    }
+    mode = null;
+  }, { passive: false }); }
 
 /* =========================================================
  *  앨범 (인스타 피드)
