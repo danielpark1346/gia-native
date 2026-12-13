@@ -2434,6 +2434,12 @@ function renderFilter() {
   S.albumFilter = items.some(i => i[0] === save) ? save : 'all';
 }
 let feedObserver = null;
+// ── 피드 슬롯(광고/공구) 삽입 훅 ───────────────────────────────
+// 나중에 광고·공구 카드를 넣을 때: 간격은 FEED_SLOT_EVERY로 정하고,
+// feedSlotHTML()이 카드 HTML을 반환하게만 바꾸면 됨. 지금은 '' → 화면 변화 없음.
+// 예) return `<div class="feed-slot" data-slot="${i}">...AdMob/공구...</div>`;
+const FEED_SLOT_EVERY = 6;                 // 카드 N개마다 슬롯 1개 (0이면 비활성)
+function feedSlotHTML(i) { return ''; }    // ← 광고/공구 붙일 때 여기만 수정
 function renderAlbum() {
   const box = $('#feed');
   S.albumFilter ||= 'all'; S.albumView ||= (LS.get('jia_albumview', 'feed'));
@@ -2464,7 +2470,15 @@ function renderAlbum() {
       return `<section id="d-${g.k}">${head(g)}<div class="agrid">${cells.join('')}</div></section>`;
     }).join('');
   } else {
-    htmlOut = groups.map(g => `<section id="d-${g.k}">${head(g)}${g.items.map(cardHTML).join('')}</section>`).join('');
+    let _cc = 0;   // 전역 카드 수 → N개마다 슬롯 삽입
+    htmlOut = groups.map(g => {
+      const cards = g.items.map(p => {
+        let h = cardHTML(p); _cc++;
+        if (FEED_SLOT_EVERY > 0 && _cc % FEED_SLOT_EVERY === 0) { const s = feedSlotHTML(_cc / FEED_SLOT_EVERY); if (s) h += s; }
+        return h;
+      }).join('');
+      return `<section id="d-${g.k}">${head(g)}${cards}</section>`;
+    }).join('');
   }
   // 서버에 더 있으면 하단 센티넬 → 보이면 다음 페이지 로드
   box.innerHTML = htmlOut + (S.postsHasMore ? `<div id="feedMore" class="feed-more">사진 더 불러오는 중…</div>` : '');
