@@ -878,6 +878,10 @@ span.av-s{display:inline-grid}
 .kings{display:flex;gap:6px;margin:6px 0 2px;flex-wrap:wrap}
 .king{font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;color:#7a5a00;background:linear-gradient(135deg,#FFE9A8,#FFD24A);border:1px solid #E8B93D}
 .king.tk{color:#064a57;background:linear-gradient(135deg,#BDEFF7,#7EDCE8);border-color:#5FC7D6}
+.king.lk{color:#7a1733;background:linear-gradient(135deg,#FFD0DE,#FF8FB3);border-color:#FF6F9E}
+.king.sk{color:#3a1d6e;background:linear-gradient(135deg,#E6D4FF,#B794FF);border-color:#9B74F0}
+.king.ck{color:#0b3a6b;background:linear-gradient(135deg,#CFE6FF,#8FBEFF);border-color:#5B9DFF}
+.king.pk{color:#0b4a2e;background:linear-gradient(135deg,#C9F3DC,#7FDBA7);border-color:#4FC183}
 .vh-temp{text-align:center;padding:14px 10px 10px;border-radius:16px;background:color-mix(in srgb,var(--gc) 12%,transparent);margin-bottom:10px}
 .vh-deg{font-size:46px;font-weight:900;color:var(--gc);line-height:1}
 .vh-band{font-size:14px;font-weight:800;color:var(--gc);margin-top:2px}
@@ -4219,13 +4223,23 @@ function flushActive() {
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') _activeStart = Date.now(); else flushActive(); });
 window.addEventListener('pagehide', flushActive);
 const fmtDur = s => { s = Math.round(s || 0); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h}시간 ${m}분` : m ? `${m}분` : `${s}초`; };
-// 가족 전체에서 방문왕·체류왕(사람 기준 합산 1등) 전화번호
+// 가족 전체 각 부문 1등(사람 기준 합산) 전화번호: 방문·체류·좋아요받음·스토리·댓글·게시물
 function familyLeaders() {
-  const byPhone = {};
-  Object.values(S.members).forEach(m => { if (!m.phone) return; const b = byPhone[m.phone] || (byPhone[m.phone] = { v: 0, a: 0 }); b.v += m.visit_count || 0; b.a += m.active_sec || 0; });
-  let vp = null, ap = null, vm = 0, am = 0;
-  Object.entries(byPhone).forEach(([ph, b]) => { if (b.v > vm) { vm = b.v; vp = ph; } if (b.a > am) { am = b.a; ap = ph; } });
-  return { visitKing: vm > 0 ? vp : null, timeKing: am > 0 ? ap : null };
+  const byPhone = {}, u2p = {};
+  Object.values(S.members).forEach(m => { if (!m.phone) return; u2p[m.user_id] = m.phone;
+    const b = byPhone[m.phone] || (byPhone[m.phone] = { v: 0, a: 0, posts: 0, likes: 0, comments: 0, stories: 0 });
+    b.v += m.visit_count || 0; b.a += m.active_sec || 0; });
+  (S.posts || []).forEach(p => { const ph = u2p[p.created_by]; if (ph && byPhone[ph]) { byPhone[ph].posts++; byPhone[ph].likes += (p.post_likes || []).length; }
+    (p.post_comments || []).forEach(c => { const cp = u2p[c.created_by]; if (cp && byPhone[cp]) byPhone[cp].comments++; }); });
+  (S.stories || []).forEach(s => { const ph = u2p[s.created_by]; if (ph && byPhone[ph]) byPhone[ph].stories++; });
+  const top = k => { let bp = null, bm = 0; for (const [ph, b] of Object.entries(byPhone)) if (b[k] > bm) { bm = b[k]; bp = ph; } return bp; };
+  return { visitKing: top('v'), timeKing: top('a'), likeKing: top('likes'), storyKing: top('stories'), commentKing: top('comments'), postKing: top('posts') };
+}
+// 특정 전화번호가 보유한 "왕" 배지들 HTML
+function famBadgesHTML(phone, L) {
+  if (!phone) return ''; L = L || familyLeaders();
+  const defs = [['visitKing', '👑', '방문왕', 'vk'], ['timeKing', '⏱️', '체류왕', 'tk'], ['likeKing', '❤️', '좋아요왕', 'lk'], ['storyKing', '✨', '스토리왕', 'sk'], ['commentKing', '💬', '댓글왕', 'ck'], ['postKing', '📷', '게시물왕', 'pk']];
+  return defs.filter(d => L[d[0]] === phone).map(d => ` <span class="king ${d[3]}">${d[1]} ${d[2]}</span>`).join('');
 }
 // 가족 전체의 관심온도 랭킹 (사람 기준 합산, 온도 높은 순)
 function giaRanking() {
@@ -4284,7 +4298,7 @@ async function openVisitHistory(uids, m) {
   const lead = familyLeaders(), vk = lead.visitKing === m.phone, tk = lead.timeKing === m.phone;
   openModal(`<div class="sheet-h"><h3>🌡️ ${esc(m.nickname || '가족')}님의 지아 관심온도</h3><button data-close>✕</button></div>
     <div class="vh-temp" style="--gc:${band.c}"><div class="vh-deg">${temp}°</div><div class="vh-band">${band.i} ${band.t}</div><div class="vh-bar"><span style="width:${temp}%"></span></div></div>
-    ${vk || tk ? `<div class="kings" style="justify-content:center">${vk ? '<span class="king vk">👑 방문왕</span>' : ''}${tk ? '<span class="king tk">⏱️ 체류왕</span>' : ''}</div>` : ''}
+    ${(() => { const bb = famBadgesHTML(m.phone, lead); return bb ? `<div class="kings" style="justify-content:center">${bb}</div>` : ''; })()}
     <div class="vh-stat"><div><b>${visits}</b><small>방문 횟수</small></div><div><b>${fmtDur(active)}</b><small>머문 시간</small></div></div>
     <p class="vh-note" id="vhNote" style="text-align:center;font-weight:700;margin:4px 0 2px">불러오는 중…</p>
     <div class="slab">🏆 실시간 관심온도 랭킹</div>
@@ -4336,7 +4350,7 @@ function openProfile(uid) {
       <div class="stats"><div><b>${posts.length}</b><small>게시물</small></div><div><b>${media}</b><small>사진·영상</small></div><div><b>${hearts}</b><small>받은 하트</small></div></div>
     </div>
     <button class="temp-card" id="prVhist" style="--gc:${band.c}">
-      <div class="tc-top">🌡️ 지아 관심온도${isVisitKing ? ' <span class="king vk">👑 방문왕</span>' : ''}${isTimeKing ? ' <span class="king tk">⏱️ 체류왕</span>' : ''}</div>
+      <div class="tc-top">🌡️ 지아 관심온도${famBadgesHTML(m.phone, leaders)}</div>
       <div class="tc-row"><span class="tc-deg">${temp}°</span><span class="tc-emo">${band.i}</span><span class="tc-bn">${band.t}${wilt ? ' 🥀' : ''}</span></div>
       <div class="tc-bar"><span style="width:${temp}%"></span></div>
       <div class="tc-gd">활동을 많이 할수록 온도가 뜨거워져요 ›</div>
