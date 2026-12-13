@@ -5271,9 +5271,8 @@ function renderChat(forceBottom) {
   if (stick) {
     chatAtBottom = true;
     scrollChat();
-    // 늦게 로딩되는 이미지·링크 미리보기로 높이가 늘어도 바닥 유지 (단, 사용자가 위로 스크롤하면 chatAtBottom=false라 멈춤)
+    // 늦게 로딩되는 이미지로 높이가 늘어도 바닥 유지 (단, 사용자가 위로 스크롤하면 chatAtBottom=false라 멈춤). 별도 타이머 재고정 없음.
     box.querySelectorAll('img').forEach(img => img.addEventListener('load', () => { if (chatAtBottom) scrollChat(); }, { once: true }));
-    if (forceBottom) [250, 450, 700].forEach(d => setTimeout(() => { if (chatAtBottom) { const c = $('#chat'); if (c) c.scrollTop = c.scrollHeight; } }, d));
   } else {
     box.scrollTop = prevTop;   // 과거 메시지 보는 중엔 위치 유지 → 멋대로 바닥으로 안 내려감
   }
