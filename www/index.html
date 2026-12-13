@@ -2,6 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<link rel="preconnect" href="https://nisdhfbrswznycpozprl.supabase.co" crossorigin>
+<link rel="dns-prefetch" href="https://nisdhfbrswznycpozprl.supabase.co">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Gia</title>
 <meta name="theme-color" content="#000000">
@@ -2006,9 +2008,10 @@ const urlOf = p => S.urls[p]?.url || '';
 // 피드/그리드용 리사이즈 썸네일 서명 (Supabase 이미지 변환, 토큰에 크기 포함). 원본보다 훨씬 작아 첫 로딩이 빠름
 async function signThumbs(paths, w) {
   const now = Date.now(), key = p => `t${w}:${p}`;
+  const q = w >= 1000 ? 70 : 58;   // 썸네일은 품질 낮춰 용량↓ 로딩↑ (전체화면용 큰 건 품질 유지)
   const need = (paths || []).filter(p => p && (!S.urls[key(p)] || S.urls[key(p)].exp < now));
   await Promise.all(need.map(async p => {
-    try { const { data } = await sb.storage.from('photos').createSignedUrl(p, 60 * 60 * 6, { transform: { width: w, quality: 72, resize: 'contain' } });
+    try { const { data } = await sb.storage.from('photos').createSignedUrl(p, 60 * 60 * 6, { transform: { width: w, quality: q, resize: 'contain' } });
       if (data && data.signedUrl) S.urls[key(p)] = { url: data.signedUrl, exp: now + 5.5 * 3600e3 }; } catch (_) {}
   }));
 }
