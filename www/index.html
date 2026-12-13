@@ -1444,6 +1444,35 @@ let sb, channel, deferredInstall = null;
 const S = { me:null, members:{}, fam:{ baby_name:'박지아', baby_first:'지아', baby_surname:'박', baby_gender:null, emoji_set:{}, baby_birth:null, feed_interval_min:180 },
   posts:[], urls:{}, stories:[], storySeen:new Set(), storyLikes:new Set(), storyLikeCnt:{}, storyCmtCnt:{}, logDate: dkey(new Date()), logs:[], feeds:[], msgs:[], online:new Set(),
   tab:'album', unread:0, calMonth:null, bottle:{ kind:'formula', ml:60, mode:'timer', start:null } };
+/* ----- 로컬 데이터 캐시: 앱 열면 마지막 데이터를 즉시 보여주고 백그라운드로 갱신 (인스타식) ----- */
+const CKEY = 'gia_cache_v1';
+function saveCache() {
+  const uid = S.me?.user_id || '';
+  const put = (nP, nM, withUrls) => {
+    const snap = { ts: Date.now(), uid, fam: S.fam, members: S.members,
+      posts: (S.posts || []).slice(-nP), allMsgs: (S.allMsgs || []).slice(-nM),
+      feeds: (S.feeds || []).slice(-60), urls: withUrls ? S.urls : {} };
+    localStorage.setItem(CKEY, JSON.stringify(snap));
+  };
+  try { put(200, 300, true); }
+  catch { try { localStorage.removeItem(CKEY); put(80, 120, true); }
+    catch { try { put(60, 100, false); } catch (e) { /* 포기 */ } } }
+}
+function hydrateCache() {
+  try {
+    const snap = JSON.parse(localStorage.getItem(CKEY) || 'null');
+    if (!snap || !snap.ts || Date.now() - snap.ts > 7 * 864e5) return false;
+    if (snap.uid && S.me?.user_id && snap.uid !== S.me.user_id) return false;   // 계정 바뀌면 캐시 무시
+    if (snap.fam) S.fam = { ...S.fam, ...snap.fam };
+    if (snap.members && Object.keys(snap.members).length) S.members = snap.members;
+    if (Array.isArray(snap.posts)) S.posts = snap.posts;
+    if (Array.isArray(snap.allMsgs)) S.allMsgs = snap.allMsgs;
+    if (Array.isArray(snap.feeds)) S.feeds = snap.feeds;
+    if (snap.urls) S.urls = { ...snap.urls, ...S.urls };
+    return true;
+  } catch { return false; }
+}
+const cacheSave = debounce(saveCache, 1500);
 const realParent = () => S.me?.role === 'parent';
 const isGod = () => S.dev?.chon === 'god';
 const canFeed = () => isParent() || isGod() || ((S.dev && S.dev.chon !== 'god' ? S.dev.chon : (S.me?.chon ?? 99)) <= 2);
@@ -1730,6 +1759,8 @@ let started = false;
 async function startApp() {
   show('app');
   applyRoleUI();
+  // 캐시된 마지막 데이터를 즉시 표시(네트워크 기다리지 않음) → 아래 로드들이 끝나면 조용히 갱신
+  if (hydrateCache()) { try { applyBabyTheme(); renderHeader(); renderAlbum(); } catch (e) { console.warn('cache render', e); } }
   await Promise.all([loadFamily(), loadMembers()]);
   if (S.me.phone === DEV_PHONE) { const d = LS.get('jia_dev', null); if (d && d.chon != null) { S.dev = d; applyRoleUI(); renderDevBar(); if (isGod()) sb.rpc('set_god', { p_on: true }); } }
   renderHeader();
@@ -1949,6 +1980,7 @@ async function loadPosts(more = false) {
   await Promise.all([signUrls(allPaths), signThumbs(imgPaths, 800)]);   // 원본(전체화면용)+피드 썸네일 동시 서명
   S.posts = devFilter(S.postsRaw);
   renderAlbum();
+  cacheSave();
 }
 const loadMorePosts = () => loadPosts(true);
 const reloadPosts = debounce(() => loadPosts(false), 700);
@@ -4864,6 +4896,7 @@ async function loadMessages() {
   await Promise.all([loadReads(), loadReactions(), loadRooms(), loadMsgVotes(), signMsgMedia(S.allMsgs)]);
   if (!isVirtualRoom(S.room) && !S.room.startsWith('dm:') && !S.rooms[S.room]) { S.room = 'family'; S.chatView = 'inbox'; }
   pickRoomMsgs(); renderChatAll(true);
+  cacheSave();
 }
 const signMsgMedia = async list => {   // 원본 + 채팅용 480px 썸네일 동시 서명 (채팅 사진 빠르게)
   const paths = list.flatMap(m => [m.media_path, m.media_poster].filter(Boolean));
