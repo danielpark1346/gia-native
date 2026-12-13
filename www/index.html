@@ -5807,22 +5807,23 @@ async function initNativePush() {
 }
 async function nativePickContact() {
   if (!isNative()) return null;
-  const C = Cap.Plugins && Cap.Plugins.Contacts; if (!C) { toast('연락처 기능을 쓸 수 없어요'); return null; }
+  const C = Cap.Plugins && Cap.Plugins.Contacts; if (!C) { toast('연락처 플러그인이 없어요 (앱 재빌드 필요)', 5000); return null; }
   try {
-    const perm = await C.requestPermissions();
-    if (perm && perm.contacts && perm.contacts !== 'granted') { toast('연락처 권한을 허용해주세요'); return null; }
+    try { await C.requestPermissions(); } catch (_) {}   // 피커는 보통 권한 불필요 → 거부돼도 무시하고 진행
     const res = await C.pickContact({ projection: { name: true, phones: true } });
-    const c = res && res.contact; if (!c) return null;
-    const phone = (c.phones && c.phones[0] && c.phones[0].number) || '';
-    const name = (c.name && (c.name.display || [c.name.given, c.name.family].filter(Boolean).join(' '))) || '';
-    return { phone: digits(phone), name: name.trim() };
-  } catch (e) { console.warn('pickContact', e); return null; }
+    const c = res && res.contact; if (!c) { toast('연락처를 선택하지 않았어요'); return null; }
+    const ph = c.phones && c.phones[0];
+    const phone = (ph && (ph.number || ph.value || ph.phoneNumber)) || '';
+    const name = (c.name && (c.name.display || [c.name.given, c.name.middle, c.name.family].filter(Boolean).join(' '))) || c.displayName || '';
+    if (!phone) toast('이 연락처에 번호가 없어요', 4000);
+    return { phone: digits(phone), name: String(name).trim() };
+  } catch (e) { console.warn('pickContact', e); toast('연락처 불러오기 실패: ' + (e && e.message ? e.message : JSON.stringify(e)), 6000); return null; }
 }
 
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v174';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v175';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
