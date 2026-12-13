@@ -5218,7 +5218,8 @@ function emojiOnly(str) {
 function renderChat(forceBottom) {
   if (S.chatView !== 'room') { renderInbox(); renderBadge(); return; }
   const box = $('#chat');
-  const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 140;
+  const prevTop = box.scrollTop;   // 재렌더 시 innerHTML 교체로 스크롤이 초기화되므로 보존용
+  const nearBottom = box.scrollHeight - prevTop - box.clientHeight < 140;
   if (!S.msgs.length) {
     const dm = S.room.startsWith('dm:');
     box.innerHTML = `<div class="empty" style="padding:40px 10px">${roomAvatar(S.room).replace('av-m', 'av-xl')}
@@ -5258,7 +5259,14 @@ function renderChat(forceBottom) {
         <div class="brow"><span class="bwrap">${bubble}${rxHTML}</span>${infoHTML}</div></div></div>${seenHTML}`);
   });
   box.innerHTML = out.join('');
-  if (forceBottom || nearBottom) { scrollChat(); box.querySelectorAll('img').forEach(img => img.addEventListener('load', () => (forceBottom || nearBottom) && scrollChat(), { once: true })); }
+  if (forceBottom || nearBottom) {
+    scrollChat();
+    box.querySelectorAll('img').forEach(img => img.addEventListener('load', () => { if (forceBottom || box.scrollHeight - box.scrollTop - box.clientHeight < 200) scrollChat(); }, { once: true }));
+    // 첫 입장/보내기 직후엔 늦게 로딩되는 콘텐츠(링크 미리보기 등)까지 확실히 바닥 고정 (단, 그새 위로 스크롤했으면 건드리지 않음)
+    if (forceBottom) [300, 500, 800].forEach(d => setTimeout(() => { if (box.scrollHeight - box.scrollTop - box.clientHeight < 300) box.scrollTop = box.scrollHeight; }, d));
+  } else {
+    box.scrollTop = prevTop;   // 과거 메시지 보는 중엔 위치 유지 → 멋대로 바닥으로 안 내려감
+  }
   markRead(); renderBadge(); hydrateLinkPreviews();
 }
 function scrollChat() { const c = $('#chat'); if (!c) return; const go = () => c.scrollTop = c.scrollHeight; requestAnimationFrame(go); setTimeout(go, 60); setTimeout(go, 180); }
