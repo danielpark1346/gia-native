@@ -76,9 +76,24 @@ workflows:
         script: npx cap sync ios
       - name: Bump iOS deployment target to 15.0 (Xcode 27+ 요구)
         script: |
-          sed -i '' -E "s/platform :ios, '[0-9.]+'/platform :ios, '15.0'/" ios/App/Podfile
+          python3 - <<'PY'
+          import re, pathlib
+          p = pathlib.Path("ios/App/Podfile")
+          s = p.read_text()
+          s = re.sub(r"""platform :ios, ['"][0-9.]+['"]""", "platform :ios, '15.0'", s)
+          loop = ("  installer.pods_project.targets.each do |t|\n"
+                  "    t.build_configurations.each do |c|\n"
+                  "      c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'\n"
+                  "    end\n"
+                  "  end\n")
+          if "post_install do |installer|" in s:
+              s = s.replace("post_install do |installer|", "post_install do |installer|\n" + loop, 1)
+          else:
+              s += "\npost_install do |installer|\n" + loop + "end\n"
+          p.write_text(s)
+          print(s)
+          PY
           sed -i '' -E "s/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]+;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g" ios/App/App.xcodeproj/project.pbxproj
-          echo "--- Podfile platform ---"; grep "platform :ios" ios/App/Podfile || true
       - name: Pods
         script: cd ios/App && pod install
       - name: Set up code signing (인증서·프로파일 자동 생성)
