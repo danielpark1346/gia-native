@@ -27,6 +27,8 @@ workflows:
         script: npm install
       - name: Add iOS platform
         script: npx cap add ios || true
+      - name: Firebase config (GoogleService-Info.plist)
+        script: cp native-config/GoogleService-Info.plist ios/App/App/GoogleService-Info.plist
       - name: Generate app icon / splash
         script: |
           npm i -D @capacitor/assets
