@@ -5892,7 +5892,7 @@ function subscribe() {
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages' }, ({ new: m }) => { const x = S.allMsgs.find(y => y.id === m.id); if (x) { Object.assign(x, m); renderChat(); } })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_rooms' }, debounce(async () => { await loadRooms(); renderChatAll(); }, 300))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_room_members' }, debounce(async () => { await loadRooms(); await loadMessages(); }, 400))
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_reads' }, ({ new: r }) => { if (r?.user_id) { (S.reads[r.room || 'family'] ||= {})[r.user_id] = r.last_read_id; renderChat(); } })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_reads' }, ({ new: r }) => { if (r?.user_id) { (S.reads[r.room || 'family'] ||= {})[r.user_id] = r.last_read_id; if (personOf(r.user_id) !== S.me?.phone) renderChat(); } })  // 내 읽음은 내 화면을 안 바꾸니 재렌더 생략(입장 직후 깜빡임 방지)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'message_reactions' }, debounce(async () => { await loadReactions(); renderChat(); }, 300))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'msg_votes' }, applyMsgVoteRT)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'posts' }, reloadPosts)
