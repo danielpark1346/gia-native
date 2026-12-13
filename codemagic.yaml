@@ -91,6 +91,7 @@ workflows:
           xcode-project build-ipa --workspace "$XCODE_WORKSPACE" --scheme "$XCODE_SCHEME"
     artifacts:
       - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log        # archive 실패 시 상세 에러 로그 (실패해도 수집됨)
     publishing:
       app_store_connect:
         auth: integration
