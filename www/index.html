@@ -5216,8 +5216,10 @@ function emojiOnly(str) {
   } catch (e) { return 0; }
 }
 // 사용자가 위로 스크롤하면 chatAtBottom=false → 그 뒤 자동 스크롤 안 함(카톡처럼). 바닥 복귀 시 다시 true.
-let chatAtBottom = true;
+// _progScroll: 재렌더(innerHTML 교체)·프로그램 스크롤이 만드는 가짜 scroll 이벤트가 플래그를 뒤집지 않도록 보호.
+let chatAtBottom = true, _progScroll = false;
 $('#chat') && $('#chat').addEventListener('scroll', () => {
+  if (_progScroll) return;
   const c = $('#chat'); if (c) chatAtBottom = c.scrollHeight - c.scrollTop - c.clientHeight < 80;
 }, { passive: true });
 function renderChat(forceBottom) {
@@ -5263,6 +5265,8 @@ function renderChat(forceBottom) {
         ${m.reply_to ? `<button type="button" class="qr" data-qr="${m.reply_to}"><b>${esc(nameOf(m.reply_uid))}</b><span>${esc(m.reply_text || '메시지')}</span></button>` : ''}
         <div class="brow"><span class="bwrap">${bubble}${rxHTML}</span>${infoHTML}</div></div></div>${seenHTML}`);
   });
+  _progScroll = true;   // 아래 innerHTML 교체·스크롤 보정으로 생기는 가짜 scroll 이벤트 무시
+  setTimeout(() => { _progScroll = false; }, 220);
   box.innerHTML = out.join('');
   if (stick) {
     chatAtBottom = true;
