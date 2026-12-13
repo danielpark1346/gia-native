@@ -1787,6 +1787,7 @@ async function startApp() {
   renderHeader();
   setTab(S.tab);
   if (started) return; started = true;
+  if (isNative()) setTimeout(() => toast('✨ OTA 테스트: 지금 ' + APP_VERSION + ' 실행 중이에요', 5000), 900);   // OTA 테스트용(나중 제거)
   renderChatAll();
   loadPosts(); loadMessages();   // 핵심(앨범·채팅) 먼저 로드
   loadStories().then(renderStories);
@@ -5821,7 +5822,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v168';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v170';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
@@ -5838,8 +5839,9 @@ async function checkOTA(manual) {
     const cur = otaNum(APP_VERSION);
     if (otaNum(m.version) <= cur) return { ok: true, updated: false, cur };   // 이미 최신
     // @capgo가 버전 문자열을 semver로 검증할 수 있어 숫자 기반 semver로 넘김
-    const semver = '0.0.' + otaNum(m.version);
-    const bundle = await CU.download({ url: m.url, version: semver });
+    const dlOpts = { url: m.url, version: '0.0.' + otaNum(m.version) };
+    if (m.checksum) dlOpts.checksum = m.checksum;   // @capgo v6+는 zip SHA-256 체크섬 필수 (없으면 "Failed to download")
+    const bundle = await CU.download(dlOpts);
     if (bundle && (bundle.id || bundle.version)) { await CU.set(bundle); return { ok: true, updated: true }; }  // set()이 적용+리로드
     return { ok: false, reason: 'download' };
   } catch (e) { try { console.warn('OTA', e); } catch (_) {} return { ok: false, reason: (e && e.message) || 'error' }; }
