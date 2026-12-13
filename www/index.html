@@ -4222,7 +4222,8 @@ function giaRanking() {
     const pc = S.posts.filter(p => b.uids.includes(p.created_by)).length;
     const cc = S.posts.reduce((a, p) => a + (p.post_comments || []).filter(c => b.uids.includes(c.created_by)).length, 0);
     const lk = S.posts.reduce((a, p) => a + (p.post_likes || []).filter(l => b.uids.includes(l.user_id)).length, 0);
-    return { phone: b.phone, uid: b.uids[0], nick: b.nick, temp: giaTemp(b.visits, b.active, daysAway, pc, cc, lk) };
+    const sc = (S.stories || []).filter(s => b.uids.includes(s.created_by)).length;
+    return { phone: b.phone, uid: b.uids[0], nick: b.nick, temp: giaTemp(b.visits, b.active, daysAway, pc, cc, lk, sc) };
   }).sort((a, b) => b.temp - a.temp);
 }
 // 방문 횟수 타이틀(뱃지) — 13단계
@@ -4236,8 +4237,8 @@ function giaTier(v) { let r = GIA_TIERS[0]; for (const t of GIA_TIERS) if ((v ||
 function giaNext(v) { for (const t of GIA_TIERS) if ((v || 0) < t[0]) return { need: t[0] - v, at: t[0], name: t[1] }; return null; }
 // 지아 관심온도: 방문·체류로 오르고, 안 오면 식는다 (0~100°)
 const GIA_BASE_TEMP = 36.5;   // 당근 매너온도처럼 기본 36.5°에서 시작
-function giaTemp(visits, activeSec, daysAway, posts, comments, likes) {
-  const raw = (visits || 0) * 0.6 + (activeSec || 0) / 3600 * 1.2 + (posts || 0) * 1.2 + (comments || 0) * 0.6 + (likes || 0) * 0.5;   // 방문·체류·게시물·댓글·하트
+function giaTemp(visits, activeSec, daysAway, posts, comments, likes, stories) {
+  const raw = (visits || 0) * 0.6 + (activeSec || 0) / 3600 * 1.2 + (posts || 0) * 1.2 + (comments || 0) * 0.6 + (likes || 0) * 0.5 + (stories || 0) * 1.0;   // 방문·체류·게시물·댓글·하트·스토리
   const up = (99 - GIA_BASE_TEMP) * (1 - Math.exp(-raw / 140));   // 활동할수록 36.5° 위로 상승(점근 99°)
   const decay = daysAway != null && daysAway > 1 ? (daysAway - 1) * 2 : 0;   // 안 오면 천천히 식어요
   return Math.max(0, Math.min(99, Math.round((GIA_BASE_TEMP + up - decay) * 10) / 10));
@@ -4247,7 +4248,7 @@ function tempBand(t) {
   if (t >= 65) return { i: '🔥', t: '뜨거워요', c: '#FF5A2E' };
   if (t >= 50) return { i: '💗', t: '후끈해요', c: '#FF5FA2' };
   if (t >= 40) return { i: '🙂', t: '따뜻해요', c: '#FF9F40' };
-  if (t >= 33) return { i: '😊', t: '적절해요', c: '#30C39E' };   // 기본 36.5°
+  if (t >= 33) return { i: '😊', t: '포근해요', c: '#30C39E' };   // 기본 36.5°
   if (t >= 20) return { i: '🌤️', t: '미지근해요', c: '#F2C14E' };
   if (t >= 1) return { i: '❄️', t: '쌀쌀해요', c: '#5AA9FF' };
   return { i: '🧊', t: '차가워요', c: '#7FB5FF' };
@@ -4262,7 +4263,8 @@ async function openVisitHistory(uids, m) {
   const pc = S.posts.filter(p => uids.includes(p.created_by)).length;
   const cc = S.posts.reduce((a, p) => a + (p.post_comments || []).filter(c => uids.includes(c.created_by)).length, 0);
   const lk = S.posts.reduce((a, p) => a + (p.post_likes || []).filter(l => uids.includes(l.user_id)).length, 0);
-  const temp = giaTemp(visits, active, daysAway, pc, cc, lk), band = tempBand(temp);
+  const sc = (S.stories || []).filter(s => uids.includes(s.created_by)).length;
+  const temp = giaTemp(visits, active, daysAway, pc, cc, lk, sc), band = tempBand(temp);
   const lead = familyLeaders(), vk = lead.visitKing === m.phone, tk = lead.timeKing === m.phone;
   openModal(`<div class="sheet-h"><h3>🌡️ ${esc(m.nickname || '가족')}님의 지아 관심온도</h3><button data-close>✕</button></div>
     <div class="vh-temp" style="--gc:${band.c}"><div class="vh-deg">${temp}°</div><div class="vh-band">${band.i} ${band.t}</div><div class="vh-bar"><span style="width:${temp}%"></span></div></div>
@@ -4307,7 +4309,8 @@ function openProfile(uid) {
   const wilt = daysAway != null && daysAway >= 7;   // 뜸해지면 무관심 표시
   const cmtCount = S.posts.reduce((a, p) => a + (p.post_comments || []).filter(c => uids.includes(c.created_by)).length, 0);
   const likeGiven = S.posts.reduce((a, p) => a + (p.post_likes || []).filter(l => uids.includes(l.user_id)).length, 0);
-  const temp = giaTemp(visits, active, daysAway, posts.length, cmtCount, likeGiven), band = tempBand(temp);
+  const storyCnt = (S.stories || []).filter(s => uids.includes(s.created_by)).length;
+  const temp = giaTemp(visits, active, daysAway, posts.length, cmtCount, likeGiven, storyCnt), band = tempBand(temp);
   const lastSeenTxt = seenD ? `마지막 접속 ${seenD.getMonth() + 1}월 ${seenD.getDate()}일 ${seenD.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })} · ${shortAgo(seenTs)} 전` : (mine ? '' : '아직 접속 기록이 없어요');
   const ch = CHON[m.chon ?? 99];
   openModal(`<div class="sheet-h"><h3 style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">${esc(m.nickname || '가족')} <span class="ctag" style="margin-left:0">${m.role === 'parent' ? '👑 ' : ''}${ch.n}</span>${online ? '<span class="onl">● 접속 중</span>' : ''}</h3><button data-close>✕</button></div>
