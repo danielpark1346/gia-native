@@ -5215,18 +5215,11 @@ function emojiOnly(str) {
     return m && m.length <= 8 ? m.length : 0;
   } catch (e) { return 0; }
 }
-// 사용자가 위로 스크롤하면 chatAtBottom=false → 그 뒤 자동 스크롤 안 함(카톡처럼). 바닥 복귀 시 다시 true.
-// _progScroll: 재렌더(innerHTML 교체)·프로그램 스크롤이 만드는 가짜 scroll 이벤트가 플래그를 뒤집지 않도록 보호.
-let chatAtBottom = true, _progScroll = false;
-$('#chat') && $('#chat').addEventListener('scroll', () => {
-  if (_progScroll) return;
-  const c = $('#chat'); if (c) chatAtBottom = c.scrollHeight - c.scrollTop - c.clientHeight < 80;
-}, { passive: true });
 function renderChat(forceBottom) {
   if (S.chatView !== 'room') { renderInbox(); renderBadge(); return; }
   const box = $('#chat');
   const prevTop = box.scrollTop;   // 재렌더 시 innerHTML 교체로 스크롤이 초기화되므로 보존용
-  const stick = forceBottom || chatAtBottom;   // 바닥에 붙어있을 때만 따라 내려감
+  const atBottom = box.scrollHeight - prevTop - box.clientHeight < 140;
   if (!S.msgs.length) {
     const dm = S.room.startsWith('dm:');
     box.innerHTML = `<div class="empty" style="padding:40px 10px">${roomAvatar(S.room).replace('av-m', 'av-xl')}
@@ -5265,16 +5258,10 @@ function renderChat(forceBottom) {
         ${m.reply_to ? `<button type="button" class="qr" data-qr="${m.reply_to}"><b>${esc(nameOf(m.reply_uid))}</b><span>${esc(m.reply_text || '메시지')}</span></button>` : ''}
         <div class="brow"><span class="bwrap">${bubble}${rxHTML}</span>${infoHTML}</div></div></div>${seenHTML}`);
   });
-  _progScroll = true;   // 아래 innerHTML 교체·스크롤 보정으로 생기는 가짜 scroll 이벤트 무시
-  setTimeout(() => { _progScroll = false; }, 220);
   box.innerHTML = out.join('');
-  if (stick) {
-    chatAtBottom = true;
-    scrollChat();
-    // 이미지는 aspect-ratio(저장된 width/height)로 높이가 미리 예약돼 있어 로딩돼도 높이가 안 변함 → onload 재스크롤 불필요(튐 방지).
-  } else {
-    box.scrollTop = prevTop;   // 과거 메시지 보는 중엔 위치 유지 → 멋대로 바닥으로 안 내려감
-  }
+  // 첫 입장·보내기(forceBottom)나 원래 바닥에 있었으면 바닥으로. 과거 메시지 보는 중이면 그 자리 유지.
+  if (forceBottom || atBottom) scrollChat();
+  else box.scrollTop = prevTop;
   markRead(); renderBadge(); hydrateLinkPreviews();
 }
 function scrollChat() { const c = $('#chat'); if (!c) return; const go = () => c.scrollTop = c.scrollHeight; requestAnimationFrame(go); setTimeout(go, 60); setTimeout(go, 180); }
