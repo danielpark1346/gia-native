@@ -5810,7 +5810,6 @@ $('#chatForm').addEventListener('submit', async e => {
   const rf = replyTo ? { ...replyTo } : {}; clearReply();
   if (body) { inp.value = ''; inp.style.height = ''; }
   pendImgs = []; pendStk = []; renderPendBar(); updateSend();
-  window.scrollTo(0, 0);
   let usedRf = false;
   if (imgs.length) { await sendChatFiles(imgs, rf); usedRf = true; }
   for (const id of stks) {
@@ -5839,14 +5838,6 @@ if (window.visualViewport) {
   // 키보드가 열리고 닫힐 때(=resize) 채팅방이면 바닥으로 스크롤만.
   vv.addEventListener('resize', () => {
     if (S.tab === 'chat' && S.chatView === 'room') scrollChat();
-  });
-}
-// iOS: 입력창 포커스 때 iOS가 입력창을 키보드 위로 올려줌 → 그 뒤 메시지 목록만 바닥으로 스크롤해 최신 메시지가 보이게
-// (window 스크롤은 건드리지 않음: 건드리면 입력창이 다시 키보드 뒤로 숨음)
-if (/iphone|ipad|ipod/i.test(navigator.userAgent) || (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) {
-  document.addEventListener('focusin', (e) => {
-    if (!e.target.closest || !e.target.closest('.chat-f')) return;
-    [100, 250, 450].forEach(d => setTimeout(scrollChat, d));
   });
 }
 let _typingAt = 0;
