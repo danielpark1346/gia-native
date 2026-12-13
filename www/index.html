@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=overlays-content">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Gia</title>
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.json?v=gia2">
@@ -5837,19 +5837,20 @@ $('#chatIn').addEventListener('input', e => { e.target.style.height = 'auto'; e.
 $('#chatIn').addEventListener('focus', () => { setTimeout(scrollChat, 100); setTimeout(scrollChat, 350); });
 if (window.visualViewport) {
   const vv = window.visualViewport;
+  // 안드로이드는 resizes-content(카톡처럼 콘텐츠가 밀려 올라감)로 처리. iOS만 visualViewport 고정 필요.
+  const isIOS = (window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'ios')
+    || /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const onVV = () => {
+    if (!isIOS) { if (document.body.classList.contains('kb-up')) scrollChat(); return; }
     const kb = Math.max(0, window.innerHeight - vv.height - (vv.offsetTop || 0));
     const inRoom = S.tab === 'chat' && S.chatView === 'room' && matchMedia('(max-width:900px)').matches;
     if (inRoom && kb > 120) {
-      // 채팅방을 실제 보이는 영역(visualViewport)에 고정 → iOS에서 키보드가 콘텐츠를 덮지 않음
       document.documentElement.style.setProperty('--vvh', vv.height + 'px');
       document.documentElement.style.setProperty('--vvtop', (vv.offsetTop || 0) + 'px');
-      document.documentElement.style.setProperty('--kb', kb + 'px');
       document.body.classList.add('kb-up');
       scrollChat();
     } else {
       document.body.classList.remove('kb-up');
-      document.documentElement.style.setProperty('--kb', '0px');
     }
   };
   vv.addEventListener('resize', onVV);
