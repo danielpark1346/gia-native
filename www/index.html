@@ -600,6 +600,8 @@ aside:not(.inbox-mode) .inbox{display:none}
 .mrow.mine .rx{left:auto;right:10px}
 .rx small{font-size:11px;color:var(--sub);margin-left:2px;font-weight:700}
 .rx.me{background:rgba(255,79,139,.25)}
+.mrow.hasrx:not(.mine) .mtime{margin-left:62px}   /* 반응(왼쪽)과 시간 겹침 방지 */
+.mrow.mine.hasrx .mtime{margin-right:62px}         /* 반응(오른쪽)과 시간 겹침 방지 */
 .seen{align-self:flex-end;font-size:11px;color:var(--sub);margin:3px 4px 4px;font-weight:600}
 .dsep{align-self:center;font-size:11px;color:var(--dim);margin:16px 0 8px;font-weight:600}
 .mprev{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin:8px 0 14px}
