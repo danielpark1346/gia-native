@@ -596,12 +596,17 @@ aside:not(.inbox-mode) .inbox{display:none}
 .pv-opt{margin-bottom:12px}
 .pv-opt-h{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:5px;margin-bottom:4px}
 .pv-opt-h b{font-size:14px}.pv-opt-h small{color:var(--sub);font-size:12px}
-.rx{position:absolute;bottom:-15px;left:10px;background:var(--s2);border:2px solid var(--bg);border-radius:14px;padding:1px 6px;font-size:13px;line-height:1.5;display:flex;align-items:center;gap:2px;z-index:1}
-.mrow.mine .rx{left:auto;right:10px}
+.rx{position:absolute;bottom:-12px;left:8px;right:auto;background:var(--s2);border:2px solid var(--bg);border-radius:14px;padding:1px 6px;font-size:13px;line-height:1.5;display:flex;align-items:center;gap:2px;z-index:1}
+.mrow.mine .rx{right:8px;left:auto}
 .rx small{font-size:11px;color:var(--sub);margin-left:2px;font-weight:700}
 .rx.me{background:rgba(255,79,139,.25)}
-.mrow.hasrx:not(.mine) .mtime{margin-left:62px}   /* 반응(왼쪽)과 시간 겹침 방지 */
-.mrow.mine.hasrx .mtime{margin-right:62px}         /* 반응(오른쪽)과 시간 겹침 방지 */
+/* 카톡/인스타식: 말풍선+반응 묶음 옆에 시간 바닥정렬 */
+.brow{display:flex;align-items:flex-end;gap:5px;max-width:100%;min-width:0}
+.mrow.mine .brow{flex-direction:row-reverse}
+.bwrap{position:relative;min-width:0;display:inline-flex}
+.minfo{display:flex;flex-direction:column;align-items:flex-start;flex:0 0 auto;gap:1px}
+.minfo .mtime{margin:0}
+.minfo .edited{margin:0}
 .seen{align-self:flex-end;font-size:11px;color:var(--sub);margin:3px 4px 4px;font-weight:600}
 .dsep{align-self:center;font-size:11px;color:var(--dim);margin:16px 0 8px;font-weight:600}
 .mprev{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin:8px 0 14px}
@@ -5225,11 +5230,12 @@ function renderChat(forceBottom) {
       seenHTML = `<button class="seen" data-seen="${lastItem.id}">${seen.length ? (dm ? '읽음' : `읽음 ${seen.length}`) : '보냄'}</button>`;
     }
     const bubble = isGroup ? groupBubbleHTML(groupItems, m.id) : bubbleHTML(m);
+    const infoHTML = (last || m.edited_at) ? `<span class="minfo">${m.edited_at ? '<span class="edited">수정됨</span>' : ''}${last ? `<span class="mtime">${msgTimeLbl(lastItem.created_at)}</span>` : ''}</span>` : '';
     out.push(`<div class="mrow ${mine ? 'mine' : ''} ${first ? 'first' : ''} ${last ? 'last' : ''} ${rx.length ? 'hasrx' : ''} ${isGroup || m.kind === 'image' || m.kind === 'video' ? 'ismedia' : ''}" data-id="${m.id}">
       ${mine ? '' : `<div class="mav">${last ? avHTML(m.created_by, 'av-s') : ''}</div>`}
       <div class="mcol">${!mine && first && !dm ? `<span class="n" data-act="prof" data-u="${m.created_by}">${esc(nameOf(m.created_by))}</span>` : ''}
         ${m.reply_to ? `<button type="button" class="qr" data-qr="${m.reply_to}"><b>${esc(nameOf(m.reply_uid))}</b><span>${esc(m.reply_text || '메시지')}</span></button>` : ''}
-        ${bubble}${rxHTML}${m.edited_at ? '<span class="edited">수정됨</span>' : ''}${last ? `<span class="mtime">${msgTimeLbl(lastItem.created_at)}</span>` : ''}</div></div>${seenHTML}`);
+        <div class="brow"><span class="bwrap">${bubble}${rxHTML}</span>${infoHTML}</div></div></div>${seenHTML}`);
   });
   box.innerHTML = out.join('');
   if (forceBottom || nearBottom) { scrollChat(); box.querySelectorAll('img').forEach(img => img.addEventListener('load', () => (forceBottom || nearBottom) && scrollChat(), { once: true })); }
