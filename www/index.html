@@ -5826,6 +5826,8 @@ $('#chatForm').addEventListener('submit', async e => {
   if (error) { inp.value = body; return toast('전송 실패: ' + error.message); }
   if (!S.allMsgs.some(m => m.id === data.id)) { S.allMsgs.push(data); pickRoomMsgs(); renderChat(true); }
 });
+// 전송 버튼을 눌러도 입력창 포커스를 유지(키보드 안 닫힘) — 내가 키보드 내리기 전까지 유지
+$('#sendBtn') && $('#sendBtn').addEventListener('mousedown', e => e.preventDefault());
 $('#chatIn').addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(min-width:901px)').matches) { e.preventDefault(); $('#chatForm').requestSubmit(); }
 });
