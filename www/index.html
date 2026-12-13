@@ -5258,12 +5258,17 @@ function renderChat(forceBottom) {
         ${m.reply_to ? `<button type="button" class="qr" data-qr="${m.reply_to}"><b>${esc(nameOf(m.reply_uid))}</b><span>${esc(m.reply_text || '메시지')}</span></button>` : ''}
         <div class="brow"><span class="bwrap">${bubble}${rxHTML}</span>${infoHTML}</div></div></div>${seenHTML}`);
   });
-  box.innerHTML = out.join('');
-  if (forceBottom || atBottom) {
-    box.scrollTop = box.scrollHeight;   // innerHTML 교체로 0으로 리셋된 걸 '즉시(동기)' 바닥으로 → 맨 위가 그려지는 깜빡임 방지
-    scrollChat();                       // 레이아웃 반영 뒤 한 번 더 확실히
-    box.querySelectorAll('img').forEach(img => img.addEventListener('load', () => (forceBottom || atBottom) && scrollChat(), { once: true }));
-  } else {
+  const html = out.join('');
+  const changed = box._sigHTML !== html;   // 직전 렌더와 HTML이 같으면 DOM을 교체하지 않음 → 불필요한 재렌더(읽음·재동기화 등) 깜빡임 방지
+  if (changed) { box._sigHTML = html; box.innerHTML = html; }
+  if (forceBottom) {
+    box.scrollTop = box.scrollHeight;   // 교체로 0으로 리셋된 걸 즉시(동기) 바닥으로 → 맨 위가 그려지는 깜빡임 방지
+    scrollChat();
+    if (changed) box.querySelectorAll('img').forEach(img => img.addEventListener('load', () => scrollChat(), { once: true }));
+  } else if (atBottom) {
+    if (changed) { box.scrollTop = box.scrollHeight; scrollChat();
+      box.querySelectorAll('img').forEach(img => img.addEventListener('load', () => (box.scrollHeight - box.scrollTop - box.clientHeight < 200) && scrollChat(), { once: true })); }
+  } else if (changed) {
     box.scrollTop = prevTop;            // 과거 메시지 보는 중엔 위치 유지
   }
   markRead(); renderBadge(); hydrateLinkPreviews();
