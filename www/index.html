@@ -5193,7 +5193,7 @@ async function hydrateLinkPreviews() {
 }
 function bubbleHTML(m) {
   if (m.kind === 'image') { const ar = m.width && m.height ? `${m.width}/${m.height}` : '3/4';
-    return `<div class="b media" data-mid="${m.id}"><img src="${urlOf(m.media_path)}" alt="" style="aspect-ratio:${ar}" loading="lazy"></div>`; }
+    return `<div class="b media" data-mid="${m.id}"><img src="${urlOf(m.media_path)}" alt="" style="aspect-ratio:${ar}"></div>`; }
   if (m.kind === 'video') { const ar = m.width && m.height ? `${m.width}/${m.height}` : '9/16';
     return `<div class="b media" data-mid="${m.id}"><video src="${urlOf(m.media_path)}" ${m.media_poster ? `poster="${urlOf(m.media_poster)}"` : ''} style="aspect-ratio:${ar}" controls playsinline preload="metadata"></video><button type="button" class="vx" data-vexp="${urlOf(m.media_path)}" title="크게 보기 · 저장">⤢</button></div>`; }
   if (m.kind === 'post') { const thumb = m.media_path ? urlOf(m.media_path) : '';
@@ -5220,7 +5220,7 @@ function bubbleHTML(m) {
 function groupBubbleHTML(items, mid) {
   const n = items.length, cls = n === 2 ? 'g2' : n === 3 ? 'g3' : 'g4';
   const show = items.slice(0, 4), extra = n - show.length;
-  return `<div class="b mediagrid ${cls}" data-mid="${mid}" data-grp="${items[0].grp}">${show.map((it, idx) => `<div class="gcell" data-gi="${idx}"><img src="${urlOf(it.media_path)}" alt="" loading="lazy">${idx === 3 && extra > 0 ? `<span class="gmore">+${extra}</span>` : ''}</div>`).join('')}</div>`;
+  return `<div class="b mediagrid ${cls}" data-mid="${mid}" data-grp="${items[0].grp}">${show.map((it, idx) => `<div class="gcell" data-gi="${idx}"><img src="${urlOf(it.media_path)}" alt="">${idx === 3 && extra > 0 ? `<span class="gmore">+${extra}</span>` : ''}</div>`).join('')}</div>`;
 }
 function emojiOnly(str) {
   const s = (str || '').trim(); if (!s) return 0;
