@@ -5215,6 +5215,9 @@ function emojiOnly(str) {
     return m && m.length <= 8 ? m.length : 0;
   } catch (e) { return 0; }
 }
+// 사용자가 손가락(터치)·휠로 직접 스크롤하면 _userTouchedChat=true → 자동 바닥 고정 즉시 중단. (프로그램 스크롤은 이 이벤트 안 냄)
+let _userTouchedChat = false;
+$('#chat') && ['touchmove', 'wheel'].forEach(ev => $('#chat').addEventListener(ev, () => { _userTouchedChat = true; }, { passive: true }));
 function renderChat(forceBottom) {
   if (S.chatView !== 'room') { renderInbox(); renderBadge(); return; }
   const box = $('#chat');
@@ -5259,10 +5262,18 @@ function renderChat(forceBottom) {
         <div class="brow"><span class="bwrap">${bubble}${rxHTML}</span>${infoHTML}</div></div></div>${seenHTML}`);
   });
   box.innerHTML = out.join('');
-  // 첫 입장·보내기(forceBottom)나 원래 바닥에 있었으면 바닥으로(늦게 뜨는 이미지까지 바닥 유지). 과거 메시지 보는 중이면 그 자리 유지.
+  // 첫 입장·보내기(forceBottom)나 원래 바닥에 있었으면 바닥으로. 과거 메시지 보는 중이면 그 자리 유지.
   if (forceBottom || atBottom) {
+    if (forceBottom) _userTouchedChat = false;   // 새 입장/보내기는 바닥 고정 재시작
     scrollChat();
-    box.querySelectorAll('img').forEach(img => img.addEventListener('load', () => (forceBottom || atBottom) && scrollChat(), { once: true }));
+    box.querySelectorAll('img').forEach(img => img.addEventListener('load', () => { if (!_userTouchedChat) scrollChat(); }, { once: true }));
+    if (forceBottom) {
+      // iOS에서 늦게 뜨는 콘텐츠(이미지·링크 미리보기)로 높이가 늘어도 마지막 메시지까지 확실히 도달.
+      // 매 프레임 바닥 고정(최대 0.7초). 사용자가 손가락으로 스크롤하면 즉시 중단 → 안 당김.
+      const t0 = Date.now();
+      const pin = () => { if (_userTouchedChat) return; const c = $('#chat'); if (c) c.scrollTop = c.scrollHeight; if (Date.now() - t0 < 700) requestAnimationFrame(pin); };
+      requestAnimationFrame(pin);
+    }
   } else {
     box.scrollTop = prevTop;
   }
