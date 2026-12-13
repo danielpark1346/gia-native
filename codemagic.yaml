@@ -74,6 +74,11 @@ workflows:
           npx capacitor-assets generate --ios || true
       - name: Capacitor sync (iOS)
         script: npx cap sync ios
+      - name: Bump iOS deployment target to 15.0 (Xcode 27+ 요구)
+        script: |
+          sed -i '' -E "s/platform :ios, '[0-9.]+'/platform :ios, '15.0'/" ios/App/Podfile
+          sed -i '' -E "s/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]+;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g" ios/App/App.xcodeproj/project.pbxproj
+          echo "--- Podfile platform ---"; grep "platform :ios" ios/App/Podfile || true
       - name: Pods
         script: cd ios/App && pod install
       - name: Set up code signing (인증서·프로파일 자동 생성)
@@ -84,7 +89,7 @@ workflows:
             --type IOS_APP_STORE \
             --certificate-key=@env:CERTIFICATE_PRIVATE_KEY \
             --create
-          keychain add-certificates --certificate-key=@env:CERTIFICATE_PRIVATE_KEY
+          keychain add-certificates
           xcode-project use-profiles
       - name: Build ipa
         script: |
