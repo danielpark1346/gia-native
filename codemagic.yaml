@@ -12,6 +12,8 @@ workflows:
     instance_type: mac_mini_m2   # 무료 500분/월 (Linux는 무료분 없어 결제 필요). 안드로이드도 macOS에서 빌드 OK
     max_build_duration: 60
     environment:
+      groups:
+        - google_play        # Codemagic UI에 GCLOUD_SERVICE_ACCOUNT_CREDENTIALS(서비스계정 JSON) 등록 필요
       android_signing:
         - giakeystore
       vars:
@@ -36,12 +38,12 @@ workflows:
           ./gradlew bundleRelease
     artifacts:
       - android/app/build/outputs/**/*.aab
-    # 첫 빌드는 AAB만 받아서 Play에 '수동 업로드' → 이후 아래 publishing 주석 해제하면 자동 배포됨
-    # publishing:
-    #   google_play:
-    #     credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
-    #     track: internal
-    #     submit_as_draft: true
+    # 자동 배포 ON. ※ 구글 규칙: 맨 첫 AAB는 Play Console에 수동 업로드 1회 필요, 그 이후부터 자동 동작
+    publishing:
+      google_play:
+        credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
+        track: internal          # 내부 테스트 트랙 (production 으로 바꾸면 정식)
+        submit_as_draft: true
 
   ios-release:
     name: Gia iOS (App Store)
