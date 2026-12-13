@@ -2037,13 +2037,15 @@ function renderStories() {
     const st = stMap[phone] || [];
     return { phone, uid, uids, hasStory: st.length > 0, unseen: st.some(s => !S.storySeen.has(s.id)), temp: temps[phone] ?? 0, on: uids.some(u => S.online.has(u)), mine: uids.includes(S.me.user_id), nick: S.members[uid].nickname || '가족' };
   }).sort((a, b) => (b.mine - a.mine) || (b.on - a.on) || (b.unseen - a.unseen) || (b.temp - a.temp) || a.nick.localeCompare(b.nick, 'ko'));   // 내 스토리 → 온라인 → 안 본 스토리 → 관심랭킹순
-  box.innerHTML = people.map(p => {
+  const html = people.map(p => {
     const u = avUrl(p.uid);
     const inner = u ? `<img src="${u}" alt="">` : `<span style="background:var(--s3)">${esc(p.nick.slice(0, 1))}</span>`;
     const ringCls = p.hasStory ? (p.unseen && !p.mine ? 'has unseen' : 'has') : '';   // 유효한 스토리는 봤어도 컬러 링 유지(안 본 건 회전, 본 건 정적)
     return `<button class="story" data-u="${p.uid}" data-phone="${esc(p.phone)}" data-mine="${p.mine ? 1 : ''}" data-story="${p.hasStory ? 1 : ''}"><div class="ring ${ringCls}">${inner}
       ${p.mine ? '<span class="plus">+</span>' : p.on ? '<span class="dot"></span>' : ''}</div><span class="nm">${p.mine ? '내 스토리' : esc(p.nick)}</span></button>`;
   }).join('');
+  const sig = html.replace(/[?&]token=[^"&]*/g, '');   // 토큰 제외 비교 → 내용 같으면 안 그림(아바타 리로드 깜빡임 방지)
+  if (box._sig !== sig) { box._sig = sig; box.innerHTML = html; }
 }
 /* ===== 스토리 (24시간 후 사라짐) ===== */
 function activeStoriesByPhone() {   // 전화번호별 활성 스토리(오래된→최신)
@@ -4951,7 +4953,7 @@ function inboxRooms() {
 }
 function renderInbox() {
   const rows = inboxRooms();
-  $('#inbox').innerHTML = rows.map(r => {
+  const html = rows.map(r => {
     const lm = r.last, grp = !r.room.startsWith('dm:');
     const preview = lm ? `${isMineMsg(lm) ? '나: ' : (grp ? esc(nameOf(lm.created_by)) + ': ' : '')}${esc(msgPreview(lm))}`
       : r.room === 'family' ? '가족 모두와 대화해요' : r.room === 'paternal' ? '아빠쪽 가족과 대화해요' : r.room === 'maternal' ? '엄마쪽 가족과 대화해요' : grp ? `${roomPhones(r.room).length}명 · 대화를 시작해보세요` : '메시지를 보내보세요';
@@ -4960,6 +4962,9 @@ function renderInbox() {
       ${r.unread ? `<span class="ibadge">${r.unread > 99 ? '99+' : r.unread}</span>` : ''}</button>`;
   }).join('') + (!inFamily() && S.famLeftSelf ? `<button class="irow" id="famRejoin">${roomAvatar('family')}<span class="itx"><b>가족 대화방</b><small>나간 방이에요 · 눌러서 다시 참여하기</small></span></button>` : '')
     + `<p class="muted" style="text-align:center;padding:14px">대화방을 길게 누르면 삭제·나가기를 할 수 있어요</p>`;
+  const el = $('#inbox'); const sig = html.replace(/[?&]token=[^"&]*/g, '');   // 토큰 제외 비교 → 내용 같으면 안 그림(깜빡임 방지)
+  if (el._sig === sig) return;
+  el._sig = sig; el.innerHTML = html;
   $('#famRejoin') && ($('#famRejoin').onclick = async e => { e.stopPropagation(); if (!confirm('가족 대화방에 다시 참여할까요?')) return;
     const { error } = await sb.rpc('family_room_rejoin'); if (error) return toast(error.message);
     await loadMessages(); toast('가족 대화방에 다시 참여했어요'); });
@@ -5933,14 +5938,16 @@ function renderPeople() {
   if ($('#onTitle')) $('#onTitle').textContent = `가족 ${ppl.length}명 · 접속 중 ${n}명`;
   renderStories();
   if (S.chatView === 'inbox' && $('#inbox')) renderInbox();
-  if (!$('#ppl')) return;
-  $('#ppl').innerHTML = ppl.map(p => `<span class="${p.on ? 'on' : ''}" title="${CHON[p.chon ?? 99]?.n || ''}" data-act="prof" data-u="${p.uid}" style="cursor:pointer">${avUrl(p.uid) ? `<img class="av-xs" src="${avUrl(p.uid)}" alt="">` : ''}${esc(p.nick)}</span>`).join('');
+  const el = $('#ppl'); if (!el) return;
+  const ppHtml = ppl.map(p => `<span class="${p.on ? 'on' : ''}" title="${CHON[p.chon ?? 99]?.n || ''}" data-act="prof" data-u="${p.uid}" style="cursor:pointer">${avUrl(p.uid) ? `<img class="av-xs" src="${avUrl(p.uid)}" alt="">` : ''}${esc(p.nick)}</span>`).join('');
+  const sig = ppHtml.replace(/[?&]token=[^"&]*/g, '');   // 서명 토큰 제외 비교 → 내용(접속상태·이름) 같으면 다시 안 그림(아바타 리로드 깜빡임 방지)
+  if (el._sig !== sig) { el._sig = sig; el.innerHTML = ppHtml; }
 }
 
 function subscribe() {
   channel = sb.channel('family-room', { config: { presence: { key: S.me.user_id } } });
   channel
-    .on('presence', { event: 'sync' }, () => { S.online = new Set(Object.keys(channel.presenceState())); renderPeople(); })
+    .on('presence', { event: 'sync' }, debounce(() => { S.online = new Set(Object.keys(channel.presenceState())); renderPeople(); }, 300))
     .on('broadcast', { event: 'typing' }, ({ payload: t }) => { if (!t || t.uid === S.me?.user_id) return;
       (S.typing[t.room] ||= {})[t.uid] = { nick: t.nick, until: Date.now() + 3500 };
       if (t.room === S.room && S.chatView === 'room') renderTyping(); })
