@@ -5036,22 +5036,6 @@ function openRoom(room) {
   S.room = room; S.chatView = 'room'; replyTo = null; pendImgs = []; pendStk = []; renderPendBar?.(); updateSend?.(); $('#stkPanel')?.classList.add('hidden'); pickRoomMsgs();
   $('#chatIn').placeholder = room === 'family' ? '가족에게 메시지...' : `${roomName(room)}에게 메시지...`;
   renderChatAll(true); clearSeenNotis();
-  // 첫 입장: 이미지·레이아웃이 확정되기 전에 바닥을 계산하면 한 화면만큼 위에서 멈춤 →
-  // 하단 이미지들이 실제 로딩될 때까지(최대 1초) 숨긴 채 매 프레임 바닥 고정, 그 뒤 보여줌.
-  const _c = $('#chat');
-  if (_c) {
-    _c.style.visibility = 'hidden';
-    const t0 = Date.now();
-    const lastImgs = [..._c.querySelectorAll('.b.media img, .b.mediagrid img')].slice(-6);
-    const settle = () => {
-      _c.scrollTop = _c.scrollHeight;
-      const pending = lastImgs.some(im => !im.complete);
-      const el = Date.now() - t0;
-      if ((pending || el < 120) && el < 1000) requestAnimationFrame(settle);
-      else { _c.scrollTop = _c.scrollHeight; _c.style.visibility = ''; }
-    };
-    requestAnimationFrame(settle);
-  }
 }
 function renderChatAll(forceBottom) {
   const inbox = S.chatView === 'inbox';
