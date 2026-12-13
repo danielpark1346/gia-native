@@ -1965,7 +1965,7 @@ $('#viewer').onclick = e => { if (e.target.id === 'viewer' || e.target.id === 'v
 /* =========================================================
  *  앨범 (인스타 피드)
  * ========================================================= */
-const POST_PAGE = 40;
+const POST_PAGE = 24;   // 초기 로딩 사진 수↓ → 첫 앨범 화면 빠르게(나머지는 스크롤 시 자동 로드)
 // more=true면 다음 페이지를 서버에서 더 가져와 이어붙이고, 아니면 지금 불러온 만큼 다시 로드
 async function loadPosts(more = false) {
   if (more && (S.loadingMore || !S.postsHasMore)) return;

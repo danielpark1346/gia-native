@@ -1,5 +1,5 @@
 // 지아 앨범 서비스 워커 — 앱 화면 캐시(오프라인) + 푸시 알림
-const VERSION = 'gia-v159';
+const VERSION = 'gia-v160';
 const SHELL = ['./', './index.html', './manifest.json', './icons/gia-192.png', './icons/gia-512.png'];
 const VAPID_PUBLIC = 'BDeGadkhm587baex4vs8JORBE9keKFiwt4w9mu5Ixx9dqLqO3T_4pFuf8SW_SOrxFjRWyX1S4Dk08Fhh5r8XF9c';
 const ROTATE_URL = 'https://nisdhfbrswznycpozprl.supabase.co/functions/v1/rotate-sub';
@@ -20,8 +20,8 @@ self.addEventListener('message', e => {
   if (e.data === 'version') { try { (e.ports && e.ports[0] ? e.ports[0] : e.source).postMessage({ swVersion: VERSION }); } catch (_) {} }
 });
 
-async function trimMedia() {   // 캐시 과다 방지: 최근 400개만 유지
-  try { const c = await caches.open(MEDIA); const keys = await c.keys(); for (let i = 0; i < keys.length - 400; i++) await c.delete(keys[i]); } catch (_) {}
+async function trimMedia() {   // 캐시 과다 방지: 최근 1000개 유지(많이 캐시 → 재방문 시 즉시 표시)
+  try { const c = await caches.open(MEDIA); const keys = await c.keys(); for (let i = 0; i < keys.length - 1000; i++) await c.delete(keys[i]); } catch (_) {}
 }
 
 self.addEventListener('fetch', e => {
