@@ -4865,7 +4865,11 @@ async function loadMessages() {
   if (!isVirtualRoom(S.room) && !S.room.startsWith('dm:') && !S.rooms[S.room]) { S.room = 'family'; S.chatView = 'inbox'; }
   pickRoomMsgs(); renderChatAll(true);
 }
-const signMsgMedia = list => signUrls(list.flatMap(m => [m.media_path, m.media_poster].filter(Boolean)));
+const signMsgMedia = async list => {   // 원본 + 채팅용 480px 썸네일 동시 서명 (채팅 사진 빠르게)
+  const paths = list.flatMap(m => [m.media_path, m.media_poster].filter(Boolean));
+  const imgPaths = list.filter(m => m.kind === 'image' && m.media_path).map(m => m.media_path);
+  await Promise.all([signUrls(paths), imgPaths.length ? signThumbs(imgPaths, 480) : Promise.resolve()]);
+};
 function pickRoomMsgs() { S.msgs = S.allMsgs.filter(m => (m.room || 'family') === S.room && visibleMsg(m)); }
 async function loadReads() {
   const { data } = await sb.from('chat_reads').select('user_id,room,last_read_id');
@@ -5179,7 +5183,7 @@ async function hydrateLinkPreviews() {
 }
 function bubbleHTML(m) {
   if (m.kind === 'image') { const ar = m.width && m.height ? `${m.width}/${m.height}` : '3/4';
-    return `<div class="b media" data-mid="${m.id}"><img src="${urlOf(m.media_path)}" alt="" style="aspect-ratio:${ar}" loading="lazy" decoding="async"></div>`; }
+    return `<div class="b media" data-mid="${m.id}"><img src="${dispUrl(m.media_path, 480)}" alt="" style="aspect-ratio:${ar}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${urlOf(m.media_path)}'"></div>`; }
   if (m.kind === 'video') { const ar = m.width && m.height ? `${m.width}/${m.height}` : '9/16';
     return `<div class="b media" data-mid="${m.id}"><video src="${urlOf(m.media_path)}" ${m.media_poster ? `poster="${urlOf(m.media_poster)}"` : ''} style="aspect-ratio:${ar}" controls playsinline preload="metadata"></video><button type="button" class="vx" data-vexp="${urlOf(m.media_path)}" title="크게 보기 · 저장">⤢</button></div>`; }
   if (m.kind === 'post') { const thumb = m.media_path ? urlOf(m.media_path) : '';
@@ -5206,7 +5210,7 @@ function bubbleHTML(m) {
 function groupBubbleHTML(items, mid) {
   const n = items.length, cls = n === 2 ? 'g2' : n === 3 ? 'g3' : 'g4';
   const show = items.slice(0, 4), extra = n - show.length;
-  return `<div class="b mediagrid ${cls}" data-mid="${mid}" data-grp="${items[0].grp}">${show.map((it, idx) => `<div class="gcell" data-gi="${idx}"><img src="${urlOf(it.media_path)}" alt="" loading="lazy" decoding="async">${idx === 3 && extra > 0 ? `<span class="gmore">+${extra}</span>` : ''}</div>`).join('')}</div>`;
+  return `<div class="b mediagrid ${cls}" data-mid="${mid}" data-grp="${items[0].grp}">${show.map((it, idx) => `<div class="gcell" data-gi="${idx}"><img src="${dispUrl(it.media_path, 480)}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${urlOf(it.media_path)}'">${idx === 3 && extra > 0 ? `<span class="gmore">+${extra}</span>` : ''}</div>`).join('')}</div>`;
 }
 function emojiOnly(str) {
   const s = (str || '').trim(); if (!s) return 0;

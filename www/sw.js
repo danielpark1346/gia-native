@@ -1,5 +1,5 @@
 // 지아 앨범 서비스 워커 — 앱 화면 캐시(오프라인) + 푸시 알림
-const VERSION = 'gia-v146';
+const VERSION = 'gia-v147';
 const SHELL = ['./', './index.html', './manifest.json', './icons/gia-192.png', './icons/gia-512.png'];
 const VAPID_PUBLIC = 'BDeGadkhm587baex4vs8JORBE9keKFiwt4w9mu5Ixx9dqLqO3T_4pFuf8SW_SOrxFjRWyX1S4Dk08Fhh5r8XF9c';
 const ROTATE_URL = 'https://nisdhfbrswznycpozprl.supabase.co/functions/v1/rotate-sub';
@@ -45,9 +45,14 @@ self.addEventListener('fetch', e => {
   }
 
   if (req.mode === 'navigate' || url.origin === location.origin) {
-    e.respondWith(fetch(req).then(res => {
-      const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); return res;
-    }).catch(() => caches.match(req).then(r => r || caches.match('./index.html'))));
+    e.respondWith((async () => {
+      const cachedP = caches.match(req);
+      const netP = fetch(req).then(res => { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); return res; }).catch(() => null);
+      const timeout = new Promise(r => setTimeout(() => r('T'), 1500));
+      const first = await Promise.race([netP, timeout]);          // 네트워크가 1.5초 내 오면 최신 사용
+      if (first && first !== 'T') return first;
+      return (await cachedP) || (await netP) || caches.match('./index.html');   // 느리면 캐시 먼저 → 앱 빠르게 열림
+    })());
     return;
   }
   if (url.hostname === 'cdn.jsdelivr.net' || url.hostname.endsWith('gstatic.com') || url.hostname === 'fonts.googleapis.com') {
