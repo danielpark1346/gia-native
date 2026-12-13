@@ -962,7 +962,7 @@ span.av-s{display:inline-grid}
   .app.chat-mode .chat-f{padding-bottom:calc(76px + var(--safe-b))}
   .app.room-mode .top{display:none}
   .app.room-mode aside{grid-row:1/-1;min-height:0}
-  body.kb-up .app.room-mode{position:fixed;top:0;left:0;right:0;height:var(--vvh,100dvh);transform:translateY(var(--vvtop,0px));z-index:50}
+  body.kb-up .app.room-mode{height:var(--vvh,100dvh)}
   .app.room-mode .chat-f{padding-bottom:calc(10px + var(--safe-b))}
   .app.room-mode #chatHead{padding-top:var(--safe-t)}
   .chip{padding:3px 10px 3px 3px}
@@ -5840,22 +5840,22 @@ if (window.visualViewport) {
   // 안드로이드는 resizes-content(카톡처럼 콘텐츠가 밀려 올라감)로 처리. iOS만 visualViewport 고정 필요.
   const isIOS = (window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'ios')
     || /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const onVV = () => {
+  const onVV = (fromResize) => {
     if (!isIOS) { if (document.body.classList.contains('kb-up')) scrollChat(); return; }
-    const kb = Math.max(0, window.innerHeight - vv.height - (vv.offsetTop || 0));
     const inRoom = S.tab === 'chat' && S.chatView === 'room' && matchMedia('(max-width:900px)').matches;
+    const kb = Math.max(0, window.innerHeight - vv.height - (vv.offsetTop || 0));
     if (inRoom && kb > 120) {
-      // 앱을 '보이는 영역(visualViewport)'에 완전히 고정 → 입력창·최신 메시지가 항상 키보드 위
+      // 앱 높이를 '보이는 영역'만큼으로 줄이고, iOS가 키보드 때문에 밀어올린 페이지를 다시 맨 위로 당김
+      // → 입력창과 최신 메시지가 항상 키보드 위에. (resize=키보드 열/닫힐 때만 당겨서 사용자의 위로 스크롤은 방해 안 함)
       document.documentElement.style.setProperty('--vvh', vv.height + 'px');
-      document.documentElement.style.setProperty('--vvtop', (vv.offsetTop || 0) + 'px');
       document.body.classList.add('kb-up');
-      scrollChat();
+      if (fromResize) { window.scrollTo(0, 0); scrollChat(); }
     } else {
       document.body.classList.remove('kb-up');
     }
   };
-  vv.addEventListener('resize', onVV);
-  vv.addEventListener('scroll', onVV);
+  vv.addEventListener('resize', () => onVV(true));
+  vv.addEventListener('scroll', () => onVV(false));
 }
 let _typingAt = 0;
 function sendTyping() { if (!channel || S.chatView !== 'room') return; const now = Date.now(); if (now - _typingAt < 1500) return; _typingAt = now;
