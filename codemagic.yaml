@@ -25,10 +25,14 @@ workflows:
         script: npm install
       - name: Add Android platform
         script: npx cap add android || true
-      - name: Bump Android minSdk to 23 (@capgo 의존성 요구)
+      - name: "Android SDK 버전 맞추기 (@capgo 의존성 - minSdk 23 / compileSdk·targetSdk 35)"
         script: |
           sed -i '' -E "s/minSdkVersion = [0-9]+/minSdkVersion = 23/" android/variables.gradle || true
-          echo "--- variables.gradle ---"; grep -n "minSdkVersion" android/variables.gradle || true
+          sed -i '' -E "s/compileSdkVersion = [0-9]+/compileSdkVersion = 35/" android/variables.gradle || true
+          sed -i '' -E "s/targetSdkVersion = [0-9]+/targetSdkVersion = 35/" android/variables.gradle || true
+          # AGP 8.2.1의 'max compileSdk 34' 경고/에러 억제 (SDK 35로 빌드 허용)
+          grep -q "suppressUnsupportedCompileSdk" android/gradle.properties 2>/dev/null || echo "android.suppressUnsupportedCompileSdk=35" >> android/gradle.properties
+          echo "--- variables.gradle ---"; grep -E "minSdkVersion|compileSdkVersion|targetSdkVersion" android/variables.gradle
       - name: Firebase config (google-services.json)
         script: cp native-config/google-services.json android/app/google-services.json
       - name: Generate app icon / splash
