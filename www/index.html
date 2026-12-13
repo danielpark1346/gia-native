@@ -2797,7 +2797,7 @@ $('#feed').addEventListener('click', async e => {
   const act = e.target.closest('[data-act]')?.dataset.act;
   const vexp = e.target.closest('[data-vexp]');
   if (vexp) { e.preventDefault(); e.stopPropagation(); const pp = S.posts.find(x => x.id === id); const wrap = vexp.closest('.vid');
-    if (pp && wrap) { const idx = [...wrap.parentElement.children].indexOf(wrap); const g = albumGallery(pp.id, Math.max(0, idx)); openViewer(g.items, { idx: g.idx }); }
+    if (pp && wrap) { const idx = [...wrap.parentElement.children].indexOf(wrap); openViewer(postGallery(pp), { idx: Math.max(0, idx) }); }   // 피드 상세: 해당 피드 안에서만
     else openViewer(vexp.dataset.vexp, { video: true, name: 'gia_video' }); return; }
   if (act === 'share') { openPostShare(id); return; }
   if (act === 'xshare') { sharePostLink(id); return; }
@@ -2810,7 +2810,7 @@ $('#feed').addEventListener('click', async e => {
     } else {
       card._lastTap = now; const tapped = e.target;
       card._tapT = setTimeout(() => { const p = S.posts.find(x => x.id === id); if (!p) return;
-        const idx = [...tapped.parentElement.children].indexOf(tapped); const g = albumGallery(p.id, Math.max(0, idx)); openViewer(g.items, { idx: g.idx }); }, 330);
+        const idx = [...tapped.parentElement.children].indexOf(tapped); openViewer(postGallery(p), { idx: Math.max(0, idx) }); }, 330);   // 피드 상세: 해당 피드 안에서만
     }
     return;
   }
