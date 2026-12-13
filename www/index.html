@@ -4857,15 +4857,11 @@ async function loadRooms() {
   S.cleared = Object.fromEntries((st || []).filter(x => x.cleared_at).map(x => [x.room, x.cleared_at]));
 }
 async function loadMessages() {
-  const sig = l => l.length + ':' + (l[l.length - 1]?.id || '');
-  const prevSig = sig(S.allMsgs);
   const { data } = await sb.from('messages').select('*').order('id', { ascending: false }).limit(500);
   S.allMsgs = (data || []).reverse();
   await Promise.all([loadReads(), loadReactions(), loadRooms(), loadMsgVotes(), signMsgMedia(S.allMsgs)]);
   if (!isVirtualRoom(S.room) && !S.room.startsWith('dm:') && !S.rooms[S.room]) { S.room = 'family'; S.chatView = 'inbox'; }
-  pickRoomMsgs();
-  // 메시지 집합이 실제로 바뀐 경우에만 재렌더(앱 복귀/입장 직후 불필요한 전체 재렌더 → 깜빡임 방지)
-  if (sig(S.allMsgs) !== prevSig) renderChatAll(true); else renderBadge();
+  pickRoomMsgs(); renderChatAll(true);
 }
 const signMsgMedia = list => signUrls(list.flatMap(m => [m.media_path, m.media_poster].filter(Boolean)));
 function pickRoomMsgs() { S.msgs = S.allMsgs.filter(m => (m.room || 'family') === S.room && visibleMsg(m)); }
