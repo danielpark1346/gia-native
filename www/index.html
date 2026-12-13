@@ -3720,12 +3720,13 @@ function renderDay() {
   const feeds = L.filter(l => FEED.includes(l.kind));
   const ml = L.filter(l => ['formula','pumped'].includes(l.kind)).reduce((a, l) => a + (l.amount_ml || 0), 0);
   const bfMin = L.filter(l => l.kind === 'breast').reduce((a, l) => a + ((l.left_sec || 0) + (l.right_sec || 0)) / 60, 0);
+  const botMin = L.filter(l => ['formula', 'pumped'].includes(l.kind) && l.ended_at).reduce((a, l) => a + (new Date(l.ended_at) - new Date(l.started_at)) / 6e4, 0);
   const sleepMin = L.filter(l => l.kind === 'sleep' && l.ended_at).reduce((a, l) => a + (new Date(l.ended_at) - new Date(l.started_at)) / 6e4, 0);
   const dp = L.filter(l => l.kind === 'diaper');
   const pee = dp.filter(l => l.detail !== 'poo').length, poo = dp.filter(l => l.detail !== 'pee').length;
   const par = isParent() || isGod();
   $('#daySum').innerHTML = `
-    <div><b>${feeds.length}회</b><small>수유${ml ? ` · ${ml}ml` : ''}${par && bfMin ? `<br>모유 ${Math.round(bfMin)}분` : ''}</small></div>
+    <div><b>${feeds.length}회</b><small>수유${ml ? ` · ${ml}ml` : ''}${par && (bfMin || botMin) ? `<br>${[bfMin ? `모유 ${Math.round(bfMin)}분` : '', botMin ? `젖병 ${Math.round(botMin)}분` : ''].filter(Boolean).join(' · ')}` : ''}</small></div>
     <div><b>${sleepMin ? hm(sleepMin).replace('시간', 'h').replace('분', 'm') : '-'}</b><small>수면</small></div>
     ${par || dp.length ? `<div><b>${dp.length}회</b><small>기저귀<br>소변 ${pee} · 대변 ${poo}</small></div>` : '<div><b>-</b><small>기저귀<br>비공개</small></div>'}
     <div><b>${L.filter(l => l.kind === 'note').length || '-'}</b><small>메모·일기</small></div>`;
