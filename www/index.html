@@ -5259,10 +5259,11 @@ function renderChat(forceBottom) {
         <div class="brow"><span class="bwrap">${bubble}${rxHTML}</span>${infoHTML}</div></div></div>${seenHTML}`);
   });
   box.innerHTML = out.join('');
-  if (forceBottom || nearBottom) { scrollChat(); box.querySelectorAll('img').forEach(img => img.addEventListener('load', () => (forceBottom || nearBottom) && scrollChat(), { once: true })); }
+  const kbUp = document.body.classList.contains('kb-up');   // 키보드 켜져 있으면 새 메시지 항상 바닥으로
+  if (forceBottom || nearBottom || kbUp) { scrollChat(); box.querySelectorAll('img').forEach(img => img.addEventListener('load', () => (forceBottom || nearBottom || document.body.classList.contains('kb-up')) && scrollChat(), { once: true })); }
   markRead(); renderBadge(); hydrateLinkPreviews();
 }
-function scrollChat() { const c = $('#chat'); requestAnimationFrame(() => c.scrollTop = c.scrollHeight); }
+function scrollChat() { const c = $('#chat'); if (!c) return; const go = () => c.scrollTop = c.scrollHeight; requestAnimationFrame(go); setTimeout(go, 60); setTimeout(go, 180); }   // iOS 키보드 상태에서도 확실히 바닥으로
 function renderBadge() { const n = S.me ? totalUnread() : 0; const b = $('#chatBadge'); b.textContent = n > 99 ? '99+' : n; b.classList.toggle('hidden', !n); }
 
 const chatVisible = () => document.visibilityState === 'visible' && $('#s-app') && !$('#s-app').classList.contains('hidden')
