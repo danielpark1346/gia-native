@@ -1955,11 +1955,13 @@ const reloadPosts = debounce(() => loadPosts(false), 700);
 
 async function signUrls(paths) {
   const now = Date.now();
-  const need = paths.filter(p => !S.urls[p] || S.urls[p].exp < now);
-  for (let i = 0; i < need.length; i += 100) {
-    const { data } = await sb.storage.from('photos').createSignedUrls(need.slice(i, i + 100), 60 * 60 * 6);
+  const need = [...new Set(paths.filter(p => !S.urls[p] || S.urls[p].exp < now))];
+  const batches = [];
+  for (let i = 0; i < need.length; i += 100) batches.push(need.slice(i, i + 100));
+  await Promise.all(batches.map(async b => {   // 순차 → 병렬로 서명 요청(로딩 속도 개선)
+    const { data } = await sb.storage.from('photos').createSignedUrls(b, 60 * 60 * 6);
     (data || []).forEach(d => { if (d.signedUrl) S.urls[d.path] = { url: d.signedUrl, exp: now + 5.5 * 3600e3 }; });
-  }
+  }));
 }
 const urlOf = p => S.urls[p]?.url || '';
 // 피드/그리드용 리사이즈 썸네일 서명 (Supabase 이미지 변환, 토큰에 크기 포함). 원본보다 훨씬 작아 첫 로딩이 빠름
@@ -5177,7 +5179,7 @@ async function hydrateLinkPreviews() {
 }
 function bubbleHTML(m) {
   if (m.kind === 'image') { const ar = m.width && m.height ? `${m.width}/${m.height}` : '3/4';
-    return `<div class="b media" data-mid="${m.id}"><img src="${urlOf(m.media_path)}" alt="" style="aspect-ratio:${ar}"></div>`; }
+    return `<div class="b media" data-mid="${m.id}"><img src="${urlOf(m.media_path)}" alt="" style="aspect-ratio:${ar}" loading="lazy" decoding="async"></div>`; }
   if (m.kind === 'video') { const ar = m.width && m.height ? `${m.width}/${m.height}` : '9/16';
     return `<div class="b media" data-mid="${m.id}"><video src="${urlOf(m.media_path)}" ${m.media_poster ? `poster="${urlOf(m.media_poster)}"` : ''} style="aspect-ratio:${ar}" controls playsinline preload="metadata"></video><button type="button" class="vx" data-vexp="${urlOf(m.media_path)}" title="크게 보기 · 저장">⤢</button></div>`; }
   if (m.kind === 'post') { const thumb = m.media_path ? urlOf(m.media_path) : '';
@@ -5204,7 +5206,7 @@ function bubbleHTML(m) {
 function groupBubbleHTML(items, mid) {
   const n = items.length, cls = n === 2 ? 'g2' : n === 3 ? 'g3' : 'g4';
   const show = items.slice(0, 4), extra = n - show.length;
-  return `<div class="b mediagrid ${cls}" data-mid="${mid}" data-grp="${items[0].grp}">${show.map((it, idx) => `<div class="gcell" data-gi="${idx}"><img src="${urlOf(it.media_path)}" alt="">${idx === 3 && extra > 0 ? `<span class="gmore">+${extra}</span>` : ''}</div>`).join('')}</div>`;
+  return `<div class="b mediagrid ${cls}" data-mid="${mid}" data-grp="${items[0].grp}">${show.map((it, idx) => `<div class="gcell" data-gi="${idx}"><img src="${urlOf(it.media_path)}" alt="" loading="lazy" decoding="async">${idx === 3 && extra > 0 ? `<span class="gmore">+${extra}</span>` : ''}</div>`).join('')}</div>`;
 }
 function emojiOnly(str) {
   const s = (str || '').trim(); if (!s) return 0;
