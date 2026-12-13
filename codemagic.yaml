@@ -10,7 +10,7 @@
 workflows:
   android-release:
     name: Gia Android (Play)
-    instance_type: linux_x2
+    instance_type: mac_mini_m2   # 무료 500분/월 (Linux는 무료분 없어 결제 필요). 안드로이드도 macOS에서 빌드 OK
     max_build_duration: 60
     environment:
       android_signing:
