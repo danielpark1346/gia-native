@@ -5302,8 +5302,9 @@ function renderChat(forceBottom) {
         <div class="brow"><span class="bwrap">${bubble}${rxHTML}</span>${infoHTML}</div></div></div>${seenHTML}`);
   });
   const html = out.join('');
-  const changed = box._sigHTML !== html;   // 직전 렌더와 HTML이 같으면 DOM을 교체하지 않음 → 불필요한 재렌더(읽음·재동기화 등) 깜빡임 방지
-  if (changed) { box._sigHTML = html; box.innerHTML = html; }
+  const sig = html.replace(/[?&]token=[^"&]*/g, '');   // 서명 토큰은 세션/갱신마다 바뀌므로 비교에서 제외 → 내용 같으면 재렌더 안 함(깜빡임·이미지 리로드로 인한 말림 방지)
+  const changed = box._sig !== sig;
+  if (changed) { box._sig = sig; box.innerHTML = html; }
   if (forceBottom) {
     box.scrollTop = box.scrollHeight;   // 교체로 0으로 리셋된 걸 즉시(동기) 바닥으로 → 맨 위가 그려지는 깜빡임 방지
     scrollChat();
