@@ -452,6 +452,8 @@ img.av{object-fit:cover;cursor:pointer;display:block}span.av{cursor:pointer}
 .ppl span.on{color:var(--ink);font-weight:700}
 .ppl span.on::before{background:var(--ok);box-shadow:0 0 0 3px rgba(61,220,132,.18)}
 .chat{flex:1;overflow-y:auto;overflow-x:hidden;padding:14px 14px 8px;display:flex;flex-direction:column;gap:4px;min-height:0;overscroll-behavior:contain}
+.load-older{align-self:center;margin:4px auto 10px;padding:7px 16px;border:0;border-radius:20px;background:var(--s2);color:var(--sub);font-size:13px;font-weight:700;cursor:pointer}
+.load-older:active{background:var(--s3)}
 .chat{gap:2px!important}
 .ch-new{margin-left:auto}.ch-info{color:var(--ink)}.ch-top .ch-acts{margin-left:auto;display:flex;align-items:center;gap:0}
 .cnt-s{font-style:normal;color:var(--sub);font-weight:500;font-size:13px}
@@ -4899,7 +4901,7 @@ async function loadMessages() {
   S.allMsgs = (data || []).reverse();
   await Promise.all([loadReads(), loadReactions(), loadRooms(), loadMsgVotes(), signMsgMedia(S.allMsgs)]);
   if (!isVirtualRoom(S.room) && !S.room.startsWith('dm:') && !S.rooms[S.room]) { S.room = 'family'; S.chatView = 'inbox'; }
-  pickRoomMsgs(); renderChatAll(true);
+  pickRoomMsgs(); renderChatAll();   // 새로고침은 강제 바닥 스크롤 안 함 → 열어둔 방의 스크롤 위치 유지(말려올라감 방지)
   cacheSave();
 }
 const signMsgMedia = async list => {   // 원본 + 채팅용 480px 썸네일 동시 서명 (채팅 사진 빠르게)
@@ -5076,7 +5078,7 @@ const INFO_SVG = '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="
 function openRoom(room) {
   if (room === 'family' && S.famOut && !inFamily()) { toast('가족 대화방에 참여하고 있지 않아요'); return; }
   if (S.chatView !== 'room' && matchMedia('(max-width:900px)').matches) try { history.pushState({ gia: 'room' }, ''); } catch (e) {}
-  S.room = room; S.chatView = 'room'; replyTo = null; pendImgs = []; pendStk = []; renderPendBar?.(); updateSend?.(); $('#stkPanel')?.classList.add('hidden'); pickRoomMsgs();
+  S.room = room; S.chatView = 'room'; S.chatLimit = 60; replyTo = null; pendImgs = []; pendStk = []; renderPendBar?.(); updateSend?.(); $('#stkPanel')?.classList.add('hidden'); pickRoomMsgs();
   $('#chatIn').placeholder = room === 'family' ? '가족에게 메시지...' : `${roomName(room)}에게 메시지...`;
   renderChatAll(true); clearSeenNotis();
 }
@@ -5258,6 +5260,13 @@ function emojiOnly(str) {
     return m && m.length <= 8 ? m.length : 0;
   } catch (e) { return 0; }
 }
+function loadOlderChat() {   // '이전 메시지 보기' → 더 렌더하면서 보던 위치 유지(바닥 기준 거리 보존)
+  const box = $('#chat'); if (!box) return;
+  const fromBottom = box.scrollHeight - box.scrollTop;
+  S.chatLimit = (S.chatLimit || 60) + 60;
+  renderChat();
+  box.scrollTop = box.scrollHeight - fromBottom;
+}
 function renderChat(forceBottom) {
   if (S.chatView !== 'room') { renderInbox(); renderBadge(); return; }
   const box = $('#chat');
@@ -5269,7 +5278,11 @@ function renderChat(forceBottom) {
       <p style="margin-top:14px"><b style="color:var(--ink)">${esc(roomName(S.room))}</b>${S.room === 'family' ? '<br>가족 모두가 함께하는 대화방이에요.' : dm ? '님과의 1:1 대화예요.<br>둘만 볼 수 있어요.' : `<br>${roomPhones(S.room).length}명이 함께하는 단체방이에요.`}</p></div>`;
     renderBadge(); return;
   }
-  const out = []; const ms = S.msgs;
+  const LIMIT = S.chatLimit || 60;
+  const full = S.msgs;
+  const ms = full.length > LIMIT ? full.slice(-LIMIT) : full;   // 최근 LIMIT개만 렌더(빠름). 더 있으면 상단 버튼으로 로드
+  const out = [];
+  if (full.length > ms.length) out.push('<button type="button" class="load-older" onclick="loadOlderChat()">이전 메시지 보기</button>');
   const same = (a, b) => a && b && personOf(a.created_by) === personOf(b.created_by) && dkey(a.created_at) === dkey(b.created_at) && Math.abs(new Date(b.created_at) - new Date(a.created_at)) < 5 * 6e4;
   const lastMineIdx = ms.length - 1 - [...ms].reverse().findIndex(isMineMsg);
   const dm = S.room.startsWith('dm:');
