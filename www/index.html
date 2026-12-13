@@ -1984,7 +1984,7 @@ async function loadPosts(more = false) {
   }
   const allPaths = S.postsRaw.flatMap(p => p.post_photos.flatMap(ph => [ph.path, ph.poster].filter(Boolean)));
   const imgPaths = S.postsRaw.flatMap(p => p.post_photos.filter(ph => !isVid(ph)).map(ph => ph.path));
-  await Promise.all([signUrls(allPaths), signThumbs(imgPaths, 800)]);   // 원본(전체화면용)+피드 썸네일 동시 서명
+  await Promise.all([signUrls(allPaths), signThumbs(imgPaths, 640)]);   // 원본(전체화면용)+피드 썸네일 동시 서명
   S.posts = devFilter(S.postsRaw);
   renderAlbum();
   cacheSave();
@@ -2420,7 +2420,7 @@ function renderAlbum() {
       g.items.forEach(p => { const phs = [...p.post_photos].sort((a, b) => a.sort - b.sort);
         if (phs.length) phs.forEach(ph => {
           if (isVid(ph)) { const pv = ph.poster ? urlOf(ph.poster) : ''; cells.push(`<button type="button" class="acell vcell" data-date="${g.k}" data-i="${pi++}">${pv ? `<img loading="lazy" src="${pv}" alt="">` : ''}<i class="pv">▶</i></button>`); }
-          else cells.push(`<button type="button" class="acell shim" data-date="${g.k}" data-i="${pi++}"><img loading="lazy" src="${dispUrl(ph.path, 800)}" alt="" onload="this.parentElement.classList.add('imgld')" onerror="this.onerror=null;this.src='${urlOf(ph.path)}'"><i class="pv2"></i></button>`); });
+          else cells.push(`<button type="button" class="acell shim" data-date="${g.k}" data-i="${pi++}"><img loading="lazy" src="${dispUrl(ph.path, 640)}" alt="" onload="this.parentElement.classList.add('imgld')" onerror="this.onerror=null;this.src='${urlOf(ph.path)}'"><i class="pv2"></i></button>`); });
         else cells.push(`<button type="button" class="acell textcell" data-pid="${p.id}"><span>${esc((p.caption || '').slice(0, 80))}</span></button>`); });
       return `<section id="d-${g.k}">${head(g)}<div class="agrid">${cells.join('')}</div></section>`;
     }).join('');
@@ -2513,7 +2513,7 @@ $('#albumFilter').addEventListener('click', e => { const b = e.target.closest('b
 function mediaHTML(ph) {
   if (isVid(ph)) return `<div class="vid"><video class="feedvid" src="${urlOf(ph.path)}" ${ph.poster ? `poster="${urlOf(ph.poster)}"` : ''} controls muted loop playsinline webkit-playsinline preload="metadata"></video>
     <span class="vmute" aria-hidden="true">🔇</span>${ph.duration ? `<span class="dur">▶ ${clock(ph.duration)}</span>` : ''}<button type="button" class="vx" data-vexp="${urlOf(ph.path)}" title="크게 보기 · 저장">⤢</button></div>`;
-  return `<img loading="lazy" alt="" src="${dispUrl(ph.path, 800)}" onerror="this.onerror=null;this.src='${urlOf(ph.path)}'">`;
+  return `<img loading="lazy" alt="" src="${dispUrl(ph.path, 640)}" onerror="this.onerror=null;this.src='${urlOf(ph.path)}'">`;
 }
 // 인스타처럼: 피드 영상이 화면에 들어오면 음소거 자동재생, 벗어나면 정지. 🔇 탭하면 소리
 let _vidObs;
@@ -4403,7 +4403,7 @@ function openProfile(uid) {
       <input type="file" id="prFile" accept="image/*" hidden>` : ''}
     <div class="ptab">▦ 게시물</div>
     ${posts.length ? `<div class="grid3">${posts.map(p => { const f = [...p.post_photos].sort((a, b) => a.sort - b.sort)[0];
-        const gsrc = f ? (isVid(f) ? (f.poster ? urlOf(f.poster) : '') : dispUrl(f.path, 800)) : '';   // 원본 대신 썸네일
+        const gsrc = f ? (isVid(f) ? (f.poster ? urlOf(f.poster) : '') : dispUrl(f.path, 640)) : '';   // 원본 대신 썸네일
         return `<button class="gi ${!f ? 'gi-text' : ''}" data-id="${p.id}" style="${gsrc ? `background-image:url('${gsrc}')` : ''}">
           ${!f ? `<span>${esc((p.caption || '').slice(0, 70))}</span>` : ''}
           ${p.post_photos.some(isVid) ? '<i>▶</i>' : p.post_photos.length > 1 ? '<i>❐</i>' : ''}
