@@ -5012,6 +5012,7 @@ function openRoom(room) {
 }
 function renderChatAll(forceBottom) {
   const inbox = S.chatView === 'inbox';
+  if (inbox) $('#stkPanel')?.classList.add('hidden');   // 방 밖(목록)에선 스티커 패널 항상 닫기
   $('#aside').classList.toggle('inbox-mode', inbox);
   $('#s-app').classList.toggle('room-mode', !inbox && S.tab === 'chat');
   renderChatHead(); updateAddBtn();
