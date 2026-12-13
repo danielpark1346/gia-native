@@ -5036,6 +5036,14 @@ function openRoom(room) {
   S.room = room; S.chatView = 'room'; replyTo = null; pendImgs = []; pendStk = []; renderPendBar?.(); updateSend?.(); $('#stkPanel')?.classList.add('hidden'); pickRoomMsgs();
   $('#chatIn').placeholder = room === 'family' ? '가족에게 메시지...' : `${roomName(room)}에게 메시지...`;
   renderChatAll(true); clearSeenNotis();
+  // 첫 입장(네트워크 로딩 중)에 바닥 맞추는 과정이 눈에 보여 '올라가는' 느낌 → 안착될 때까지 아주 잠깐 숨겼다 보여줌
+  const _c = $('#chat');
+  if (_c) {
+    _c.style.visibility = 'hidden';
+    const t0 = Date.now();
+    const settle = () => { _c.scrollTop = _c.scrollHeight; if (Date.now() - t0 < 280) requestAnimationFrame(settle); else _c.style.visibility = ''; };
+    requestAnimationFrame(settle);
+  }
 }
 function renderChatAll(forceBottom) {
   const inbox = S.chatView === 'inbox';
