@@ -25,6 +25,10 @@ workflows:
         script: npm install
       - name: Add Android platform
         script: npx cap add android || true
+      - name: Bump Android minSdk to 23 (@capgo 의존성 요구)
+        script: |
+          sed -i '' -E "s/minSdkVersion = [0-9]+/minSdkVersion = 23/" android/variables.gradle || true
+          echo "--- variables.gradle ---"; grep -n "minSdkVersion" android/variables.gradle || true
       - name: Firebase config (google-services.json)
         script: cp native-config/google-services.json android/app/google-services.json
       - name: Generate app icon / splash
