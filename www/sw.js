@@ -1,5 +1,5 @@
 // 지아 앨범 서비스 워커 — 앱 화면 캐시(오프라인) + 푸시 알림
-const VERSION = 'gia-v147';
+const VERSION = 'gia-v148';
 const SHELL = ['./', './index.html', './manifest.json', './icons/gia-192.png', './icons/gia-512.png'];
 const VAPID_PUBLIC = 'BDeGadkhm587baex4vs8JORBE9keKFiwt4w9mu5Ixx9dqLqO3T_4pFuf8SW_SOrxFjRWyX1S4Dk08Fhh5r8XF9c';
 const ROTATE_URL = 'https://nisdhfbrswznycpozprl.supabase.co/functions/v1/rotate-sub';
@@ -45,13 +45,12 @@ self.addEventListener('fetch', e => {
   }
 
   if (req.mode === 'navigate' || url.origin === location.origin) {
+    // 캐시 우선(stale-while-revalidate): 캐시가 있으면 즉시 반환(앱이 바로 열림) + 백그라운드로 최신 받아 갱신.
+    // 새 버전은 새 SW 제어권 획득 시 앱이 자동 새로고침(controllerchange)으로 반영 → 최신성 유지.
     e.respondWith((async () => {
-      const cachedP = caches.match(req);
+      const cached = await caches.match(req) || (req.mode === 'navigate' ? await caches.match('./index.html') : null);
       const netP = fetch(req).then(res => { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); return res; }).catch(() => null);
-      const timeout = new Promise(r => setTimeout(() => r('T'), 1500));
-      const first = await Promise.race([netP, timeout]);          // 네트워크가 1.5초 내 오면 최신 사용
-      if (first && first !== 'T') return first;
-      return (await cachedP) || (await netP) || caches.match('./index.html');   // 느리면 캐시 먼저 → 앱 빠르게 열림
+      return cached || (await netP) || caches.match('./index.html');
     })());
     return;
   }

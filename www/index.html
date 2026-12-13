@@ -5183,7 +5183,7 @@ async function hydrateLinkPreviews() {
 }
 function bubbleHTML(m) {
   if (m.kind === 'image') { const ar = m.width && m.height ? `${m.width}/${m.height}` : '3/4';
-    return `<div class="b media" data-mid="${m.id}"><img src="${dispUrl(m.media_path, 480)}" alt="" style="aspect-ratio:${ar}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${urlOf(m.media_path)}'"></div>`; }
+    return `<div class="b media" data-mid="${m.id}"><img src="${dispUrl(m.media_path, 480)}" alt="" style="aspect-ratio:${ar}" decoding="async" onerror="this.onerror=null;this.src='${urlOf(m.media_path)}'"></div>`; }
   if (m.kind === 'video') { const ar = m.width && m.height ? `${m.width}/${m.height}` : '9/16';
     return `<div class="b media" data-mid="${m.id}"><video src="${urlOf(m.media_path)}" ${m.media_poster ? `poster="${urlOf(m.media_poster)}"` : ''} style="aspect-ratio:${ar}" controls playsinline preload="metadata"></video><button type="button" class="vx" data-vexp="${urlOf(m.media_path)}" title="크게 보기 · 저장">⤢</button></div>`; }
   if (m.kind === 'post') { const thumb = m.media_path ? urlOf(m.media_path) : '';
@@ -5210,7 +5210,7 @@ function bubbleHTML(m) {
 function groupBubbleHTML(items, mid) {
   const n = items.length, cls = n === 2 ? 'g2' : n === 3 ? 'g3' : 'g4';
   const show = items.slice(0, 4), extra = n - show.length;
-  return `<div class="b mediagrid ${cls}" data-mid="${mid}" data-grp="${items[0].grp}">${show.map((it, idx) => `<div class="gcell" data-gi="${idx}"><img src="${dispUrl(it.media_path, 480)}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${urlOf(it.media_path)}'">${idx === 3 && extra > 0 ? `<span class="gmore">+${extra}</span>` : ''}</div>`).join('')}</div>`;
+  return `<div class="b mediagrid ${cls}" data-mid="${mid}" data-grp="${items[0].grp}">${show.map((it, idx) => `<div class="gcell" data-gi="${idx}"><img src="${dispUrl(it.media_path, 480)}" alt="" decoding="async" onerror="this.onerror=null;this.src='${urlOf(it.media_path)}'">${idx === 3 && extra > 0 ? `<span class="gmore">+${extra}</span>` : ''}</div>`).join('')}</div>`;
 }
 function emojiOnly(str) {
   const s = (str || '').trim(); if (!s) return 0;
@@ -5266,12 +5266,7 @@ function renderChat(forceBottom) {
   });
   const html = out.join('');
   const changed = box._sigHTML !== html;   // 직전 렌더와 HTML이 같으면 DOM을 교체하지 않음 → 불필요한 재렌더(읽음·재동기화 등) 깜빡임 방지
-  if (changed) {
-    box._sigHTML = html; box.innerHTML = html;
-    // iOS에서 lazy 이미지는 화면 밖이면 높이 예약이 안 돼 바닥 계산이 틀어짐 → 하단(보이는) 이미지만 eager로 즉시 로딩해 높이 확보. 위쪽은 lazy 유지(속도).
-    const med = box.querySelectorAll('.b.media img, .b.mediagrid img');
-    for (let i = Math.max(0, med.length - 10); i < med.length; i++) med[i].loading = 'eager';
-  }
+  if (changed) { box._sigHTML = html; box.innerHTML = html; }
   if (forceBottom) {
     box.scrollTop = box.scrollHeight;   // 교체로 0으로 리셋된 걸 즉시(동기) 바닥으로 → 맨 위가 그려지는 깜빡임 방지
     scrollChat();
