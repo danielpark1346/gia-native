@@ -603,7 +603,8 @@ aside:not(.inbox-mode) .inbox{display:none}
 /* 카톡/인스타식: 말풍선+반응 묶음 옆에 시간 바닥정렬 */
 .brow{display:flex;align-items:flex-end;gap:5px;max-width:100%;min-width:0}
 .mrow.mine .brow{flex-direction:row-reverse}
-.bwrap{position:relative;min-width:0;display:inline-flex}
+.bwrap{position:relative;min-width:0;max-width:100%;display:inline-flex;flex-direction:column;gap:3px;align-items:flex-start}
+.mrow.mine .bwrap{align-items:flex-end}
 .minfo{display:flex;flex-direction:column;align-items:flex-start;flex:0 0 auto;gap:1px}
 .minfo .mtime{margin:0}
 .minfo .edited{margin:0}
