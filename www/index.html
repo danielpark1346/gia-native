@@ -5804,6 +5804,30 @@ async function nativePickContact() {
   } catch (e) { console.warn('pickContact', e); return null; }
 }
 
+// ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
+// 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
+// 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
+const APP_VERSION = 'gia-v166';   // 배포 때 sw.js VERSION이랑 같이 올림
+const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
+async function checkOTA() {
+  try {
+    if (!isNative()) return;
+    const CU = (Cap && Cap.Plugins && Cap.Plugins.CapacitorUpdater) || window.CapacitorUpdater;
+    if (!CU) return;
+    try { await CU.notifyAppReady(); } catch (_) {}            // 현재 번들 정상 → 자동 롤백 방지
+    const r = await fetch(OTA_MANIFEST + '?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return;
+    const m = await r.json();                                   // { version, url }
+    if (!m || !m.version || !m.url) return;
+    let cur = APP_VERSION;
+    try { const c = await CU.current(); const v = c && c.bundle && c.bundle.version; if (v && /\d/.test(v)) cur = v; } catch (_) {}
+    const num = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
+    if (num(m.version) <= num(cur)) return;                     // 최신 아니면 skip
+    const bundle = await CU.download({ url: m.url, version: m.version });
+    if (bundle && bundle.id) { await CU.set(bundle); }          // 다음 실행부터 조용히 적용
+  } catch (e) { try { console.warn('OTA', e); } catch (_) {} }
+}
+
 // 로그인 직후: 알림 켜기 안내
 function maybeAskPush() {
   if (!S.me) return;
@@ -6281,6 +6305,7 @@ function maybeShowInstall() {
 }
 $('#instSkip').onclick = () => { try { sessionStorage.setItem('jia_inst_skip', '1'); } catch {} $('#install').classList.add('hidden'); };
 maybeShowInstall();
+try { checkOTA(); } catch (e) {}   // 네이티브 앱: 백그라운드로 새 웹 번들 확인·다운로드
 if ('serviceWorker' in navigator) {
   // 새 버전 배포 → 새 서비스워커가 제어권을 잡으면 한 번만 자동 새로고침해서 바로 반영
   let swReloading = false;
