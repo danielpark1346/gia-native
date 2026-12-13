@@ -76,12 +76,8 @@ workflows:
         script: npx cap sync ios
       - name: Pods
         script: cd ios/App && pod install
-      - name: Set up code signing
-        script: |
-          keychain initialize
-          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
-          keychain add-certificates
-          xcode-project use-profiles
+      - name: Apply signing profiles
+        script: xcode-project use-profiles   # ios_signing + gia_asc 연동이 인증서/프로파일 자동 생성·적용
       - name: Build ipa
         script: |
           xcode-project build-ipa --workspace "$XCODE_WORKSPACE" --scheme "$XCODE_SCHEME"
