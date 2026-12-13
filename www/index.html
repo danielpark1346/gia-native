@@ -2193,7 +2193,11 @@ function svRender() {
       const tick = now => { if (!svState) return; const p = Math.min(1, (now - t0) / DUR); bar.style.width = (p * 100) + '%'; if (p < 1) svState.raf = requestAnimationFrame(tick); else svGo(0, 1); };
       svState.raf = requestAnimationFrame(tick); };
     if (img && img.complete && img.naturalWidth) start();   // 캐시됨
-    else if (img) { img.addEventListener('load', start, { once: true }); img.addEventListener('error', start, { once: true }); }
+    else if (img) {
+      const fs = setTimeout(start, 8000);   // 끝까지 로딩 실패해도 멈춰있지 않게
+      img.addEventListener('load', () => { clearTimeout(fs); start(); }, { once: true });
+      // error 시엔 바로 진행하지 않음: onerror 가 원본으로 폴백 → 그 load 를 기다림
+    }
     else start();
   }
 }
