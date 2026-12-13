@@ -2,64 +2,17 @@
 # 사용법: https://codemagic.io 가입 → 이 저장소 연결 → 아래 워크플로우 실행
 # 서명/계정 키는 파일에 넣지 말고 Codemagic UI의 "Environment variables & groups"에 등록하세요.
 #
-# 필요한 환경변수 그룹:
-#  - app_store_connect:  APP_STORE_CONNECT_ISSUER_ID, APP_STORE_CONNECT_KEY_IDENTIFIER, APP_STORE_CONNECT_PRIVATE_KEY, CERTIFICATE_PRIVATE_KEY
-#  - google_play:        GCLOUD_SERVICE_ACCOUNT_CREDENTIALS (Play 배포용 서비스 계정 JSON)
-#  - android_keystore:   Codemagic UI → Code signing identities → Android keystore 업로드 (참조 이름 giakeystore)
+# 필요한 환경변수 그룹/서명:
+#  - android_keystore:   Codemagic UI → Code signing identities → Android keystore 업로드 (참조 이름 giakeystore)  ← 지금 필요
+#  - google_play:        GCLOUD_SERVICE_ACCOUNT_CREDENTIALS (Play 자동배포용) ← 첫 수동 업로드 후 되살릴 때 필요
+#  - app_store_connect:  App Store Connect 연동 ← 애플 계정/키 준비되면 iOS 워크플로우와 함께 되살림
 
 workflows:
-  ios-release:
-    name: Gia iOS (App Store)
-    instance_type: mac_mini_m2
-    max_build_duration: 60
-    environment:
-      groups:
-        - app_store_connect
-      vars:
-        BUNDLE_ID: "com.giafamily.gia"
-        XCODE_WORKSPACE: "ios/App/App.xcworkspace"
-        XCODE_SCHEME: "App"
-      node: 20
-      xcode: latest
-      cocoapods: default
-    scripts:
-      - name: npm install
-        script: npm install
-      - name: Add iOS platform
-        script: npx cap add ios || true
-      - name: Firebase config (GoogleService-Info.plist)
-        script: cp native-config/GoogleService-Info.plist ios/App/App/GoogleService-Info.plist
-      - name: Generate app icon / splash
-        script: |
-          npm i -D @capacitor/assets
-          npx capacitor-assets generate --ios || true
-      - name: Capacitor sync (iOS)
-        script: npx cap sync ios
-      - name: Pods
-        script: cd ios/App && pod install
-      - name: Set up code signing
-        script: |
-          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
-          keychain initialize
-          keychain add-certificates
-          xcode-project use-profiles
-      - name: Build ipa
-        script: |
-          xcode-project build-ipa --workspace "$XCODE_WORKSPACE" --scheme "$XCODE_SCHEME"
-    artifacts:
-      - build/ios/ipa/*.ipa
-    publishing:
-      app_store_connect:
-        auth: integration
-        submit_to_testflight: true   # 심사 전 TestFlight 먼저 (원하면 submit_to_app_store: true)
-
   android-release:
     name: Gia Android (Play)
     instance_type: linux_x2
     max_build_duration: 60
     environment:
-      groups:
-        - google_play
       android_signing:
         - giakeystore
       vars:
@@ -84,8 +37,55 @@ workflows:
           ./gradlew bundleRelease
     artifacts:
       - android/app/build/outputs/**/*.aab
-    publishing:
-      google_play:
-        credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
-        track: internal          # 내부 테스트 트랙 먼저 (production 으로 바꾸면 정식)
-        submit_as_draft: true
+    # 첫 빌드는 AAB만 받아서 Play에 '수동 업로드' → 이후 아래 publishing 주석 해제하면 자동 배포됨
+    # publishing:
+    #   google_play:
+    #     credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
+    #     track: internal
+    #     submit_as_draft: true
+
+# ===== iOS: 애플 개발자 계정 + App Store Connect 연동(app_store_connect 그룹) 준비되면 주석 해제 =====
+#  ios-release:
+#    name: Gia iOS (App Store)
+#    instance_type: mac_mini_m2
+#    max_build_duration: 60
+#    environment:
+#      groups:
+#        - app_store_connect
+#      vars:
+#        BUNDLE_ID: "com.giafamily.gia"
+#        XCODE_WORKSPACE: "ios/App/App.xcworkspace"
+#        XCODE_SCHEME: "App"
+#      node: 20
+#      xcode: latest
+#      cocoapods: default
+#    scripts:
+#      - name: npm install
+#        script: npm install
+#      - name: Add iOS platform
+#        script: npx cap add ios || true
+#      - name: Firebase config (GoogleService-Info.plist)
+#        script: cp native-config/GoogleService-Info.plist ios/App/App/GoogleService-Info.plist
+#      - name: Generate app icon / splash
+#        script: |
+#          npm i -D @capacitor/assets
+#          npx capacitor-assets generate --ios || true
+#      - name: Capacitor sync (iOS)
+#        script: npx cap sync ios
+#      - name: Pods
+#        script: cd ios/App && pod install
+#      - name: Set up code signing
+#        script: |
+#          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
+#          keychain initialize
+#          keychain add-certificates
+#          xcode-project use-profiles
+#      - name: Build ipa
+#        script: |
+#          xcode-project build-ipa --workspace "$XCODE_WORKSPACE" --scheme "$XCODE_SCHEME"
+#    artifacts:
+#      - build/ios/ipa/*.ipa
+#    publishing:
+#      app_store_connect:
+#        auth: integration
+#        submit_to_testflight: true
