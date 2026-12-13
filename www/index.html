@@ -5414,7 +5414,8 @@ bindLongPress($('#chat'), '.b[data-mid]', b => openMsgSheet(+b.dataset.mid), (b,
   if (vexp) { openViewer(vexp.dataset.vexp, { video: true, name: 'gia_video' }); return; }
   if (e.target.tagName === 'VIDEO') return;
   b._to = setTimeout(() => { const img = b.querySelector('img');
-    if (img) openViewer(img.src, { name: 'gia' }); else openMsgSheet(mid); }, 330);
+    if (img) { const m = S.msgs.find(x => x.id === mid) || S.allMsgs.find(x => x.id === mid);   // 확대는 썸네일 말고 원본 고화질로
+      openViewer(m && m.media_path ? urlOf(m.media_path) : img.src, { name: 'gia' }); } else openMsgSheet(mid); }, 330);
 });
 $('#chat').addEventListener('click', e => {
   const qr = e.target.closest('.qr'); if (qr) { const row = $(`#chat .mrow[data-id="${qr.dataset.qr}"]`);
