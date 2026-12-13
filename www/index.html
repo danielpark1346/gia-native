@@ -5262,7 +5262,12 @@ function renderChat(forceBottom) {
   });
   const html = out.join('');
   const changed = box._sigHTML !== html;   // 직전 렌더와 HTML이 같으면 DOM을 교체하지 않음 → 불필요한 재렌더(읽음·재동기화 등) 깜빡임 방지
-  if (changed) { box._sigHTML = html; box.innerHTML = html; }
+  if (changed) {
+    box._sigHTML = html; box.innerHTML = html;
+    // iOS에서 lazy 이미지는 화면 밖이면 높이 예약이 안 돼 바닥 계산이 틀어짐 → 하단(보이는) 이미지만 eager로 즉시 로딩해 높이 확보. 위쪽은 lazy 유지(속도).
+    const med = box.querySelectorAll('.b.media img, .b.mediagrid img');
+    for (let i = Math.max(0, med.length - 10); i < med.length; i++) med[i].loading = 'eager';
+  }
   if (forceBottom) {
     box.scrollTop = box.scrollHeight;   // 교체로 0으로 리셋된 걸 즉시(동기) 바닥으로 → 맨 위가 그려지는 깜빡임 방지
     scrollChat();
