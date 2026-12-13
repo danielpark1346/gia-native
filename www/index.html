@@ -5259,9 +5259,13 @@ function renderChat(forceBottom) {
         <div class="brow"><span class="bwrap">${bubble}${rxHTML}</span>${infoHTML}</div></div></div>${seenHTML}`);
   });
   box.innerHTML = out.join('');
-  // 첫 입장·보내기(forceBottom)나 원래 바닥에 있었으면 바닥으로. 과거 메시지 보는 중이면 그 자리 유지.
-  if (forceBottom || atBottom) scrollChat();
-  else box.scrollTop = prevTop;
+  // 첫 입장·보내기(forceBottom)나 원래 바닥에 있었으면 바닥으로(늦게 뜨는 이미지까지 바닥 유지). 과거 메시지 보는 중이면 그 자리 유지.
+  if (forceBottom || atBottom) {
+    scrollChat();
+    box.querySelectorAll('img').forEach(img => img.addEventListener('load', () => (forceBottom || atBottom) && scrollChat(), { once: true }));
+  } else {
+    box.scrollTop = prevTop;
+  }
   markRead(); renderBadge(); hydrateLinkPreviews();
 }
 function scrollChat() { const c = $('#chat'); if (!c) return; const go = () => c.scrollTop = c.scrollHeight; requestAnimationFrame(go); setTimeout(go, 60); setTimeout(go, 180); }
