@@ -5841,16 +5841,12 @@ if (window.visualViewport) {
     if (S.tab === 'chat' && S.chatView === 'room') scrollChat();
   });
 }
-// iOS 전용: 입력창 첫 포커스 때 iOS가 window를 억지로 스크롤해 레이아웃이 튀는 것 방지 → 페이지를 맨 위로 되돌림
+// iOS: 입력창 포커스 때 iOS가 입력창을 키보드 위로 올려줌 → 그 뒤 메시지 목록만 바닥으로 스크롤해 최신 메시지가 보이게
+// (window 스크롤은 건드리지 않음: 건드리면 입력창이 다시 키보드 뒤로 숨음)
 if (/iphone|ipad|ipod/i.test(navigator.userAgent) || (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) {
   document.addEventListener('focusin', (e) => {
     if (!e.target.closest || !e.target.closest('.chat-f')) return;
-    [0, 50, 150, 300].forEach(d => setTimeout(() => {
-      const se = document.scrollingElement || document.documentElement;
-      if (se) se.scrollTop = 0;
-      window.scrollTo(0, 0);
-      scrollChat();
-    }, d));
+    [100, 250, 450].forEach(d => setTimeout(scrollChat, d));
   });
 }
 let _typingAt = 0;
