@@ -5558,6 +5558,7 @@ async function openXRoom(fam, room, space) {
   if (!fam || fam === ACTIVE_FAM) { setTab('chat'); openRoom(room); return; }
   if (!XSAVE) XSAVE = { me: S.me, members: S.members, allMsgs: S.allMsgs, rooms: S.rooms, rx: S.rx, reads: S.reads, cleared: S.cleared, room: S.room };
   VFAM = fam;
+  if (matchMedia('(max-width:900px)').matches) try { history.pushState({ gia: 'xroom' }, ''); } catch (e) {}   // 하드웨어 back 대응(openRoom은 chatView가 이미 room이라 push 건너뜀)
   S.room = room; S.chatView = 'room';   // 인박스 뒤집힘 방지: 바로 방 모드로
   setTab('chat');
   const box = $('#chat'); if (box) { box._sig = null; box.innerHTML = '<div class="empty" style="padding:50px 10px"><p class="muted">불러오는 중…</p></div>'; }
@@ -6377,7 +6378,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v219';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v220';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
@@ -6517,7 +6518,7 @@ function routeHash() { const h = location.hash.slice(1);
   if (h.startsWith('calev=')) { goToCalEvent(decodeURIComponent(h.slice(6))); return; }
   if (['album', 'today', 'feed', 'chat', 'cal'].includes(h)) setTab(h); }
 addEventListener('hashchange', routeHash);
-addEventListener('popstate', () => { if (S.tab === 'chat' && S.chatView === 'room') { S.chatView = 'inbox'; renderChatAll(); } });
+addEventListener('popstate', () => { if (S.tab === 'chat' && S.chatView === 'room') { S.chatView = 'inbox'; $('#stkPanel')?.classList.add('hidden'); if (VFAM) { restoreVFAM(); renderChatAll(); loadOverview().catch(() => {}); } renderChatAll(); } });
 // 지금 이 푸시(채팅방)를 보고 있어서 알림을 안 띄워도 되는지
 function suppressPush(pd) {
   if (document.visibilityState !== 'visible' || !started) return false;
