@@ -106,7 +106,7 @@ h2,h3{margin:0;letter-spacing:-.02em}
 .ob-row [data-rm]{background:none;border:0;color:var(--dim);font-size:16px;padding:2px 6px;flex:0 0 auto;cursor:pointer}
 
 /* ---------- 앱 레이아웃 ---------- */
-.app{display:grid;width:100%;max-width:100vw;overflow:hidden;grid-template-columns:minmax(0,1fr) 360px;grid-template-rows:auto minmax(0,1fr);height:100dvh;background:var(--bg)}
+.app{display:grid;width:100%;max-width:100vw;overflow:hidden;grid-template-columns:minmax(0,1fr) 360px;grid-template-rows:auto minmax(0,1fr);height:var(--app-h,100dvh);background:var(--bg)}
 .top{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:10px 18px;padding-top:calc(10px + var(--safe-t));
   background:rgba(0,0,0,.88);border-bottom:1px solid var(--line);z-index:5}
 .baby{display:flex;align-items:baseline;gap:10px;flex:none;white-space:nowrap}
@@ -5823,7 +5823,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v176';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v177';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
@@ -5889,6 +5889,12 @@ function clearSeenNotis() {
   if (document.visibilityState !== 'visible' || !S.me) return;
   const desk = matchMedia('(min-width:901px)').matches;
   clearNotis(t => TAB_TAGS[S.tab]?.(t) || (desk && TAB_TAGS.chat(t)));
+  clearNativeBadge();
+}
+// 홈 아이콘 뱃지(네이티브 푸시 누적) 비우기 — 앱을 보고 있으면 전달된 알림/뱃지 제거해 인앱 상태와 일치시킴
+function clearNativeBadge() {
+  try { if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {}); } catch (_) {}
+  try { if (isNative()) { const PN = Cap.Plugins && Cap.Plugins.PushNotifications; if (PN && PN.removeAllDeliveredNotifications) PN.removeAllDeliveredNotifications(); } } catch (_) {}
 }
 // 알림을 눌러 들어왔을 때 해당 탭으로
 // 특정 게시물로 이동 + 강조 (피드에 없으면 더 불러오며 찾기)
@@ -6015,6 +6021,12 @@ if (window.visualViewport) {
     if (S.tab === 'chat' && S.chatView === 'room' && ae && ae.closest && ae.closest('.chat-f')) scrollChat();
   });
 }
+// 콜드스타트/OTA 리로드 직후 WebView가 100dvh를 잘못 잡아 입력창이 화면 밖으로 밀리는 문제 방지:
+// 실제 innerHeight를 재서 .app 높이(--app-h)에 고정. 진입/복귀/리사이즈마다 재측정.
+function setAppH() { try { const h = Math.round(window.innerHeight); if (h > 80) document.documentElement.style.setProperty('--app-h', h + 'px'); } catch (_) {} }
+setAppH(); setTimeout(setAppH, 120); setTimeout(setAppH, 400); setTimeout(setAppH, 900);
+['resize', 'orientationchange', 'pageshow'].forEach(ev => addEventListener(ev, () => { setAppH(); setTimeout(setAppH, 250); }));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { setAppH(); setTimeout(setAppH, 250); } });
 let _typingAt = 0;
 function sendTyping() { if (!channel || S.chatView !== 'room') return; const now = Date.now(); if (now - _typingAt < 1500) return; _typingAt = now;
   try { channel.send({ type: 'broadcast', event: 'typing', payload: { room: S.room, uid: S.me.user_id, nick: S.me.nickname } }); } catch (e) {} }
