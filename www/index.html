@@ -4834,16 +4834,48 @@ function renderRadioState(loading) {
 }
 $('#radioBtn') && ($('#radioBtn').onclick = () => { if (Radio.current) { Radio.stop(); } else openRadio(); });
 const RADIO_BASE = 'https://de1.api.radio-browser.info';
-const mapStations = data => (data || []).filter(s => s.url_resolved).map(s => ({ name: s.name.trim().slice(0, 42), url: s.url_resolved, bitrate: s.bitrate }))
-  .sort((a, b) => (/\.m3u8/i.test(a.url) ? 1 : 0) - (/\.m3u8/i.test(b.url) ? 1 : 0));   // mp3/aac 먼저(재생 안정)
+// 재생 가능한 방송만 선별: https + 비-HLS + mp3/aac 계열, 최근 체크 통과
+const rdPlayable = s => s.https && !s.hls && (s.codec === 'MP3' || s.codec === 'AAC' || s.codec === 'AAC+' || s.codec === 'OGG');
+const mapStations = data => (data || []).filter(s => s.url_resolved && s.lastcheckok !== 0).map(s => ({
+  name: s.name.trim().replace(/\s+/g, ' ').slice(0, 40), url: s.url_resolved, bitrate: s.bitrate,
+  codec: (s.codec || '').toUpperCase(), https: /^https:/i.test(s.url_resolved), hls: /\.m3u8/i.test(s.url_resolved) || /HLS/i.test(s.codec || '')
+}));
 async function rbFetch(qs) { const r = await fetch(`${RADIO_BASE}/json/stations/${qs}`); return mapStations(await r.json()); }
+async function rbPlayable(qs, n = 12) {
+  const list = await rbFetch(qs); const seen = new Set(); const out = [];
+  for (const s of list.filter(rdPlayable)) { const k = s.name.toLowerCase(); if (seen.has(k)) continue; seen.add(k); out.push(s); if (out.length >= n) break; }
+  return out;
+}
+// 전 세계 어디서나 안정적으로 열리는, 제가 선별한 방송들(https·직접 스트림)
+const RADIO_CURATED = {
+  sleep: [
+    { name: 'Radio Paradise · Mellow (잔잔)', url: 'https://stream.radioparadise.com/mellow-128' },
+    { name: 'SomaFM · Drone Zone (앰비언트)', url: 'https://ice1.somafm.com/dronezone-128-mp3' },
+    { name: 'SomaFM · Deep Space One (우주)', url: 'https://ice1.somafm.com/deepspaceone-128-mp3' },
+    { name: 'SomaFM · Fluid (몽환)', url: 'https://ice1.somafm.com/fluid-128-mp3' },
+    { name: 'SomaFM · Space Station (잔잔 일렉)', url: 'https://ice1.somafm.com/spacestation-128-mp3' },
+  ],
+  classic: [
+    { name: 'WQXR Classical (뉴욕)', url: 'https://stream.wqxr.org/wqxr' },
+    { name: 'Venice Classic Radio (이탈리아)', url: 'https://uk2.streamingpulse.com/ssl/vcr1' },
+    { name: 'Linn Classical (Hi-Fi)', url: 'https://radio.linn.co.uk:8003/autodj' },
+    { name: 'SomaFM · Sonic Universe (재즈)', url: 'https://ice1.somafm.com/sonicuniverse-128-mp3' },
+  ],
+  lofi: [
+    { name: 'SomaFM · Groove Salad (칠)', url: 'https://ice1.somafm.com/groovesalad-128-mp3' },
+    { name: 'SomaFM · Groove Salad Classic', url: 'https://ice1.somafm.com/gsclassic-128-mp3' },
+    { name: 'SomaFM · Secret Agent (라운지)', url: 'https://ice1.somafm.com/secretagent-128-mp3' },
+    { name: 'Radio Paradise · Main Mix', url: 'https://stream.radioparadise.com/aac-128' },
+    { name: 'SomaFM · Beat Blender', url: 'https://ice1.somafm.com/beatblender-128-mp3' },
+  ],
+};
 const RADIO_CATS = [
-  { k: 'sleep',   label: '🌙 수면',   q: 'bytagexact/ambient?limit=30&hidebroken=true&order=clickcount&reverse=true' },
-  { k: 'classic', label: '🎼 클래식', q: 'bytagexact/classical?limit=30&hidebroken=true&order=clickcount&reverse=true' },
-  { k: 'lofi',    label: '🎧 로파이', q: 'bytag/lofi?limit=30&hidebroken=true&order=clickcount&reverse=true' },
-  { k: 'kr',      label: '🇰🇷 한국',  q: 'bycountrycodeexact/KR?limit=30&hidebroken=true&order=clickcount&reverse=true' },
-  { k: 'us',      label: '🇺🇸 미국',  q: 'bycountrycodeexact/US?limit=30&hidebroken=true&order=clickcount&reverse=true' },
-  { k: 'bbc',     label: '🇬🇧 BBC',   q: 'search?limit=30&hidebroken=true&order=clickcount&reverse=true&name=BBC' },
+  { k: 'sleep',   label: '🌙 수면',   curated: 'sleep' },
+  { k: 'classic', label: '🎼 클래식', curated: 'classic' },
+  { k: 'lofi',    label: '🎧 로파이', curated: 'lofi' },
+  { k: 'kr',      label: '🇰🇷 한국',  q: 'bycountrycodeexact/KR?limit=120&hidebroken=true&order=votes&reverse=true' },
+  { k: 'us',      label: '🇺🇸 미국',  q: 'bycountrycodeexact/US?limit=120&hidebroken=true&order=votes&reverse=true' },
+  { k: 'gb',      label: '🇬🇧 영국',  q: 'bycountrycodeexact/GB?limit=120&hidebroken=true&order=votes&reverse=true' },
 ];
 function rdBtns(list) { return list.map((s, i) => `<button type="button" class="ghost rd-st" data-i="${i}" style="width:100%;text-align:left;margin-top:6px">📻 ${esc(s.name)}${s.bitrate ? ` <small class="muted">${s.bitrate}k</small>` : ''}</button>`).join(''); }
 function openRadio() {
@@ -4856,24 +4888,25 @@ function openRadio() {
       </div>
       <div id="rdSearchBox" class="pwbox hidden" style="margin-top:8px"><input id="rdQ" placeholder="방송 이름 검색 (예: jazz, piano, KBS)" enterkeyhint="search"><button type="button" class="pweye" id="rdGo">검색</button></div>
       <div id="rdList" style="margin-top:8px;min-height:120px"></div>
-      <p class="muted" style="font-size:11px;margin-top:8px;line-height:1.5">공개 인터넷 방송만 재생돼요. 지상파(KBS·MBC·SBS, BBC 음악 FM)는 지역제한으로 안 잡힐 수 있어요.</p></div>`, async () => {
+      <p class="muted" style="font-size:11px;margin-top:8px;line-height:1.5">수면·클래식·로파이는 <b>잘 열리는 방송만 선별</b>했어요. 한국·미국·영국은 재생 가능한(https·mp3) 공개 방송만 보여줘요.</p></div>`, async () => {
     renderRadioState();
     const listEl = $('#rdList');
     const wire = () => listEl.querySelectorAll('.rd-st').forEach(b => b.onclick = () => Radio.play(RD_LIST[+b.dataset.i]));
     let RD_LIST = [];
     const loadCat = async (cat) => {
       $$('#rdChips .rd-cat').forEach(x => x.classList.toggle('on', x.dataset.k === cat.k));
+      if (cat.curated) { RD_LIST = RADIO_CURATED[cat.curated]; listEl.innerHTML = rdBtns(RD_LIST); wire(); return; }
       listEl.innerHTML = '<p class="muted" style="text-align:center;padding:18px 0;font-size:13px">불러오는 중…</p>';
-      try { RD_LIST = await rbFetch(cat.q);
-        listEl.innerHTML = RD_LIST.length ? rdBtns(RD_LIST) : '<p class="muted" style="text-align:center;padding:18px 0;font-size:13px">방송을 찾지 못했어요.</p>'; wire();
+      try { RD_LIST = await rbPlayable(cat.q, 12);
+        listEl.innerHTML = RD_LIST.length ? rdBtns(RD_LIST) : '<p class="muted" style="text-align:center;padding:18px 0;font-size:13px">지금 재생 가능한 방송이 없어요. 검색을 이용해보세요.</p>'; wire();
       } catch (_) { listEl.innerHTML = '<p class="muted" style="text-align:center;padding:18px 0;font-size:13px">목록을 불러오지 못했어요. 잠시 후 다시 시도해주세요.</p>'; }
     };
     const doSearch = async () => {
       const q = $('#rdQ').value.trim(); if (!q) return;
       $$('#rdChips .rd-cat').forEach(x => x.classList.toggle('on', x.dataset.k === 'search'));
       listEl.innerHTML = '<p class="muted" style="text-align:center;padding:18px 0;font-size:13px">검색 중…</p>';
-      try { RD_LIST = await rbFetch(`search?limit=30&hidebroken=true&order=clickcount&reverse=true&name=${encodeURIComponent(q)}`);
-        listEl.innerHTML = RD_LIST.length ? rdBtns(RD_LIST) : '<p class="muted" style="text-align:center;padding:18px 0;font-size:13px">검색 결과가 없어요.</p>'; wire();
+      try { RD_LIST = await rbPlayable(`search?limit=60&hidebroken=true&order=votes&reverse=true&name=${encodeURIComponent(q)}`, 15);
+        listEl.innerHTML = RD_LIST.length ? rdBtns(RD_LIST) : '<p class="muted" style="text-align:center;padding:18px 0;font-size:13px">재생 가능한 결과가 없어요.</p>'; wire();
       } catch (_) { listEl.innerHTML = '<p class="muted" style="text-align:center;padding:18px 0;font-size:13px">검색에 실패했어요.</p>'; }
     };
     $$('#rdChips .rd-cat').forEach(b => b.onclick = () => {
@@ -6622,7 +6655,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v238';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v239';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
