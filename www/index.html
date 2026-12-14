@@ -523,6 +523,9 @@ img.av{object-fit:cover;cursor:pointer;display:block}span.av{cursor:pointer}
 #chatHead .ppl{margin-top:10px}
 .inbox{flex:1;overflow-y:auto;padding:6px 0}
 .irow{display:flex;align-items:center;gap:12px;width:100%;padding:10px 16px;text-align:left;color:var(--ink)}
+.inbox-sec{padding:14px 16px 6px;font-size:12px;font-weight:800;color:var(--sub)}
+.irow.xspace .xsp-badge{width:48px;height:48px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:800;color:#fff;background:linear-gradient(135deg,#7C5CFF,#C86BFF)}
+.xsp-tag{font-size:11px;font-weight:700;color:var(--accent);background:var(--soft);border-radius:10px;padding:1px 7px;margin-left:4px;vertical-align:middle}
 .irow:active,.irow:hover{background:var(--s1)}
 .itx{flex:1;display:flex;flex-direction:column;min-width:0}
 .itx b{font-size:15px;font-weight:600}
@@ -1886,7 +1889,10 @@ async function startApp() {
   setTab(S.tab);
   if (started) return; started = true;
   renderChatAll();
-  loadPosts(); loadMessages();   // 핵심(앨범·채팅) 먼저 로드
+  loadPosts(); loadMessages().then(() => {   // 핵심(앨범·채팅) 먼저 로드
+    const pr = localStorage.getItem('jia_openRoom');   // 다른 스페이스 전환 직후 그 방 자동 열기
+    if (pr) { localStorage.removeItem('jia_openRoom'); setTab('chat'); setTimeout(() => openRoom(pr), 200); }
+  });
   loadStories().then(renderStories);
   setTimeout(() => { loadDay(); loadFeeds(); loadEvents(); loadGrowth(); }, 500);   // 보조 탭 데이터는 잠시 뒤 → 핵심 로딩 대역폭 확보
   subscribe(); routeHash(); consumePendingNav();
@@ -5184,7 +5190,7 @@ async function loadRooms() {
 async function loadMessages() {
   const { data } = await sb.from('messages').select('*').order('id', { ascending: false }).limit(500);
   S.allMsgs = (data || []).reverse();
-  await Promise.all([loadReads(), loadReactions(), loadRooms(), loadMsgVotes(), signMsgMedia(S.allMsgs)]);
+  await Promise.all([loadReads(), loadReactions(), loadRooms(), loadMsgVotes(), signMsgMedia(S.allMsgs), loadOverview()]);
   if (!isVirtualRoom(S.room) && !S.room.startsWith('dm:') && !S.rooms[S.room]) { S.room = 'family'; S.chatView = 'inbox'; }
   pickRoomMsgs(); renderChatAll();   // 새로고침은 강제 바닥 스크롤 안 함 → 열어둔 방의 스크롤 위치 유지(말려올라감 방지)
   cacheSave();
@@ -5195,6 +5201,15 @@ const signMsgMedia = async list => {   // 원본(배치 서명) + 채팅용 480p
   await Promise.all([signUrls(paths), imgPaths.length ? signThumbs(imgPaths, 480) : Promise.resolve()]);
 };
 function pickRoomMsgs() { S.msgs = S.allMsgs.filter(m => (m.room || 'family') === S.room && visibleMsg(m)); }
+async function loadOverview() {   // 내가 속한 모든 스페이스의 대화방 요약(통합 받은함용)
+  try { const { data } = await sb.rpc('my_chat_overview'); S.overview = Array.isArray(data) ? data : []; } catch (_) { S.overview = []; }
+}
+function roomLabelGeneric(room) {
+  return room === 'family' ? '가족 대화방' : room === 'paternal' ? '아빠쪽 대화방' : room === 'maternal' ? '엄마쪽 대화방'
+    : room === 'chat' ? '대화방' : room.startsWith('dm:') ? '1:1 대화' : room.startsWith('r:') ? '단체 대화방' : '대화방';
+}
+const kindPrev = k => k === 'poll' ? '📊 투표' : k === 'post' ? '📷 게시물' : k === 'image' ? '📷 사진' : k === 'video' ? '🎬 영상' : k === 'sticker' ? '😊 스티커' : k === 'file' ? '📄 파일' : k === 'storyreply' ? '💬 스토리 답장' : '';
+function xspaceUnread() { return (S.overview || []).filter(o => o.family_id !== ACTIVE_FAM).reduce((s, o) => s + (o.unread || 0), 0); }
 async function loadReads() {
   const { data } = await sb.from('chat_reads').select('user_id,room,last_read_id');
   S.reads = {}; (data || []).forEach(r => { (S.reads[r.room] ||= {})[r.user_id] = r.last_read_id; });
@@ -5213,7 +5228,7 @@ const isMineMsg = m => personOf(m.created_by) === personOf(S.me.user_id);
 const msgPreview = m => (m.kind === 'poll' || m.poll) ? ('📊 ' + (m.poll?.q || '투표')) : m.kind === 'post' ? '📷 게시물' : m.kind === 'image' ? '📷 사진' : m.kind === 'video' ? '🎬 영상' : m.kind === 'sticker' ? '😊 스티커' : m.kind === 'file' ? ('📄 ' + (m.file_name || '파일')) : m.kind === 'storyreply' ? ('💬 ' + (m.body || '스토리 답장')) : m.body;
 function myLastRead(room) { let mx = 0; Object.entries(S.reads[room] || {}).forEach(([u, id]) => { if (personOf(u) === S.me.phone) mx = Math.max(mx, id); }); return mx; }
 function unreadIn(room) { const last = myLastRead(room); return S.allMsgs.filter(m => (m.room || 'family') === room && m.id > last && !isMineMsg(m) && visibleMsg(m)).length; }
-function totalUnread() { const rooms = new Set(S.allMsgs.map(m => m.room || 'family')); let n = 0; rooms.forEach(r => n += unreadIn(r)); return n; }
+function totalUnread() { const rooms = new Set(S.allMsgs.map(m => m.room || 'family')); let n = 0; rooms.forEach(r => n += unreadIn(r)); return n + xspaceUnread(); }
 function readersOf(m) {
   const room = m.room || 'family', best = {};
   Object.entries(S.reads[room] || {}).forEach(([u, id]) => { const p = personOf(u); best[p] = Math.max(best[p] || 0, id); });
@@ -5244,6 +5259,7 @@ function renderInbox() {
       <span class="itx"><b>${esc(roomName(r.room))}${grp && r.room !== 'family' ? ` <i class="cnt-s">${roomPhones(r.room).length}</i>` : ''}</b><small>${preview}${lm ? ` · ${shortAgo(lm.created_at)}` : ''}</small></span>
       ${r.unread ? `<span class="ibadge">${r.unread > 99 ? '99+' : r.unread}</span>` : ''}</button>`;
   }).join('') + (!inFamily() && S.famLeftSelf ? `<button class="irow" id="famRejoin">${roomAvatar('family')}<span class="itx"><b>가족 대화방</b><small>나간 방이에요 · 눌러서 다시 참여하기</small></span></button>` : '')
+    + xspaceInbox()
     + `<p class="muted" style="text-align:center;padding:14px">대화방을 길게 누르면 삭제·나가기를 할 수 있어요</p>`;
   const el = $('#inbox'); const sig = html.replace(/[?&]token=[^"&]*/g, '');   // 토큰 제외 비교 → 내용 같으면 안 그림(깜빡임 방지)
   if (el._sig === sig) return;
@@ -5251,6 +5267,26 @@ function renderInbox() {
   $('#famRejoin') && ($('#famRejoin').onclick = async e => { e.stopPropagation(); if (!confirm('가족 대화방에 다시 참여할까요?')) return;
     const { error } = await sb.rpc('family_room_rejoin'); if (error) return toast(error.message);
     await loadMessages(); toast('가족 대화방에 다시 참여했어요'); });
+}
+function xspaceInbox() {   // 다른 스페이스에서 온 대화방(통합) — 탭하면 그 스페이스로 전환해 열림
+  const xs = (S.overview || []).filter(o => o.family_id !== ACTIVE_FAM).sort((a, b) => (b.last_id || 0) - (a.last_id || 0));
+  if (!xs.length) return '';
+  return `<div class="inbox-sec">다른 가족 스페이스</div>` + xs.map(o => {
+    const sp = String(o.space_name || '가족').replace(/^박/, '');
+    const mine = o.last_by && o.last_by === S.me.user_id;
+    const prev = o.last_body ? (mine ? '나: ' : '') + esc(o.last_body) : kindPrev(o.last_kind) || '대화를 시작해보세요';
+    return `<button class="irow xspace ${o.unread ? 'unread' : ''}" data-room="${esc(o.room)}" data-fam="${o.family_id}" data-space="${esc(sp)}">
+      <span class="xsp-badge">${esc(sp.slice(0, 1))}</span>
+      <span class="itx"><b>${esc(roomLabelGeneric(o.room))} <i class="xsp-tag">${esc(sp)}네</i></b><small>${prev}${o.last_at ? ` · ${shortAgo(o.last_at)}` : ''}</small></span>
+      ${o.unread ? `<span class="ibadge">${o.unread > 99 ? '99+' : o.unread}</span>` : ''}</button>`;
+  }).join('');
+}
+function switchToSpaceRoom(fam, room, spaceName) {
+  if (!fam || fam === ACTIVE_FAM) { openRoom(room); return; }
+  localStorage.setItem('jia_familyId', fam); setActiveFam(fam);
+  localStorage.setItem('jia_openRoom', room); localStorage.removeItem('jia_babyId');
+  toast(`${spaceName || '다른 가족'} 스페이스로 이동…`, 1500);
+  setTimeout(() => location.reload(), 350);
 }
 const shortAgo = t => { const m = (Date.now() - new Date(t)) / 6e4; return m < 1 ? '방금' : m < 60 ? `${Math.floor(m)}분` : m < 1440 ? `${Math.floor(m / 60)}시간` : `${Math.floor(m / 1440)}일`; };
 // 탭 = 열기, 길게 누르기 = 방 정보
@@ -5347,7 +5383,7 @@ bindLongPress($('#feed'), '.card', card => {
   const idx = Math.max(0, Math.min(photos.length - 1, Math.round((car?.scrollLeft || 0) / w)));
   openMediaSheet(p, photos[idx]);
 });
-bindLongPress($('#inbox'), '.irow[data-room]', b => openRoomInfo(b.dataset.room), b => openRoom(b.dataset.room));
+bindLongPress($('#inbox'), '.irow[data-room]', b => { if (!b.dataset.fam) openRoomInfo(b.dataset.room); }, b => { if (b.dataset.fam) switchToSpaceRoom(b.dataset.fam, b.dataset.room, b.dataset.space); else openRoom(b.dataset.room); });
 
 function renderChatHead() {
   const h = $('#chatHead');
@@ -6056,7 +6092,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v200';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v201';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
