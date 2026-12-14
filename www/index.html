@@ -96,6 +96,15 @@ h2,h3{margin:0;letter-spacing:-.02em}
 .segpick .spk{flex:1;padding:12px 8px;border-radius:12px;border:1.5px solid var(--line2);background:var(--s2);color:var(--sub);font-size:15px;font-weight:600}
 .segpick .spk.on{border-color:var(--accent);color:var(--ink);background:var(--soft)}
 .segpick .spk.boy.on{border-color:#5FA8FF;background:rgba(95,168,255,.14);color:#CFE4FF}
+.smlist{display:flex;flex-direction:column;gap:2px;margin:6px 0}
+.smrow{display:flex;align-items:center;gap:12px;width:100%;padding:14px 10px;background:none;border:0;border-radius:12px;text-align:left;color:var(--ink);cursor:pointer}
+.smrow:active{background:var(--s1)}
+.smrow .smic{font-size:22px;width:28px;text-align:center;flex:none}
+.smrow .smtx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.smrow .smtx b{font-size:16px;font-weight:600}
+.smrow .smtx small{font-size:12.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.smrow .smar{color:var(--sub);font-size:20px;flex:none}
+.smback{background:none;border:0;color:var(--ink);font-size:28px;line-height:1;padding:0 6px 0 0;cursor:pointer;flex:none}
 .gate-or{display:flex;align-items:center;gap:10px;color:var(--dim);font-size:12px;margin:16px 0 8px}
 .gate-or::before,.gate-or::after{content:"";flex:1;height:1px;background:var(--line)}
 .gate-create{width:100%;font-size:15px;font-weight:700;padding:13px;border:1.5px solid var(--line2);border-radius:14px}
@@ -5823,7 +5832,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v179';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v180';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
@@ -6100,19 +6109,17 @@ window.addEventListener('pageshow', () => { if (started && S.me) consumePendingN
  *  설정
  * ========================================================= */
 $('#btnSettings').onclick = openSettings;
-async function openSettings() {
+async function openSettings() { settingsNav('menu'); }
+async function settingsNav(page) {
   const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
   const isNativeApp = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
   const standalone = isNativeApp || matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-  openModal(`<div class="sheet-h"><h3>⚙️ 설정</h3><button data-close>✕</button></div>
-    <div class="sec"><h3>내 정보</h3>
-      <div class="inv"><div class="grow">${esc(S.me.nickname)}<small>${fmtPhone(S.me.phone)} · ${CHON[S.me.chon ?? 99].n} · ${isParent() ? '부모 (모든 사진 보기·기록·사진 올리기)' : `${CHON[S.me.chon ?? 99].n}에게 공개된 사진을 볼 수 있어요`}</small></div>
-      <button id="sRen">내 프로필</button></div></div>
-    ${standalone ? '' : `<div class="sec"><h3>📲 앱으로 설치하기</h3>
-      <p class="muted" style="line-height:1.6">${isIOS ? 'Safari 아래쪽 <b>공유 버튼(□↑)</b> → <b>홈 화면에 추가</b>를 누르세요.<br>홈 화면 앱에서만 수유 알림을 받을 수 있어요.' : '브라우저 메뉴(⋮) → <b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 누르세요.'}</p>
-      ${deferredInstall ? '<button class="ghost" id="sInstall">지금 설치하기</button>' : ''}</div>`}
-    ${isParent() ? `
-    <div class="sec"><h3>👶 아기 정보</h3>
+  const parent = isParent();
+  const backH = t => `<div class="sheet-h"><button class="smback" id="smBack" aria-label="뒤로">‹</button><h3 style="flex:1">${t}</h3><button data-close>✕</button></div>`;
+  const row = (id, ic, label, sub) => `<button class="smrow" id="${id}"><span class="smic">${ic}</span><span class="smtx"><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</span><span class="smar">›</span></button>`;
+
+  if (page === 'baby') {
+    openModal(backH('👶 아기 프로필') + `<div class="sec">
       <label>이름</label><input id="fName" value="${esc(S.fam.baby_name)}">
       <label>생일</label><input id="fBirth" type="date" value="${S.fam.baby_birth || ''}">
       <label>성별 <span class="muted" style="font-weight:400;font-size:12px">· 앱 테마색이 바뀌어요</span></label>
@@ -6121,8 +6128,20 @@ async function openSettings() {
         <button type="button" data-g="F" class="spk girl${S.fam.baby_gender === 'F' ? ' on' : ''}">👧 여아</button></div>
       <label>다음 수유 알림 간격</label>
       <select id="fInt">${[120,150,180,210,240,270,300].map(v => `<option value="${v}" ${v === intervalMin() ? 'selected' : ''}>${hm(v)}</option>`).join('')}</select>
-      <button class="primary" id="fSave" style="margin-top:12px">저장</button></div>
-    <div class="sec"><h3>💌 가족 초대</h3>
+      <button class="primary" id="fSave" style="margin-top:12px">저장</button></div>`, async () => {
+      $('#smBack').onclick = () => settingsNav('menu');
+      let fGenderSel = S.fam.baby_gender || null;
+      $$('#fGender .spk').forEach(b => b.onclick = () => { fGenderSel = b.dataset.g; $$('#fGender .spk').forEach(x => x.classList.toggle('on', x === b)); S.fam.baby_gender = fGenderSel; applyBabyTheme(); });
+      $('#fSave').onclick = async () => {
+        const { error } = await sb.rpc('update_family', { p_baby_name: $('#fName').value, p_baby_birth: $('#fBirth').value || null, p_feed_interval_min: +$('#fInt').value, p_baby_gender: fGenderSel });
+        if (error) return toast(error.message);
+        await loadFamily(); applyBabyTheme(); renderHeader(); renderAlbum(); renderDay(); renderFeedStatus(); renderGuide(); scheduleNotify(); toast('저장했어요');
+      };
+    });
+    return;
+  }
+  if (page === 'invite') {
+    openModal(backH('💌 가족 초대') + `<div class="sec">
       <p class="muted">전화번호를 등록한 사람만 들어올 수 있어요. 들어올 때 가족 비밀번호도 입력해야 해요.</p>
       <div class="row"><input id="iPhone" type="tel" inputmode="numeric" placeholder="010-0000-0000"><button type="button" class="ghost" id="iPick" title="연락처에서 불러오기" style="flex:0 0 auto;padding:0 14px;font-size:20px">📇</button></div>
       <div class="row" style="margin-top:6px"><input id="iLabel" placeholder="관계·호칭 (예: 외할머니)"></div>
@@ -6134,62 +6153,24 @@ async function openSettings() {
         <div style="font-size:13px;line-height:1.6;margin-top:6px">${CHON_ASSIGN.map(c => `<div><b>${CHON[c].n}</b> ${CHON[c].who} <span class="muted">— ${CHON[c].ex}</span></div>`).join('')}
         <p class="muted">가까울수록(엄마·아빠 → 가족 → 친척 → 친구) 더 많은 사진을 봐요. 엄마·아빠는 관리자예요.</p></div></details>
       <button class="ghost" id="iAdd" style="width:100%;margin-top:8px">초대 명단에 추가</button>
-      <div id="invList" style="margin-top:6px"></div></div>
-    <div class="sec"><h3>🔑 가족 비밀번호 변경</h3>
-      <div class="row"><input id="pwNew" type="text" class="pw" placeholder="새 비밀번호 (4자 이상)" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="ghost" id="pwSave" style="flex:0 0 auto">변경</button></div>
-      <p class="muted">이미 들어온 가족은 다시 입력하지 않아도 돼요.</p></div>` : ''}
-    <div class="sec"><h3>🔔 알림</h3><p class="muted">수유·메시지·댓글·새 게시물 알림을 따로 켜고 끌 수 있어요.</p>
-      <button class="ghost" id="sPush" style="width:100%;margin-top:6px">알림 설정 열기</button></div>
-    <div class="sec"><h3>ℹ️ 앱 정보</h3>
-      <p class="muted" id="sVer">버전 확인 중…</p>
-      <button class="ghost" id="sUpd" style="width:100%;margin-top:6px">지금 업데이트 확인</button></div>
-    <div class="sec"><button class="danger" id="sOut" style="width:100%;padding:8px">이 기기에서 나가기</button>
-      <p class="muted" style="text-align:center;margin:6px 0 0">다시 들어오려면 전화번호와 비밀번호가 필요해요.</p></div>`, async () => {
-    const showVer = async () => { const el = $('#sVer'); if (!el) return;
-      if (isNative()) { el.innerHTML = `앱 버전 <b>${APP_VERSION}</b> <span class="muted">(네이티브)</span>`; return; }
-      const v = await getSwVersion(); el.innerHTML = `앱 버전 <b>${v || APP_VERSION || '알 수 없음'}</b>`; };
-    showVer();
-    $('#sUpd') && ($('#sUpd').onclick = async () => {
-      if (isNative()) {
-        toast('업데이트 확인 중…');
-        const res = await checkOTA(true);
-        if (res && res.updated) { toast('새 버전을 받았어요! 곧 자동 새로고침돼요 ✨', 4000); }
-        else if (res && res.ok) { toast('이미 최신 버전이에요 👍', 3000); }
-        else { toast('업데이트 확인 실패' + (res && res.reason ? ` (${res.reason})` : '') + ' · 잠시 후 다시 시도해주세요', 5000); }
-        showVer(); return;
-      }
-      try { const reg = await navigator.serviceWorker?.getRegistration(); if (reg) await reg.update(); } catch (_) {}
-      await showVer();
-      toast('업데이트를 확인했어요. 새 버전이 있으면 잠시 후 자동 적용돼요. 안 되면 앱을 완전히 닫았다 다시 열어주세요.', 4000);
-    });
-    $('#sRen').onclick = () => openProfile(S.me.user_id);
-    $('#sInstall') && ($('#sInstall').onclick = async () => { deferredInstall.prompt(); deferredInstall = null; closeModal(); });
-    $('#sPush').onclick = () => openNotiSettings();
-    $('#sOut').onclick = async () => { if (!confirm('이 기기에서 나갈까요?')) return; await sb.auth.signOut(); location.reload(); };
-    if (!isParent()) return;
-    let fGenderSel = S.fam.baby_gender || null;
-    $$('#fGender .spk').forEach(b => b.onclick = () => { fGenderSel = b.dataset.g; $$('#fGender .spk').forEach(x => x.classList.toggle('on', x === b)); S.fam.baby_gender = fGenderSel; applyBabyTheme(); });   // 탭 즉시 테마 미리보기
-    $('#fSave').onclick = async () => {
-      const { error } = await sb.rpc('update_family', { p_baby_name: $('#fName').value, p_baby_birth: $('#fBirth').value || null, p_feed_interval_min: +$('#fInt').value, p_baby_gender: fGenderSel });   // p_baby_gender 포함 → families 테이블 갱신(신버전 함수)
-      if (error) return toast(error.message);
-      await loadFamily(); applyBabyTheme(); renderHeader(); renderAlbum(); renderDay(); renderFeedStatus(); renderGuide(); scheduleNotify(); toast('저장했어요');
-    };
-    const ex = () => { const c = +$('#iChon').value; $('#iChonEx').textContent = `예) ${CHON[c].ex}`; $('#iSideBox').style.display = c === 0 ? 'none' : ''; };
-    $('#iChon').onchange = ex; ex();
-    const cmOK = isNative() || !!(navigator.contacts && navigator.contacts.select && window.ContactsManager);
-    if (!cmOK) { const pk = $('#iPick'); if (pk) pk.style.display = 'none'; }
-    $('#iPick') && ($('#iPick').onclick = async () => {
-      if (isNative()) {
-        const r = await nativePickContact(); if (!r) return;
-        let dn = r.phone; if (dn.startsWith('82')) dn = '0' + dn.slice(2);
-        if (dn) $('#iPhone').value = fmtPhone(dn);
-        if (r.name) $('#iLabel').value = r.name;
-        if (!dn && !r.name) toast('이 연락처에서 번호·이름을 읽지 못했어요', 4000);
-        else toast('불러왔어요' + (r.name ? ` · ${r.name}` : '') + (dn ? ` · ${fmtPhone(dn)}` : ''));
-        return;
-      }
-      const cm = navigator.contacts;
-      let sel;
+      <div id="invList" style="margin-top:6px"></div></div>`, async () => {
+      $('#smBack').onclick = () => settingsNav('menu');
+      const ex = () => { const c = +$('#iChon').value; $('#iChonEx').textContent = `예) ${CHON[c].ex}`; $('#iSideBox').style.display = c === 0 ? 'none' : ''; };
+      $('#iChon').onchange = ex; ex();
+      const cmOK = isNative() || !!(navigator.contacts && navigator.contacts.select && window.ContactsManager);
+      if (!cmOK) { const pk = $('#iPick'); if (pk) pk.style.display = 'none'; }
+      $('#iPick') && ($('#iPick').onclick = async () => {
+        if (isNative()) {
+          const r = await nativePickContact(); if (!r) return;
+          let dn = r.phone; if (dn.startsWith('82')) dn = '0' + dn.slice(2);
+          if (dn) $('#iPhone').value = fmtPhone(dn);
+          if (r.name) $('#iLabel').value = r.name;
+          if (!dn && !r.name) toast('이 연락처에서 번호·이름을 읽지 못했어요', 4000);
+          else toast('불러왔어요' + (r.name ? ` · ${r.name}` : '') + (dn ? ` · ${fmtPhone(dn)}` : ''));
+          return;
+        }
+        const cm = navigator.contacts;
+        let sel;
       try { sel = await cm.select(['name', 'tel'], { multiple: false }); }
       catch (err) { return toast('연락처 불러오기 실패: ' + (err && err.message ? err.message : err), 5000); }
       if (!Array.isArray(sel) || !sel.length) return toast('연락처를 가져오지 못했어요. 홈 화면에 설치한 앱에서 다시 시도해 주세요 (미리보기 창·일부 브라우저는 미지원)', 5000);
@@ -6204,21 +6185,80 @@ async function openSettings() {
       if (!d && !cname) toast('이 연락처에서 번호·이름을 읽지 못했어요 (' + (tels.length ? '번호 형식 문제' : '공유 항목 없음') + ')', 5000);
       else toast('불러왔어요' + (cname ? ` · ${String(cname).trim()}` : '') + (d ? ` · ${fmtPhone(d)}` : ''));
     });
-    $('#iAdd').onclick = async () => {
-      const phone = digits($('#iPhone').value);
-      if (!/^01\d{8,9}$/.test(phone)) return toast('휴대폰 번호를 확인해주세요');
-      const chon = +$('#iChon').value;
-      const side = chon === 0 ? 'B' : ($('#iSide').value || 'B');
-      const { error } = await sb.from('invites').upsert({ phone, label: $('#iLabel').value.trim() || null, chon, side, role: chon === 0 ? 'parent' : 'family' });
-      if (error) return toast(error.message);
-      $('#iPhone').value = ''; $('#iLabel').value = ''; await renderInvites(); shareInvite(phone);
+      $('#iAdd').onclick = async () => {
+        const phone = digits($('#iPhone').value);
+        if (!/^01\d{8,9}$/.test(phone)) return toast('휴대폰 번호를 확인해주세요');
+        const chon = +$('#iChon').value;
+        const side = chon === 0 ? 'B' : ($('#iSide').value || 'B');
+        const { error } = await sb.from('invites').upsert({ phone, label: $('#iLabel').value.trim() || null, chon, side, role: chon === 0 ? 'parent' : 'family' });
+        if (error) return toast(error.message);
+        $('#iPhone').value = ''; $('#iLabel').value = ''; await renderInvites(); shareInvite(phone);
+      };
+      renderInvites();
+    });
+    return;
+  }
+  if (page === 'password') {
+    openModal(backH('🔑 가족 비밀번호') + `<div class="sec">
+      <div class="row"><input id="pwNew" type="text" class="pw" placeholder="새 비밀번호 (4자 이상)" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="ghost" id="pwSave" style="flex:0 0 auto">변경</button></div>
+      <p class="muted">이미 들어온 가족은 다시 입력하지 않아도 돼요.</p></div>`, async () => {
+      $('#smBack').onclick = () => settingsNav('menu');
+      $('#pwSave').onclick = async () => {
+        const { error } = await sb.rpc('set_family_password', { p_password: $('#pwNew').value });
+        if (error) return toast(error.message.includes('too_short') ? '4자 이상 입력해주세요' : error.message);
+        $('#pwNew').value = ''; toast('가족 비밀번호를 바꿨어요');
+      };
+    });
+    return;
+  }
+  if (page === 'install') {
+    openModal(backH('📲 앱으로 설치하기') + `<div class="sec">
+      <p class="muted" style="line-height:1.6">${isIOS ? 'Safari 아래쪽 <b>공유 버튼(□↑)</b> → <b>홈 화면에 추가</b>를 누르세요.<br>홈 화면 앱에서만 수유 알림을 받을 수 있어요.' : '브라우저 메뉴(⋮) → <b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 누르세요.'}</p>
+      ${deferredInstall ? '<button class="ghost" id="sInstall">지금 설치하기</button>' : ''}</div>`, async () => {
+      $('#smBack').onclick = () => settingsNav('menu');
+      $('#sInstall') && ($('#sInstall').onclick = async () => { deferredInstall.prompt(); deferredInstall = null; closeModal(); });
+    });
+    return;
+  }
+  openModal(`<div class="sheet-h"><h3>⚙️ 설정</h3><button data-close>✕</button></div>
+    <div class="sec" style="padding-bottom:6px"><div class="inv" style="border:0;padding:4px 2px"><div class="grow">${esc(S.me.nickname)}<small>${fmtPhone(S.me.phone)} · ${CHON[S.me.chon ?? 99].n} · ${parent ? '부모 (모든 사진 보기·기록·사진 올리기)' : `${CHON[S.me.chon ?? 99].n}에게 공개된 사진을 볼 수 있어요`}</small></div></div></div>
+    <div class="smlist">
+      ${row('mProfile', '👤', '내 프로필', '')}
+      ${parent ? row('mBaby', '👶', '아기 프로필', esc(S.fam.baby_name)) : ''}
+      ${parent ? row('mInvite', '💌', '가족 초대', '') : ''}
+      ${parent ? row('mPw', '🔑', '가족 비밀번호 설정', '') : ''}
+      ${row('mNoti', '🔔', '알림 설정', '')}
+      ${standalone ? '' : row('mInstall', '📲', '앱으로 설치하기', '')}
+    </div>
+    <div class="sec" style="margin-top:12px;text-align:center">
+      <p class="muted" id="sVer">버전 확인 중…</p>
+      <button class="ghost" id="sUpd" style="width:100%;margin-top:6px">지금 업데이트 확인</button></div>
+    <div class="sec"><button class="danger" id="sOut" style="width:100%;padding:8px">이 기기에서 나가기</button>
+      <p class="muted" style="text-align:center;margin:6px 0 0">다시 들어오려면 전화번호와 비밀번호가 필요해요.</p></div>`, async () => {
+    const showVer = async () => { const el = $('#sVer'); if (!el) return;
+      if (isNative()) { el.innerHTML = `앱 버전 <b>${APP_VERSION}</b> <span class="muted">(네이티브)</span>`; return; }
+      const v = await getSwVersion(); el.innerHTML = `앱 버전 <b>${v || APP_VERSION || '알 수 없음'}</b>`; };
+    showVer();
+    $('#sUpd').onclick = async () => {
+      if (isNative()) {
+        toast('업데이트 확인 중…');
+        const res = await checkOTA(true);
+        if (res && res.updated) { toast('새 버전을 받았어요! 곧 자동 새로고침돼요 ✨', 4000); }
+        else if (res && res.ok) { toast('이미 최신 버전이에요 👍', 3000); }
+        else { toast('업데이트 확인 실패' + (res && res.reason ? ` (${res.reason})` : '') + ' · 잠시 후 다시 시도해주세요', 5000); }
+        showVer(); return;
+      }
+      try { const reg = await navigator.serviceWorker?.getRegistration(); if (reg) await reg.update(); } catch (_) {}
+      await showVer();
+      toast('업데이트를 확인했어요. 새 버전이 있으면 잠시 후 자동 적용돼요. 안 되면 앱을 완전히 닫았다 다시 열어주세요.', 4000);
     };
-    $('#pwSave').onclick = async () => {
-      const { error } = await sb.rpc('set_family_password', { p_password: $('#pwNew').value });
-      if (error) return toast(error.message.includes('too_short') ? '4자 이상 입력해주세요' : error.message);
-      $('#pwNew').value = ''; toast('가족 비밀번호를 바꿨어요');
-    };
-    renderInvites();
+    $('#mProfile').onclick = () => openProfile(S.me.user_id);
+    $('#mNoti').onclick = () => openNotiSettings();
+    $('#mInstall') && ($('#mInstall').onclick = () => settingsNav('install'));
+    $('#mBaby') && ($('#mBaby').onclick = () => settingsNav('baby'));
+    $('#mInvite') && ($('#mInvite').onclick = () => settingsNav('invite'));
+    $('#mPw') && ($('#mPw').onclick = () => settingsNav('password'));
+    $('#sOut').onclick = async () => { if (!confirm('이 기기에서 나갈까요?')) return; await sb.auth.signOut(); location.reload(); };
   });
 }
 async function renderInvites() {
