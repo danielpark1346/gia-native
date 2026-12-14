@@ -4517,6 +4517,35 @@ async function openVisitHistory(uids, m) {
     const lst = $('#vhList'); if (lst) lst.innerHTML = days.length ? days.map(k => { const d = new Date(k + 'T00:00:00+09:00'); return `<div class="vh-row"><span>${d.getMonth() + 1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]})</span><span class="muted">${byDay[k]}번</span></div>`; }).join('') : '<p class="muted" style="padding:8px 2px">아직 방문 기록이 없어요.</p>';
   });
 }
+function openAvatarChooser() {   // 카메라/사진변경 → 선택 모달 (갤러리 / 기본이미지로)
+  const hasPhoto = !!avUrl(S.me.user_id);
+  openModal(`<div class="sheet-h"><h3>📷 프로필 사진</h3><button data-close>✕</button></div>
+    <div class="sec">
+      <button class="ghost" id="acPick" style="width:100%">🖼️ 갤러리에서 선택</button>
+      ${hasPhoto ? '<button class="ghost" id="acDel" style="width:100%;margin-top:8px">기본 이미지로</button>' : ''}
+      <button class="ghost" id="acBack" style="width:100%;margin-top:8px">취소</button>
+    </div>
+    <input type="file" id="acFile" accept="image/*" hidden>`, () => {
+    $('#acBack').onclick = () => openProfile(S.me.user_id);
+    $('#acPick').onclick = () => $('#acFile').click();
+    $('#acFile').onchange = async e => {
+      const f = e.target.files[0]; if (!f) return;
+      toast('프로필 사진 올리는 중...');
+      try {
+        const blob = await cropSquare(f, 400);
+        const path = `${S.me.user_id}/avatar/${crypto.randomUUID()}.jpg`;
+        const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' }); if (error) throw error;
+        const { error: e2 } = await sb.rpc('set_profile', { p_avatar_path: path, p_bio: null }); if (e2) throw e2;
+        await loadMembers(); refreshPeopleUI(); renderHeader(); openProfile(S.me.user_id); toast('프로필 사진을 바꿨어요');
+      } catch (err) { toast('실패: ' + (err.message || err)); }
+    };
+    $('#acDel') && ($('#acDel').onclick = async () => {
+      if (!confirm('프로필 사진을 기본 이미지로 바꿀까요?')) return;
+      const { error } = await sb.rpc('set_profile', { p_avatar_path: '', p_bio: null }); if (error) return toast(error.message);
+      await loadMembers(); refreshPeopleUI(); renderHeader(); openProfile(S.me.user_id); toast('기본 이미지로 바꿨어요');
+    });
+  });
+}
 function openProfile(uid) {
   const m = S.members[uid]; if (!m) return;
   const uids = samePerson(uid), mine = uids.includes(S.me.user_id);
@@ -4551,8 +4580,7 @@ function openProfile(uid) {
     </button>
     <p class="bio" id="prBioTxt">${m.bio ? esc(m.bio) : (mine ? '<span class="muted">소개를 적어보세요</span>' : '')}</p>
     ${!mine ? `<div class="row prof-btns"><button class="primary" id="prDM">💌 메시지 보내기</button></div>` : ''}
-    ${mine ? `<div class="row prof-btns"><button class="ghost" id="prPhoto">프로필 사진 변경</button>${avUrl(uid) ? '<button class="ghost" id="prPhotoDel">기본 이미지로</button>' : ''}<button class="ghost" id="prName">이름 변경</button><button class="ghost" id="prBio">소개 편집</button></div>
-      <input type="file" id="prFile" accept="image/*" hidden>` : ''}
+    ${mine ? `<div class="row prof-btns"><button class="ghost" id="prPhoto">프로필 사진 변경</button><button class="ghost" id="prName">이름 변경</button><button class="ghost" id="prBio">소개 편집</button></div>` : ''}
     <div class="ptab">▦ 게시물</div>
     ${posts.length ? `<div class="grid3">${posts.map(p => { const f = [...p.post_photos].sort((a, b) => a.sort - b.sort)[0];
         const gsrc = f ? (isVid(f) ? (f.poster ? urlOf(f.poster) : '') : dispUrl(f.path, 800)) : '';   // 원본 대신 썸네일
@@ -4571,28 +4599,9 @@ function openProfile(uid) {
     $('#prVhist') && ($('#prVhist').onclick = () => openVisitHistory(uids, m));
     $('#prDM') && ($('#prDM').onclick = () => openDM(uid));
     if (!mine) return;
-    const pick = () => $('#prFile').click();
-    $('#prPhoto').onclick = pick; $('#prPhoto2').onclick = pick;
-    $('#prPhotoDel') && ($('#prPhotoDel').onclick = async () => {
-      if (!confirm('프로필 사진을 기본 이미지로 바꿀까요?')) return;
-      const { error } = await sb.rpc('set_profile', { p_avatar_path: '', p_bio: null });
-      if (error) return toast(error.message);
-      await loadMembers(); refreshPeopleUI(); renderHeader(); openProfile(S.me.user_id); toast('기본 이미지로 바꿨어요');
-    });
+    $('#prPhoto') && ($('#prPhoto').onclick = openAvatarChooser);
+    $('#prPhoto2') && ($('#prPhoto2').onclick = openAvatarChooser);
     $('#prName').onclick = openRename;
-    $('#prFile').onchange = async e => {
-      const f = e.target.files[0]; if (!f) return;
-      toast('프로필 사진 올리는 중...');
-      try {
-        const blob = await cropSquare(f, 400);
-        const path = `${S.me.user_id}/avatar/${crypto.randomUUID()}.jpg`;
-        const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' });
-        if (error) throw error;
-        const { error: e2 } = await sb.rpc('set_profile', { p_avatar_path: path, p_bio: null });
-        if (e2) throw e2;
-        await loadMembers(); refreshPeopleUI(); renderHeader(); openProfile(S.me.user_id); toast('프로필 사진을 바꿨어요');
-      } catch (err) { toast('실패: ' + (err.message || err)); }
-    };
     $('#prBio').onclick = () => {
       $('#prBioTxt').innerHTML = `<textarea id="bioIn" maxlength="150" placeholder="예: 지아 외할머니예요 🌸 텃밭 가꾸는 게 취미">${esc(m.bio || '')}</textarea>
         <button class="primary" id="bioOk" style="margin-top:6px">소개 저장</button>`;
@@ -5932,7 +5941,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v186';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v187';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
