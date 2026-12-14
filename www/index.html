@@ -1160,6 +1160,8 @@ span.av-s{display:inline-grid}
         <img id="cBabyAv" class="bp-av" alt="">
         <button type="button" class="ghost" id="cBabyPick" style="padding:6px 14px">📷 아기 사진 <span class="muted" style="font-weight:400">(선택)</span></button>
         <input type="file" id="cBabyFile" accept="image/*" hidden></div>
+      <div id="cExtraList"></div>
+      <button type="button" class="ghost" id="cAddBaby" style="width:100%;margin-top:4px">＋ 아기 더 추가 <span class="muted" style="font-weight:400;font-size:12px">(쌍둥이·형제자매)</span></button>
       <label>생일 <span class="muted" style="font-weight:400">(선택)</span></label>
       <input id="cBirth" type="date">
       <label>나는</label>
@@ -1616,6 +1618,17 @@ $('#cFirst').addEventListener('input', cUpdateBtn);
 if ($('#cBabyAv')) $('#cBabyAv').src = babyAvatarURI(null);
 $('#cBabyPick') && ($('#cBabyPick').onclick = () => $('#cBabyFile').click());
 $('#cBabyFile') && ($('#cBabyFile').onchange = e => { const f = e.target.files[0]; if (!f) return; CF.babyPhoto = f; try { $('#cBabyAv').src = URL.createObjectURL(f); } catch (_) {} });
+$('#cAddBaby') && ($('#cAddBaby').onclick = () => {
+  const div = document.createElement('div');
+  div.className = 'crow cxbaby'; div.style.cssText = 'margin-top:8px;align-items:flex-end;gap:6px'; div.dataset.g = '';
+  div.innerHTML = `<div style="flex:1"><label style="font-size:12px">성</label><input class="cxSur" placeholder="박" maxlength="10"></div>
+    <div style="flex:2"><label style="font-size:12px">아기 이름</label><input class="cxFirst" placeholder="둘째 이름" maxlength="20"></div>
+    <div class="segpick cxg" style="flex:none;gap:4px;margin:0"><button type="button" class="spk boy" data-g="M" style="padding:9px 10px">👦</button><button type="button" class="spk girl" data-g="F" style="padding:9px 10px">👧</button></div>
+    <button type="button" class="cxDel ghost" style="flex:none;padding:9px 11px">✕</button>`;
+  $('#cExtraList').appendChild(div);
+  div.querySelectorAll('.cxg .spk').forEach(b => b.onclick = () => { div.dataset.g = b.dataset.g; div.querySelectorAll('.cxg .spk').forEach(x => x.classList.toggle('on', x === b)); });
+  div.querySelector('.cxDel').onclick = () => div.remove();
+});
 $('#cSend').addEventListener('click', async () => {
   const phone = digits($('#cPhone').value); $('#cErr').textContent = '';
   if (phone.length < 10) { $('#cErr').textContent = '전화번호를 정확히 입력해주세요.'; return; }
@@ -1666,6 +1679,11 @@ $('#createForm').addEventListener('submit', async e => {
       const { error: ue } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' });
       if (!ue) { await sb.rpc('update_family', { p_baby_name: S.fam.baby_name, p_baby_birth: S.fam.baby_birth || null, p_feed_interval_min: intervalMin(), p_baby_gender: S.fam.baby_gender, p_baby_photo: path }); if (S.babies[0]) await sb.rpc('update_baby', { p_id: S.babies[0].id, p_photo: path }); await loadFamily(); await loadBabies(); }
     } catch (_) {} }
+    const extras = [...document.querySelectorAll('#cExtraList .cxbaby')]
+      .map(d => ({ first: d.querySelector('.cxFirst').value.trim(), sur: d.querySelector('.cxSur').value.trim(), g: d.dataset.g || null }))
+      .filter(x => x.first);
+    for (const ex of extras) { try { await sb.rpc('add_baby', { p_first: ex.first, p_surname: ex.sur || null, p_gender: ex.g, p_birth: $('#cBirth').value || null, p_feed_interval_min: 180 }); } catch (_) {} }
+    if (extras.length) await loadBabies();
     const rel = CF.role === 'dad' ? '아빠' : '엄마';
     const bf = (S.fam && S.fam.baby_first) || $('#cFirst').value.trim();
     $('#wcNick').value = (me && me.nickname) || (bf ? `${bf} ${rel}` : rel);
@@ -1877,6 +1895,7 @@ async function loadBabies() {
   mirrorBaby();
 }
 function currentBaby() { return S.babies.find(b => b.id === S.babyId) || S.babies[0] || null; }
+const byBaby = q => S.babyId ? q.eq('baby_id', S.babyId) : q;   // 쿼리에 현재 아기 필터
 function mirrorBaby() {   // 선택 아기를 S.fam에 반영 → 기존 코드(shortName/theme/guide/태그/수유간격)가 그대로 따라감
   const b = currentBaby(); if (!b) return;
   S.fam.baby_name = b.baby_name; S.fam.baby_first = b.baby_first; S.fam.baby_surname = b.baby_surname;
@@ -1888,7 +1907,7 @@ function selectBaby(id) {
   if (!id || id === S.babyId) return;
   S.babyId = id; LS.set('jia_babyId', id); mirrorBaby();
   applyBabyTheme(); renderHeader();
-  try { renderAlbum(); renderDay(); renderGuide(); renderFeedStatus(); } catch (_) {}
+  try { renderAlbum(); loadDay(); loadFeeds(); loadGrowth(); } catch (_) {}   // 선택 아기의 수유·하루·성장 리로드
   toast(`${shortName()} 보는 중`, 1400);
 }
 function renderBabyNav() {   // 헤더 아기 칩 (사진+이름) → 탭하면 드롭다운
@@ -3708,8 +3727,8 @@ async function compress(file, max = 1600, q = 0.85, filter = '') {
  * ========================================================= */
 async function loadDay() {
   const s = parseKey(S.logDate), e = parseKey(addDays(S.logDate, 1));
-  const { data } = await sb.from('baby_logs').select('*')
-    .gte('started_at', s.toISOString()).lt('started_at', e.toISOString()).order('started_at');
+  const { data } = await byBaby(sb.from('baby_logs').select('*')
+    .gte('started_at', s.toISOString()).lt('started_at', e.toISOString()).order('started_at'));
   S.logs = devFilter(data); renderDay();
 }
 const reloadLogs = debounce(() => { loadDay(); loadFeeds(); }, 400);
@@ -3721,8 +3740,8 @@ $('#dCal').onclick = () => { S.tcMonth = (S.logDate || dkey(new Date())).slice(0
 async function renderTodayCal() {
   const [y, m] = S.tcMonth.split('-').map(Number);
   const first = new Date(y, m - 1, 1), days = new Date(y, m, 0).getDate();
-  const { data } = await sb.from('baby_logs').select('started_at')
-    .gte('started_at', parseKey(`${y}-${pad(m)}-01`).toISOString()).lt('started_at', new Date(y, m, 1).toISOString());
+  const { data } = await byBaby(sb.from('baby_logs').select('started_at')
+    .gte('started_at', parseKey(`${y}-${pad(m)}-01`).toISOString()).lt('started_at', new Date(y, m, 1).toISOString()));
   const byDay = {}; (data || []).forEach(l => { const k = dkey(l.started_at); byDay[k] = (byDay[k] || 0) + 1; });
   let cells = WD.split('').map(w => `<div class="wd">${w}</div>`).join('');
   for (let i = 0; i < first.getDay(); i++) cells += '<div class="d blank"></div>';
@@ -3765,7 +3784,7 @@ function describe(l) {   // 상세 내용 (수유 상세는 부모만)
 }
 
 async function loadGrowth() {
-  const { data } = await sb.from('baby_growth').select('*').order('measured_on', { ascending: false }).order('created_at', { ascending: false }).limit(60);
+  const { data } = await byBaby(sb.from('baby_growth').select('*').order('measured_on', { ascending: false }).order('created_at', { ascending: false }).limit(60));
   S.growth = data || []; renderGrowth();
 }
 function renderGrowth() {
@@ -3856,6 +3875,7 @@ function openGrowthModal(g) {
       const w = $('#gW').value ? +$('#gW').value : null, h = $('#gH').value ? +$('#gH').value : null;
       if (w == null && h == null) return toast('몸무게나 키를 입력해주세요');
       const row = { measured_on: $('#gDate').value || today, weight_kg: w, height_cm: h };
+      if (!g.id && S.babyId) row.baby_id = S.babyId;
       const { error } = g.id ? await sb.from('baby_growth').update(row).eq('id', g.id) : await sb.from('baby_growth').insert(row);
       if (error) return toast('저장 실패: ' + error.message);
       closeModal(); toast('키·몸무게를 기록했어요 📏'); loadGrowth();
@@ -3882,7 +3902,7 @@ async function loadPwWeek() {
   const myEnd = pwEnd, end = parseKey(pwEnd), start = new Date(end); start.setDate(start.getDate() - 6);
   const days = []; for (let i = 0; i < 7; i++) { const dd = new Date(start); dd.setDate(dd.getDate() + i); days.push(dkey(dd)); }
   const startISO = parseKey(days[0]).toISOString(), endISO = new Date(parseKey(days[6]).getTime() + 864e5).toISOString();
-  const { data } = await sb.from('baby_logs').select('*').gte('started_at', startISO).lt('started_at', endISO).order('started_at', { ascending: true });
+  const { data } = await byBaby(sb.from('baby_logs').select('*').gte('started_at', startISO).lt('started_at', endISO).order('started_at', { ascending: true }));
   if (pwEnd !== myEnd || !$('#pwBody')) return;
   const logs = devFilter(data);
   const d0 = new Date(days[0] + 'T00:00:00+09:00'), d6 = new Date(days[6] + 'T00:00:00+09:00');
@@ -4039,6 +4059,7 @@ function logModal(l) {
       if (k === 'temp') row.value = +v('#lVal');
       if (k === 'med') row.detail = v('#lDet').trim() || null;
       if (row.ended_at && row.ended_at < row.started_at) { $('#lErr').textContent = '끝난 시간이 시작 시간보다 빨라요.'; return; }
+      if (!edit && S.babyId) row.baby_id = S.babyId;
       const q = edit ? sb.from('baby_logs').update(row).eq('id', l.id) : sb.from('baby_logs').insert(row);
       const { error } = await q;
       if (error) { $('#lErr').textContent = error.message; return; }
@@ -4056,7 +4077,7 @@ function logModal(l) {
  *  수유
  * ========================================================= */
 async function loadFeeds() {
-  const { data } = await sb.from('baby_logs').select('*').in('kind', FEED).order('started_at', { ascending: false }).limit(40);
+  const { data } = await byBaby(sb.from('baby_logs').select('*').in('kind', FEED).order('started_at', { ascending: false }).limit(40));
   S.feeds = devFilter(data);
   renderFeedStatus(); renderFeedList(); renderGuide(); scheduleNotify();
 }
@@ -4077,7 +4098,7 @@ async function loadFwWeek() {
   const end = parseKey(fwEnd), start = new Date(end); start.setDate(start.getDate() - 6);
   const days = []; for (let i = 0; i < 7; i++) { const dd = new Date(start); dd.setDate(dd.getDate() + i); days.push(dkey(dd)); }
   const startISO = parseKey(days[0]).toISOString(), endISO = new Date(parseKey(days[6]).getTime() + 864e5).toISOString();
-  const { data } = await sb.from('baby_logs').select('*').in('kind', FEED).gte('started_at', startISO).lt('started_at', endISO).order('started_at', { ascending: false });
+  const { data } = await byBaby(sb.from('baby_logs').select('*').in('kind', FEED).gte('started_at', startISO).lt('started_at', endISO).order('started_at', { ascending: false }));
   if (fwEnd !== myEnd || !$('#fwBody')) return;   // 그새 다른 주로 이동했으면 무시
   const feeds = devFilter(data);
   const d0 = new Date(days[0] + 'T00:00:00+09:00'), d6 = new Date(days[6] + 'T00:00:00+09:00');
@@ -4216,6 +4237,7 @@ $('#bfSave').onclick = async () => {
   if (hasBreast) rows.push({ max_chon: vis, kind: 'breast', started_at, ended_at, left_sec: Math.round(BT.L), right_sec: Math.round(BT.R), detail: BT.last });
   if (hasBottle) { const botEnd = BT.B > 0 ? new Date(BT.start + Math.round(BT.B) * 1000).toISOString() : ended_at;
     rows.push({ max_chon: vis, kind: BT.botKind || 'formula', amount_ml: BT.botMl || null, started_at, ended_at: botEnd }); }
+  if (S.babyId) rows.forEach(r => r.baby_id = S.babyId);
   const { error } = await sb.from('baby_logs').insert(rows);
   if (error) return toast('저장 실패: ' + error.message);
   const parts = []; if (hasBreast) parts.push(`모유 ${hm((BT.L + BT.R) / 60)}`); if (hasBottle) parts.push(`${KINDS[BT.botKind || 'formula'].name}${BT.botMl ? ' ' + BT.botMl + 'ml' : ''}`);
@@ -4245,7 +4267,7 @@ $('#sleepBtn').onclick = async () => {
   if (!SL.start) { SL = { start: Date.now() }; LS.set('jia_sleep', SL);
     if (Lullaby.current && Lullaby.isMelody(Lullaby.current)) Lullaby.stop();   // 멜로디 자장가는 잠들면 서서히 끄기(백색소음류는 유지)
     renderTimers(); return; }
-  const { error } = await sb.from('baby_logs').insert({ max_chon: LS.get('jia_log_vis', 99), kind: 'sleep', started_at: new Date(SL.start).toISOString(), ended_at: new Date().toISOString() });
+  const { error } = await sb.from('baby_logs').insert({ max_chon: LS.get('jia_log_vis', 99), kind: 'sleep', started_at: new Date(SL.start).toISOString(), ended_at: new Date().toISOString(), baby_id: S.babyId || null });
   if (error) return toast('저장 실패: ' + error.message);
   toast(`수면 ${hm((Date.now() - SL.start) / 6e4)} 기록 완료 😴`); SL = { start: null }; LS.set('jia_sleep', SL); renderTimers(); loadDay();
 };
@@ -5938,7 +5960,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v188';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v189';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
