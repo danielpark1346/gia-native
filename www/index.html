@@ -5972,7 +5972,7 @@ function openMediaSheet(p, ph) {
     ${mine && img ? '<button id="msAvatar">🖼 이 사진을 내 프로필 사진으로</button>' : ''}
     <button id="msView">🔍 크게 보기</button>
     <button id="msSave">⬇ 저장</button>
-    ${navigator.share ? '<button id="msShare">↗ 공유</button>' : ''}
+    ${(navigator.share || isNative()) ? '<button id="msShare">↗ 공유</button>' : ''}
     <button data-close>취소</button></div>`, () => {
     const set = () => { S.viewed = { src, video: isVid(ph), name: nm }; };
     $('#msView').onclick = () => { const photos = [...p.post_photos].sort((a, b) => a.sort - b.sort); closeModal(); openViewer(postGallery(p), { idx: Math.max(0, photos.indexOf(ph)) }); };
@@ -6712,7 +6712,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v248';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v249';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
@@ -7176,7 +7176,7 @@ async function settingsNav(page, arg) {
         box.querySelectorAll('.inv[data-code]').forEach(row => {
           const code = row.dataset.code;
           row.querySelector('.ic-copy').onclick = async () => { try { await navigator.clipboard.writeText(code); toast('코드를 복사했어요'); } catch (_) { toast(code); } };
-          row.querySelector('.ic-share').onclick = async () => { try { if (navigator.share) await navigator.share({ text: msg(code) }); else { await navigator.clipboard.writeText(msg(code)); toast('초대 문구를 복사했어요'); } } catch (_) {} };
+          row.querySelector('.ic-share').onclick = async () => { try { if (navigator.share || isNative()) await nativeShare({ text: msg(code) }); else { await navigator.clipboard.writeText(msg(code)); toast('초대 문구를 복사했어요'); } } catch (_) {} };
           row.querySelector('.ic-del').onclick = async () => { if (!confirm('이 코드를 삭제할까요? 이 코드로는 더 못 들어와요.')) return; await sb.rpc('revoke_invite_code', { p_code: code }); renderCodes(); };
         });
       }
