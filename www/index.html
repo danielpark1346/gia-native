@@ -557,9 +557,10 @@ body.kb-open .cs-foot{padding-bottom:8px!important}
 .inbox-tabs button i{font-style:normal;font-size:11px;line-height:1.5;border-radius:10px;padding:0 5px;background:var(--accent);color:#fff}
 .inbox-tabs button.on i{background:rgba(255,255,255,.28)}
 .ch-top h3{flex:0 0 auto}
-.irow.xspace .xsp-badge{width:48px;height:48px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:800;color:#fff;background:linear-gradient(135deg,#7C5CFF,#C86BFF)}
-.irow.xspace .xsp-badge.girl{background:linear-gradient(135deg,#FF6FA5,#FF4D8D)}
-.irow.xspace .xsp-badge.boy{background:linear-gradient(135deg,#4D9BFF,#2E7BE4)}
+.irow .xsp-badge{width:48px;height:48px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:800;color:#fff;background:linear-gradient(135deg,#7C5CFF,#C86BFF);object-fit:cover;overflow:hidden}
+.irow .xsp-badge.girl{background:linear-gradient(135deg,#FF6FA5,#FF4D8D)}
+.irow .xsp-badge.boy{background:linear-gradient(135deg,#4D9BFF,#2E7BE4)}
+.irow .xsp-badge.grp{background:linear-gradient(135deg,#8A94A6,#5C6678)}
 /* 다른 스페이스 방 인플레이스 오버레이 */
 #xroom{position:fixed;top:0;left:0;right:0;height:var(--app-h,100dvh);z-index:70;background:var(--bg);display:none;flex-direction:column}
 #xroom.open{display:flex}
@@ -5380,7 +5381,9 @@ const signMsgMedia = async list => {   // 원본(배치 서명) + 채팅용 480p
 };
 function pickRoomMsgs() { S.msgs = S.allMsgs.filter(m => (m.room || 'family') === S.room && visibleMsg(m)); }
 async function loadOverview() {   // 내가 속한 모든 스페이스의 대화방 요약(통합 받은함용)
-  try { const { data } = await sb.rpc('my_chat_overview'); S.overview = Array.isArray(data) ? data : []; } catch (_) { S.overview = []; }
+  try { const { data } = await sb.rpc('my_chat_overview'); S.overview = Array.isArray(data) ? data : [];
+    try { const av = S.overview.map(o => o.peer_avatar).filter(Boolean); if (av.length) await signUrls(av); } catch (_) {}
+  } catch (_) { S.overview = []; }
 }
 function roomLabelGeneric(room) {
   return room === 'family' ? '가족 대화방' : room === 'paternal' ? '아빠쪽 대화방' : room === 'maternal' ? '엄마쪽 대화방'
@@ -5497,13 +5500,20 @@ function ovInbox(unreadOnly, external, noHeader) {
     const gb = (S.allBabies || []).find(x => x.family_id === o.family_id);
     const gc = gb && gb.baby_gender === 'M' ? 'boy' : gb && gb.baby_gender === 'F' ? 'girl' : '';
     const famAttr = o.family_id !== ACTIVE_FAM ? ` data-fam="${o.family_id}" data-space="${esc(sp)}"` : '';
+    const isDm = String(o.room).startsWith('dm:');
+    const nm = o.room_name || roomLabelGeneric(o.room);
+    const av = isDm
+      ? (o.peer_avatar && urlOf(o.peer_avatar)
+          ? `<img class="xsp-badge" style="object-fit:cover" src="${urlOf(o.peer_avatar)}" alt="">`
+          : `<span class="xsp-badge">${esc(String(nm).slice(0, 1))}</span>`)
+      : `<span class="xsp-badge grp" style="font-size:22px">👨‍👩‍👧</span>`;
     if (external) return `<button class="irow xspace ${o.unread ? 'unread' : ''}" data-room="${esc(o.room)}"${famAttr}>
-      <span class="xsp-badge ${gc}">${esc(sp.slice(0, 1))}</span>
-      <span class="itx"><b>${esc(o.room_name || roomLabelGeneric(o.room))} <i class="xsp-tag ${gc}">${esc(sp)}네</i></b><small>${prev}${o.last_at ? ` · ${shortAgo(o.last_at)}` : ''}</small></span>
+      ${av}
+      <span class="itx"><b>${esc(nm)} <i class="xsp-tag ${gc}">${esc(sp)}네</i></b><small>${prev}${o.last_at ? ` · ${shortAgo(o.last_at)}` : ''}</small></span>
       ${o.unread ? `<span class="ibadge">${o.unread > 99 ? '99+' : o.unread}</span>` : ''}</button>`;
     return `<button class="irow ${o.unread ? 'unread' : ''}" data-room="${esc(o.room)}"${famAttr}>
-      <span class="xsp-badge ${gc}">${esc(sp.slice(0, 1))}</span>
-      <span class="itx"><b>${esc(o.room_name || roomLabelGeneric(o.room))}</b><small>${prev}${o.last_at ? ` · ${shortAgo(o.last_at)}` : ''}</small></span>
+      ${av}
+      <span class="itx"><b>${esc(nm)}</b><small>${prev}${o.last_at ? ` · ${shortAgo(o.last_at)}` : ''}</small></span>
       ${o.unread ? `<span class="ibadge">${o.unread > 99 ? '99+' : o.unread}</span>` : ''}</button>`;
   }).join('');
 }
@@ -6342,7 +6352,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v217';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v218';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
