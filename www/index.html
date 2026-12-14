@@ -1296,7 +1296,7 @@ span.av-s{display:inline-grid}
       <label style="margin-top:8px">공개 단계 <span class="muted" style="font-weight:400;font-size:12px">(볼 수 있는 사진 범위)</span></label>
       <select id="obChon"><option value="0">💑 엄마·아빠 (배우자 · 관리자)</option><option value="1">가족 (가장 가까운 가족)</option><option value="2" selected>친척 (할머니·삼촌 등)</option><option value="99">친구 (모두 공개)</option></select>
       <div id="obSideBox" style="margin-top:6px"><label>아빠쪽 / 엄마쪽</label>
-        <select id="obSide"><option value="B" selected>👪 양쪽 (아빠·엄마쪽)</option><option value="P">👨 아빠쪽</option><option value="M">👩 엄마쪽</option></select></div>
+        <select id="obSide"><option value="P" selected>👨 아빠쪽</option><option value="M">👩 엄마쪽</option></select></div>
       <button type="button" class="ghost" id="obAdd" style="width:100%;margin-top:8px">＋ 초대 명단에 추가</button>
       <div id="obList" class="ob-list"></div>
       <div class="err" id="obErr"></div>
@@ -1528,8 +1528,8 @@ const visRangeOpts = sel => [
 ].map(o => `<option value="${o.v}" ${o.v === String(sel) ? 'selected' : ''}>${o.t}</option>`).join('');
 const visSideOpts = sel => [['', '👪 양쪽 (아빠·엄마쪽)'], ['P', '👨 아빠쪽만'], ['M', '👩 엄마쪽만']]
   .map(([v, t]) => `<option value="${v}" ${v === (sel || '') ? 'selected' : ''}>${t}</option>`).join('');
-const inviteSideOpts = sel => [['B', '👪 양쪽 (아빠·엄마쪽 모두)'], ['P', '👨 아빠쪽'], ['M', '👩 엄마쪽']]
-  .map(([v, t]) => `<option value="${v}" ${v === (sel || 'B') ? 'selected' : ''}>${t}</option>`).join('');
+const inviteSideOpts = sel => [['P', '👨 아빠쪽'], ['M', '👩 엄마쪽']]
+  .map(([v, t]) => `<option value="${v}" ${v === (sel === 'M' ? 'M' : 'P') ? 'selected' : ''}>${t}</option>`).join('');
 // 두 선택 묶음 HTML. opt.people=true면 '특정 사람만' 옵션 추가, opt.peopleSel=true면 그걸 기본 선택
 function visPicker(id, max_chon, vis_side, opt = {}) {
   const people = !!opt.peopleSel;
@@ -6408,7 +6408,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v228';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v229';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
