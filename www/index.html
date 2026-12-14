@@ -355,6 +355,8 @@ img.av{object-fit:cover;cursor:pointer;display:block}span.av{cursor:pointer}
 .cmt-f input{border:0;padding:8px 0;background:transparent;font-size:16px;flex:1;min-width:0}
 .cmt-f button{color:var(--accent);font-weight:700;font-size:14px;white-space:nowrap;flex:none}
 .cmt-f .cvis{color:var(--sub);font-weight:600;font-size:12px;background:var(--s2);border-radius:20px;padding:5px 10px}
+.load-cmts{display:inline-block;color:var(--sub);font-size:14px;font-weight:500;padding:2px 0 4px;background:none;cursor:pointer}
+.load-cmts:active{opacity:.6}
 .cvis-b{color:var(--accent2);font-weight:600}
 .vbadge{font-weight:700}
 .vbadge.vb-dad{color:#5b9dff}
@@ -869,6 +871,9 @@ body.kb-open.kb-sub .app{height:calc(100% - var(--kb,0px))!important}   /* 네�
 .pe-ov img{width:100%;height:100%;pointer-events:none;display:block}
 .pe-ov.shape{box-sizing:border-box}
 .pe-ov.shape.sh-rect{border:4px solid currentColor}
+.pe-ov.shape.sh-frect{border:4px solid currentColor}
+.pe-stage.frecting{cursor:crosshair}
+.pe-stage.frecting .pe-ov{pointer-events:none}
 .pe-ov.shape.sh-circle{border:4px solid currentColor;border-radius:50%}
 .pe-ov.shape.sh-rectf{background:currentColor}
 .pe-ov.shape.sh-circlef{background:currentColor;border-radius:50%}
@@ -2297,11 +2302,13 @@ async function loadPosts(more = false) {
   const to = more ? from + POST_PAGE - 1 : Math.max(S.postsRaw?.length || 0, POST_PAGE) - 1;
   if (more) S.loadingMore = true;
   const { data, error } = await sb.from('posts')
-    .select('*, post_photos(*), post_likes(user_id), post_comments(*)')
+    .select('*, post_photos(*), post_likes(user_id), post_comments(count)')
     .order('taken_on', { ascending: false }).order('created_at', { ascending: false }).range(from, to);
   if (more) S.loadingMore = false;
   if (error) { console.error(error); return; }
   const rows = data || [];
+  // 댓글은 인스타처럼 클릭 시 로드(초기 부하↓): 개수만 받고 본문은 비워둠
+  rows.forEach(p => { p._cmtN = (Array.isArray(p.post_comments) && p.post_comments[0] && typeof p.post_comments[0].count === 'number') ? p.post_comments[0].count : 0; p._cmtLoaded = false; p.post_comments = []; });
   // 투표 집계는 별도 쿼리로 (임베드 스키마 캐시 의존 회피)
   try {
     const pollIds = rows.filter(p => p.poll).map(p => p.id);
@@ -2317,6 +2324,9 @@ async function loadPosts(more = false) {
   } else {
     S.postsRaw = rows;
     S.postsHasMore = rows.length === (to + 1);
+  }
+  if (!more) {   // 댓글 본문은 지연 로드하되, 사람별 댓글 수 통계는 가벼운 인덱스(작성자만)로 유지
+    try { const { data: ca } = await sb.from('post_comments').select('created_by'); S.cmtByUid = {}; (ca || []).forEach(r => { S.cmtByUid[r.created_by] = (S.cmtByUid[r.created_by] || 0) + 1; }); } catch (_) { S.cmtByUid = S.cmtByUid || {}; }
   }
   const allPaths = S.postsRaw.flatMap(p => p.post_photos.flatMap(ph => [ph.path, ph.poster].filter(Boolean)));
   const imgPaths = S.postsRaw.flatMap(p => p.post_photos.filter(ph => !isVid(ph)).map(ph => ph.path));
@@ -3092,13 +3102,13 @@ function cardHTML(p) {
       : `<div class="textpost">${richCaption(p.caption)}</div>${lpCardFor(p.caption)}`}
     ${pollHTML(p)}
     <div class="act"><button data-act="like" class="like ${liked ? 'on' : ''}" title="좋아요">${SVG.heart}${likeU.length || ''}</button>
-      <button data-act="cmt" title="댓글">${SVG.cmt}${cmts.length || ''}</button>
+      <button data-act="cmt" title="댓글">${SVG.cmt}${(p._cmtLoaded ? cmts.length : p._cmtN) || ''}</button>
       <button data-act="share" class="share" title="대화방으로 보내기">${SVG.send}</button>
       <button data-act="xshare" class="share" title="공유하기">${SVG.share2}</button></div>
     ${likers.length ? `<p class="likes" data-act="likers">${esc(likers[0])}님${likers.length > 1 ? ` 외 ${likers.length - 1}명` : ''}이 좋아합니다</p>` : ''}
     ${p.caption && photos.length ? `<p class="cap"><b>${esc(name)}</b> ${richCaption(p.caption)}</p>${lpCardFor(p.caption)}` : ''}
     ${(p.tags || []).filter(t => !captionTags(p.caption).includes(t)).length ? `<p class="cap tagline">${p.tags.filter(t => !captionTags(p.caption).includes(t)).map(t => `<span class="hl" data-act="tag" data-c="t:${esc(t)}">#${esc(t)}</span>`).join(' ')}</p>` : ''}
-    <div class="cmts">${commentsHTML(p)}</div>
+    <div class="cmts">${p._cmtLoaded ? commentsHTML(p) : (p._cmtN ? `<button type="button" class="load-cmts" data-act="loadcmts">댓글 ${p._cmtN}개 모두 보기</button>` : '')}</div>
     <div class="replying hidden"></div>
     <form class="cmt-f" data-vmax="${dcv.max_chon}" data-vside="${dcv.vis_side || ''}"><input placeholder="댓글 달기..." maxlength="500" enterkeyhint="send"><button type="button" class="cvis" data-ca="cvis" title="댓글 공개 범위">${cvisText(dcv.max_chon, dcv.vis_side)}</button><button class="cpost">게시</button></form>
   </article>`;
@@ -3113,6 +3123,17 @@ function rerenderCard(id) {
 }
 // 실시간 좋아요/댓글: 전체 리로드 대신 해당 게시물만 증분 업데이트 (동시접속 많아도 가벼움)
 const findPost = pid => (S.postsRaw || []).find(x => x.id === pid) || S.posts.find(x => x.id === pid);
+// 댓글 지연 로드: 클릭 시 그 게시물 댓글만 불러오기
+async function loadPostComments(pid) {
+  const p = findPost(pid); if (!p) return;
+  if (p._cmtLoaded) return;
+  if (p._cmtLoading) return; p._cmtLoading = true;
+  try {
+    const { data } = await sb.from('post_comments').select('*').eq('post_id', pid).order('created_at');
+    p.post_comments = data || []; p._cmtLoaded = true; p._cmtN = p.post_comments.length;
+  } catch (_) {} finally { p._cmtLoading = false; }
+  rerenderCard(pid);
+}
 function applyLikeRT(payload) {
   const rec = (payload.new && Object.keys(payload.new).length) ? payload.new : payload.old; const pid = rec?.post_id;
   const post = pid && findPost(pid); if (!post) return;
@@ -3124,6 +3145,11 @@ function applyLikeRT(payload) {
 function applyCommentRT(payload) {
   const rec = (payload.new && Object.keys(payload.new).length) ? payload.new : payload.old; const pid = rec?.post_id;
   const post = pid && findPost(pid); if (!post) return;
+  if (!post._cmtLoaded) {   // 아직 안 펼친 글: 개수만 갱신
+    if (payload.eventType === 'DELETE') post._cmtN = Math.max(0, (post._cmtN || 0) - 1);
+    else if (payload.eventType === 'INSERT') post._cmtN = (post._cmtN || 0) + 1;
+    rerenderCard(pid); return;
+  }
   post.post_comments = post.post_comments || [];
   if (payload.eventType === 'DELETE') post.post_comments = post.post_comments.filter(c => c.id !== rec.id);
   else {
@@ -3212,7 +3238,8 @@ $('#feed').addEventListener('click', async e => {
   if (act === 'pollvoters') { openPollVoters(id); return; }
   if (act === 'like') toggleLike(id);
   if (act === 'likers') openLikers(id);
-  if (act === 'cmt') card.querySelector('.cmt-f input').focus();
+  if (act === 'loadcmts') { loadPostComments(id); return; }
+  if (act === 'cmt') { const p = S.posts.find(x => x.id === id); if (p && !p._cmtLoaded && p._cmtN) { loadPostComments(id).then(() => { const inp = $(`.card[data-id="${id}"] .cmt-f input`); inp && inp.focus(); }); } else card.querySelector('.cmt-f input').focus(); }
   if (act === 'menu') openPostMenu(id);
 });
 $('#feed').addEventListener('submit', async e => {
@@ -3224,6 +3251,7 @@ $('#feed').addEventListener('submit', async e => {
   const _post = S.posts.find(p => p.id === card.dataset.id);   // 댓글은 게시물보다 넓게 불가
   if (_post && (_post.max_chon ?? 99) >= 0) { max_chon = Math.min(max_chon, _post.max_chon ?? 99); if (_post.vis_side) vis_side = _post.vis_side; }
   const pid = card.dataset.id, p = S.posts.find(x => x.id === pid);
+  if (p && !p._cmtLoaded) await loadPostComments(pid);   // 안 펼친 글이면 기존 댓글 먼저 로드 → 내 댓글이 바로 보이게
   // 낙관적 업데이트: 서버 응답을 기다리지 않고 바로 표시 (인스타처럼)
   const tempId = 'tmp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
   const temp = { id: tempId, post_id: pid, body, parent_id, max_chon, vis_side, created_by: S.me.user_id, created_at: new Date().toISOString(), _pending: true };
@@ -3467,7 +3495,8 @@ function openPhotoEditor(src, onSave) {
     function positionOv(o) {
       const w = stage.clientWidth, h = stage.clientHeight, size = o.fs * w;
       o.el.style.left = (o.fx * w) + 'px'; o.el.style.top = (o.fy * h) + 'px';
-      if (o.type === 'sticker' || o.type === 'shape') { o.el.style.width = size + 'px'; o.el.style.height = size + 'px'; }
+      if (o.content === 'frect') { o.el.style.width = Math.max(2, o.fw * w) + 'px'; o.el.style.height = Math.max(2, o.fh * h) + 'px'; }
+      else if (o.type === 'sticker' || o.type === 'shape') { o.el.style.width = size + 'px'; o.el.style.height = size + 'px'; }
       else o.el.style.fontSize = size + 'px';
       o.el.style.transform = `translate(-50%,-50%) rotate(${o.rot}deg)`;
     }
@@ -3481,6 +3510,7 @@ function openPhotoEditor(src, onSave) {
       const rs = document.createElement('button'); rs.className = 'pe-h rs'; rs.textContent = '⤢';
       el.append(del, rs); stage.appendChild(el);
       const o = { el, type, content, color: color || curColor, fx: .5, fy: .42, fs: type === 'text' || type === 'emoji' ? .18 : .32, rot: 0 };
+      if (content === 'frect') { o.fw = .3; o.fh = .2; }
       overlays.push(o); positionOv(o); select(o); bindOv(o, del, rs); return o;
     }
     function bindOv(o, del, rs) {
@@ -3494,8 +3524,10 @@ function openPhotoEditor(src, onSave) {
         o.el.addEventListener('pointermove', mv); o.el.addEventListener('pointerup', up); });
       rs.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); select(o); rs.setPointerCapture(e.pointerId);
         const cx = o.fx * stage.clientWidth, cy = o.fy * stage.clientHeight;
+        const fr = o.content === 'frect'; const d0 = Math.max(6, Math.hypot(cx - pt(e).x, cy - pt(e).y)); const fw0 = o.fw, fh0 = o.fh;
         const mv = ev => { const c = pt(ev); const dx = c.x - cx, dy = c.y - cy;
-          o.fs = Math.max(.04, Math.min(2, (Math.hypot(dx, dy) * 2) / stage.clientWidth));
+          if (fr) { const f = Math.max(.1, Math.min(6, Math.hypot(dx, dy) / d0)); o.fw = Math.max(.02, Math.min(2, fw0 * f)); o.fh = Math.max(.02, Math.min(2, fh0 * f)); }
+          else o.fs = Math.max(.04, Math.min(2, (Math.hypot(dx, dy) * 2) / stage.clientWidth));
           o.rot = Math.atan2(dy, dx) * 180 / Math.PI - 45; positionOv(o); };
         const up = () => { rs.removeEventListener('pointermove', mv); rs.removeEventListener('pointerup', up); };
         rs.addEventListener('pointermove', mv); rs.addEventListener('pointerup', up); });
@@ -3508,8 +3540,8 @@ function openPhotoEditor(src, onSave) {
       swBox.querySelectorAll('.c').forEach(b => b.onclick = () => { curColor = b.dataset.c;
         swBox.querySelectorAll('.c').forEach(x => x.classList.toggle('on', x === b)); onPick && onPick(curColor); });
     }
-    function setMode(m) { mode = m; stage.classList.toggle('penning', m === 'pen');
-      root.querySelectorAll('.ped-tools button').forEach(b => b.classList.toggle('on', b.dataset.t === m)); }
+    function setMode(m) { mode = m; stage.classList.toggle('penning', m === 'pen'); stage.classList.toggle('frecting', m === 'frect');
+      root.querySelectorAll('.ped-tools button').forEach(b => b.classList.toggle('on', b.dataset.t === m || (m === 'frect' && b.dataset.t === 'shape'))); }
 
     // 펜 그리기
     let curPath = null;
@@ -3518,6 +3550,22 @@ function openPhotoEditor(src, onSave) {
     pen.addEventListener('pointermove', e => { if (mode !== 'pen' || !curPath) return; const r = pen.getBoundingClientRect();
       curPath.pts.push([(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]); drawPen(); });
     pen.addEventListener('pointerup', () => { curPath = null; });
+
+    // 자유 사각형: 이미지 위에 드래그해서 원하는 크기의 직사각형 그리기 (윈도우 캡처식)
+    let frStart = null, frOv = null;
+    pen.addEventListener('pointerdown', e => { if (mode !== 'frect') return; e.preventDefault(); e.stopPropagation(); pen.setPointerCapture(e.pointerId);
+      const r = stage.getBoundingClientRect(); frStart = { x: e.clientX - r.left, y: e.clientY - r.top };
+      frOv = addOverlay('shape', 'frect', curColor); frOv.fw = 0; frOv.fh = 0;
+      frOv.fx = frStart.x / stage.clientWidth; frOv.fy = frStart.y / stage.clientHeight; positionOv(frOv); });
+    pen.addEventListener('pointermove', e => { if (mode !== 'frect' || !frOv) return;
+      const r = stage.getBoundingClientRect(), w = stage.clientWidth, h = stage.clientHeight;
+      const x = e.clientX - r.left, y = e.clientY - r.top;
+      const x0 = Math.min(frStart.x, x), y0 = Math.min(frStart.y, y), ww = Math.abs(x - frStart.x), hh = Math.abs(y - frStart.y);
+      frOv.fx = (x0 + ww / 2) / w; frOv.fy = (y0 + hh / 2) / h; frOv.fw = ww / w; frOv.fh = hh / h; positionOv(frOv); });
+    pen.addEventListener('pointerup', () => { if (mode !== 'frect') return;
+      if (frOv && (frOv.fw < .02 || frOv.fh < .02)) { frOv.el.remove(); overlays.splice(overlays.indexOf(frOv), 1); if (sel === frOv) sel = null; }
+      else if (frOv) select(frOv);
+      frOv = null; frStart = null; setMode(null); });
 
     // 툴바
     root.querySelectorAll('.ped-tools button').forEach(b => b.onclick = () => {
@@ -3532,9 +3580,9 @@ function openPhotoEditor(src, onSave) {
       if (t === 'sticker') { let h = ''; for (let i = 1; i <= STK_N; i++) { const u = 'stickers/' + String(i).padStart(2, '0') + '.webp'; h += `<button data-s="${u}"><img src="${u}"></button>`; }
         palBox.innerHTML = h; palBox.classList.remove('hidden');
         palBox.querySelectorAll('button').forEach(x => x.onclick = () => { addOverlay('sticker', x.dataset.s); hidePanels(); }); return; }
-      if (t === 'shape') { palBox.innerHTML = [['rect','⬜'],['rectf','⬛'],['circle','⭕'],['circlef','⚫']].map(([k, e]) => `<button data-sh="${k}">${e}</button>`).join('');
+      if (t === 'shape') { palBox.innerHTML = [['draw','⬚ 그리기'],['rect','⬜'],['rectf','⬛'],['circle','⭕'],['circlef','⚫']].map(([k, e]) => `<button data-sh="${k}" ${k === 'draw' ? 'style="width:auto;padding:0 12px;font-size:13px"' : ''}>${e}</button>`).join('');
         palBox.classList.remove('hidden'); showSwatches(c => { if (sel && sel.type === 'shape') { sel.color = c; sel.el.style.color = c; } });
-        palBox.querySelectorAll('button').forEach(x => x.onclick = () => { addOverlay('shape', x.dataset.sh, curColor); }); return; }
+        palBox.querySelectorAll('button').forEach(x => x.onclick = () => { if (x.dataset.sh === 'draw') { setMode('frect'); hidePanels(); showSwatches(c => { if (sel && sel.content === 'frect') { sel.color = c; sel.el.style.color = c; } }); toast('이미지 위에 드래그해서 사각형을 그리세요'); } else addOverlay('shape', x.dataset.sh, curColor); }); return; }
       if (t === 'text') { const txt = prompt('넣을 글자를 입력하세요'); if (txt && txt.trim()) { addOverlay('text', txt.trim(), curColor); showSwatches(c => { if (sel && sel.type === 'text') { sel.color = c; sel.el.style.color = c; } }); } return; }
       if (t === 'pen') { setMode(mode === 'pen' ? null : 'pen'); if (mode === 'pen') showSwatches(); return; }
     });
@@ -3542,7 +3590,7 @@ function openPhotoEditor(src, onSave) {
     function rotate90() { const c = document.createElement('canvas'); c.width = baseC.height; c.height = baseC.width;
       const x = c.getContext('2d'); x.translate(c.width / 2, c.height / 2); x.rotate(Math.PI / 2); x.drawImage(baseC, -baseC.width / 2, -baseC.height / 2);
       baseC = c;
-      overlays.forEach(o => { const nx = 1 - o.fy, ny = o.fx; o.fx = nx; o.fy = ny; o.rot += 90; });
+      overlays.forEach(o => { const nx = 1 - o.fy, ny = o.fx; o.fx = nx; o.fy = ny; if (o.content === 'frect') { const t = o.fw; o.fw = o.fh; o.fh = t; } else o.rot += 90; });
       penPaths.forEach(p => p.pts = p.pts.map(pt => [1 - pt[1], pt[0]]));
       fitStage(); }
 
@@ -3573,7 +3621,7 @@ function openPhotoEditor(src, onSave) {
         const nx = Math.round(sx * baseC.width), ny = Math.round(sy * baseC.height), nw = Math.round(sWf * baseC.width), nh = Math.round(sHf * baseC.height);
         const c = document.createElement('canvas'); c.width = nw; c.height = nh; c.getContext('2d').drawImage(baseC, nx, ny, nw, nh, 0, 0, nw, nh);
         // 오버레이·펜 좌표를 잘린 영역 기준으로 다시 매핑
-        overlays.forEach(o => { o.fx = (o.fx - sx) / sWf; o.fy = (o.fy - sy) / sHf; o.fs = o.fs / sWf; });
+        overlays.forEach(o => { o.fx = (o.fx - sx) / sWf; o.fy = (o.fy - sy) / sHf; o.fs = o.fs / sWf; if (o.content === 'frect') { o.fw = o.fw / sWf; o.fh = o.fh / sHf; } });
         penPaths.forEach(p => p.pts = p.pts.map(pt => [(pt[0] - sx) / sWf, (pt[1] - sy) / sHf]));
         baseC = c; cr.remove(); q('#pedCrop').classList.add('hidden'); setMode(null); fitStage();
       };
@@ -3590,7 +3638,8 @@ function openPhotoEditor(src, onSave) {
         c.save(); c.translate(cx, cy); c.rotate(o.rot * Math.PI / 180);
         if (o.type === 'sticker') { const im = o.el.querySelector('img'); try { c.drawImage(im, -size / 2, -size / 2, size, size); } catch (_) {} }
         else if (o.type === 'shape') { c.strokeStyle = o.color; c.fillStyle = o.color; c.lineWidth = Math.max(3, W * .011); const s = size;
-          if (o.content === 'rect') c.strokeRect(-s / 2, -s / 2, s, s); else if (o.content === 'rectf') c.fillRect(-s / 2, -s / 2, s, s);
+          if (o.content === 'frect') { const fw = o.fw * W, fh = o.fh * H; c.strokeRect(-fw / 2, -fh / 2, fw, fh); }
+          else if (o.content === 'rect') c.strokeRect(-s / 2, -s / 2, s, s); else if (o.content === 'rectf') c.fillRect(-s / 2, -s / 2, s, s);
           else if (o.content === 'circle') { c.beginPath(); c.arc(0, 0, s / 2, 0, 7); c.stroke(); } else { c.beginPath(); c.arc(0, 0, s / 2, 0, 7); c.fill(); } }
         else { c.font = (o.type === 'text' ? '700 ' : '') + size + 'px -apple-system,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
           c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = o.type === 'text' ? o.color : '#000'; c.fillText(o.content, 0, 0); }
@@ -4625,8 +4674,8 @@ function familyLeaders() {
   Object.values(S.members).forEach(m => { if (!m.phone) return; u2p[m.user_id] = m.phone;
     const b = byPhone[m.phone] || (byPhone[m.phone] = { v: 0, a: 0, posts: 0, likes: 0, comments: 0, stories: 0 });
     b.v += m.visit_count || 0; b.a += m.active_sec || 0; });
-  (S.posts || []).forEach(p => { const ph = u2p[p.created_by]; if (ph && byPhone[ph]) { byPhone[ph].posts++; byPhone[ph].likes += (p.post_likes || []).length; }
-    (p.post_comments || []).forEach(c => { const cp = u2p[c.created_by]; if (cp && byPhone[cp]) byPhone[cp].comments++; }); });
+  (S.posts || []).forEach(p => { const ph = u2p[p.created_by]; if (ph && byPhone[ph]) { byPhone[ph].posts++; byPhone[ph].likes += (p.post_likes || []).length; } });
+  Object.entries(S.cmtByUid || {}).forEach(([uid, n]) => { const cp = u2p[uid]; if (cp && byPhone[cp]) byPhone[cp].comments += n; });
   (S.stories || []).forEach(s => { const ph = u2p[s.created_by]; if (ph && byPhone[ph]) byPhone[ph].stories++; });
   const top = k => { let bp = null, bm = 0; for (const [ph, b] of Object.entries(byPhone)) if (b[k] > bm) { bm = b[k]; bp = ph; } return bp; };
   return { visitKing: top('v'), timeKing: top('a'), likeKing: top('likes'), storyKing: top('stories'), commentKing: top('comments'), postKing: top('posts') };
@@ -4646,7 +4695,7 @@ function giaRanking() {
   return Object.values(byPhone).map(b => {
     const daysAway = b.seen ? Math.floor((now - new Date(b.seen)) / 864e5) : null;
     const pc = S.posts.filter(p => b.uids.includes(p.created_by)).length;
-    const cc = S.posts.reduce((a, p) => a + (p.post_comments || []).filter(c => b.uids.includes(c.created_by)).length, 0);
+    const cc = b.uids.reduce((a, u) => a + ((S.cmtByUid || {})[u] || 0), 0);
     const lk = S.posts.reduce((a, p) => a + (p.post_likes || []).filter(l => b.uids.includes(l.user_id)).length, 0);
     const sc = (S.stories || []).filter(s => b.uids.includes(s.created_by)).length;
     return { phone: b.phone, uid: b.uids[0], nick: b.nick, temp: giaTemp(b.visits, b.active, daysAway, pc, cc, lk, sc) };
@@ -4687,7 +4736,7 @@ async function openVisitHistory(uids, m) {
   const seenTs = uids.map(u => S.members[u]?.last_seen).filter(Boolean).sort().pop();
   const daysAway = seenTs ? Math.floor((Date.now() - seenTs) / 864e5) : null;
   const pc = S.posts.filter(p => uids.includes(p.created_by)).length;
-  const cc = S.posts.reduce((a, p) => a + (p.post_comments || []).filter(c => uids.includes(c.created_by)).length, 0);
+  const cc = uids.reduce((a, u) => a + ((S.cmtByUid || {})[u] || 0), 0);
   const lk = S.posts.reduce((a, p) => a + (p.post_likes || []).filter(l => uids.includes(l.user_id)).length, 0);
   const sc = (S.stories || []).filter(s => uids.includes(s.created_by)).length;
   const temp = giaTemp(visits, active, daysAway, pc, cc, lk, sc), band = tempBand(temp);
@@ -4759,7 +4808,7 @@ function openProfile(uid) {
   const seenD = seenTs ? new Date(seenTs) : null;
   const daysAway = seenTs ? Math.floor((Date.now() - seenTs) / 864e5) : null;
   const wilt = daysAway != null && daysAway >= 7;   // 뜸해지면 무관심 표시
-  const cmtCount = S.posts.reduce((a, p) => a + (p.post_comments || []).filter(c => uids.includes(c.created_by)).length, 0);
+  const cmtCount = uids.reduce((a, u) => a + ((S.cmtByUid || {})[u] || 0), 0);
   const likeGiven = S.posts.reduce((a, p) => a + (p.post_likes || []).filter(l => uids.includes(l.user_id)).length, 0);
   const storyCnt = (S.stories || []).filter(s => uids.includes(s.created_by)).length;
   const temp = giaTemp(visits, active, daysAway, posts.length, cmtCount, likeGiven, storyCnt), band = tempBand(temp);
@@ -6220,7 +6269,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v211';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v212';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
