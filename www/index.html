@@ -772,6 +772,7 @@ aside:not(.inbox-mode) .inbox{display:none}
 .npush p{color:var(--sub);line-height:1.55;margin:0 0 16px}
 .npush .warn{background:var(--soft);color:var(--accent2);border-radius:12px;padding:10px 12px;font-size:13px}
 .chat-f{display:flex;gap:6px;align-items:flex-end;padding:10px 12px;border-top:1px solid var(--line);padding-bottom:calc(10px + var(--safe-b))}
+body.kb-open .chat-f,body.kb-open .app.room-mode .chat-f,body.kb-open .app.chat-mode .chat-f{padding-bottom:10px!important}
 .chat-f .inwrap{flex:1;min-width:0;display:flex;align-items:flex-end;background:var(--s1);border-radius:22px}
 .chat-f textarea{flex:1;min-width:0;min-height:44px;height:44px;max-height:120px;resize:none;border:0!important;border-radius:0;padding:11px 8px 11px 16px;background:none;font-size:16px;line-height:1.35;overflow-y:auto}
 .chat-f textarea:focus{border:0!important;outline:none}
@@ -1570,6 +1571,7 @@ async function afterAuth() {
   MY_UID = uid;
   // 계정이 바뀌었으면(다른 user_id) 저장된 활성가족·아기 선택 초기화 → 꼬임 방지
   if (localStorage.getItem('jia_fam_uid') !== uid) { localStorage.removeItem('jia_familyId'); localStorage.removeItem('jia_babyId'); }
+  try { await sb.rpc('claim_my_memberships'); } catch (_) {}   // 옛 세션에 묶인 내 가족들을 현재 계정으로 이관(스트랜드 방지)
   // 내가 속한 모든 가족(스페이스) 조회 → 활성 가족 결정
   const { data: spaces } = await sb.rpc('my_spaces');
   S.spaces = Array.isArray(spaces) ? spaces : [];
@@ -5633,7 +5635,7 @@ const markRead = debounce(async () => {
   const room = S.room, maxId = S.msgs[S.msgs.length - 1].id;
   if (myLastRead(room) >= maxId) return;
   (S.reads[room] ||= {})[S.me.user_id] = maxId; renderBadge();
-  await sb.from('chat_reads').upsert({ user_id: S.me.user_id, room, last_read_id: maxId, updated_at: new Date().toISOString() }, { onConflict: 'user_id,room' });
+  await sb.from('chat_reads').upsert({ family_id: ACTIVE_FAM || S.me.family_id, user_id: S.me.user_id, room, last_read_id: maxId, updated_at: new Date().toISOString() }, { onConflict: 'family_id,user_id,room' });
 }, 600);
 
 async function react(mid, emoji) {
@@ -6054,7 +6056,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v198';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v199';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
@@ -6249,6 +6251,9 @@ if (window.visualViewport) {
   // 키보드가 실제로 떠 있을 때(입력창 포커스)만 바닥으로. iOS 주소창 show/hide로 인한 resize에는 반응하지 않아 첫 입장 튐 방지.
   vv.addEventListener('resize', () => {
     setAppH();   // 키보드 열림/닫힘에 맞춰 앱 높이를 실제 보이는 영역으로 → 입력창이 키보드 위에 딱 붙음(틈 제거)
+    // 키보드가 떠 있으면 하단 세이프에어리어(제스처 내비) 패딩 제거 → 입력창이 키보드에 딱 붙음
+    const kbOpen = (window.innerHeight - vv.height) > 120;
+    document.body.classList.toggle('kb-open', kbOpen);
     const ae = document.activeElement;
     if (S.tab === 'chat' && S.chatView === 'room' && ae && ae.closest && ae.closest('.chat-f')) scrollChat();
   });
