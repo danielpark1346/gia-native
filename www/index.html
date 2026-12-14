@@ -550,7 +550,7 @@ img.av{object-fit:cover;cursor:pointer;display:block}span.av{cursor:pointer}
 .xr-sp{font-size:11px;font-weight:800;color:#fff;border-radius:20px;padding:2px 9px;background:linear-gradient(135deg,#7C5CFF,#C86BFF);white-space:nowrap}
 .xr-sp.girl{background:linear-gradient(135deg,#FF6FA5,#FF4D8D)}
 .xr-sp.boy{background:linear-gradient(135deg,#4D9BFF,#2E7BE4)}
-.xr-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px;display:flex;flex-direction:column;gap:6px}
+.xr-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px 8px;display:flex;flex-direction:column;gap:2px}
 .xr-row{display:flex;gap:8px;align-items:flex-start;max-width:100%}
 .xr-row.me{flex-direction:row-reverse}
 .xr-av{width:34px;height:34px;flex:0 0 auto;border-radius:50%;overflow:hidden;background:var(--avg);display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px}
@@ -5451,30 +5451,37 @@ async function loadXRoom() {
     renderXRoom(); markXRead();
   } catch (e) { $('#xrBody').innerHTML = `<p class="muted" style="text-align:center;padding:24px">불러오지 못했어요<br><small>${esc(e.message || e)}</small></p>`; }
 }
+function xBubble(m) {
+  const su = m.media_path ? XR.sign[m.media_path] : '';
+  if (m.kind === 'image') return `<div class="b media" data-mid="${m.id}">${su ? `<img src="${su}" alt="">` : '<span style="padding:8px 12px;display:inline-block">📷 사진</span>'}</div>`;
+  if (m.kind === 'video') return `<div class="b media" data-mid="${m.id}">${su ? `<video src="${su}" controls playsinline preload="metadata"></video>` : '<span style="padding:8px 12px;display:inline-block">🎬 영상</span>'}</div>`;
+  if (m.kind === 'sticker') { const sid = (String(m.body || '01').replace(/[^0-9]/g, '') || '01').padStart(2, '0'); return `<div class="b sticker" data-mid="${m.id}"><img src="stickers/${sid}.webp" alt="스티커" loading="lazy"></div>`; }
+  if (m.kind === 'file') return `<a class="b filechip" data-mid="${m.id}" ${su ? `href="${su}" download="${esc(m.file_name || 'file')}" target="_blank" rel="noopener"` : ''}><span class="fi">📄</span><span class="ft"><b>${esc(m.file_name || '파일')}</b>${m.file_size ? `<small>${fmtMB(m.file_size)}</small>` : ''}</span></a>`;
+  if (m.kind === 'poll') return `<div class="b" data-mid="${m.id}">📊 ${esc((m.poll && m.poll.q) || '투표')}</div>`;
+  if (m.kind === 'post') return `<div class="b" data-mid="${m.id}">📷 게시물</div>`;
+  if (m.kind === 'storyreply') return `<div class="b" data-mid="${m.id}">💬 ${esc(m.body || '스토리 답장')}</div>`;
+  return `<div class="b" data-mid="${m.id}">${linkifyText(m.body || '')}</div>`;
+}
 function renderXRoom() {
   const body = $('#xrBody'); if (!body) return;
-  let prevBy = null;
-  body.innerHTML = XR.msgs.map(m => {
+  const ms = XR.msgs, dm = (XR.room || '').startsWith('dm:');
+  if (!ms.length) { body.innerHTML = '<p class="muted" style="text-align:center;padding:30px">첫 메시지를 보내보세요</p>'; return; }
+  const sameP = (a, b) => a && b && a.created_by === b.created_by && Math.abs(new Date(b.created_at) - new Date(a.created_at)) < 5 * 6e4;
+  const out = [];
+  ms.forEach((m, i) => {
+    const prev = ms[i - 1], next = ms[i + 1];
     const mine = m.created_by === S.me.user_id;
+    const first = !sameP(prev, m), last = !sameP(m, next);
     const mem = XR.mem[m.created_by] || {};
     const nm = mem.nickname || '가족';
     const av = mem.avatar_path ? XR.sign[mem.avatar_path] : '';
-    const su = m.media_path ? XR.sign[m.media_path] : '';
-    const head = !mine && prevBy !== m.created_by; prevBy = m.created_by;
-    let inner;
-    if (m.kind === 'sticker') { const sid = (String(m.body || '01').replace(/[^0-9]/g, '') || '01').padStart(2, '0'); inner = `<div class="xr-b sticker"><img src="stickers/${sid}.webp" alt="스티커"></div>`; }
-    else if (m.kind === 'image' && su) inner = `<div class="xr-b pic"><img class="xr-img" src="${su}" alt=""></div>`;
-    else if (m.kind === 'video' && su) inner = `<div class="xr-b pic"><video class="xr-img" src="${su}" controls playsinline></video></div>`;
-    else if (m.kind === 'image') inner = `<div class="xr-b">📷 사진</div>`;
-    else if (m.kind === 'video') inner = `<div class="xr-b">🎬 영상</div>`;
-    else if (m.kind === 'file') inner = `<div class="xr-b">📄 ${esc(m.file_name || '파일')}</div>`;
-    else if (m.kind === 'poll') inner = `<div class="xr-b">📊 ${esc((m.poll && m.poll.q) || '투표')}</div>`;
-    else if (m.kind === 'post') inner = `<div class="xr-b">📷 게시물</div>`;
-    else if (m.kind === 'storyreply') inner = `<div class="xr-b">💬 ${esc(m.body || '스토리 답장')}</div>`;
-    else inner = `<div class="xr-b">${esc(m.body || '')}</div>`;
-    const avatar = mine ? '' : `<div class="xr-av">${head ? (av ? `<img src="${av}" alt="">` : esc(nm.slice(0, 1))) : ''}</div>`;
-    return `<div class="xr-row ${mine ? 'me' : ''}">${avatar}<div class="xr-col">${head ? `<span class="xr-nm">${esc(nm)}</span>` : ''}<div class="xr-line">${inner}<span class="xr-t">${m.created_at ? shortAgo(m.created_at) : ''}</span></div></div></div>`;
-  }).join('') || '<p class="muted" style="text-align:center;padding:24px">첫 메시지를 보내보세요</p>';
+    const avH = av ? `<img class="av-s" src="${av}" alt="">` : `<span class="av-s">${esc(nm.slice(0, 1))}</span>`;
+    out.push(`<div class="mrow ${mine ? 'mine' : ''} ${first ? 'first' : ''} ${last ? 'last' : ''} ${m.kind === 'image' || m.kind === 'video' ? 'ismedia' : ''}" data-id="${m.id}">
+      ${mine ? '' : `<div class="mav">${last ? avH : ''}</div>`}
+      <div class="mcol">${!mine && first && !dm ? `<span class="n">${esc(nm)}</span>` : ''}
+        <div class="brow"><span class="bwrap">${xBubble(m)}</span>${last ? `<span class="minfo"><span class="mtime">${msgTimeLbl(m.created_at)}</span></span>` : ''}</div></div></div>`);
+  });
+  body.innerHTML = out.join('');
   body.scrollTop = body.scrollHeight;
 }
 async function sendXRoom() {
@@ -6297,7 +6304,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v206';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v207';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
