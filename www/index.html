@@ -4846,11 +4846,11 @@ async function rbPlayable(qs, n = 12) {
   for (const s of list.filter(rdPlayable)) { const k = s.name.toLowerCase(); if (seen.has(k)) continue; seen.add(k); out.push(s); if (out.length >= n) break; }
   return out;
 }
-// 큐레이션: radio-browser가 '검증한' url_resolved 로 해석해서 실제 열리는 것만 보여줌
+// 큐레이션: radio-browser가 '검증한' url_resolved 로 해석(글로벌 안정 소스 위주, SomaFM 제외)
 const RADIO_CURATED = {
-  sleep:   ['Drone Zone', 'Deep Space One', 'SomaFM Fluid', 'Radio Paradise Mellow', 'Space Station Soma'],
-  classic: ['WQXR', 'Venice Classic Radio', 'Linn Classical', 'Sonic Universe'],
-  lofi:    ['Groove Salad', 'Secret Agent', 'Radio Paradise', 'Beat Blender', 'Lush Soma'],
+  sleep:   ['Radio Paradise Mellow', 'Radio Swiss Classic', 'Sleep Radio', 'Ambient Sleeping Pill'],
+  classic: ['Radio Swiss Classic', 'WQXR', 'Venice Classic Radio', 'Linn Classical'],
+  lofi:    ['Radio Paradise', 'Radio Swiss Pop', 'Chillhop', 'Box Lofi'],
 };
 async function resolveCurated(terms) {
   const got = await Promise.all(terms.map(async t => {
@@ -4862,9 +4862,9 @@ async function resolveCurated(terms) {
   return out;
 }
 const RADIO_CATS = [
-  { k: 'sleep',   label: '🌙 수면',   curated: 'sleep' },
-  { k: 'classic', label: '🎼 클래식', curated: 'classic' },
-  { k: 'lofi',    label: '🎧 로파이', curated: 'lofi' },
+  { k: 'sleep',   label: '🌙 수면',   curated: 'sleep',   q: 'bytagexact/ambient?limit=80&hidebroken=true&order=votes&reverse=true' },
+  { k: 'classic', label: '🎼 클래식', curated: 'classic', q: 'bytagexact/classical?limit=80&hidebroken=true&order=votes&reverse=true' },
+  { k: 'lofi',    label: '🎧 로파이', curated: 'lofi',     q: 'bytag/lofi?limit=80&hidebroken=true&order=votes&reverse=true' },
   { k: 'kr',      label: '🇰🇷 한국',  q: 'bycountrycodeexact/KR?limit=120&hidebroken=true&order=votes&reverse=true' },
   { k: 'us',      label: '🇺🇸 미국',  q: 'bycountrycodeexact/US?limit=120&hidebroken=true&order=votes&reverse=true' },
   { k: 'gb',      label: '🇬🇧 영국',  q: 'bycountrycodeexact/GB?limit=120&hidebroken=true&order=votes&reverse=true' },
@@ -4888,7 +4888,10 @@ function openRadio() {
     const loadCat = async (cat) => {
       $$('#rdChips .rd-cat').forEach(x => x.classList.toggle('on', x.dataset.k === cat.k));
       listEl.innerHTML = '<p class="muted" style="text-align:center;padding:18px 0;font-size:13px">불러오는 중…</p>';
-      try { RD_LIST = cat.curated ? await resolveCurated(RADIO_CURATED[cat.curated]) : await rbPlayable(cat.q, 12);
+      try {
+        let list = cat.curated ? await resolveCurated(RADIO_CURATED[cat.curated]) : [];
+        if (cat.q && list.length < 6) { const more = await rbPlayable(cat.q, 14); const seen = new Set(list.map(s => s.url)); more.forEach(s => { if (!seen.has(s.url)) { seen.add(s.url); list.push(s); } }); }
+        RD_LIST = list.slice(0, 14);
         listEl.innerHTML = RD_LIST.length ? rdBtns(RD_LIST) : '<p class="muted" style="text-align:center;padding:18px 0;font-size:13px">지금 재생 가능한 방송이 없어요. 검색을 이용해보세요.</p>'; wire();
       } catch (_) { listEl.innerHTML = '<p class="muted" style="text-align:center;padding:18px 0;font-size:13px">목록을 불러오지 못했어요. 잠시 후 다시 시도해주세요.</p>'; }
     };
@@ -6646,7 +6649,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v240';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v241';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
