@@ -87,6 +87,12 @@ h2,h3{margin:0;letter-spacing:-.02em}
 .gate p{color:var(--sub);margin:0 0 24px;line-height:1.55}
 .gate form{background:var(--s1);border:1px solid var(--line);border-radius:20px;padding:22px;text-align:left}
 .gate form label:first-child{margin-top:0}
+.ob-avwrap{display:flex;flex-direction:column;align-items:center;gap:8px;margin:0 0 18px}
+.ob-av{width:88px;height:88px;border-radius:50%;border:2px dashed var(--line);background:var(--s2,rgba(255,255,255,.04));display:grid;place-items:center;overflow:hidden;cursor:pointer;padding:0}
+.ob-av.has{border-style:solid;border-color:var(--accent)}
+.ob-av>span{font-size:30px;color:var(--sub);font-weight:300;line-height:1}
+.ob-av img{width:100%;height:100%;object-fit:cover}
+.ob-avwrap small{color:var(--sub);font-size:12px}
 .pw{-webkit-text-security:disc;text-security:disc}.pw.show{-webkit-text-security:none;text-security:none}
 .pwbox{position:relative}.pwbox input{padding-right:64px}
 .pweye{position:absolute;right:8px;top:50%;transform:translateY(-50%);color:var(--sub);font-size:13px;font-weight:700;padding:8px}
@@ -521,7 +527,7 @@ img.av{object-fit:cover;cursor:pointer;display:block}span.av{cursor:pointer}
 .ch-back{font-size:34px;line-height:1;color:var(--ink);padding:0 8px 4px 0;font-weight:300}
 .ch-tt{display:flex;flex-direction:column;cursor:pointer;min-width:0}.ch-tt b{font-size:16px}.ch-tt small{font-size:12px;color:var(--sub)}
 #chatHead .ppl{margin-top:10px}
-.inbox{flex:1;overflow-y:auto;padding:6px 0}
+.inbox{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 0}
 .irow{display:flex;align-items:center;gap:12px;width:100%;padding:10px 16px;text-align:left;color:var(--ink)}
 .inbox-sec{padding:14px 16px 6px;font-size:12px;font-weight:800;color:var(--sub)}
 .irow.xspace .xsp-badge{width:48px;height:48px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:800;color:#fff;background:linear-gradient(135deg,#7C5CFF,#C86BFF)}
@@ -1003,6 +1009,7 @@ span.av-s{display:inline-grid}
   .tabs .home-tab.on .home-ic{box-shadow:0 0 0 3px var(--accent),0 5px 14px rgba(255,77,141,.6)}
   .tabs .home-tab svg.i{display:none}
   .app.chat-mode .chat-f{padding-bottom:calc(76px + var(--safe-b))}
+  .app.chat-mode .inbox{padding-bottom:calc(84px + var(--safe-b))}
   .app.room-mode .top{display:none}
   .app.room-mode aside{grid-row:1/-1;min-height:0}
   .app.room-mode .chat-f{padding-bottom:calc(10px + var(--safe-b))}
@@ -1202,6 +1209,7 @@ span.av-s{display:inline-grid}
     <h1>가족 앨범을 시작했어요!</h1>
     <p>가족들이 알아볼 수 있게<br>엄마·아빠 닉네임을 정해주세요.</p>
     <form id="welcomeForm">
+      <div class="ob-avwrap"><button type="button" class="ob-av" id="wcAvBtn"><span id="wcAvPrev">＋</span></button><small>프로필 사진 (선택)</small><input type="file" id="wcAvFile" accept="image/*" hidden></div>
       <label>본인 실명</label>
       <input id="wcReal" maxlength="20" placeholder="홍길동" required>
       <label style="margin-top:12px">내 닉네임 <span class="muted" style="font-weight:400">(가족에게 보이는 호칭)</span></label>
@@ -1239,6 +1247,7 @@ span.av-s{display:inline-grid}
     <h1>환영해요!</h1>
     <p>가족들이 알아볼 수 있게<br>닉네임을 입력해주세요.<br><b style="color:var(--accent)" id="nickChon"></b></p>
     <form id="nickForm">
+      <div class="ob-avwrap"><button type="button" class="ob-av" id="nckAvBtn"><span id="nckAvPrev">＋</span></button><small>프로필 사진 (선택)</small><input type="file" id="nckAvFile" accept="image/*" hidden></div>
       <label>본인 실명</label>
       <input id="nickReal" maxlength="20" placeholder="홍길동" required>
       <label style="margin-top:12px">닉네임 <span class="muted" style="font-weight:400">(가족에게 보이는 호칭)</span></label>
@@ -1408,6 +1417,8 @@ const toLocalInput = t => { const d = _k(t); return `${d.getUTCFullYear()}-${pad
 const fromLocalInput = v => new Date((String(v).length <= 16 ? v + ':00' : v) + '+09:00'); // datetime-local(사용자가 KST로 입력) → 시각
 const digits = s => String(s || '').replace(/\D/g, '');
 const fmtPhone = p => { p = digits(p); return p.length === 11 ? `${p.slice(0,3)}-${p.slice(3,7)}-${p.slice(7)}` : p; };
+const fmtPhoneLive = v => { const d = digits(v).slice(0, 11); if (d.length < 4) return d; if (d.length < 8) return d.slice(0,3) + '-' + d.slice(3); return d.slice(0,3) + '-' + d.slice(3,7) + '-' + d.slice(7); };
+document.addEventListener('input', e => { const t = e.target; if (!t || t.tagName !== 'INPUT' || t.type !== 'tel') return; const atEnd = t.selectionStart === t.value.length; const f = fmtPhoneLive(t.value); if (f !== t.value) { t.value = f; if (atEnd) { try { t.selectionStart = t.selectionEnd = f.length; } catch (_) {} } } });
 const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 const LS = { get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
              set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
@@ -1758,6 +1769,7 @@ $('#welcomeForm').addEventListener('submit', async e => {
   btn.disabled = false;
   if (error) { $('#wcErr').textContent = '저장 실패: ' + error.message; return; }
   S.me.nickname = nick;
+  if (OBAV.wc) { $('#wcErr').textContent = '프로필 사진 올리는 중...'; await uploadOnbAvatar(OBAV.wc); $('#wcErr').textContent = ''; }
   const bf = (S.fam && S.fam.baby_first) || '';
   $('#obList').innerHTML = ''; _obInv = [];
   show('invite');
@@ -1813,8 +1825,29 @@ $('#nickForm').addEventListener('submit', async e => {
   const real = $('#nickReal').value.trim(); if (!real) { $('#nErr').textContent = '본인 실명을 입력해주세요.'; return; }
   const { error } = await sb.rpc('set_nickname', { p_nickname: nick, p_real_name: real });
   if (error) { $('#nErr').textContent = '저장 실패: ' + error.message; return; }
-  S.me.nickname = nick; startApp();
+  S.me.nickname = nick;
+  if (OBAV.nick) { $('#nErr').textContent = '프로필 사진 올리는 중...'; await uploadOnbAvatar(OBAV.nick); }
+  startApp();
 });
+
+/* 온보딩(닉네임 단계) 프로필 사진 피커 */
+const OBAV = { wc: null, nick: null };
+function wireOnbAv(key, btnId, fileId, prevId) {
+  const btn = $('#' + btnId), file = $('#' + fileId), prev = $('#' + prevId);
+  if (!btn || !file) return;
+  btn.onclick = () => file.click();
+  file.onchange = e => { const f = e.target.files[0]; if (!f) return; OBAV[key] = f; prev.innerHTML = `<img src="${URL.createObjectURL(f)}" alt="">`; btn.classList.add('has'); };
+}
+async function uploadOnbAvatar(f) {
+  try {
+    const blob = await cropSquare(f, 400);
+    const path = `${S.me.user_id}/avatar/${crypto.randomUUID()}.jpg`;
+    const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' }); if (error) throw error;
+    await sb.rpc('set_profile', { p_avatar_path: path, p_bio: null });
+  } catch (err) { console.warn('onb avatar', err); }
+}
+wireOnbAv('wc', 'wcAvBtn', 'wcAvFile', 'wcAvPrev');
+wireOnbAv('nick', 'nckAvBtn', 'nckAvFile', 'nckAvPrev');
 
 /* =========================================================
  *  메인
@@ -6096,7 +6129,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v202';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v203';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
