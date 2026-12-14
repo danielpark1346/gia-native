@@ -6401,7 +6401,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v223';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v224';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
@@ -6792,11 +6792,48 @@ async function settingsNav(page, arg) {
       <details style="margin-top:8px"><summary class="muted" style="cursor:pointer">공개 단계 설명 보기</summary>
         <div style="font-size:13px;line-height:1.6;margin-top:6px">${CHON_ASSIGN.map(c => `<div><b>${CHON[c].n}</b> ${CHON[c].who} <span class="muted">— ${CHON[c].ex}</span></div>`).join('')}
         <p class="muted">가까울수록(엄마·아빠 → 가족 → 친척 → 친구) 더 많은 사진을 봐요. 엄마·아빠는 관리자예요.</p></div></details>
-      <button class="ghost" id="iAdd" style="width:100%;margin-top:8px">초대 명단에 추가</button>
-      <div id="invList" style="margin-top:6px"></div></div>`, async () => {
+      <button class="ghost" id="iAdd" style="width:100%;margin-top:8px">번호로 초대 명단에 추가</button>
+      <div id="invList" style="margin-top:6px"></div>
+      <div style="border-top:1px solid var(--line,rgba(255,255,255,.08));margin:14px 0 0;padding-top:12px">
+        <b style="font-size:15px">🔗 초대코드로 초대</b>
+        <p class="muted" style="font-size:12px;margin:4px 2px 8px">번호를 하나하나 넣지 않아도 돼요. 위에서 고른 <b>공개 단계·아빠쪽/엄마쪽</b> 권한으로 코드를 발급해 전해주면, 받은 사람은 번호 인증 후 코드만 입력하면 바로 그 권한으로 들어와요.</p>
+        <button class="primary" id="iMakeCode" style="width:100%">이 권한으로 초대코드 발급</button>
+        <div id="icList" style="margin-top:10px"></div></div></div>`, async () => {
       $('#smBack').onclick = () => settingsNav('menu');
       const ex = () => { const c = +$('#iChon').value; $('#iChonEx').textContent = `예) ${CHON[c].ex}`; $('#iSideBox').style.display = c === 0 ? 'none' : ''; };
       $('#iChon').onchange = ex; ex();
+      const sideLabel = s => s === 'P' ? '아빠쪽' : s === 'M' ? '엄마쪽' : '양쪽';
+      async function renderCodes() {
+        const box = $('#icList'); if (!box) return;
+        const { data } = await sb.rpc('list_invite_codes');
+        const list = Array.isArray(data) ? data : [];
+        if (!list.length) { box.innerHTML = '<p class="muted" style="text-align:center;font-size:12px;padding:4px 0">발급한 코드가 없어요.</p>'; return; }
+        box.innerHTML = list.map(c => `<div class="inv" data-code="${esc(c.code)}" style="display:flex;align-items:center;gap:8px">
+          <div class="grow"><b style="font-size:20px;letter-spacing:2px">${esc(c.code)}</b><small>${CHON[c.chon] ? CHON[c.chon].n : '친구'}${c.chon === 0 ? '' : ' · ' + sideLabel(c.side)}${c.label ? ' · ' + esc(c.label) : ''}</small></div>
+          <button type="button" class="ghost ic-copy" style="padding:6px 10px">복사</button>
+          <button type="button" class="ghost ic-share" style="padding:6px 10px">공유</button>
+          <button type="button" class="ghost ic-del" style="padding:6px 9px;color:#d33">✕</button></div>`).join('');
+        const msg = c => `우리 아기 가족 앨범 "Gia"에 초대할게요!\n앱에서 번호 인증 후 초대코드 [ ${c} ] 를 입력하면 바로 들어와요.`;
+        box.querySelectorAll('.inv[data-code]').forEach(row => {
+          const code = row.dataset.code;
+          row.querySelector('.ic-copy').onclick = async () => { try { await navigator.clipboard.writeText(code); toast('코드를 복사했어요'); } catch (_) { toast(code); } };
+          row.querySelector('.ic-share').onclick = async () => { try { if (navigator.share) await navigator.share({ text: msg(code) }); else { await navigator.clipboard.writeText(msg(code)); toast('초대 문구를 복사했어요'); } } catch (_) {} };
+          row.querySelector('.ic-del').onclick = async () => { if (!confirm('이 코드를 삭제할까요? 이 코드로는 더 못 들어와요.')) return; await sb.rpc('revoke_invite_code', { p_code: code }); renderCodes(); };
+        });
+      }
+      $('#iMakeCode').onclick = async () => {
+        const chon = +$('#iChon').value;
+        if (chon === 0) return toast('부모(엄마·아빠) 권한은 코드로 발급할 수 없어요');
+        const side = chon === 0 ? 'B' : ($('#iSide').value || 'B');
+        $('#iMakeCode').disabled = true;
+        const { data, error } = await sb.rpc('issue_invite_code', { p_chon: chon, p_side: side, p_label: $('#iLabel').value.trim() || null });
+        $('#iMakeCode').disabled = false;
+        if (error) return toast('발급 실패: ' + error.message);
+        try { if (data && data.code) await navigator.clipboard.writeText(data.code); } catch (_) {}
+        toast(`코드 ${data && data.code ? data.code : ''} 발급·복사됨 (${CHON[chon].n}${chon === 0 ? '' : ' · ' + sideLabel(side)})`, 3500);
+        renderCodes();
+      };
+      renderCodes();
       const cmOK = isNative() || !!(navigator.contacts && navigator.contacts.select && window.ContactsManager);
       if (!cmOK) { const pk = $('#iPick'); if (pk) pk.style.display = 'none'; }
       $('#iPick') && ($('#iPick').onclick = async () => {
@@ -6847,65 +6884,12 @@ async function settingsNav(page, arg) {
     });
     return;
   }
-  if (page === 'invitecode') {
-    const tierBtn = (c, emoji, name) => `<button type="button" class="spk ic-tier" data-c="${c}" style="flex:1">${emoji} ${name}</button>`;
-    openModal(backH('🔗 초대코드 만들기') + `<div class="sec">
-      <p class="muted" style="font-size:13px;line-height:1.6">코드를 발급해서 전해주면, 받은 사람은 번호 인증 후 코드만 입력하면 <b>바로 그 권한으로</b> 들어와요. 한 명 한 명 번호를 넣지 않아도 돼요.</p>
-      <label>어떤 사이로 초대할까요</label>
-      <div class="segpick" id="icTier" style="gap:6px">${tierBtn(1, '👨‍👩‍👧', '가족')}${tierBtn(2, '👪', '친척')}${tierBtn(99, '🧑‍🤝‍🧑', '친구')}</div>
-      <p class="muted" id="icTierEx" style="margin:6px 2px 0;font-size:12px"></p>
-      <div id="icSideBox"><label>아빠쪽 / 엄마쪽</label><select id="icSide">${inviteSideOpts('B')}</select></div>
-      <label>메모 <span class="muted" style="font-weight:400;font-size:12px">(선택 · 예: 외가 단톡방용)</span></label>
-      <input id="icLabel" maxlength="30" placeholder="구분용 메모">
-      <button class="primary" id="icMake" style="margin-top:12px" disabled>초대코드 발급</button>
-      <div id="icList" style="margin-top:14px"></div></div>`, async () => {
-      $('#smBack').onclick = () => settingsNav('menu');
-      let tier = null;
-      const ex = () => { $('#icTierEx').textContent = tier ? `예) ${CHON[tier].ex}` : '초대할 사이를 골라주세요.'; };
-      $$('#icTier .ic-tier').forEach(b => b.onclick = () => { tier = +b.dataset.c; $$('#icTier .ic-tier').forEach(x => x.classList.toggle('on', x === b)); $('#icMake').disabled = false; ex(); });
-      ex();
-      const sideLabel = s => s === 'P' ? '아빠쪽' : s === 'M' ? '엄마쪽' : '양쪽';
-      async function renderCodes() {
-        const box = $('#icList'); if (!box) return;
-        const { data } = await sb.rpc('list_invite_codes');
-        const list = Array.isArray(data) ? data : [];
-        if (!list.length) { box.innerHTML = '<p class="muted" style="text-align:center;font-size:13px;padding:8px 0">아직 발급한 코드가 없어요.</p>'; return; }
-        box.innerHTML = '<label>발급한 코드</label>' + list.map(c => `<div class="inv" data-code="${esc(c.code)}" style="display:flex;align-items:center;gap:8px">
-          <div class="grow"><b style="font-size:20px;letter-spacing:2px">${esc(c.code)}</b><small>${CHON[c.chon] ? CHON[c.chon].n : '친구'}${c.chon === 0 ? '' : ' · ' + sideLabel(c.side)}${c.label ? ' · ' + esc(c.label) : ''}</small></div>
-          <button type="button" class="ghost ic-copy" style="padding:6px 10px">복사</button>
-          <button type="button" class="ghost ic-share" style="padding:6px 10px">공유</button>
-          <button type="button" class="ghost ic-del" style="padding:6px 9px;color:#d33">✕</button></div>`).join('');
-        const msg = c => `우리 아기 가족 앨범 "Gia"에 초대할게요!\n앱에서 번호 인증 후 초대코드 [ ${c} ] 를 입력하면 바로 들어와요.`;
-        box.querySelectorAll('.inv[data-code]').forEach(row => {
-          const code = row.dataset.code;
-          row.querySelector('.ic-copy').onclick = async () => { try { await navigator.clipboard.writeText(code); toast('코드를 복사했어요'); } catch (_) { toast(code); } };
-          row.querySelector('.ic-share').onclick = async () => { try { if (navigator.share) await navigator.share({ text: msg(code) }); else { await navigator.clipboard.writeText(msg(code)); toast('초대 문구를 복사했어요'); } } catch (_) {} };
-          row.querySelector('.ic-del').onclick = async () => { if (!confirm('이 코드를 삭제할까요? 이 코드로는 더 못 들어와요.')) return; await sb.rpc('revoke_invite_code', { p_code: code }); renderCodes(); };
-        });
-      }
-      $('#icMake').onclick = async () => {
-        if (!tier) return toast('초대할 사이를 골라주세요');
-        $('#icMake').disabled = true;
-        const side = $('#icSide') ? $('#icSide').value || 'B' : 'B';
-        const { data, error } = await sb.rpc('issue_invite_code', { p_chon: tier, p_side: side, p_label: $('#icLabel').value.trim() || null });
-        $('#icMake').disabled = false;
-        if (error) return toast('발급 실패: ' + error.message);
-        $('#icLabel').value = '';
-        try { if (data && data.code) await navigator.clipboard.writeText(data.code); } catch (_) {}
-        toast(`코드 ${data && data.code ? data.code : ''} 발급·복사됨`, 3000);
-        renderCodes();
-      };
-      renderCodes();
-    });
-    return;
-  }
   openModal(`<div class="sheet-h"><h3>⚙️ 설정</h3><button data-close>✕</button></div>
     <div class="sec" style="padding-bottom:6px"><div class="inv" style="border:0;padding:4px 2px"><div class="grow">${esc(S.me.nickname)}<small>${fmtPhone(S.me.phone)} · ${CHON[S.me.chon ?? 99].n} · ${parent ? '부모 (모든 사진 보기·기록·사진 올리기)' : `${CHON[S.me.chon ?? 99].n}에게 공개된 사진을 볼 수 있어요`}</small></div></div></div>
     <div class="smlist">
       ${row('mProfile', '👤', '내 프로필', '')}
       ${parent ? row('mBaby', '👶', '아기 프로필', S.babies.length > 1 ? `아기 ${S.babies.length}명` : esc(S.fam.baby_name)) : ''}
-      ${parent ? row('mInvite', '💌', '가족 초대', '') : ''}
-      ${parent ? row('mCode', '🔗', '초대코드 만들기', '코드로 바로 참여') : ''}
+      ${parent ? row('mInvite', '💌', '가족 초대', '번호·코드로 초대') : ''}
       ${row('mNoti', '🔔', '알림 설정', '')}
       ${standalone ? '' : row('mInstall', '📲', '앱으로 설치하기', '')}
     </div>
@@ -6938,7 +6922,6 @@ async function settingsNav(page, arg) {
     $('#mInstall') && ($('#mInstall').onclick = () => settingsNav('install'));
     $('#mBaby') && ($('#mBaby').onclick = () => settingsNav('babies'));
     $('#mInvite') && ($('#mInvite').onclick = () => settingsNav('invite'));
-    $('#mCode') && ($('#mCode').onclick = () => settingsNav('invitecode'));
     $('#sOut').onclick = async () => { if (!confirm('이 기기에서 나갈까요?')) return; clearActiveFam(); await sb.auth.signOut(); location.reload(); };
     $('#sDelAcc') && ($('#sDelAcc').onclick = async () => {
       if (!confirm('정말 회원탈퇴 하시겠어요?\n\n내가 만든 가족 공간의 사진·기록·스토리·대화가 모두 영구 삭제되고 되돌릴 수 없어요.')) return;
