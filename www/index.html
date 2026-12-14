@@ -525,6 +525,8 @@ img.av{object-fit:cover;cursor:pointer;display:block}span.av{cursor:pointer}
 .irow{display:flex;align-items:center;gap:12px;width:100%;padding:10px 16px;text-align:left;color:var(--ink)}
 .inbox-sec{padding:14px 16px 6px;font-size:12px;font-weight:800;color:var(--sub)}
 .irow.xspace .xsp-badge{width:48px;height:48px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:800;color:#fff;background:linear-gradient(135deg,#7C5CFF,#C86BFF)}
+.irow.xspace .xsp-badge.girl{background:linear-gradient(135deg,#FF6FA5,#FF4D8D)}
+.irow.xspace .xsp-badge.boy{background:linear-gradient(135deg,#4D9BFF,#2E7BE4)}
 .xsp-tag{font-size:11px;font-weight:700;color:var(--accent);background:var(--soft);border-radius:10px;padding:1px 7px;margin-left:4px;vertical-align:middle}
 .irow:active,.irow:hover{background:var(--s1)}
 .itx{flex:1;display:flex;flex-direction:column;min-width:0}
@@ -5275,8 +5277,10 @@ function xspaceInbox() {   // 다른 스페이스에서 온 대화방(통합) �
     const sp = String(o.space_name || '가족').replace(/^박/, '');
     const mine = o.last_by && o.last_by === S.me.user_id;
     const prev = o.last_body ? (mine ? '나: ' : '') + esc(o.last_body) : kindPrev(o.last_kind) || '대화를 시작해보세요';
+    const gb = (S.allBabies || []).find(x => x.family_id === o.family_id);
+    const gc = gb && gb.baby_gender === 'M' ? 'boy' : gb && gb.baby_gender === 'F' ? 'girl' : '';
     return `<button class="irow xspace ${o.unread ? 'unread' : ''}" data-room="${esc(o.room)}" data-fam="${o.family_id}" data-space="${esc(sp)}">
-      <span class="xsp-badge">${esc(sp.slice(0, 1))}</span>
+      <span class="xsp-badge ${gc}">${esc(sp.slice(0, 1))}</span>
       <span class="itx"><b>${esc(roomLabelGeneric(o.room))} <i class="xsp-tag">${esc(sp)}네</i></b><small>${prev}${o.last_at ? ` · ${shortAgo(o.last_at)}` : ''}</small></span>
       ${o.unread ? `<span class="ibadge">${o.unread > 99 ? '99+' : o.unread}</span>` : ''}</button>`;
   }).join('');
@@ -6092,7 +6096,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v201';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v202';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
