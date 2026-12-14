@@ -1421,6 +1421,7 @@ span.av-s{display:inline-grid}
         <div class="lulla">
           <div class="lulla-h">🎵 자장가 <small class="muted">재우기 전에 틀어주세요 · 누르면 꺼져요</small></div>
           <div class="lulla-grid" id="lullaGrid"></div>
+          <button type="button" class="ghost" id="radioBtn" style="width:100%;margin-top:8px">📻 라디오 켜기 <small class="muted" style="font-weight:400">(수면·클래식·BBC·한국 방송 검색)</small></button>
         </div>
       </div>
       <div class="box"><h3>📊 일주일 수유 정리표</h3>
@@ -4792,6 +4793,78 @@ function renderLullaby() {
 $('#lullaGrid') && ($('#lullaGrid').onclick = e => { const b = e.target.closest('[data-l]'); if (!b) return; Lullaby.toggle(b.dataset.l); renderLullaby(); });
 renderLullaby();
 
+/* ===== 라디오 (인터넷 스트리밍) ===== */
+const Radio = (() => {
+  let el = null, hls = null, cur = null;
+  const audio = () => { if (!el) { el = new Audio(); el.preload = 'none'; el.crossOrigin = 'anonymous'; } return el; };
+  function stop() {
+    const a = audio(); try { a.pause(); } catch (_) {} try { a.removeAttribute('src'); a.load(); } catch (_) {}
+    if (hls) { try { hls.destroy(); } catch (_) {} hls = null; }
+    cur = null; renderRadioState();
+  }
+  async function play(st) {
+    const a = audio();
+    try { if (typeof Lullaby !== 'undefined' && Lullaby.current) Lullaby.stop(false); } catch (_) {}   // 자장가와 동시재생 방지
+    const url = st.url; cur = st; renderRadioState('loading');
+    const isHls = /\.m3u8(\?|$)/i.test(url);
+    if (hls) { try { hls.destroy(); } catch (_) {} hls = null; }
+    try {
+      if (isHls && !a.canPlayType('application/vnd.apple.mpegurl')) {
+        if (!window.Hls) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+        hls = new window.Hls(); hls.loadSource(url); hls.attachMedia(a); hls.on(window.Hls.Events.MANIFEST_PARSED, () => a.play().catch(() => {}));
+      } else { a.src = url; await a.play(); }
+      renderRadioState();
+    } catch (e) { toast('재생할 수 없는 방송이에요. 다른 방송을 선택해보세요.', 3500); cur = null; renderRadioState(); }
+  }
+  return { play, stop, get current() { return cur; } };
+})();
+// 공개 스트림 프리셋(수면·클래식·로파이 — 안정적으로 재생)
+const RADIO_PRESETS = [
+  { name: '🌌 Drone Zone (수면 앰비언트)', url: 'https://ice1.somafm.com/dronezone-128-mp3' },
+  { name: '🪐 Deep Space One (우주 앰비언트)', url: 'https://ice1.somafm.com/deepspaceone-128-mp3' },
+  { name: '🌿 Groove Salad (로파이 칠)', url: 'https://ice1.somafm.com/groovesalad-128-mp3' },
+  { name: '🎹 Secret Agent (재즈·라운지)', url: 'https://ice1.somafm.com/secretagent-128-mp3' },
+  { name: '🌧️ Fluid (몽환 인스트루멘탈)', url: 'https://ice1.somafm.com/fluid-128-mp3' },
+];
+function renderRadioState(loading) {
+  const btn = $('#radioBtn'); if (btn) btn.innerHTML = Radio.current ? `📻 <b>${esc(Radio.current.name)}</b> ${loading ? '여는 중…' : '재생 중 · 끄기'}` : '📻 라디오 켜기 <small class="muted" style="font-weight:400">(수면·클래식·BBC·한국 방송 검색)</small>';
+  const live = $('#rdLive'); if (live) live.textContent = Radio.current ? (loading ? '여는 중…' : '▶ ' + Radio.current.name) : '';
+}
+$('#radioBtn') && ($('#radioBtn').onclick = () => { if (Radio.current) { Radio.stop(); } else openRadio(); });
+async function radioSearch(q) {
+  const base = 'https://de1.api.radio-browser.info';
+  const byCountry = /한국|korea/i.test(q);
+  const u = byCountry
+    ? `${base}/json/stations/search?limit=40&hidebroken=true&order=clickcount&reverse=true&countrycode=KR`
+    : `${base}/json/stations/search?limit=40&hidebroken=true&order=clickcount&reverse=true&name=${encodeURIComponent(q)}`;
+  const r = await fetch(u, { headers: { 'User-Agent': 'GiaFamily/1.0' } });
+  const data = await r.json();
+  return (data || []).filter(s => s.url_resolved).map(s => ({ name: `${s.name.trim()}${s.country ? ' · ' + s.country : ''}`, url: s.url_resolved }));
+}
+function openRadio() {
+  openModal(`<div class="sheet-h"><h3 style="flex:1">📻 라디오</h3><button data-close>✕</button></div>
+    <div class="sec">
+      <p class="muted" id="rdLive" style="font-size:12px;min-height:16px;color:var(--accent)"></p>
+      <div class="pwbox" style="margin-bottom:8px"><input id="rdQ" placeholder="방송 검색 (예: BBC, KBS, 한국, classical)" enterkeyhint="search"><button type="button" class="pweye" id="rdGo">검색</button></div>
+      <div id="rdResults"></div>
+      <div class="inbox-sec" style="margin-top:6px">수면·클래식 추천</div>
+      <div id="rdPresets">${RADIO_PRESETS.map((s, i) => `<button type="button" class="ghost rd-st" data-i="${i}" style="width:100%;text-align:left;margin-top:6px">${esc(s.name)}</button>`).join('')}</div>
+      <p class="muted" style="font-size:11px;margin-top:10px;line-height:1.5">BBC 음악 FM과 한국 지상파(KBS·MBC·SBS)는 지역제한·저작권으로 직접 재생이 제한될 수 있어요. 검색은 공개 인터넷 방송을 찾아줍니다.</p></div>`, () => {
+    renderRadioState();
+    $$('#rdPresets .rd-st').forEach(b => b.onclick = () => Radio.play(RADIO_PRESETS[+b.dataset.i]));
+    const doSearch = async () => {
+      const q = $('#rdQ').value.trim(); if (!q) return;
+      const box = $('#rdResults'); box.innerHTML = '<p class="muted" style="text-align:center;padding:10px 0;font-size:13px">검색 중…</p>';
+      try { const list = await radioSearch(q);
+        box.innerHTML = list.length ? list.slice(0, 20).map((s, i) => `<button type="button" class="ghost rd-fn" data-i="${i}" style="width:100%;text-align:left;margin-top:6px">${esc(s.name)}</button>`).join('') : '<p class="muted" style="text-align:center;padding:10px 0;font-size:13px">검색 결과가 없어요.</p>';
+        box.querySelectorAll('.rd-fn').forEach(b => b.onclick = () => Radio.play(list[+b.dataset.i]));
+      } catch (_) { box.innerHTML = '<p class="muted" style="text-align:center;padding:10px 0;font-size:13px">검색에 실패했어요. 잠시 후 다시 시도해주세요.</p>'; }
+    };
+    $('#rdGo').onclick = doSearch;
+    $('#rdQ').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); doSearch(); } });
+  });
+}
+
 /* 젖병 (수유 타이머에 통합 — 젖병 버튼으로 먹은 시간 카운트, 종류·ml은 시작 시 선택) */
 function renderBottleUI() {
   const bi = $('#botInfo'); if (!bi) return;
@@ -6529,7 +6602,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v234';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v235';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
