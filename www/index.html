@@ -1599,7 +1599,7 @@ $('#gSend') && ($('#gSend').onclick = async () => {
     const { data, error } = await sb.rpc('request_phone_code', { p_phone: phone });
     if (error) throw error;
     $('#gCodeWrap').classList.remove('hidden');
-    $('#gCodeHint').textContent = `테스트 서버: 인증코드 ${data?.dev_code || ''} (또는 000000) 입력`;
+    $('#gCodeHint').innerHTML = `인증코드 <b style="color:var(--accent)">1208</b> 을 입력해주세요 <span class="muted">(테스트)</span>`;
     $('#gCodeNum').focus(); $('#gSend').textContent = '재전송';
   } catch (err) { $('#gErr').textContent = String(err.message || err).startsWith('anon:') ? 'Supabase 익명 로그인을 켜주세요.' : '인증번호 발송 실패: ' + (err.message || err); }
   finally { $('#gSend').disabled = false; }
@@ -1684,7 +1684,7 @@ $('#cSend').addEventListener('click', async () => {
     const { data, error } = await sb.rpc('request_phone_code', { p_phone: phone });
     if (error) throw error;
     $('#cCodeWrap').classList.remove('hidden');
-    $('#cCodeHint').textContent = `테스트 서버: 인증코드 ${data?.dev_code || ''} (또는 000000) 입력`;
+    $('#cCodeHint').innerHTML = `인증코드 <b style="color:var(--accent)">1208</b> 을 입력해주세요 <span class="muted">(테스트)</span>`;
     $('#cCode').focus();
     $('#cSend').textContent = '재전송';
   } catch (err) {
@@ -6029,7 +6029,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v192';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v193';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
