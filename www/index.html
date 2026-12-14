@@ -1288,10 +1288,10 @@ span.av-s{display:inline-grid}
         <img id="cBabyAv" class="bp-av" alt="">
         <button type="button" class="ghost" id="cBabyPick" style="padding:6px 14px">📷 아기 사진 <span class="muted" style="font-weight:400">(선택)</span></button>
         <input type="file" id="cBabyFile" accept="image/*" hidden></div>
-      <div id="cExtraList"></div>
-      <button type="button" class="ghost" id="cAddBaby" style="width:100%;margin-top:4px">＋ 아기 더 추가 <span class="muted" style="font-weight:400;font-size:12px">(쌍둥이·형제자매)</span></button>
       <label>생일 <span class="muted" style="font-weight:400">(선택)</span></label>
       <input id="cBirth" type="date">
+      <div id="babyAdded"></div>
+      <button type="button" class="ghost" id="cAddMore" style="width:100%;margin-top:8px">＋ 아기 더 추가 <span class="muted" style="font-weight:400;font-size:12px">(쌍둥이·형제자매)</span></button>
       <div class="err" id="cErr2"></div>
       <button class="primary" id="cGo" style="margin-top:12px" disabled>가족 만들기</button>
       <button type="button" class="ghost" id="cBabyBack" style="margin-top:8px">← 이전</button>
@@ -1741,12 +1741,12 @@ $('#gateForm').addEventListener('submit', async e => {
 });
 
 /* ----- 새 가족 만들기 (온보딩) ----- */
-$('#goCreate').addEventListener('click', () => { $('#cErr').textContent = ''; CF.real = null; CF.nick = null; CF.gender = null; OBAV.wc = null; show('create'); });
+$('#goCreate').addEventListener('click', () => { $('#cErr').textContent = ''; CF.real = null; CF.nick = null; CF.gender = null; CF.babyPhoto = null; CF.babies = []; OBAV.wc = null; show('create'); });
 $('#cBack').addEventListener('click', () => show('gate'));
-const CF = { gender: null, role: null, verified: false };
+const CF = { gender: null, role: null, verified: false, babies: [] };
 function cUpdateBtn() {
-  const ok = CF.gender && CF.role && CF.verified && $('#cFirst').value.trim().length > 0;
-  $('#cGo').disabled = !ok;
+  const hasOne = (CF.babies && CF.babies.length) || $('#cFirst').value.trim().length > 0;
+  $('#cGo').disabled = !(CF.role && CF.verified && hasOne);
 }
 document.addEventListener('click', e => {
   const sp = e.target.closest('#cGender .spk, #cRole .spk'); if (!sp) return;
@@ -1758,16 +1758,34 @@ $('#cFirst').addEventListener('input', cUpdateBtn);
 if ($('#cBabyAv')) $('#cBabyAv').src = babyAvatarURI(null);
 $('#cBabyPick') && ($('#cBabyPick').onclick = () => $('#cBabyFile').click());
 $('#cBabyFile') && ($('#cBabyFile').onchange = e => { const f = e.target.files[0]; if (!f) return; CF.babyPhoto = f; try { $('#cBabyAv').src = URL.createObjectURL(f); } catch (_) {} });
-$('#cAddBaby') && ($('#cAddBaby').onclick = () => {
-  const div = document.createElement('div');
-  div.className = 'crow cxbaby'; div.style.cssText = 'margin-top:8px;align-items:flex-end;gap:6px'; div.dataset.g = '';
-  div.innerHTML = `<div style="flex:1"><label style="font-size:12px">성</label><input class="cxSur" placeholder="박" maxlength="10"></div>
-    <div style="flex:2"><label style="font-size:12px">아기 이름</label><input class="cxFirst" placeholder="둘째 이름" maxlength="20"></div>
-    <div class="segpick cxg" style="flex:none;gap:4px;margin:0"><button type="button" class="spk boy" data-g="M" style="padding:9px 10px">👦</button><button type="button" class="spk girl" data-g="F" style="padding:9px 10px">👧</button></div>
-    <button type="button" class="cxDel ghost" style="flex:none;padding:9px 11px">✕</button>`;
-  $('#cExtraList').appendChild(div);
-  div.querySelectorAll('.cxg .spk').forEach(b => b.onclick = () => { div.dataset.g = b.dataset.g; div.querySelectorAll('.cxg .spk').forEach(x => x.classList.toggle('on', x === b)); });
-  div.querySelector('.cxDel').onclick = () => div.remove();
+// 현재 폼의 아기 1명을 수집
+function cCollectBaby() {
+  return { first: $('#cFirst').value.trim(), sur: $('#cSur').value.trim(), gender: CF.gender || null, birth: $('#cBirth').value || null, photo: CF.babyPhoto || null };
+}
+// 추가된 아기 목록 렌더
+function renderAddedBabies() {
+  const box = $('#babyAdded'); if (!box) return;
+  box.innerHTML = (CF.babies || []).map((b, i) => `<div class="crow" style="align-items:center;gap:10px;margin-top:8px;background:var(--s1);border-radius:12px;padding:8px 10px">
+    <img src="${b.photo ? URL.createObjectURL(b.photo) : babyAvatarURI(b.gender)}" style="width:34px;height:34px;border-radius:50%;object-fit:cover;flex:none">
+    <span style="flex:1;min-width:0"><b>${esc((b.sur || '') + b.first)}</b> <small class="muted">${b.gender === 'M' ? '남아' : b.gender === 'F' ? '여아' : '성별 미설정'}${b.birth ? ' · ' + b.birth : ''}</small></span>
+    <button type="button" class="ghost cbDel" data-i="${i}" style="flex:none;padding:7px 11px">✕</button></div>`).join('');
+  box.querySelectorAll('.cbDel').forEach(btn => btn.onclick = () => { CF.babies.splice(+btn.dataset.i, 1); renderAddedBabies(); cUpdateBtn(); });
+}
+// 폼 초기화(다음 아기 입력용)
+function cResetBabyForm() {
+  $('#cSur').value = ''; $('#cFirst').value = ''; $('#cBirth').value = '';
+  CF.gender = null; CF.babyPhoto = null;
+  $$('#cGender .spk').forEach(x => x.classList.remove('on'));
+  document.body.classList.remove('boy');
+  if ($('#cBabyAv')) $('#cBabyAv').src = babyAvatarURI(null);
+  if ($('#cBabyFile')) $('#cBabyFile').value = '';
+}
+$('#cAddMore') && ($('#cAddMore').onclick = () => {
+  const b = cCollectBaby();
+  if (!b.first) { $('#cErr2').textContent = '아기 이름을 입력하고 추가해주세요.'; $('#cFirst').focus(); return; }
+  $('#cErr2').textContent = '';
+  CF.babies.push(b); renderAddedBabies(); cResetBabyForm(); cUpdateBtn();
+  $('#cFirst').focus();
 });
 $('#cSend').addEventListener('click', async () => {
   const phone = digits($('#cPhone').value); $('#cErr').textContent = '';
@@ -1813,6 +1831,7 @@ $('#welcomeForm').addEventListener('submit', e => {
   const nick = $('#wcNick').value.trim(); if (!nick) { $('#wcErr').textContent = '닉네임을 입력해주세요.'; return; }
   $('#wcErr').textContent = ''; CF.nick = nick;
   if (!CF.babyPhoto && $('#cBabyAv')) $('#cBabyAv').src = babyAvatarURI(CF.gender);
+  renderAddedBabies();
   show('baby');
 });
 $('#cBabyBack') && ($('#cBabyBack').onclick = () => show('welcome'));
@@ -1821,12 +1840,22 @@ $('#cBabyBack') && ($('#cBabyBack').onclick = () => show('welcome'));
 $('#babyForm').addEventListener('submit', async e => {
   e.preventDefault();
   if (!CF.verified) { $('#cErr2').textContent = '전화번호 인증을 먼저 해주세요.'; return; }
-  if (!$('#cFirst').value.trim()) { $('#cErr2').textContent = '아기 이름을 입력해주세요.'; return; }
+  // 추가 목록 + 현재 폼(이름 입력돼 있으면 포함)을 합쳐 최종 아기 명단 구성
+  const list = [...(CF.babies || [])];
+  const cur = cCollectBaby(); if (cur.first) list.push(cur);
+  if (!list.length) { $('#cErr2').textContent = '아기를 한 명 이상 추가해주세요.'; return; }
   const btn = $('#cGo'); btn.disabled = true; $('#cErr2').textContent = '';
+  const uploadBabyPhoto = async (file, apply) => { try {
+    const blob = await cropSquare(file, 400);
+    const path = `${(await sb.auth.getSession()).data.session.user.id}/baby/${crypto.randomUUID()}.jpg`;
+    const { error: ue } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' });
+    if (!ue) await apply(path);
+  } catch (_) {} };
   try {
+    const first = list[0];
     const { data: cf, error } = await sb.rpc('create_family', {
-      p_baby_surname: $('#cSur').value.trim(), p_baby_first: $('#cFirst').value.trim(),
-      p_gender: CF.gender, p_birth: $('#cBirth').value || null,
+      p_baby_surname: first.sur, p_baby_first: first.first,
+      p_gender: first.gender, p_birth: first.birth,
       p_role: CF.role, p_phone: digits($('#cPhone').value), p_real_name: CF.real || null });
     if (error) throw error;
     const { data: { session } } = await sb.auth.getSession();
@@ -1834,22 +1863,21 @@ $('#babyForm').addEventListener('submit', async e => {
     const { data: me } = await sb.from('members').select('*').eq('user_id', session.user.id).eq('family_id', cf && cf.family_id).maybeSingle();
     S.me = me; await loadFamily(); await loadBabies();
     // 2단계에서 정한 닉네임·실명 저장
-    try { const nick = CF.nick || ($('#cFirst').value.trim() + ' ' + (CF.role === 'dad' ? '아빠' : '엄마'));
+    try { const nick = CF.nick || (first.first + ' ' + (CF.role === 'dad' ? '아빠' : '엄마'));
       await sb.rpc('set_nickname', { p_nickname: nick, p_real_name: CF.real || null }); if (S.me) S.me.nickname = nick; } catch (_) {}
     // 2단계에서 고른 본인 프로필 사진
     if (OBAV.wc) { try { await uploadOnbAvatar(OBAV.wc); } catch (_) {} }
-    // 아기 사진
-    if (CF.babyPhoto) { try {
-      const blob = await cropSquare(CF.babyPhoto, 400);
-      const path = `${session.user.id}/baby/${crypto.randomUUID()}.jpg`;
-      const { error: ue } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' });
-      if (!ue) { await sb.rpc('update_family', { p_baby_name: S.fam.baby_name, p_baby_birth: S.fam.baby_birth || null, p_feed_interval_min: intervalMin(), p_baby_gender: S.fam.baby_gender, p_baby_photo: path }); if (S.babies[0]) await sb.rpc('update_baby', { p_id: S.babies[0].id, p_photo: path }); await loadFamily(); await loadBabies(); }
+    // 첫 아기 사진
+    if (first.photo) { await uploadBabyPhoto(first.photo, async path => {
+      await sb.rpc('update_family', { p_baby_name: S.fam.baby_name, p_baby_birth: S.fam.baby_birth || null, p_feed_interval_min: intervalMin(), p_baby_gender: S.fam.baby_gender, p_baby_photo: path });
+      if (S.babies[0]) await sb.rpc('update_baby', { p_id: S.babies[0].id, p_photo: path }); await loadFamily(); await loadBabies(); }); }
+    // 추가 아기들
+    for (const ex of list.slice(1)) { try {
+      const { data: nid } = await sb.rpc('add_baby', { p_first: ex.first, p_surname: ex.sur || null, p_gender: ex.gender, p_birth: ex.birth, p_feed_interval_min: 180 });
+      if (ex.photo && nid) await uploadBabyPhoto(ex.photo, path => sb.rpc('update_baby', { p_id: nid, p_photo: path }));
     } catch (_) {} }
-    const extras = [...document.querySelectorAll('#cExtraList .cxbaby')]
-      .map(d => ({ first: d.querySelector('.cxFirst').value.trim(), sur: d.querySelector('.cxSur').value.trim(), g: d.dataset.g || null }))
-      .filter(x => x.first);
-    for (const ex of extras) { try { await sb.rpc('add_baby', { p_first: ex.first, p_surname: ex.sur || null, p_gender: ex.g, p_birth: $('#cBirth').value || null, p_feed_interval_min: 180 }); } catch (_) {} }
-    if (extras.length) await loadBabies();
+    if (list.length > 1) await loadBabies();
+    try { loadAllBabies(); } catch (_) {}
     $('#obList') && ($('#obList').innerHTML = ''); _obInv = [];
     show('invite');
   } catch (err) {
@@ -2122,7 +2150,7 @@ function selectBaby(id) {
   try { renderAlbum(); loadDay(); loadFeeds(); loadGrowth(); } catch (_) {}   // 선택 아기의 수유·하루·성장 리로드
   toast(`${shortName()} 보는 중`, 1400);
 }
-function startNewSpace() { CF.gender = null; CF.role = null; CF.verified = false; CF.babyPhoto = null; CF.real = null; CF.nick = null; OBAV.wc = null; show('create'); }
+function startNewSpace() { CF.gender = null; CF.role = null; CF.verified = false; CF.babyPhoto = null; CF.real = null; CF.nick = null; CF.babies = []; OBAV.wc = null; show('create'); }
 function renderBabyNav() {   // 헤더 아기 칩 (사진+이름) → 탭하면 드롭다운
   const chip = $('#babyChip'), menu = $('#babyMenu'); if (!chip) return;
   const b = currentBaby();
@@ -6378,7 +6406,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v220';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v221';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
@@ -6718,17 +6746,17 @@ async function settingsNav(page, arg) {
     const b = isNew ? { baby_first: '', baby_surname: '', baby_gender: null, baby_birth: '', baby_photo: '', feed_interval_min: 180 } : (S.babies.find(x => x.id === arg) || currentBaby() || {});
     const bid = isNew ? null : b.id;
     openModal(backH(isNew ? '👶 아기 추가' : '👶 ' + esc(b.baby_first || '아기')) + `<div class="sec">
-      <div style="display:flex;flex-direction:column;align-items:center;gap:8px;margin:2px 0 12px">
+      <label>성별 <span class="muted" style="font-weight:400;font-size:12px">· 선택 시 앱 테마색</span></label>
+      <div class="segpick" id="fGender">
+        <button type="button" data-g="M" class="spk boy${b.baby_gender === 'M' ? ' on' : ''}">👦 남아</button>
+        <button type="button" data-g="F" class="spk girl${b.baby_gender === 'F' ? ' on' : ''}">👧 여아</button></div>
+      <div class="crow" style="margin-top:4px"><div style="flex:1"><label>성</label><input id="fSur" value="${esc(b.baby_surname || '')}" placeholder="박" maxlength="10"></div>
+        <div style="flex:2"><label>이름</label><input id="fFirst" value="${esc(b.baby_first || '')}" placeholder="지아" maxlength="20"></div></div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:8px;margin:10px 0 2px">
         <img id="bpAv" class="bp-av" src="${isNew ? babyAvatarURI(b.baby_gender) : babyAvatarFor(b)}" alt="">
         <div style="display:flex;gap:8px"><button type="button" class="ghost" id="bpPick" style="padding:7px 14px">📷 사진 ${isNew ? '선택' : '변경'}</button>${(!isNew && b.baby_photo) ? '<button type="button" class="ghost" id="bpReset" style="padding:7px 14px">기본 이미지</button>' : ''}</div>
         <input type="file" id="bpFile" accept="image/*" hidden></div>
-      <div class="crow"><div style="flex:1"><label>성</label><input id="fSur" value="${esc(b.baby_surname || '')}" placeholder="박" maxlength="10"></div>
-        <div style="flex:2"><label>이름</label><input id="fFirst" value="${esc(b.baby_first || '')}" placeholder="지아" maxlength="20"></div></div>
       <label>생일</label><input id="fBirth" type="date" value="${b.baby_birth || ''}">
-      <label>성별 <span class="muted" style="font-weight:400;font-size:12px">· 선택 시 앱 테마색</span></label>
-      <div class="segpick" id="fGender" style="margin-bottom:10px">
-        <button type="button" data-g="M" class="spk boy${b.baby_gender === 'M' ? ' on' : ''}">👦 남아</button>
-        <button type="button" data-g="F" class="spk girl${b.baby_gender === 'F' ? ' on' : ''}">👧 여아</button></div>
       <label>수유 알림 간격</label>
       <select id="fInt">${[120,150,180,210,240,270,300].map(v => `<option value="${v}" ${v === (b.feed_interval_min || 180) ? 'selected' : ''}>${hm(v)}</option>`).join('')}</select>
       <button class="primary" id="fSave" style="margin-top:12px">${isNew ? '추가' : '저장'}</button>
