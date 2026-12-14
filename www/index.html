@@ -1624,7 +1624,7 @@ const DEV_PHONE = '01030130317';
 const devSideOK = (vs) => !S.dev || S.dev.chon === 0 || !vs || (S.dev.side || 'B') === 'B' || S.dev.side === vs;
 const devVis = (mc, vs) => !S.dev || isGod() || ((mc ?? 99) >= S.dev.chon && devSideOK(vs));
 const devFilter = (rows) => S.dev ? (rows || []).filter(r => devVis(r.max_chon, r.vis_side)) : (rows || []);
-const devCommentVis = c => !S.dev || isGod() || devVis(c.max_chon, c.vis_side);
+const devCommentVis = c => !isBlockedUid(c.created_by) && (!S.dev || isGod() || devVis(c.max_chon, c.vis_side));
 const nameOf = uid => S.members[uid]?.nickname || '가족';
 const shortName = () => (S.fam.baby_first || (S.fam.baby_name || '아기').replace(/^박/, '')) ;
 function applyBabyTheme() { document.body.classList.toggle('boy', S.fam.baby_gender === 'M'); }
@@ -1662,6 +1662,7 @@ async function afterAuth() {
   // 계정이 바뀌었으면(다른 user_id) 저장된 활성가족·아기 선택 초기화 → 꼬임 방지
   if (localStorage.getItem('jia_fam_uid') !== uid) { localStorage.removeItem('jia_familyId'); localStorage.removeItem('jia_babyId'); }
   try { await sb.rpc('claim_my_memberships'); } catch (_) {}   // 옛 세션에 묶인 내 가족들을 현재 계정으로 이관(스트랜드 방지)
+  try { await sb.rpc('reclaim_identity'); } catch (_) {}        // 옛 uid로 쓴 글·댓글·좋아요·통계를 현재 계정으로 흡수(로그인/탈퇴 반복 유실 방지)
   // 내가 속한 모든 가족(스페이스) 조회 → 활성 가족 결정
   const { data: spaces } = await sb.rpc('my_spaces');
   S.spaces = Array.isArray(spaces) ? spaces : [];
@@ -1759,10 +1760,11 @@ function legalHTML(which) {
       <p><b>제2조 (서비스 내용)</b><br>서비스는 아기의 사진·영상·육아 기록을 가족과 함께 보관하고 공유하는 가족 앨범·대화 기능을 제공합니다.</p>
       <p><b>제3조 (이용 계정)</b><br>이용자는 휴대전화번호 인증을 통해 서비스를 이용하며, 본인의 번호와 계정을 안전하게 관리할 책임이 있습니다.</p>
       <p><b>제4조 (이용자의 의무)</b><br>① 이용자는 본인이 권리를 가지거나 공유 동의를 받은 콘텐츠만 업로드해야 합니다.<br>② 타인의 사진·초상권·저작권을 침해하거나, 불법·유해·타인에게 피해를 주는 콘텐츠를 올려서는 안 됩니다.<br>③ 가족에게 공유된 콘텐츠를 무단으로 외부에 유포해서는 안 됩니다.</p>
-      <p><b>제5조 (콘텐츠의 권리)</b><br>이용자가 올린 콘텐츠의 권리는 이용자에게 있으며, 서비스는 서비스 제공(저장·표시·전송)에 필요한 범위에서만 이를 이용합니다.</p>
-      <p><b>제6조 (서비스 변경·중단)</b><br>서비스는 운영상·기술상 필요에 따라 내용을 변경하거나 중단할 수 있으며, 중요한 변경은 사전 고지합니다.</p>
-      <p><b>제7조 (면책)</b><br>서비스는 천재지변, 이용자 귀책, 제3자의 불법행위 등 합리적으로 통제할 수 없는 사유로 발생한 손해에 대해 책임을 지지 않습니다. 이용자가 올린 콘텐츠로 인한 분쟁의 책임은 해당 이용자에게 있습니다.</p>
-      <p><b>제8조 (준거법)</b><br>본 약관은 대한민국 법령에 따라 해석되며, 분쟁은 관계 법령이 정한 절차에 따릅니다.</p>
+      <p><b>제5조 (금지 콘텐츠 무관용 원칙)</b><br>서비스는 욕설·혐오·괴롭힘·선정적이거나 불법적인 콘텐츠 및 그런 행위를 하는 이용자에 대해 <b>무관용 원칙</b>을 적용합니다. 이용자는 콘텐츠·댓글·메시지를 <b>신고</b>하거나 상대를 <b>차단</b>할 수 있으며, 서비스는 신고된 콘텐츠를 <b>24시간 이내</b> 검토하여 부적절한 콘텐츠를 삭제하고 해당 이용자의 이용을 제한할 수 있습니다.</p>
+      <p><b>제6조 (콘텐츠의 권리)</b><br>이용자가 올린 콘텐츠의 권리는 이용자에게 있으며, 서비스는 서비스 제공(저장·표시·전송)에 필요한 범위에서만 이를 이용합니다.</p>
+      <p><b>제7조 (서비스 변경·중단)</b><br>서비스는 운영상·기술상 필요에 따라 내용을 변경하거나 중단할 수 있으며, 중요한 변경은 사전 고지합니다.</p>
+      <p><b>제8조 (면책)</b><br>서비스는 천재지변, 이용자 귀책, 제3자의 불법행위 등 합리적으로 통제할 수 없는 사유로 발생한 손해에 대해 책임을 지지 않습니다. 이용자가 올린 콘텐츠로 인한 분쟁의 책임은 해당 이용자에게 있습니다.</p>
+      <p><b>제9조 (준거법)</b><br>본 약관은 대한민국 법령에 따라 해석되며, 분쟁은 관계 법령이 정한 절차에 따릅니다.</p>
       <p class="muted" style="margin-top:10px">시행일: ${LEGAL_DATE} · © BONDI</p>
     </div>`;
 }
@@ -1803,6 +1805,10 @@ $('#cVerify').addEventListener('click', async () => {
     if (error) throw error;
     CF.verified = true; cUpdateBtn();
     $('#cCodeWrap').innerHTML = '<div class="ok-line">✅ 번호 인증 완료</div>';
+    try { const { data: reg } = await sb.rpc('phone_registered', { p_phone: phone });
+      if (reg && reg.has_space) { $('#cCodeWrap').innerHTML += `<p class="muted" style="font-size:12px;margin-top:6px;color:#E8893B">이미 이 번호로 만든 가족이 있어요. 새로 만들면 또 다른 가족이 생겨요. 기존 가족으로 들어가려면 <b>‹ 이미 초대받았어요(참여하기)</b>를 눌러주세요.</p>`; }
+      else if (reg && reg.registered) { $('#cCodeWrap').innerHTML += `<p class="muted" style="font-size:12px;margin-top:6px;color:#E8893B">이미 가입된 번호예요. 초대받은 가족으로 들어가려면 <b>‹ 참여하기</b>를 눌러주세요.</p>`; }
+    } catch (_) {}
   } catch (err) {
     const m = String(err.message || err);
     $('#cErr').textContent = m.includes('wrong_code') ? '인증번호가 틀려요.' : m.includes('expired') ? '인증번호가 만료됐어요. 다시 받아주세요.' : '인증 실패: ' + m;
@@ -2034,7 +2040,7 @@ async function startApp() {
   applyRoleUI();
   // 캐시된 마지막 데이터를 즉시 표시(네트워크 기다리지 않음) → 아래 로드들이 끝나면 조용히 갱신
   if (hydrateCache()) { try { applyBabyTheme(); renderHeader(); renderAlbum(); } catch (e) { console.warn('cache render', e); } }
-  await Promise.all([loadFamily(), loadMembers()]);
+  await Promise.all([loadFamily(), loadMembers(), loadBlocks()]);
   await loadBabies();
   loadAllBabies();
   if (S.me.phone === DEV_PHONE) { const d = LS.get('jia_dev', null); if (d && d.chon != null) { S.dev = d; applyRoleUI(); renderDevBar(); if (isGod()) sb.rpc('set_god', { p_on: true }); } }
@@ -2258,6 +2264,39 @@ async function loadMembers() {
   S.members = Object.fromEntries((data || []).map(m => [m.user_id, m]));
   const mine = S.members[S.me.user_id]; if (mine) S.me = { ...S.me, ...mine };
   await signUrls((data || []).map(m => m.avatar_path).filter(Boolean));
+}
+// ===== 신고 · 차단 (UGC 안전장치) =====
+async function loadBlocks() { try { const { data } = await sb.rpc('my_blocks'); S.blocked = new Set((data || []).map(x => typeof x === 'string' ? x : x.my_blocks || x)); } catch (_) { S.blocked = new Set(); } }
+const isBlockedPhone = ph => !!(S.blocked && ph && S.blocked.has(ph));
+const isBlockedUid = uid => { const m = S.members[uid]; return !!(m && isBlockedPhone(m.phone)); };
+function reportUser(phone, nick) { reportContent('user', phone, phone, nick); }
+function reportContent(type, id, targetPhone, label) {
+  openModal(`<div class="sheet-h"><h3 style="flex:1">🚩 신고</h3><button data-close>✕</button></div>
+    <div class="sec">
+      <p class="muted" style="font-size:13px;line-height:1.6">${esc(label || '이 콘텐츠')}에 대한 신고 사유를 선택해주세요. 접수된 신고는 <b>24시간 이내</b> 검토돼요.</p>
+      <div id="rpReasons" style="display:flex;flex-direction:column;gap:6px;margin-top:4px">
+        ${['욕설·비방·혐오 표현', '부적절·선정적 콘텐츠', '스팸·도배', '사생활 침해·초상권', '기타'].map(r => `<button type="button" class="ghost rp-r" style="text-align:left">${r}</button>`).join('')}
+      </div></div>`, () => {
+    $$('#rpReasons .rp-r').forEach(b => b.onclick = async () => {
+      try { await sb.rpc('report_content', { p_type: type, p_id: String(id), p_target_phone: targetPhone || null, p_reason: b.textContent, p_family_id: ACTIVE_FAM || null }); } catch (_) {}
+      closeModal(); toast('신고가 접수됐어요. 24시간 내 검토할게요.', 3500);
+    });
+  });
+}
+async function toggleBlock(phone, nick) {
+  if (!phone) return;
+  const blocked = isBlockedPhone(phone);
+  if (blocked) {
+    if (!confirm(`${nick} 차단을 해제할까요?`)) return;
+    try { await sb.rpc('unblock_user', { p_phone: phone }); } catch (e) { return toast('실패: ' + (e.message || e)); }
+    S.blocked.delete(phone); toast('차단을 해제했어요');
+  } else {
+    if (!confirm(`${nick}님을 차단할까요?\n서로의 게시물·댓글·메시지가 보이지 않게 돼요.`)) return;
+    try { await sb.rpc('block_user', { p_phone: phone }); } catch (e) { return toast('실패: ' + (e.message || e)); }
+    (S.blocked ||= new Set()).add(phone); toast(`${nick}님을 차단했어요`);
+  }
+  closeModal();
+  try { renderAlbum(); renderChatAll(); } catch (_) {}
 }
 
 function renderHeader() { applyRoleUI();
@@ -2827,7 +2866,7 @@ const babyTagName = () => shortName();
 const isBabyTag = t => t === babyTagName() || t === '지아';
 const captionTags = s => [...String(s || '').matchAll(/#([\p{L}\p{N}_]{1,20})/gu)].map(m => m[1]);
 function popularTags() { const c = {}; S.posts.forEach(p => (p.tags || []).forEach(t => c[t] = (c[t] || 0) + 1)); return Object.entries(c).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko')).map(x => x[0]); }
-const matchFilter = p => S.albumFilter === 'all' || (S.albumFilter === 'baby' ? (p.category || 'baby') === 'baby' : (p.tags || []).includes(S.albumFilter.slice(2)));
+const matchFilter = p => !isBlockedUid(p.created_by) && (S.albumFilter === 'all' || (S.albumFilter === 'baby' ? (p.category || 'baby') === 'baby' : (p.tags || []).includes(S.albumFilter.slice(2))));
 function tagEditorHTML(id, baby, tags) {
   return `<div class="tagwrap" id="${id}">
     <button type="button" class="babytog ${baby ? 'on' : ''}" data-baby aria-pressed="${baby}"><span class="ck">${baby ? '✓' : '＋'}</span><b>#${esc(babyTagName())}</b><small>${baby ? '선택됨 · 다시 누르면 빼기' : '누르면 추가돼요'}</small></button>
@@ -3239,7 +3278,7 @@ function cardHTML(p) {
     <div class="card-h">${avHTML(p.created_by)}<div data-act="prof" data-u="${p.created_by}" style="cursor:pointer"><b>${esc(name)}</b>
       <small>${fmtTime(p.created_at)}${canEdit(p) && ((p.max_chon ?? 99) !== 99 || p.vis_side) ? ` · ${p.max_chon === -1 ? '<span class="vbadge vb-all">🔒 지정한 사람만</span>' : visBadge(p.max_chon, p.vis_side)}` : ''}</small></div>
       <span class="htags">${cat === 'baby' ? `<button class="htag" data-act="tag" data-c="baby">#${esc(babyTagName())}</button>` : ''}${(p.tags || []).slice(0, cat === 'baby' ? 1 : 2).map(t => `<button class="htag" data-act="tag" data-c="t:${esc(t)}">#${esc(t)}</button>`).join('')}</span>
-      ${canEdit(p) ? `<button class="more" data-act="menu">⋯</button>` : ''}</div>
+      <button class="more" data-act="menu">⋯</button></div>
     ${photos.length ? `<div class="car-w"><div class="car" style="aspect-ratio:${ar}">${photos.map(mediaHTML).join('')}</div>
       ${photos.length > 1 ? `<span class="cnt">1/${photos.length}</span>` : ''}<div class="heart-pop">${SVG.heartFill}</div></div>`
       : `<div class="textpost">${richCaption(p.caption)}</div>${lpCardFor(p.caption)}`}
@@ -3458,12 +3497,21 @@ function closeCmtSheet() {
 /* ===== 게시물 수정·삭제 (인스타식: ⋯ → 수정 / 삭제) ===== */
 function openPostMenu(id) {
   const p0 = S.posts.find(x => x.id === id); if (!p0) return;
+  const owner = canEdit(p0);
   openModal(`<div class="amenu">
-      <button id="pmEdit">✏️ 게시물 수정</button>
-      <button id="pmDel" class="danger">🗑 게시물 삭제</button>
+      ${owner ? `<button id="pmEdit">✏️ 게시물 수정</button>
+      <button id="pmDel" class="danger">🗑 게시물 삭제</button>` : `
+      <button id="pmReport">🚩 게시물 신고</button>
+      <button id="pmBlock" class="danger">🚫 작성자 차단</button>`}
       <button data-close>취소</button></div>`, () => {
-    $('#pmEdit').onclick = () => openPostEdit(id);
-    $('#pmDel').onclick = () => deletePost(id);
+    if (owner) {
+      $('#pmEdit').onclick = () => openPostEdit(id);
+      $('#pmDel').onclick = () => deletePost(id);
+    } else {
+      const ap = S.members[p0.created_by]; const ph = ap?.phone, nk = ap?.nickname || '작성자';
+      $('#pmReport').onclick = () => reportContent('post', id, ph, '이 게시물');
+      $('#pmBlock').onclick = () => toggleBlock(ph, nk);
+    }
   });
 }
 async function deletePost(id) {
@@ -5005,7 +5053,8 @@ function openProfile(uid) {
       <div class="tc-gd">활동을 많이 할수록 온도가 뜨거워져요 ›</div>
     </button>
     <p class="bio" id="prBioTxt">${m.bio ? esc(m.bio) : (mine ? '<span class="muted">소개를 적어보세요</span>' : '')}</p>
-    ${!mine ? `<div class="row prof-btns"><button class="primary" id="prDM">💌 메시지 보내기</button></div>` : ''}
+    ${!mine ? `<div class="row prof-btns"><button class="primary" id="prDM">💌 메시지 보내기</button></div>
+      <div class="row prof-btns" style="margin-top:6px"><button class="ghost" id="prReport" style="flex:1;font-size:13px">🚩 신고</button><button class="ghost" id="prBlock" style="flex:1;font-size:13px;color:#d33">${(S.blocked && S.blocked.has(m.phone)) ? '🚫 차단 해제' : '🚫 차단'}</button></div>` : ''}
     ${mine ? `<div class="row prof-btns"><button class="ghost" id="prPhoto">프로필 사진 변경</button><button class="ghost" id="prName">이름 변경</button><button class="ghost" id="prBio">소개 편집</button></div>` : ''}
     <div class="ptab">▦ 게시물</div>
     ${posts.length ? `<div class="grid3">${posts.map(p => { const f = [...p.post_photos].sort((a, b) => a.sort - b.sort)[0];
@@ -5024,6 +5073,8 @@ function openProfile(uid) {
     });
     $('#prVhist') && ($('#prVhist').onclick = () => openVisitHistory(uids, m));
     $('#prDM') && ($('#prDM').onclick = () => openDM(uid));
+    $('#prReport') && ($('#prReport').onclick = () => reportUser(m.phone, m.nickname || '가족'));
+    $('#prBlock') && ($('#prBlock').onclick = () => toggleBlock(m.phone, m.nickname || '가족'));
     if (!mine) return;
     $('#prPhoto') && ($('#prPhoto').onclick = openAvatarChooser);
     $('#prPhoto2') && ($('#prPhoto2').onclick = openAvatarChooser);
@@ -5505,7 +5556,7 @@ const signMsgMedia = async list => {   // 원본(배치 서명) + 채팅용 480p
   const imgPaths = list.filter(m => m.kind === 'image' && m.media_path).map(m => m.media_path).slice(-80);
   await Promise.all([signUrls(paths), imgPaths.length ? signThumbs(imgPaths, 480) : Promise.resolve()]);
 };
-function pickRoomMsgs() { S.msgs = S.allMsgs.filter(m => (m.room || 'family') === S.room && visibleMsg(m)); }
+function pickRoomMsgs() { S.msgs = S.allMsgs.filter(m => (m.room || 'family') === S.room && visibleMsg(m) && !isBlockedUid(m.created_by)); }
 async function loadOverview() {   // 내가 속한 모든 스페이스의 대화방 요약(통합 받은함용)
   try { const { data } = await sb.rpc('my_chat_overview'); S.overview = Array.isArray(data) ? data : [];
     try { const av = S.overview.map(o => o.peer_avatar).filter(Boolean); if (av.length) await signUrls(av); } catch (_) {}
@@ -5598,10 +5649,9 @@ function renderInboxTabs() {
   const el = $('#inboxTabs'); if (!el) return;
   const filter = S.inboxFilter || 'all';
   const HF = homeFam(), atHome = ACTIVE_FAM === HF;
-  const homeUnread = atHome ? inboxRooms().filter(r => r.unread).length : (S.overview || []).filter(o => o.family_id === HF && o.unread).length;
   const xsAll = (S.overview || []).filter(o => o.family_id !== HF);
   const hasX = xsAll.length > 0;
-  const unreadN = homeUnread + xsAll.filter(o => o.unread).length;
+  const unreadN = totalUnread();   // 방 개수가 아니라 모든 방의 안읽은 메시지 총합
   if (filter === 'xspace' && !hasX) { S.inboxFilter = 'all'; return renderInboxTabs(); }
   const html = `<button type="button" class="${filter === 'all' ? 'on' : ''}" data-if="all">전체</button>
     <button type="button" class="${filter === 'unread' ? 'on' : ''}" data-if="unread">안읽음${unreadN ? ` <i>${unreadN > 99 ? '99+' : unreadN}</i>` : ''}</button>
@@ -6479,7 +6529,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v232';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v233';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
@@ -6962,6 +7012,23 @@ async function settingsNav(page, arg) {
     });
     return;
   }
+  if (page === 'blocks') {
+    openModal(backH('🚫 차단 목록') + `<div class="sec"><div id="blkList"><p class="muted" style="text-align:center;padding:16px 0">불러오는 중…</p></div></div>`, async () => {
+      $('#smBack').onclick = () => settingsNav('menu');
+      await loadBlocks();
+      const box = $('#blkList'); if (!box) return;
+      const phones = [...(S.blocked || [])];
+      if (!phones.length) { box.innerHTML = '<p class="muted" style="text-align:center;padding:16px 0;font-size:13px">차단한 사람이 없어요.</p>'; return; }
+      box.innerHTML = phones.map(ph => { const m = personByPhone(ph); const nk = m?.nickname || fmtPhone(ph);
+        return `<div class="inv" data-ph="${esc(ph)}" style="display:flex;align-items:center;gap:8px"><div class="grow"><b>${esc(nk)}</b><small>${esc(fmtPhone(ph))}</small></div><button type="button" class="ghost blk-un" style="padding:6px 12px">차단 해제</button></div>`; }).join('');
+      box.querySelectorAll('.blk-un').forEach(b => b.onclick = async () => {
+        const ph = b.closest('[data-ph]').dataset.ph;
+        try { await sb.rpc('unblock_user', { p_phone: ph }); S.blocked.delete(ph); } catch (_) {}
+        settingsNav('blocks'); try { renderAlbum(); renderChatAll(); } catch (_) {}
+      });
+    });
+    return;
+  }
   if (page === 'install') {
     openModal(backH('📲 앱으로 설치하기') + `<div class="sec">
       <p class="muted" style="line-height:1.6">${isIOS ? 'Safari 아래쪽 <b>공유 버튼(□↑)</b> → <b>홈 화면에 추가</b>를 누르세요.<br>홈 화면 앱에서만 수유 알림을 받을 수 있어요.' : '브라우저 메뉴(⋮) → <b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 누르세요.'}</p>
@@ -6979,6 +7046,7 @@ async function settingsNav(page, arg) {
       ${parent ? row('mInvite', '💌', '가족 초대', '번호로 초대') : ''}
       ${parent ? row('mCode', '🔗', '초대코드', '코드로 바로 참여') : ''}
       ${row('mNoti', '🔔', '알림 설정', '')}
+      ${row('mBlocks', '🚫', '차단 목록', '')}
       ${standalone ? '' : row('mInstall', '📲', '앱으로 설치하기', '')}
     </div>
     <div class="sec" style="margin-top:12px;text-align:center">
@@ -7007,6 +7075,7 @@ async function settingsNav(page, arg) {
     };
     $('#mProfile').onclick = () => openProfile(S.me.user_id);
     $('#mNoti').onclick = () => openNotiSettings();
+    $('#mBlocks') && ($('#mBlocks').onclick = () => settingsNav('blocks'));
     $('#mInstall') && ($('#mInstall').onclick = () => settingsNav('install'));
     $('#mBaby') && ($('#mBaby').onclick = () => settingsNav('babies'));
     $('#mInvite') && ($('#mInvite').onclick = () => settingsNav('invite'));

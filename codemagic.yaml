@@ -115,11 +115,14 @@ workflows:
           # cap sync가 Podfile을 건드렸을 수 있어 배포타겟 재적용(멱등)
           sed -i '' -E "s/platform :ios, '[0-9.]+'/platform :ios, '15.0'/" ios/App/Podfile || true
           PLIST="ios/App/App/Info.plist"
-          DESC="가족을 초대할 때 연락처에서 이름과 전화번호를 선택하기 위해 사용해요."
-          /usr/libexec/PlistBuddy -c "Add :NSContactsUsageDescription string $DESC" "$PLIST" 2>/dev/null \
-            || /usr/libexec/PlistBuddy -c "Set :NSContactsUsageDescription $DESC" "$PLIST"
+          setdesc() { /usr/libexec/PlistBuddy -c "Add :$1 string $2" "$PLIST" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :$1 $2" "$PLIST"; }
+          setdesc NSContactsUsageDescription "가족을 초대할 때 연락처에서 이름과 전화번호를 선택하기 위해 사용해요."
+          setdesc NSCameraUsageDescription "아기 사진·영상을 촬영해 가족과 공유하기 위해 카메라를 사용해요."
+          setdesc NSPhotoLibraryUsageDescription "앨범에서 아기 사진·영상을 선택해 가족과 공유하기 위해 사용해요."
+          setdesc NSPhotoLibraryAddUsageDescription "가족이 올린 사진·영상을 내 사진 앱에 저장하기 위해 사용해요."
+          setdesc NSMicrophoneUsageDescription "동영상을 촬영할 때 소리를 함께 녹음하기 위해 사용해요."
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" "$PLIST" 2>/dev/null || true
-          echo "--- 확인 ---"; /usr/libexec/PlistBuddy -c "Print :NSContactsUsageDescription" "$PLIST"; /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$PLIST"
+          echo "--- 확인 ---"; for k in NSContactsUsageDescription NSCameraUsageDescription NSPhotoLibraryUsageDescription NSPhotoLibraryAddUsageDescription NSMicrophoneUsageDescription CFBundleVersion; do /usr/libexec/PlistBuddy -c "Print :$k" "$PLIST"; done
       - name: Pods
         script: cd ios/App && pod install
       - name: Set up code signing (인증서·프로파일 자동 생성)
