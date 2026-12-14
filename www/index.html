@@ -107,6 +107,12 @@ h2,h3{margin:0;letter-spacing:-.02em}
 .smback{background:none;border:0;color:var(--ink);font-size:28px;line-height:1;padding:0 6px 0 0;cursor:pointer;flex:none}
 .bp-av{width:96px;height:96px;border-radius:50%;object-fit:cover;border:2px solid var(--line2);background:var(--s2)}
 .baby-av{width:26px;height:26px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:7px;border:1.5px solid rgba(255,255,255,.25)}
+.babyswitch{position:sticky;top:0;z-index:15;display:flex;gap:8px;overflow-x:auto;padding:8px 12px;background:var(--bg);border-bottom:1px solid var(--line);scrollbar-width:none}
+.babyswitch::-webkit-scrollbar{display:none}
+.babyswitch .bchip{display:flex;align-items:center;gap:7px;flex:0 0 auto;padding:4px 13px 4px 4px;border-radius:999px;border:1.5px solid var(--line2);background:var(--s2);color:var(--sub);font-size:14px;font-weight:600;cursor:pointer}
+.babyswitch .bchip.on{border-color:var(--accent);color:var(--ink);background:var(--soft)}
+.babyswitch .bchip img{width:30px;height:30px;border-radius:50%;object-fit:cover}
+.babyswitch .bchip.add{color:var(--sub);padding:5px 15px;font-size:19px;font-weight:700}
 .gate-or{display:flex;align-items:center;gap:10px;color:var(--dim);font-size:12px;margin:16px 0 8px}
 .gate-or::before,.gate-or::after{content:"";flex:1;height:1px;background:var(--line)}
 .gate-create{width:100%;font-size:15px;font-weight:700;padding:13px;border:1.5px solid var(--line2);border-radius:14px}
@@ -1242,6 +1248,7 @@ span.av-s{display:inline-grid}
   </header>
 
   <main id="main">
+    <div id="babySwitch" class="babyswitch hidden"></div>
     <!-- 앨범 -->
     <div class="pane" id="p-album">
       <div class="stories" id="stories"></div>
@@ -1468,7 +1475,7 @@ const DIAPER = { pee:'소변', poo:'대변', both:'소변+대변' };
 
 /* ---------- 상태 ---------- */
 let sb, channel, deferredInstall = null;
-const S = { me:null, members:{}, fam:{ baby_name:'박지아', baby_first:'지아', baby_surname:'박', baby_gender:null, emoji_set:{}, baby_birth:null, feed_interval_min:180 },
+const S = { me:null, members:{}, babies:[], babyId:null, fam:{ baby_name:'박지아', baby_first:'지아', baby_surname:'박', baby_gender:null, emoji_set:{}, baby_birth:null, feed_interval_min:180 },
   posts:[], urls:{}, stories:[], storySeen:new Set(), storyLikes:new Set(), storyLikeCnt:{}, storyCmtCnt:{}, logDate: dkey(new Date()), logs:[], feeds:[], msgs:[], online:new Set(),
   tab:'album', unread:0, calMonth:null, bottle:{ kind:'formula', ml:60, mode:'timer', start:null } };
 /* ----- 로컬 데이터 캐시: 앱 열면 마지막 데이터를 즉시 보여주고 백그라운드로 갱신 (인스타식) ----- */
@@ -1645,12 +1652,12 @@ $('#createForm').addEventListener('submit', async e => {
     // 생성 성공 → 닉네임 단계로
     const { data: { session } } = await sb.auth.getSession();
     const { data: me } = await sb.from('members').select('*').eq('user_id', session.user.id).maybeSingle();
-    S.me = me; await loadFamily();
+    S.me = me; await loadFamily(); await loadBabies();
     if (CF.babyPhoto) { try {   // 가입 때 고른 아기 사진 업로드
       const blob = await cropSquare(CF.babyPhoto, 400);
       const path = `${session.user.id}/baby/${crypto.randomUUID()}.jpg`;
       const { error: ue } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' });
-      if (!ue) { await sb.rpc('update_family', { p_baby_name: S.fam.baby_name, p_baby_birth: S.fam.baby_birth || null, p_feed_interval_min: intervalMin(), p_baby_gender: S.fam.baby_gender, p_baby_photo: path }); await loadFamily(); }
+      if (!ue) { await sb.rpc('update_family', { p_baby_name: S.fam.baby_name, p_baby_birth: S.fam.baby_birth || null, p_feed_interval_min: intervalMin(), p_baby_gender: S.fam.baby_gender, p_baby_photo: path }); if (S.babies[0]) await sb.rpc('update_baby', { p_id: S.babies[0].id, p_photo: path }); await loadFamily(); await loadBabies(); }
     } catch (_) {} }
     const rel = CF.role === 'dad' ? '아빠' : '엄마';
     const bf = (S.fam && S.fam.baby_first) || $('#cFirst').value.trim();
@@ -1808,6 +1815,7 @@ async function startApp() {
   // 캐시된 마지막 데이터를 즉시 표시(네트워크 기다리지 않음) → 아래 로드들이 끝나면 조용히 갱신
   if (hydrateCache()) { try { applyBabyTheme(); renderHeader(); renderAlbum(); } catch (e) { console.warn('cache render', e); } }
   await Promise.all([loadFamily(), loadMembers()]);
+  await loadBabies();
   if (S.me.phone === DEV_PHONE) { const d = LS.get('jia_dev', null); if (d && d.chon != null) { S.dev = d; applyRoleUI(); renderDevBar(); if (isGod()) sb.rpc('set_god', { p_on: true }); } }
   renderHeader();
   setTab(S.tab);
@@ -1852,6 +1860,39 @@ function babyAvatarURI(gender) {
 const babyAvSrc = () => (S.fam.baby_photo && urlOf(S.fam.baby_photo)) || babyAvatarURI(S.fam.baby_gender);
 // 아기 정보(사진 제외)는 그대로 두고 저장 — 사진만 바꿀 때 사용
 const saveBabyPhoto = path => sb.rpc('update_family', { p_baby_name: S.fam.baby_name, p_baby_birth: S.fam.baby_birth || null, p_feed_interval_min: intervalMin(), p_baby_gender: S.fam.baby_gender, p_baby_photo: path });
+// ===== 멀티 아기 =====
+async function loadBabies() {
+  const { data } = await sb.rpc('get_babies');
+  S.babies = Array.isArray(data) ? data : [];
+  try { const ps = S.babies.map(b => b.baby_photo).filter(Boolean); if (ps.length) await signUrls(ps); } catch (_) {}
+  const saved = LS.get('jia_babyId', null);
+  S.babyId = (S.babies.find(b => b.id === saved) ? saved : (S.babies[0] && S.babies[0].id)) || null;
+  mirrorBaby();
+}
+function currentBaby() { return S.babies.find(b => b.id === S.babyId) || S.babies[0] || null; }
+function mirrorBaby() {   // 선택 아기를 S.fam에 반영 → 기존 코드(shortName/theme/guide/태그/수유간격)가 그대로 따라감
+  const b = currentBaby(); if (!b) return;
+  S.fam.baby_name = b.baby_name; S.fam.baby_first = b.baby_first; S.fam.baby_surname = b.baby_surname;
+  S.fam.baby_gender = b.baby_gender; S.fam.baby_birth = b.baby_birth; S.fam.baby_photo = b.baby_photo;
+  S.fam.feed_interval_min = b.feed_interval_min || S.fam.feed_interval_min;
+}
+const babyAvatarFor = b => (b && b.baby_photo && urlOf(b.baby_photo)) || babyAvatarURI(b && b.baby_gender);
+function selectBaby(id) {
+  if (!id || id === S.babyId) return;
+  S.babyId = id; LS.set('jia_babyId', id); mirrorBaby();
+  applyBabyTheme(); renderHeader();
+  try { renderAlbum(); renderDay(); renderGuide(); renderFeedStatus(); } catch (_) {}
+  toast(`${shortName()} 보는 중`, 1400);
+}
+function renderBabySwitcher() {
+  const el = $('#babySwitch'); if (!el) return;
+  if (!S.babies || S.babies.length < 2) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+  el.classList.remove('hidden');
+  el.innerHTML = S.babies.map(b => `<button type="button" class="bchip ${b.id === S.babyId ? 'on' : ''}" data-bid="${b.id}"><img src="${babyAvatarFor(b)}" alt="">${esc(b.baby_first)}</button>`).join('')
+    + (isParent() ? `<button type="button" class="bchip add" data-addbaby title="아기 추가">＋</button>` : '');
+  $$('#babySwitch .bchip[data-bid]').forEach(c => c.onclick = () => selectBaby(c.dataset.bid));
+  const ab = el.querySelector('.bchip.add'); if (ab) ab.onclick = () => settingsNav('babies');
+}
 async function loadMembers() {
   const { data } = await sb.from('members').select('user_id,nickname,role,chon,side,phone,avatar_path,bio,last_seen,visit_count,active_sec');
   S.members = Object.fromEntries((data || []).map(m => [m.user_id, m]));
@@ -1870,6 +1911,7 @@ function renderHeader() { applyRoleUI();
   $('#myAv').innerHTML = avUrl(S.me.user_id) ? `<img class="av-s" src="${avUrl(S.me.user_id)}" alt="">` : '👤 ';
   $$('.js-baby').forEach(el => el.textContent = shortName());
   document.title = 'Gia';
+  renderBabySwitcher();
   renderPeople();
 }
 
@@ -5869,7 +5911,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v183';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v184';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
@@ -6147,7 +6189,7 @@ window.addEventListener('pageshow', () => { if (started && S.me) consumePendingN
  * ========================================================= */
 $('#btnSettings').onclick = openSettings;
 async function openSettings() { settingsNav('menu'); }
-async function settingsNav(page) {
+async function settingsNav(page, arg) {
   const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
   const isNativeApp = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
   const standalone = isNativeApp || matchMedia('(display-mode: standalone)').matches || navigator.standalone;
@@ -6155,52 +6197,63 @@ async function settingsNav(page) {
   const backH = t => `<div class="sheet-h"><button class="smback" id="smBack" aria-label="뒤로">‹</button><h3 style="flex:1">${t}</h3><button data-close>✕</button></div>`;
   const row = (id, ic, label, sub) => `<button class="smrow" id="${id}"><span class="smic">${ic}</span><span class="smtx"><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</span><span class="smar">›</span></button>`;
 
-  if (page === 'baby') {
-    openModal(backH('👶 아기 프로필') + `<div class="sec">
-      <div style="display:flex;flex-direction:column;align-items:center;gap:8px;margin:2px 0 12px">
-        <img id="bpAv" class="bp-av" src="${babyAvSrc()}" alt="">
-        <div style="display:flex;gap:8px">
-          <button type="button" class="ghost" id="bpPick" style="padding:7px 14px">📷 사진 변경</button>
-          ${S.fam.baby_photo ? '<button type="button" class="ghost" id="bpReset" style="padding:7px 14px">기본 이미지</button>' : ''}</div>
-        <input type="file" id="bpFile" accept="image/*" hidden></div>
-      <div class="crow">
-        <div style="flex:1"><label>성</label><input id="fSur" value="${esc(S.fam.baby_surname || '')}" placeholder="박" maxlength="10"></div>
-        <div style="flex:2"><label>이름</label><input id="fFirst" value="${esc(S.fam.baby_first || '')}" placeholder="지아" maxlength="20"></div></div>
-      <label>생일</label><input id="fBirth" type="date" value="${S.fam.baby_birth || ''}">
-      <label>성별 <span class="muted" style="font-weight:400;font-size:12px">· 앱 테마색이 바뀌어요</span></label>
-      <div class="segpick" id="fGender" style="margin-bottom:10px">
-        <button type="button" data-g="M" class="spk boy${S.fam.baby_gender === 'M' ? ' on' : ''}">👦 남아</button>
-        <button type="button" data-g="F" class="spk girl${S.fam.baby_gender === 'F' ? ' on' : ''}">👧 여아</button></div>
-      <label>다음 수유 알림 간격</label>
-      <select id="fInt">${[120,150,180,210,240,270,300].map(v => `<option value="${v}" ${v === intervalMin() ? 'selected' : ''}>${hm(v)}</option>`).join('')}</select>
-      <button class="primary" id="fSave" style="margin-top:12px">저장</button></div>`, async () => {
+  if (page === 'babies') {
+    openModal(backH('👶 아기') + `<div class="sec">
+      <div class="smlist">${S.babies.map(b => `<button type="button" class="smrow" data-bid="${b.id}"><img src="${babyAvatarFor(b)}" style="width:34px;height:34px;border-radius:50%;object-fit:cover;flex:none"><span class="smtx"><b>${esc(b.baby_first)}${b.id === S.babyId ? ' <span class="muted" style="font-weight:400;font-size:12px">· 보는 중</span>' : ''}</b><small>${b.baby_gender === 'M' ? '남아' : b.baby_gender === 'F' ? '여아' : '성별 미설정'}${b.baby_birth ? ' · ' + b.baby_birth : ''}</small></span><span class="smar">›</span></button>`).join('')}</div>
+      <button class="ghost" id="addBaby" style="width:100%;margin-top:10px">＋ 아기 추가</button>
+      <p class="muted" style="margin-top:8px;font-size:12px">아기를 추가하면 상단에서 전환할 수 있어요. 수유·하루 기록 분리는 곧 추가돼요.</p></div>`, async () => {
       $('#smBack').onclick = () => settingsNav('menu');
-      $('#bpPick').onclick = () => $('#bpFile').click();
-      $('#bpFile').onchange = async e => {
-        const f = e.target.files[0]; if (!f) return;
-        toast('아기 사진 올리는 중...');
-        try {
-          const blob = await cropSquare(f, 400);
-          const path = `${S.me.user_id}/baby/${crypto.randomUUID()}.jpg`;
-          const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' }); if (error) throw error;
-          const { error: e2 } = await saveBabyPhoto(path); if (e2) throw e2;
-          await loadFamily(); renderHeader(); settingsNav('baby'); toast('아기 사진을 바꿨어요');
-        } catch (err) { toast('실패: ' + (err.message || err)); }
-      };
-      $('#bpReset') && ($('#bpReset').onclick = async () => {
-        if (!confirm('아기 사진을 기본 이미지로 바꿀까요?')) return;
-        const { error } = await saveBabyPhoto(''); if (error) return toast(error.message);
-        await loadFamily(); renderHeader(); settingsNav('baby'); toast('기본 이미지로 바꿨어요');
-      });
-      let fGenderSel = S.fam.baby_gender || null;
-      $$('#fGender .spk').forEach(b => b.onclick = () => { fGenderSel = b.dataset.g; $$('#fGender .spk').forEach(x => x.classList.toggle('on', x === b)); S.fam.baby_gender = fGenderSel; applyBabyTheme(); if (!S.fam.baby_photo) { const a = $('#bpAv'); if (a) a.src = babyAvatarURI(fGenderSel); } });
+      $$('#modalBox .smrow[data-bid], .smrow[data-bid]').forEach(r => r.onclick = () => settingsNav('baby', r.dataset.bid));
+      $('#addBaby').onclick = () => settingsNav('baby', 'new');
+    });
+    return;
+  }
+  if (page === 'baby') {
+    const isNew = arg === 'new';
+    const b = isNew ? { baby_first: '', baby_surname: '', baby_gender: null, baby_birth: '', baby_photo: '', feed_interval_min: 180 } : (S.babies.find(x => x.id === arg) || currentBaby() || {});
+    const bid = isNew ? null : b.id;
+    openModal(backH(isNew ? '👶 아기 추가' : '👶 ' + esc(b.baby_first || '아기')) + `<div class="sec">
+      ${isNew ? '' : `<div style="display:flex;flex-direction:column;align-items:center;gap:8px;margin:2px 0 12px">
+        <img id="bpAv" class="bp-av" src="${babyAvatarFor(b)}" alt="">
+        <div style="display:flex;gap:8px"><button type="button" class="ghost" id="bpPick" style="padding:7px 14px">📷 사진 변경</button>${b.baby_photo ? '<button type="button" class="ghost" id="bpReset" style="padding:7px 14px">기본 이미지</button>' : ''}</div>
+        <input type="file" id="bpFile" accept="image/*" hidden></div>`}
+      <div class="crow"><div style="flex:1"><label>성</label><input id="fSur" value="${esc(b.baby_surname || '')}" placeholder="박" maxlength="10"></div>
+        <div style="flex:2"><label>이름</label><input id="fFirst" value="${esc(b.baby_first || '')}" placeholder="지아" maxlength="20"></div></div>
+      <label>생일</label><input id="fBirth" type="date" value="${b.baby_birth || ''}">
+      <label>성별 <span class="muted" style="font-weight:400;font-size:12px">· 선택 시 앱 테마색</span></label>
+      <div class="segpick" id="fGender" style="margin-bottom:10px">
+        <button type="button" data-g="M" class="spk boy${b.baby_gender === 'M' ? ' on' : ''}">👦 남아</button>
+        <button type="button" data-g="F" class="spk girl${b.baby_gender === 'F' ? ' on' : ''}">👧 여아</button></div>
+      <label>수유 알림 간격</label>
+      <select id="fInt">${[120,150,180,210,240,270,300].map(v => `<option value="${v}" ${v === (b.feed_interval_min || 180) ? 'selected' : ''}>${hm(v)}</option>`).join('')}</select>
+      <button class="primary" id="fSave" style="margin-top:12px">${isNew ? '추가' : '저장'}</button>
+      ${(!isNew && S.babies.length > 1) ? '<button class="danger" id="bDel" style="width:100%;margin-top:8px;padding:8px">이 아기 삭제</button>' : ''}</div>`, async () => {
+      $('#smBack').onclick = () => settingsNav('babies');
+      let fGenderSel = b.baby_gender || null;
+      $$('#fGender .spk').forEach(x => x.onclick = () => { fGenderSel = x.dataset.g; $$('#fGender .spk').forEach(y => y.classList.toggle('on', y === x)); const a = $('#bpAv'); if (a && !b.baby_photo) a.src = babyAvatarURI(fGenderSel); });
+      if (!isNew) {
+        $('#bpPick') && ($('#bpPick').onclick = () => $('#bpFile').click());
+        $('#bpFile') && ($('#bpFile').onchange = async e => {
+          const f = e.target.files[0]; if (!f) return; toast('사진 올리는 중...');
+          try { const blob = await cropSquare(f, 400); const path = `${S.me.user_id}/baby/${crypto.randomUUID()}.jpg`;
+            const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' }); if (error) throw error;
+            const { error: e2 } = await sb.rpc('update_baby', { p_id: bid, p_photo: path }); if (e2) throw e2;
+            await loadBabies(); renderHeader(); settingsNav('baby', bid); toast('사진을 바꿨어요');
+          } catch (err) { toast('실패: ' + (err.message || err)); } });
+        $('#bpReset') && ($('#bpReset').onclick = async () => { if (!confirm('기본 이미지로 바꿀까요?')) return; await sb.rpc('update_baby', { p_id: bid, p_photo: '' }); await loadBabies(); renderHeader(); settingsNav('baby', bid); toast('기본 이미지로 바꿨어요'); });
+      }
       $('#fSave').onclick = async () => {
-        const first = $('#fFirst').value.trim();
-        if (!first) return toast('아기 이름을 입력해주세요');
-        const { error } = await sb.rpc('update_family', { p_baby_name: S.fam.baby_name, p_baby_birth: $('#fBirth').value || null, p_feed_interval_min: +$('#fInt').value, p_baby_surname: $('#fSur').value.trim(), p_baby_first: first, p_baby_gender: fGenderSel });
-        if (error) return toast(error.message);
-        await loadFamily(); applyBabyTheme(); renderHeader(); renderAlbum(); renderDay(); renderFeedStatus(); renderGuide(); scheduleNotify(); toast('저장했어요');
+        const first = $('#fFirst').value.trim(); if (!first) return toast('아기 이름을 입력해주세요');
+        const a = { p_first: first, p_surname: $('#fSur').value.trim(), p_gender: fGenderSel, p_birth: $('#fBirth').value || null, p_feed_interval_min: +$('#fInt').value };
+        if (isNew) { const { data, error } = await sb.rpc('add_baby', a); if (error) return toast(error.message); await loadBabies(); if (data) selectBaby(data); toast('아기를 추가했어요'); settingsNav('babies'); }
+        else { const { error } = await sb.rpc('update_baby', { p_id: bid, ...a }); if (error) return toast(error.message); await loadBabies(); applyBabyTheme(); renderHeader(); renderAlbum(); renderDay(); renderFeedStatus(); renderGuide(); scheduleNotify(); toast('저장했어요'); settingsNav('babies'); }
       };
+      $('#bDel') && ($('#bDel').onclick = async () => {
+        if (!confirm(`${b.baby_first} 아기를 삭제할까요? 되돌릴 수 없어요.`)) return;
+        const { error } = await sb.rpc('delete_baby', { p_id: bid });
+        if (error) return toast(error.message.includes('last_baby') ? '마지막 아기는 삭제할 수 없어요' : error.message);
+        if (S.babyId === bid) S.babyId = null; await loadBabies(); applyBabyTheme(); renderHeader(); renderAlbum(); toast('삭제했어요'); settingsNav('babies');
+      });
     });
     return;
   }
@@ -6288,7 +6341,7 @@ async function settingsNav(page) {
     <div class="sec" style="padding-bottom:6px"><div class="inv" style="border:0;padding:4px 2px"><div class="grow">${esc(S.me.nickname)}<small>${fmtPhone(S.me.phone)} · ${CHON[S.me.chon ?? 99].n} · ${parent ? '부모 (모든 사진 보기·기록·사진 올리기)' : `${CHON[S.me.chon ?? 99].n}에게 공개된 사진을 볼 수 있어요`}</small></div></div></div>
     <div class="smlist">
       ${row('mProfile', '👤', '내 프로필', '')}
-      ${parent ? row('mBaby', '👶', '아기 프로필', esc(S.fam.baby_name)) : ''}
+      ${parent ? row('mBaby', '👶', '아기 프로필', S.babies.length > 1 ? `아기 ${S.babies.length}명` : esc(S.fam.baby_name)) : ''}
       ${parent ? row('mInvite', '💌', '가족 초대', '') : ''}
       ${parent ? row('mPw', '🔑', '가족 비밀번호 설정', '') : ''}
       ${row('mNoti', '🔔', '알림 설정', '')}
@@ -6319,7 +6372,7 @@ async function settingsNav(page) {
     $('#mProfile').onclick = () => openProfile(S.me.user_id);
     $('#mNoti').onclick = () => openNotiSettings();
     $('#mInstall') && ($('#mInstall').onclick = () => settingsNav('install'));
-    $('#mBaby') && ($('#mBaby').onclick = () => settingsNav('baby'));
+    $('#mBaby') && ($('#mBaby').onclick = () => settingsNav('babies'));
     $('#mInvite') && ($('#mInvite').onclick = () => settingsNav('invite'));
     $('#mPw') && ($('#mPw').onclick = () => settingsNav('password'));
     $('#sOut').onclick = async () => { if (!confirm('이 기기에서 나갈까요?')) return; await sb.auth.signOut(); location.reload(); };
