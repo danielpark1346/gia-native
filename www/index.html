@@ -571,6 +571,8 @@ img.av{object-fit:cover;cursor:pointer;display:block}span.av{cursor:pointer}
 .xr-f button{flex:0 0 auto;border-radius:50%;width:40px;height:40px;background:var(--accent);color:#fff;display:grid;place-items:center}
 .xr-f button svg{width:20px;height:20px}
 .xsp-tag{font-size:11px;font-weight:700;color:var(--accent);background:var(--soft);border-radius:10px;padding:1px 7px;margin-left:4px;vertical-align:middle}
+.xsp-tag.girl{color:#FF4D8D;background:rgba(255,77,141,.16)}
+.xsp-tag.boy{color:#2E8BFF;background:rgba(46,139,255,.16)}
 .irow:active,.irow:hover{background:var(--s1)}
 .itx{flex:1;display:flex;flex-direction:column;min-width:0}
 .itx b{font-size:15px;font-weight:600}
@@ -5376,7 +5378,7 @@ function xspaceInbox(unreadOnly, noHeader) {   // 다른 스페이스에서 온 
     const gc = gb && gb.baby_gender === 'M' ? 'boy' : gb && gb.baby_gender === 'F' ? 'girl' : '';
     return `<button class="irow xspace ${o.unread ? 'unread' : ''}" data-room="${esc(o.room)}" data-fam="${o.family_id}" data-space="${esc(sp)}">
       <span class="xsp-badge ${gc}">${esc(sp.slice(0, 1))}</span>
-      <span class="itx"><b>${esc(roomLabelGeneric(o.room))} <i class="xsp-tag">${esc(sp)}네</i></b><small>${prev}${o.last_at ? ` · ${shortAgo(o.last_at)}` : ''}</small></span>
+      <span class="itx"><b>${esc(roomLabelGeneric(o.room))} <i class="xsp-tag ${gc}">${esc(sp)}네</i></b><small>${prev}${o.last_at ? ` · ${shortAgo(o.last_at)}` : ''}</small></span>
       ${o.unread ? `<span class="ibadge">${o.unread > 99 ? '99+' : o.unread}</span>` : ''}</button>`;
   }).join('');
 }
@@ -6295,7 +6297,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v205';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v206';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
