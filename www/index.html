@@ -1551,7 +1551,9 @@ function show(id) {
  * ========================================================= */
 // ===== 활성 가족(멀티 가족 소속) =====
 let ACTIVE_FAM = localStorage.getItem('jia_familyId') || '';
-function setActiveFam(fid) { ACTIVE_FAM = fid || ''; if (fid) localStorage.setItem('jia_familyId', fid); }
+let MY_UID = '';
+function setActiveFam(fid) { ACTIVE_FAM = fid || ''; if (fid) { localStorage.setItem('jia_familyId', fid); if (MY_UID) localStorage.setItem('jia_fam_uid', MY_UID); } }
+function clearActiveFam() { ACTIVE_FAM = ''; ['jia_familyId', 'jia_fam_uid', 'jia_babyId'].forEach(k => localStorage.removeItem(k)); }
 async function boot() {
   if (!SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.includes('여기에')) return show('setup');
   sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true },
@@ -1565,12 +1567,16 @@ async function afterAuth() {
   const { data: { session } } = await sb.auth.getSession();
   const uid = session?.user?.id;
   if (!uid) return show('gate');
+  MY_UID = uid;
+  // 계정이 바뀌었으면(다른 user_id) 저장된 활성가족·아기 선택 초기화 → 꼬임 방지
+  if (localStorage.getItem('jia_fam_uid') !== uid) { localStorage.removeItem('jia_familyId'); localStorage.removeItem('jia_babyId'); }
   // 내가 속한 모든 가족(스페이스) 조회 → 활성 가족 결정
   const { data: spaces } = await sb.rpc('my_spaces');
   S.spaces = Array.isArray(spaces) ? spaces : [];
   if (!S.spaces.length) return show('gate');
   let fid = localStorage.getItem('jia_familyId');
-  if (!S.spaces.find(s => s.family_id === fid)) fid = (S.spaces.find(s => s.is_parent) || S.spaces[0]).family_id;
+  if (!fid || !S.spaces.find(s => s.family_id === fid)) fid = (S.spaces.find(s => s.is_parent) || S.spaces[0]).family_id;
+  localStorage.setItem('jia_fam_uid', uid);
   setActiveFam(fid);
   const { data: me } = await sb.from('members').select('*').eq('user_id', uid).eq('family_id', fid).maybeSingle();
   if (!me) return show('gate');
@@ -6048,7 +6054,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v197';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v198';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
@@ -6506,7 +6512,7 @@ async function settingsNav(page, arg) {
     $('#mInstall') && ($('#mInstall').onclick = () => settingsNav('install'));
     $('#mBaby') && ($('#mBaby').onclick = () => settingsNav('babies'));
     $('#mInvite') && ($('#mInvite').onclick = () => settingsNav('invite'));
-    $('#sOut').onclick = async () => { if (!confirm('이 기기에서 나갈까요?')) return; await sb.auth.signOut(); location.reload(); };
+    $('#sOut').onclick = async () => { if (!confirm('이 기기에서 나갈까요?')) return; clearActiveFam(); await sb.auth.signOut(); location.reload(); };
   });
 }
 async function renderInvites() {
