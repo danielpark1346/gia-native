@@ -2217,11 +2217,40 @@ function buildBabyMenu() {
   });
   const hasOwn = (S.spaces || []).some(s => s.is_parent);
   if (isParent()) html += `<button type="button" class="bm add" data-addbaby><span style="width:30px;text-align:center;flex:none">＋</span><span>이 가족에 아기 추가</span></button>`;
+  html += `<button type="button" class="bm add" data-joincode><span style="width:30px;text-align:center;flex:none">🔗</span><span>초대코드로 다른 가족 참여</span></button>`;
   if (!hasOwn) html += `<button type="button" class="bm add" data-newspace><span style="width:30px;text-align:center;flex:none">✨</span><span>내 아기 등록 (새 스페이스)</span></button>`;
   menu.innerHTML = html;
   $$('#babyMenu .bm[data-bid]').forEach(x => x.onclick = () => { menu.classList.add('hidden'); selectBaby(x.dataset.bid); });
   const ab = menu.querySelector('.bm.add[data-addbaby]'); if (ab) ab.onclick = () => { menu.classList.add('hidden'); settingsNav('babies'); };
+  const jc = menu.querySelector('.bm.add[data-joincode]'); if (jc) jc.onclick = () => { menu.classList.add('hidden'); openJoinByCode(); };
   const ns = menu.querySelector('.bm.add[data-newspace]'); if (ns) ns.onclick = () => { menu.classList.add('hidden'); startNewSpace(); };
+}
+function openJoinByCode() {
+  openModal(`<div class="sheet-h"><h3 style="flex:1">🔗 초대코드로 참여</h3><button data-close>✕</button></div>
+    <div class="sec">
+      <p class="muted" style="font-size:13px;line-height:1.6">가족에게 받은 <b>초대코드</b>를 입력하면 그 가족 공간에 바로 들어가요.</p>
+      <input id="jcCode" type="text" placeholder="예: 835CF6" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="6" style="text-transform:uppercase;font-size:22px;letter-spacing:3px;text-align:center">
+      <div class="err" id="jcErr"></div>
+      <button class="primary" id="jcGo" style="margin-top:12px">참여하기</button></div>`, () => {
+    $('#jcCode').focus();
+    $('#jcGo').onclick = async () => {
+      const code = ($('#jcCode').value || '').trim().toUpperCase(); $('#jcErr').textContent = '';
+      if (code.length < 4) { $('#jcErr').textContent = '초대코드를 입력해주세요.'; return; }
+      $('#jcGo').disabled = true;
+      try {
+        const { data, error } = await sb.rpc('join_by_code', { p_phone: S.me.phone, p_code: code });
+        if (error) throw error;
+        const fid = data && data.family_id;
+        toast('가족에 참여했어요! 이동 중…', 1500);
+        if (fid) { try { localStorage.removeItem('jia_babyId'); } catch (_) {} setActiveFam(fid); }
+        setTimeout(() => location.reload(), 700);
+      } catch (err) {
+        const m = String(err.message || err);
+        $('#jcErr').textContent = m.includes('bad_code') ? '초대코드가 맞지 않아요. 다시 확인해주세요.' : m.includes('phone_not_verified') ? '전화번호 인증이 필요해요.' : '참여 실패: ' + m;
+        $('#jcGo').disabled = false;
+      }
+    };
+  });
 }
 document.addEventListener('click', e => { const m = $('#babyMenu'); if (m && !m.classList.contains('hidden') && !e.target.closest('#babyMenu') && !e.target.closest('#babyChip')) m.classList.add('hidden'); });
 async function loadMembers() {
@@ -6450,7 +6479,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v231';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v232';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
