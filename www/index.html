@@ -6538,7 +6538,7 @@ async function subscribePush(ask) {
   const j = sub.toJSON();
   const pf = prefs();
   const { error } = await sb.from('push_subscriptions').upsert({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, user_id: S.me.user_id,
-    notify_feed: pf.feed, notify_log: pf.log, notify_msg: pf.msg, notify_cmt: pf.cmt, notify_post: pf.post, notify_cal: pf.cal, notify_story: pf.story }, { onConflict: 'endpoint' });
+    notify_feed: pf.feed, notify_log: pf.log, notify_msg: pf.msg, notify_cmt: pf.cmt, notify_post: pf.post, notify_cal: pf.cal, notify_story: pf.story, notify_news: pf.news }, { onConflict: 'endpoint' });
   if (error) throw new Error('서버 저장 실패 (' + error.message + ')');
   LS.set('jia_push', true); LS.set('jia_noti', true);
   return 'granted';
@@ -6549,7 +6549,7 @@ async function unsubscribePush() {
   LS.set('jia_push', false);
 }
 /* 알림 종류별 on/off (이 기기 기준) */
-const PREF_DEF = () => ({ feed: isParent(), log: true, msg: true, cmt: true, post: true, cal: true, story: true });
+const PREF_DEF = () => ({ feed: isParent(), log: true, msg: true, cmt: true, post: true, cal: true, story: true, news: true });
 const prefs = () => ({ ...PREF_DEF(), ...LS.get('jia_prefs', {}) });
 const PREF_UI = [
   ['feed', '🍼', '수유 시간 알림', () => `마지막 수유 후 ${hm(intervalMin())}이 지나면 알려드려요`],
@@ -6559,6 +6559,7 @@ const PREF_UI = [
   ['post', '📷', '새 게시물 알림', () => '가족이 사진·영상을 올리면'],
   ['story', '✨', '스토리 알림', () => '가족이 스토리를 올리거나 내 스토리에 댓글이 달리면'],
   ['cal', '📅', '캘린더 일정 알림', () => '예방접종·병원·가족 일정의 알림 시간에'],
+  ['news', '📢', '소식·이벤트 알림', () => '공동구매·이벤트 등 Gia 소식을 받아요'],
 ];
 async function pushActive() {
   try {
@@ -6657,7 +6658,7 @@ async function initNativePush() {
         const pf = prefs();
         await sb.from('push_subscriptions').upsert({
           endpoint: 'native:' + tok.value, native_token: tok.value, platform: nativePlatform(), user_id: S.me.user_id,
-          notify_feed: pf.feed, notify_log: pf.log, notify_msg: pf.msg, notify_cmt: pf.cmt, notify_post: pf.post, notify_cal: pf.cal, notify_story: pf.story
+          notify_feed: pf.feed, notify_log: pf.log, notify_msg: pf.msg, notify_cmt: pf.cmt, notify_post: pf.post, notify_cal: pf.cal, notify_story: pf.story, notify_news: pf.news
         }, { onConflict: 'endpoint' });
         LS.set('jia_push', true); renderBell && renderBell();
       } catch (e) { console.warn('native token save', e); }
@@ -6688,7 +6689,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v244';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v245';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
@@ -7171,6 +7172,31 @@ async function settingsNav(page, arg) {
     });
     return;
   }
+  if (page === 'broadcast') {
+    openModal(backH('📢 공지 보내기') + `<div class="sec">
+      <p class="muted" style="font-size:13px;line-height:1.6">알림을 켠(소식·이벤트 수신 동의) <b>모든 사용자</b>에게 푸시 공지를 보내요. 공동구매·이벤트 안내에 사용하세요.</p>
+      <label>제목</label>
+      <input id="bcTitle" maxlength="40" placeholder="예: 🧦 겨울 아기 양말 공동구매 오픈!">
+      <label style="margin-top:8px">내용</label>
+      <textarea id="bcBody" maxlength="200" rows="3" placeholder="예: 오늘 밤 10시까지, 앱에서 확인하세요!" style="width:100%;resize:vertical"></textarea>
+      <label style="margin-top:8px">연결 링크 <span class="muted" style="font-weight:400;font-size:12px">(선택)</span></label>
+      <input id="bcUrl" placeholder="눌렀을 때 열 주소 (비우면 앱 홈)">
+      <div class="err" id="bcErr"></div>
+      <button class="primary" id="bcSend" style="margin-top:12px">전체에게 보내기</button>
+      <p class="muted" style="font-size:11px;margin-top:8px">※ 수신 거부한 사용자에게는 가지 않아요. 발송 후 취소할 수 없어요.</p></div>`, () => {
+      $('#smBack').onclick = () => settingsNav('menu');
+      $('#bcSend').onclick = async () => {
+        const title = $('#bcTitle').value.trim(), body = $('#bcBody').value.trim(), url = $('#bcUrl').value.trim();
+        if (!title) { $('#bcErr').textContent = '제목을 입력해주세요.'; return; }
+        if (!confirm(`전체 사용자에게 공지를 보낼까요?\n\n[${title}]\n${body}`)) return;
+        $('#bcSend').disabled = true; $('#bcErr').textContent = '';
+        try { const { error } = await sb.rpc('send_broadcast', { p_title: title, p_body: body || null, p_url: url || './' }); if (error) throw error;
+          toast('공지를 보냈어요 📢', 3000); settingsNav('menu');
+        } catch (err) { const m = String(err.message || err); $('#bcErr').textContent = m.includes('not_admin') ? '관리자만 보낼 수 있어요.' : '발송 실패: ' + m; $('#bcSend').disabled = false; }
+      };
+    });
+    return;
+  }
   if (page === 'blocks') {
     openModal(backH('🚫 차단 목록') + `<div class="sec"><div id="blkList"><p class="muted" style="text-align:center;padding:16px 0">불러오는 중…</p></div></div>`, async () => {
       $('#smBack').onclick = () => settingsNav('menu');
@@ -7206,6 +7232,7 @@ async function settingsNav(page, arg) {
       ${parent ? row('mCode', '🔗', '초대코드', '코드로 바로 참여') : ''}
       ${row('mNoti', '🔔', '알림 설정', '')}
       ${row('mBlocks', '🚫', '차단 목록', '')}
+      ${S.me.phone === '01030130317' ? row('mBroadcast', '📢', '공지 보내기', '전체 알림 (관리자)') : ''}
       ${standalone ? '' : row('mInstall', '📲', '앱으로 설치하기', '')}
     </div>
     <div class="sec" style="margin-top:12px;text-align:center">
@@ -7235,6 +7262,7 @@ async function settingsNav(page, arg) {
     $('#mProfile').onclick = () => openProfile(S.me.user_id);
     $('#mNoti').onclick = () => openNotiSettings();
     $('#mBlocks') && ($('#mBlocks').onclick = () => settingsNav('blocks'));
+    $('#mBroadcast') && ($('#mBroadcast').onclick = () => settingsNav('broadcast'));
     $('#mInstall') && ($('#mInstall').onclick = () => settingsNav('install'));
     $('#mBaby') && ($('#mBaby').onclick = () => settingsNav('babies'));
     $('#mInvite') && ($('#mInvite').onclick = () => settingsNav('invite'));
