@@ -1212,7 +1212,7 @@ span.av-s{display:inline-grid}
       <div class="pwbox"><input id="gPhone" type="tel" inputmode="numeric" placeholder="010-1234-5678" required><button type="button" class="pweye" id="gSend">인증받기</button></div>
       <div id="gCodeWrap" class="hidden" style="margin-top:8px">
         <label>인증번호</label>
-        <div class="pwbox"><input id="gCodeNum" inputmode="numeric" placeholder="6자리 숫자" maxlength="6"><button type="button" class="pweye" id="gVerify">확인</button></div>
+        <div class="pwbox"><input id="gCodeNum" inputmode="numeric" placeholder="4자리 숫자" maxlength="4"><button type="button" class="pweye" id="gVerify">확인</button></div>
         <small class="muted" id="gCodeHint"></small>
       </div>
       <div class="err" id="gErr"></div>
@@ -1243,7 +1243,7 @@ span.av-s{display:inline-grid}
       <div class="pwbox"><input id="cPhone" type="tel" inputmode="numeric" placeholder="010-1234-5678" required><button type="button" class="pweye" id="cSend">인증받기</button></div>
       <div id="cCodeWrap" class="hidden" style="margin-top:8px">
         <label>인증번호</label>
-        <div class="pwbox"><input id="cCode" inputmode="numeric" placeholder="6자리 숫자" maxlength="6"><button type="button" class="pweye" id="cVerify">확인</button></div>
+        <div class="pwbox"><input id="cCode" inputmode="numeric" placeholder="4자리 숫자" maxlength="4"><button type="button" class="pweye" id="cVerify">확인</button></div>
         <small class="muted" id="cCodeHint"></small>
       </div>
       <div style="margin-top:14px;display:flex;flex-direction:column;gap:8px">
@@ -1719,12 +1719,13 @@ $('#gVerify') && ($('#gVerify').onclick = async () => {
     const r = await smsCheck(phone, code);
     if (!r.verified) throw new Error('wrong_code');
     GV.verified = true;
-    $('#gCodeWrap').innerHTML = '<div class="ok-line">✅ 번호 인증 완료</div>';
+    $('#gCodeWrap').innerHTML = '<div class="ok-line">✅ 인증되었습니다</div>';
   } catch (err) {
     const m = String(err.message || err);
     $('#gErr').textContent = m.includes('wrong_code') ? '인증번호가 틀려요.' : m.includes('expired') ? '인증번호가 만료됐어요. 다시 받아주세요.' : '인증 실패: ' + m;
   } finally { $('#gVerify').disabled = false; }
 });
+$('#gCodeNum') && $('#gCodeNum').addEventListener('input', () => { if (($('#gCodeNum').value || '').replace(/\D/g, '').length >= 4 && !$('#gVerify').disabled) $('#gVerify').click(); });
 $('#gateForm').addEventListener('submit', async e => {
   e.preventDefault();
   const btn = e.target.querySelector('button.primary'); $('#gErr').textContent = '';
@@ -1826,7 +1827,7 @@ $('#cVerify').addEventListener('click', async () => {
     const r = await smsCheck(phone, code);
     if (!r.verified) throw new Error('wrong_code');
     CF.verified = true; cUpdateBtn();
-    $('#cCodeWrap').innerHTML = '<div class="ok-line">✅ 번호 인증 완료</div>';
+    $('#cCodeWrap').innerHTML = '<div class="ok-line">✅ 인증되었습니다</div>';
     try { const { data: reg } = await sb.rpc('phone_registered', { p_phone: phone });
       if (reg && reg.has_space) { $('#cCodeWrap').innerHTML += `<p class="muted" style="font-size:12px;margin-top:6px;color:#E8893B">이미 이 번호로 만든 가족이 있어요. 새로 만들면 또 다른 가족이 생겨요. 기존 가족으로 들어가려면 <b>‹ 이미 초대받았어요(참여하기)</b>를 눌러주세요.</p>`; }
       else if (reg && reg.registered) { $('#cCodeWrap').innerHTML += `<p class="muted" style="font-size:12px;margin-top:6px;color:#E8893B">이미 가입된 번호예요. 초대받은 가족으로 들어가려면 <b>‹ 참여하기</b>를 눌러주세요.</p>`; }
@@ -1836,6 +1837,7 @@ $('#cVerify').addEventListener('click', async () => {
     $('#cErr').textContent = m.includes('wrong_code') ? '인증번호가 틀려요.' : m.includes('expired') ? '인증번호가 만료됐어요. 다시 받아주세요.' : '인증 실패: ' + m;
   } finally { $('#cVerify').disabled = false; }
 });
+$('#cCode') && $('#cCode').addEventListener('input', () => { if (($('#cCode').value || '').replace(/\D/g, '').length >= 4 && !$('#cVerify').disabled) $('#cVerify').click(); });
 /* 1단계: 본인 실명·역할·전화 인증 → 다음(닉네임/프로필 단계로) */
 $('#createForm').addEventListener('submit', e => {
   e.preventDefault(); $('#cErr').textContent = '';
@@ -6710,7 +6712,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v247';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v248';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
