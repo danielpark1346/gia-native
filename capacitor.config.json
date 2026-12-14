@@ -14,8 +14,8 @@
       "presentationOptions": ["badge", "sound", "alert"]
     },
     "SplashScreen": {
-      "launchShowDuration": 800,
-      "backgroundColor": "#000000",
+      "launchShowDuration": 1200,
+      "backgroundColor": "#FAEEED",
       "showSpinner": false
     },
     "Keyboard": {
