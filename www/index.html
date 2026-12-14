@@ -1555,7 +1555,7 @@ function setActiveFam(fid) { ACTIVE_FAM = fid || ''; if (fid) localStorage.setIt
 async function boot() {
   if (!SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.includes('여기에')) return show('setup');
   sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true },
-    global: { fetch: (url, opts = {}) => { if (ACTIVE_FAM) { const h = new Headers(opts.headers || {}); h.set('x-family-id', ACTIVE_FAM); opts = { ...opts, headers: h }; } return fetch(url, opts); } } });
+    global: { fetch: (url, opts = {}) => { if (ACTIVE_FAM) { const u = typeof url === 'string' ? url : (url && url.url) || ''; if (u.includes('/rest/v1')) { const h = new Headers(opts.headers || {}); h.set('x-family-id', ACTIVE_FAM); opts = { ...opts, headers: h }; } } return fetch(url, opts); } } });
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return show('gate');
   await afterAuth();
@@ -6017,7 +6017,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v194';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v195';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
@@ -6211,13 +6211,14 @@ if (window.visualViewport) {
   // 키보드가 열리고 닫힐 때(=resize) 채팅방이면 바닥으로 스크롤만.
   // 키보드가 실제로 떠 있을 때(입력창 포커스)만 바닥으로. iOS 주소창 show/hide로 인한 resize에는 반응하지 않아 첫 입장 튐 방지.
   vv.addEventListener('resize', () => {
+    setAppH();   // 키보드 열림/닫힘에 맞춰 앱 높이를 실제 보이는 영역으로 → 입력창이 키보드 위에 딱 붙음(틈 제거)
     const ae = document.activeElement;
     if (S.tab === 'chat' && S.chatView === 'room' && ae && ae.closest && ae.closest('.chat-f')) scrollChat();
   });
 }
 // 콜드스타트/OTA 리로드 직후 WebView가 100dvh를 잘못 잡아 입력창이 화면 밖으로 밀리는 문제 방지:
 // 실제 innerHeight를 재서 .app 높이(--app-h)에 고정. 진입/복귀/리사이즈마다 재측정.
-function setAppH() { try { const h = Math.round(window.innerHeight); if (h > 80) document.documentElement.style.setProperty('--app-h', h + 'px'); } catch (_) {} }
+function setAppH() { try { const h = Math.round((window.visualViewport && window.visualViewport.height) || window.innerHeight); if (h > 80) document.documentElement.style.setProperty('--app-h', h + 'px'); } catch (_) {} }
 setAppH(); setTimeout(setAppH, 120); setTimeout(setAppH, 400); setTimeout(setAppH, 900);
 ['resize', 'orientationchange', 'pageshow'].forEach(ev => addEventListener(ev, () => { setAppH(); setTimeout(setAppH, 250); }));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { setAppH(); setTimeout(setAppH, 250); } });
