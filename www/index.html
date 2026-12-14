@@ -1651,6 +1651,7 @@ async function boot() {
   sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true },
     global: { fetch: (url, opts = {}) => { const fid = VFAM || ACTIVE_FAM; if (fid) { const u = typeof url === 'string' ? url : (url && url.url) || ''; if (u.includes('/rest/v1') || u.includes('/storage/v1')) { const h = new Headers(opts.headers || {}); h.set('x-family-id', fid); opts = { ...opts, headers: h }; } } return fetch(url, opts); } } });
   const { data: { session } } = await sb.auth.getSession();
+  if (localStorage.getItem('jia_relog')) { localStorage.removeItem('jia_relog'); return show('gate'); }  // 로그아웃 후엔 세션 유지하되 번호 재인증 유도
   if (!session) return show('gate');
   await afterAuth();
 }
@@ -1750,8 +1751,10 @@ $('#gateForm').addEventListener('submit', async e => {
   btn.disabled = true;
   try {
     let { data: { session } } = await sb.auth.getSession();
-    if (!session) { const { error } = await sb.auth.signInAnonymously(); if (error) throw new Error('anon:' + error.message); }
     const phone = digits($('#gPhone').value), code = ($('#gCode').value || '').trim().toUpperCase() || null;
+    // 같은 번호면 기존 세션(같은 uid) 재사용 → 로그인마다 새 uid 생기는 문제 방지. 다른 번호(다른 사람)면 새 신원으로 전환.
+    if (session) { let sphone = ''; try { const { data: mp } = await sb.rpc('my_phone'); sphone = digits(mp || ''); } catch (_) {} if (sphone && sphone !== phone) { await sb.auth.signOut(); session = null; } }
+    if (!session) { const { error } = await sb.auth.signInAnonymously(); if (error) throw new Error('anon:' + error.message); }
     // 초대코드(권한 포함) 우선 시도 → 아니면 기존 번호초대/가족코드 방식
     let joined = false;
     if (code) { const { error: ce } = await sb.rpc('join_by_code', { p_phone: phone, p_code: code }); if (!ce) joined = true; else if (!String(ce.message || ce).includes('bad_code')) throw ce; }
@@ -6726,7 +6729,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v250';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v251';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
@@ -7304,7 +7307,7 @@ async function settingsNav(page, arg) {
     $('#mBaby') && ($('#mBaby').onclick = () => settingsNav('babies'));
     $('#mInvite') && ($('#mInvite').onclick = () => settingsNav('invite'));
     $('#mCode') && ($('#mCode').onclick = () => settingsNav('invitecode'));
-    $('#sOut').onclick = async () => { if (!confirm('이 기기에서 나갈까요?')) return; clearActiveFam(); await sb.auth.signOut(); location.reload(); };
+    $('#sOut').onclick = async () => { if (!confirm('이 기기에서 나갈까요? 다시 들어오려면 번호 인증이 필요해요.')) return; clearActiveFam(); localStorage.setItem('jia_relog', '1'); location.reload(); };  // signOut 안 함: 같은 번호로 재입장 시 같은 uid 유지(유실 방지)
     $('#sDelAcc') && ($('#sDelAcc').onclick = async () => {
       if (!confirm('정말 회원탈퇴 하시겠어요?\n\n내가 만든 가족 공간의 사진·기록·스토리·대화가 모두 영구 삭제되고 되돌릴 수 없어요.')) return;
       const t = prompt('확인을 위해 "탈퇴" 라고 입력해주세요.'); if ((t || '').trim() !== '탈퇴') { toast('입력이 일치하지 않아 취소했어요'); return; }
