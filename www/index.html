@@ -1580,7 +1580,7 @@ function cUpdateBtn() {
 document.addEventListener('click', e => {
   const sp = e.target.closest('#cGender .spk, #cRole .spk'); if (!sp) return;
   const wrap = sp.parentElement; wrap.querySelectorAll('.spk').forEach(x => x.classList.remove('on')); sp.classList.add('on');
-  if (wrap.id === 'cGender') CF.gender = sp.dataset.g; else CF.role = sp.dataset.r;
+  if (wrap.id === 'cGender') { CF.gender = sp.dataset.g; document.body.classList.toggle('boy', CF.gender === 'M'); } else CF.role = sp.dataset.r;   // 성별 탭 즉시 테마 미리보기
   cUpdateBtn();
 });
 $('#cFirst').addEventListener('input', cUpdateBtn);
@@ -5823,7 +5823,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v175';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v176';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
@@ -6103,6 +6103,10 @@ async function openSettings() {
     <div class="sec"><h3>👶 아기 정보</h3>
       <label>이름</label><input id="fName" value="${esc(S.fam.baby_name)}">
       <label>생일</label><input id="fBirth" type="date" value="${S.fam.baby_birth || ''}">
+      <label>성별 <span class="muted" style="font-weight:400;font-size:12px">· 앱 테마색이 바뀌어요</span></label>
+      <div class="segpick" id="fGender" style="margin-bottom:10px">
+        <button type="button" data-g="M" class="spk boy${S.fam.baby_gender === 'M' ? ' on' : ''}">👦 남아</button>
+        <button type="button" data-g="F" class="spk girl${S.fam.baby_gender === 'F' ? ' on' : ''}">👧 여아</button></div>
       <label>다음 수유 알림 간격</label>
       <select id="fInt">${[120,150,180,210,240,270,300].map(v => `<option value="${v}" ${v === intervalMin() ? 'selected' : ''}>${hm(v)}</option>`).join('')}</select>
       <button class="primary" id="fSave" style="margin-top:12px">저장</button></div>
@@ -6151,10 +6155,12 @@ async function openSettings() {
     $('#sPush').onclick = () => openNotiSettings();
     $('#sOut').onclick = async () => { if (!confirm('이 기기에서 나갈까요?')) return; await sb.auth.signOut(); location.reload(); };
     if (!isParent()) return;
+    let fGenderSel = S.fam.baby_gender || null;
+    $$('#fGender .spk').forEach(b => b.onclick = () => { fGenderSel = b.dataset.g; $$('#fGender .spk').forEach(x => x.classList.toggle('on', x === b)); S.fam.baby_gender = fGenderSel; applyBabyTheme(); });   // 탭 즉시 테마 미리보기
     $('#fSave').onclick = async () => {
-      const { error } = await sb.rpc('update_family', { p_baby_name: $('#fName').value, p_baby_birth: $('#fBirth').value || null, p_feed_interval_min: +$('#fInt').value });
+      const { error } = await sb.rpc('update_family', { p_baby_name: $('#fName').value, p_baby_birth: $('#fBirth').value || null, p_feed_interval_min: +$('#fInt').value, p_baby_gender: fGenderSel });   // p_baby_gender 포함 → families 테이블 갱신(신버전 함수)
       if (error) return toast(error.message);
-      await loadFamily(); renderHeader(); renderAlbum(); renderDay(); renderFeedStatus(); renderGuide(); scheduleNotify(); toast('저장했어요');
+      await loadFamily(); applyBabyTheme(); renderHeader(); renderAlbum(); renderDay(); renderFeedStatus(); renderGuide(); scheduleNotify(); toast('저장했어요');
     };
     const ex = () => { const c = +$('#iChon').value; $('#iChonEx').textContent = `예) ${CHON[c].ex}`; $('#iSideBox').style.display = c === 0 ? 'none' : ''; };
     $('#iChon').onchange = ex; ex();

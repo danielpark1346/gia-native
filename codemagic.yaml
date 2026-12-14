@@ -33,6 +33,13 @@ workflows:
           # AGP 8.2.1의 'max compileSdk 34' 경고/에러 억제 (SDK 35로 빌드 허용)
           grep -q "suppressUnsupportedCompileSdk" android/gradle.properties 2>/dev/null || echo "android.suppressUnsupportedCompileSdk=35" >> android/gradle.properties
           echo "--- variables.gradle ---"; grep -E "minSdkVersion|compileSdkVersion|targetSdkVersion" android/variables.gradle
+      - name: "연락처 권한 주입 (@capacitor-community/contacts - alias가 READ+WRITE 둘 다 요구)"
+        script: |
+          M=android/app/src/main/AndroidManifest.xml
+          if ! grep -q READ_CONTACTS "$M"; then
+            perl -0pi -e 's/<application/<uses-permission android:name="android.permission.READ_CONTACTS"\/>\n    <uses-permission android:name="android.permission.WRITE_CONTACTS"\/>\n    <application/' "$M"
+          fi
+          echo "--- manifest perms ---"; grep -E "uses-permission|<application" "$M"
       - name: Firebase config (google-services.json)
         script: cp native-config/google-services.json android/app/google-services.json
       - name: Generate app icon / splash
