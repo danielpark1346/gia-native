@@ -4940,7 +4940,7 @@ function giaNext(v) { for (const t of GIA_TIERS) if ((v || 0) < t[0]) return { n
 const GIA_BASE_TEMP = 36.5;   // 당근 매너온도처럼 기본 36.5°에서 시작
 function giaTemp(visits, activeSec, daysAway, posts, comments, likes, stories) {
   const raw = (visits || 0) * 0.6 + (activeSec || 0) / 3600 * 1.2 + (posts || 0) * 1.2 + (comments || 0) * 0.6 + (likes || 0) * 0.5 + (stories || 0) * 1.0;   // 방문·체류·게시물·댓글·하트·스토리
-  const up = (99 - GIA_BASE_TEMP) * (1 - Math.exp(-raw / 140));   // 활동할수록 36.5° 위로 상승(점근 99°)
+  const up = (99 - GIA_BASE_TEMP) * (1 - Math.exp(-raw / 700));   // 활동할수록 36.5° 위로 상승(점근 99°) — 상승 난이도 5배
   const decay = daysAway != null && daysAway > 1 ? (daysAway - 1) * 2 : 0;   // 안 오면 천천히 식어요
   return Math.max(0, Math.min(99, Math.round((GIA_BASE_TEMP + up - decay) * 10) / 10));
 }
@@ -6529,7 +6529,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v233';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v234';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
