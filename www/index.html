@@ -4846,47 +4846,33 @@ async function rbPlayable(qs, n = 12) {
   for (const s of list.filter(rdPlayable)) { const k = s.name.toLowerCase(); if (seen.has(k)) continue; seen.add(k); out.push(s); if (out.length >= n) break; }
   return out;
 }
-// 직접 스트림 큐레이션(안정적 CDN·https). 안 열리면 목록을 줄이고 확실한 것만.
-const SOMA = ch => `https://ice1.somafm.com/${ch}-128-mp3`;
+// 직접 스트림 큐레이션(한국에서도 잘 열리는 글로벌 CDN·https 위주, SomaFM 제외)
 const RSWISS = s => `https://stream.srg-ssr.ch/m/${s}/mp3_128`;   // 스위스 공영(유럽 CDN, 매우 안정)
 const RP = s => `https://stream.radioparadise.com/${s}`;          // Radio Paradise(글로벌 CDN)
 const RADIO_CURATED = {
   sleep: [
     { name: 'Radio Paradise · Mellow (잔잔)', url: RP('mellow-128') },
-    { name: 'Radio Swiss Classic', url: RSWISS('rsc_de') },
-    { name: 'SomaFM · Drone Zone (앰비언트)', url: SOMA('dronezone') },
-    { name: 'SomaFM · Deep Space One (우주)', url: SOMA('deepspaceone') },
+    { name: 'Radio Swiss Classic (클래식)', url: RSWISS('rsc_de') },
+    { name: 'Radio Swiss Jazz (잔잔 재즈)', url: RSWISS('rsj') },
+    { name: 'Radio Paradise · World/Etc', url: RP('world-etc-128') },
   ],
   classic: [
     { name: 'Radio Swiss Classic', url: RSWISS('rsc_de') },
     { name: 'Venice Classic Radio', url: 'https://uk2.streamingpulse.com/ssl/vcr1' },
     { name: 'Linn Classical (Hi-Fi)', url: 'https://radio.linn.co.uk:8003/autodj' },
-    { name: 'SomaFM · Sonic Universe (재즈)', url: SOMA('sonicuniverse') },
+    { name: 'Radio Paradise · Mellow', url: RP('mellow-128') },
   ],
   lofi: [
     { name: 'Radio Paradise · Main', url: RP('aac-128') },
     { name: 'Radio Swiss Pop', url: RSWISS('rsp') },
-    { name: 'SomaFM · Groove Salad (칠)', url: SOMA('groovesalad') },
-    { name: 'SomaFM · Secret Agent (라운지)', url: SOMA('secretagent') },
-  ],
-  soma: [
-    { name: 'Groove Salad (칠아웃)', url: SOMA('groovesalad') },
-    { name: 'Groove Salad Classic', url: SOMA('gsclassic') },
-    { name: 'Drone Zone (앰비언트)', url: SOMA('dronezone') },
-    { name: 'Deep Space One (우주)', url: SOMA('deepspaceone') },
-    { name: 'Secret Agent (라운지)', url: SOMA('secretagent') },
-    { name: 'Fluid (몽환)', url: SOMA('fluid') },
-    { name: 'Lush (보컬 칠)', url: SOMA('lush') },
-    { name: 'Sonic Universe (재즈)', url: SOMA('sonicuniverse') },
-    { name: 'Beat Blender', url: SOMA('beatblender') },
-    { name: 'Space Station Soma', url: SOMA('spacestation') },
+    { name: 'Radio Paradise · Rock', url: RP('rock-128') },
+    { name: 'Radio Paradise · Global', url: RP('global-128') },
   ],
 };
 const RADIO_CATS = [
   { k: 'sleep',   label: '🌙 수면',    curated: 'sleep' },
   { k: 'classic', label: '🎼 클래식',  curated: 'classic' },
-  { k: 'lofi',    label: '🎧 로파이',  curated: 'lofi' },
-  { k: 'soma',    label: '📻 SomaFM',  curated: 'soma' },
+  { k: 'lofi',    label: '🎧 칠·로파이', curated: 'lofi' },
   { k: 'kr',      label: '🇰🇷 한국',   q: 'bycountrycodeexact/KR?limit=120&hidebroken=true&order=votes&reverse=true' },
   { k: 'us',      label: '🇺🇸 미국',   q: 'bycountrycodeexact/US?limit=120&hidebroken=true&order=votes&reverse=true' },
   { k: 'gb',      label: '🇬🇧 영국',   q: 'bycountrycodeexact/GB?limit=120&hidebroken=true&order=votes&reverse=true' },
@@ -6669,7 +6655,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v242';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v243';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
