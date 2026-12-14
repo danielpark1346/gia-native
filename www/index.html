@@ -1224,29 +1224,14 @@ span.av-s{display:inline-grid}
   </div>
 </section>
 
-<!-- ===== 새 가족 만들기 ===== -->
+<!-- ===== 새 가족: 1단계 본인 정보 ===== -->
 <section id="s-create" class="screen hidden">
   <div class="gate">
     <h1 class="wordmark" style="font-size:44px;font-weight:400;margin-bottom:2px">Gia</h1>
-    <p>우리 아기 가족 앨범을 시작해요.<br>아기 정보와 본인 번호를 입력해주세요.</p>
+    <p>우리 아기 가족 앨범을 시작해요.<br>먼저 본인 정보를 입력해주세요.</p>
     <form id="createForm" autocomplete="off">
-      <div class="crow">
-        <div style="flex:1"><label>아기 성</label><input id="cSur" placeholder="박" maxlength="10"></div>
-        <div style="flex:2"><label>아기 이름</label><input id="cFirst" placeholder="지아" maxlength="20" required></div>
-      </div>
-      <label>성별</label>
-      <div class="segpick" id="cGender">
-        <button type="button" data-g="M" class="spk boy">👦 남아</button>
-        <button type="button" data-g="F" class="spk girl">👧 여아</button>
-      </div>
-      <div style="display:flex;flex-direction:column;align-items:center;gap:6px;margin:10px 0 2px">
-        <img id="cBabyAv" class="bp-av" alt="">
-        <button type="button" class="ghost" id="cBabyPick" style="padding:6px 14px">📷 아기 사진 <span class="muted" style="font-weight:400">(선택)</span></button>
-        <input type="file" id="cBabyFile" accept="image/*" hidden></div>
-      <div id="cExtraList"></div>
-      <button type="button" class="ghost" id="cAddBaby" style="width:100%;margin-top:4px">＋ 아기 더 추가 <span class="muted" style="font-weight:400;font-size:12px">(쌍둥이·형제자매)</span></button>
-      <label>생일 <span class="muted" style="font-weight:400">(선택)</span></label>
-      <input id="cBirth" type="date">
+      <label>본인 실명</label>
+      <input id="cReal" maxlength="20" placeholder="홍길동" required>
       <label>나는</label>
       <div class="segpick" id="cRole">
         <button type="button" data-r="mom" class="spk">🤱 엄마</button>
@@ -1260,27 +1245,56 @@ span.av-s{display:inline-grid}
         <small class="muted" id="cCodeHint"></small>
       </div>
       <div class="err" id="cErr"></div>
-      <button class="primary" id="cGo" style="margin-top:12px" disabled>가족 만들기</button>
+      <button class="primary" id="cNext1" style="margin-top:12px">다음</button>
       <button type="button" class="ghost" id="cBack" style="margin-top:8px">← 이미 초대받았어요 (참여하기)</button>
     </form>
   </div>
 </section>
 
-<!-- ===== 새 가족: 본인 닉네임 ===== -->
+<!-- ===== 새 가족: 2단계 닉네임·프로필 ===== -->
 <section id="s-welcome" class="screen hidden">
   <div class="gate">
     <div class="hero">🎉</div>
-    <h1>가족 앨범을 시작했어요!</h1>
-    <p>가족들이 알아볼 수 있게<br>엄마·아빠 닉네임을 정해주세요.</p>
+    <h1>본인 프로필을 설정해요</h1>
+    <p>가족들이 알아볼 수 있게<br>닉네임과 프로필 사진을 정해주세요.</p>
     <form id="welcomeForm">
       <div class="ob-avwrap"><button type="button" class="ob-av" id="wcAvBtn"><span id="wcAvPrev">＋</span></button><small>프로필 사진 (선택)</small><input type="file" id="wcAvFile" accept="image/*" hidden></div>
-      <label>본인 실명</label>
-      <input id="wcReal" maxlength="20" placeholder="홍길동" required>
-      <label style="margin-top:12px">내 닉네임 <span class="muted" style="font-weight:400">(가족에게 보이는 호칭)</span></label>
+      <label>내 닉네임 <span class="muted" style="font-weight:400">(가족에게 보이는 호칭)</span></label>
       <input id="wcNick" maxlength="20" required>
       <div class="chips" id="wcChips"></div>
       <div class="err" id="wcErr"></div>
       <button class="primary" style="margin-top:10px">다음</button>
+    </form>
+  </div>
+</section>
+
+<!-- ===== 새 가족: 3단계 아기 프로필 ===== -->
+<section id="s-baby" class="screen hidden">
+  <div class="gate">
+    <div class="hero">👶</div>
+    <h1>아기 프로필</h1>
+    <p>우리 아기 정보를 추가해주세요.<br>성별을 먼저 고르면 앱 테마색이 맞춰져요.</p>
+    <form id="babyForm" autocomplete="off">
+      <label>성별</label>
+      <div class="segpick" id="cGender">
+        <button type="button" data-g="M" class="spk boy">👦 남아</button>
+        <button type="button" data-g="F" class="spk girl">👧 여아</button>
+      </div>
+      <div class="crow" style="margin-top:4px">
+        <div style="flex:1"><label>아기 성</label><input id="cSur" placeholder="박" maxlength="10"></div>
+        <div style="flex:2"><label>아기 이름</label><input id="cFirst" placeholder="지아" maxlength="20" required></div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:6px;margin:10px 0 2px">
+        <img id="cBabyAv" class="bp-av" alt="">
+        <button type="button" class="ghost" id="cBabyPick" style="padding:6px 14px">📷 아기 사진 <span class="muted" style="font-weight:400">(선택)</span></button>
+        <input type="file" id="cBabyFile" accept="image/*" hidden></div>
+      <div id="cExtraList"></div>
+      <button type="button" class="ghost" id="cAddBaby" style="width:100%;margin-top:4px">＋ 아기 더 추가 <span class="muted" style="font-weight:400;font-size:12px">(쌍둥이·형제자매)</span></button>
+      <label>생일 <span class="muted" style="font-weight:400">(선택)</span></label>
+      <input id="cBirth" type="date">
+      <div class="err" id="cErr2"></div>
+      <button class="primary" id="cGo" style="margin-top:12px" disabled>가족 만들기</button>
+      <button type="button" class="ghost" id="cBabyBack" style="margin-top:8px">← 이전</button>
     </form>
   </div>
 </section>
@@ -1624,7 +1638,7 @@ const ageDays = k => S.fam.baby_birth ? Math.round((Date.parse(String(k).slice(0
 const ageLabel = n => n === 0 ? '태어난 날 🎉' : `생후 ${n}일`;
 
 function show(id) {
-  ['setup','gate','create','welcome','invite','nick','app'].forEach(s => $('#s-' + s).classList.toggle('hidden', s !== id));
+  ['setup','gate','create','welcome','baby','invite','nick','app'].forEach(s => $('#s-' + s).classList.toggle('hidden', s !== id));
 }
 
 /* =========================================================
@@ -1727,7 +1741,7 @@ $('#gateForm').addEventListener('submit', async e => {
 });
 
 /* ----- 새 가족 만들기 (온보딩) ----- */
-$('#goCreate').addEventListener('click', () => { $('#cErr').textContent = ''; show('create'); });
+$('#goCreate').addEventListener('click', () => { $('#cErr').textContent = ''; CF.real = null; CF.nick = null; CF.gender = null; OBAV.wc = null; show('create'); });
 $('#cBack').addEventListener('click', () => show('gate'));
 const CF = { gender: null, role: null, verified: false };
 function cUpdateBtn() {
@@ -1778,22 +1792,54 @@ $('#cVerify').addEventListener('click', async () => {
     $('#cErr').textContent = m.includes('wrong_code') ? '인증번호가 틀려요.' : m.includes('expired') ? '인증번호가 만료됐어요. 다시 받아주세요.' : '인증 실패: ' + m;
   } finally { $('#cVerify').disabled = false; }
 });
-$('#createForm').addEventListener('submit', async e => {
-  e.preventDefault();
+/* 1단계: 본인 실명·역할·전화 인증 → 다음(닉네임/프로필 단계로) */
+$('#createForm').addEventListener('submit', e => {
+  e.preventDefault(); $('#cErr').textContent = '';
+  const real = $('#cReal').value.trim();
+  if (!real) { $('#cErr').textContent = '본인 실명을 입력해주세요.'; return; }
+  if (!CF.role) { $('#cErr').textContent = '엄마·아빠 중에서 선택해주세요.'; return; }
   if (!CF.verified) { $('#cErr').textContent = '전화번호 인증을 먼저 해주세요.'; return; }
-  const btn = $('#cGo'); btn.disabled = true; $('#cErr').textContent = '';
+  CF.real = real;
+  const rel = CF.role === 'dad' ? '아빠' : '엄마';
+  if (!$('#wcNick').value.trim()) $('#wcNick').value = rel;
+  $('#wcChips').innerHTML = ['엄마', '아빠'].map(o => `<button type="button">${o}</button>`).join('');
+  $$('#wcChips button').forEach(b => b.onclick = () => { $('#wcNick').value = b.textContent; });
+  show('welcome');
+});
+
+/* 2단계: 닉네임·프로필 저장(보류) → 아기 프로필 단계로 */
+$('#welcomeForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const nick = $('#wcNick').value.trim(); if (!nick) { $('#wcErr').textContent = '닉네임을 입력해주세요.'; return; }
+  $('#wcErr').textContent = ''; CF.nick = nick;
+  if (!CF.babyPhoto && $('#cBabyAv')) $('#cBabyAv').src = babyAvatarURI(CF.gender);
+  show('baby');
+});
+$('#cBabyBack') && ($('#cBabyBack').onclick = () => show('welcome'));
+
+/* 3단계: 아기 프로필 입력 → 가족 생성 + 닉네임/프로필 저장 */
+$('#babyForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!CF.verified) { $('#cErr2').textContent = '전화번호 인증을 먼저 해주세요.'; return; }
+  if (!$('#cFirst').value.trim()) { $('#cErr2').textContent = '아기 이름을 입력해주세요.'; return; }
+  const btn = $('#cGo'); btn.disabled = true; $('#cErr2').textContent = '';
   try {
     const { data: cf, error } = await sb.rpc('create_family', {
       p_baby_surname: $('#cSur').value.trim(), p_baby_first: $('#cFirst').value.trim(),
       p_gender: CF.gender, p_birth: $('#cBirth').value || null,
-      p_role: CF.role, p_phone: digits($('#cPhone').value) });
+      p_role: CF.role, p_phone: digits($('#cPhone').value), p_real_name: CF.real || null });
     if (error) throw error;
-    // 생성 성공 → 새 스페이스를 활성 가족으로
     const { data: { session } } = await sb.auth.getSession();
     if (cf && cf.family_id) setActiveFam(cf.family_id);
     const { data: me } = await sb.from('members').select('*').eq('user_id', session.user.id).eq('family_id', cf && cf.family_id).maybeSingle();
     S.me = me; await loadFamily(); await loadBabies();
-    if (CF.babyPhoto) { try {   // 가입 때 고른 아기 사진 업로드
+    // 2단계에서 정한 닉네임·실명 저장
+    try { const nick = CF.nick || ($('#cFirst').value.trim() + ' ' + (CF.role === 'dad' ? '아빠' : '엄마'));
+      await sb.rpc('set_nickname', { p_nickname: nick, p_real_name: CF.real || null }); if (S.me) S.me.nickname = nick; } catch (_) {}
+    // 2단계에서 고른 본인 프로필 사진
+    if (OBAV.wc) { try { await uploadOnbAvatar(OBAV.wc); } catch (_) {} }
+    // 아기 사진
+    if (CF.babyPhoto) { try {
       const blob = await cropSquare(CF.babyPhoto, 400);
       const path = `${session.user.id}/baby/${crypto.randomUUID()}.jpg`;
       const { error: ue } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' });
@@ -1804,16 +1850,11 @@ $('#createForm').addEventListener('submit', async e => {
       .filter(x => x.first);
     for (const ex of extras) { try { await sb.rpc('add_baby', { p_first: ex.first, p_surname: ex.sur || null, p_gender: ex.g, p_birth: $('#cBirth').value || null, p_feed_interval_min: 180 }); } catch (_) {} }
     if (extras.length) await loadBabies();
-    const rel = CF.role === 'dad' ? '아빠' : '엄마';
-    const bf = (S.fam && S.fam.baby_first) || $('#cFirst').value.trim();
-    $('#wcNick').value = (me && me.nickname) || (bf ? `${bf} ${rel}` : rel);
-    $('#wcChips').innerHTML = [bf ? `${bf} ${rel}` : null, rel, '엄마', '아빠'].filter(Boolean)
-      .filter((v, i, a) => a.indexOf(v) === i).map(o => `<button type="button">${o}</button>`).join('');
-    $$('#wcChips button').forEach(b => b.onclick = () => { $('#wcNick').value = b.textContent; });
-    show('welcome');
+    $('#obList') && ($('#obList').innerHTML = ''); _obInv = [];
+    show('invite');
   } catch (err) {
     const m = String(err.message || err);
-    $('#cErr').textContent =
+    $('#cErr2').textContent =
       m.includes('already_has_space') ? '이미 내 스페이스가 있어요. 기존 스페이스에서 아기를 추가해주세요.' :
       m.includes('already_member') ? '이미 가족에 속해 있어요.' :
       m.includes('phone_not_verified') ? '전화번호 인증을 먼저 해주세요.' :
@@ -1822,22 +1863,6 @@ $('#createForm').addEventListener('submit', async e => {
       '가족 생성 실패: ' + m;
     btn.disabled = false;
   }
-});
-
-/* 새 가족 2단계: 본인 닉네임 */
-$('#welcomeForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const nick = $('#wcNick').value.trim(); if (!nick) return;
-  const real = $('#wcReal').value.trim(); if (!real) { $('#wcErr').textContent = '본인 실명을 입력해주세요.'; return; }
-  const btn = e.target.querySelector('button'); btn.disabled = true; $('#wcErr').textContent = '';
-  const { error } = await sb.rpc('set_nickname', { p_nickname: nick, p_real_name: real });
-  btn.disabled = false;
-  if (error) { $('#wcErr').textContent = '저장 실패: ' + error.message; return; }
-  S.me.nickname = nick;
-  if (OBAV.wc) { $('#wcErr').textContent = '프로필 사진 올리는 중...'; await uploadOnbAvatar(OBAV.wc); $('#wcErr').textContent = ''; }
-  const bf = (S.fam && S.fam.baby_first) || '';
-  $('#obList').innerHTML = ''; _obInv = [];
-  show('invite');
 });
 
 /* 새 가족 3단계: 가족 초대 (비밀번호 + 명단) */
@@ -2097,7 +2122,7 @@ function selectBaby(id) {
   try { renderAlbum(); loadDay(); loadFeeds(); loadGrowth(); } catch (_) {}   // 선택 아기의 수유·하루·성장 리로드
   toast(`${shortName()} 보는 중`, 1400);
 }
-function startNewSpace() { CF.gender = null; CF.role = null; CF.verified = false; CF.babyPhoto = null; show('create'); }
+function startNewSpace() { CF.gender = null; CF.role = null; CF.verified = false; CF.babyPhoto = null; CF.real = null; CF.nick = null; OBAV.wc = null; show('create'); }
 function renderBabyNav() {   // 헤더 아기 칩 (사진+이름) → 탭하면 드롭다운
   const chip = $('#babyChip'), menu = $('#babyMenu'); if (!chip) return;
   const b = currentBaby();
@@ -6352,7 +6377,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v218';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v219';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
