@@ -6320,7 +6320,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v214';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v215';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
@@ -6515,16 +6515,19 @@ if (window.visualViewport) {
   // 키보드가 열리고 닫힐 때(=resize) 채팅방이면 바닥으로 스크롤만.
   // 키보드가 실제로 떠 있을 때(입력창 포커스)만 바닥으로. iOS 주소창 show/hide로 인한 resize에는 반응하지 않아 첫 입장 튐 방지.
   vv.addEventListener('resize', () => {
-    setAppH();   // 키보드 열림/닫힘에 맞춰 앱 높이를 실제 보이는 영역으로 → 입력창이 키보드 위에 딱 붙음(틈 제거)
-    // 키보드 감지는 높이차가 아니라 "입력창 포커스"로 판단(resizes-content라 높이차가 안 생김). 하단 세이프 패딩 제거 → 입력창이 키보드에 딱 붙음
-    const ae = document.activeElement, typing = !!(ae && ae.closest && ae.closest('.chat-f, .cmt-f'));
-    document.body.classList.toggle('kb-open', typing);
-    if (typing && S.tab === 'chat' && S.chatView === 'room') scrollChat();
+    setAppH();   // 키보드 열림/닫힘에 맞춰 앱 높이를 실제 보이는 영역으로
+    // 네이티브는 Capacitor 키보드 이벤트가 kb-open을 제어(아래) → 여기선 안 건드림(내림버튼으로 닫아도 포커스 유지되어 오탐되는 문제 방지)
+    if (!IS_NATIVE) {
+      const ae = document.activeElement, typing = !!(ae && ae.closest && ae.closest('.chat-f, .cmt-f'));
+      document.body.classList.toggle('kb-open', typing);
+      if (typing && S.tab === 'chat' && S.chatView === 'room') scrollChat();
+    }
   });
 }
-// 키보드 감지: 뷰포트가 resizes-content라 높이차로는 못 잡음 → 입력창 포커스로 판단해 하단 세이프 패딩 제거(입력창-키보드 사이 회색 틈 제거)
-document.addEventListener('focusin', e => { if (e.target.closest && e.target.closest('.chat-f, .cmt-f')) { document.body.classList.add('kb-open'); if (S.chatView === 'room') setTimeout(scrollChat, 60); } });
-document.addEventListener('focusout', e => { if (e.target.closest && e.target.closest('.chat-f, .cmt-f')) setTimeout(() => { if (!document.querySelector('.chat-f textarea:focus, .cmt-f input:focus')) document.body.classList.remove('kb-open'); }, 80); });
+// 키보드 감지(웹/PWA 전용): 입력창 포커스로 판단. 네이티브는 Capacitor 키보드 이벤트가 담당.
+const IS_NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+document.addEventListener('focusin', e => { if (!IS_NATIVE && e.target.closest && e.target.closest('.chat-f, .cmt-f')) { document.body.classList.add('kb-open'); if (S.chatView === 'room') setTimeout(scrollChat, 60); } });
+document.addEventListener('focusout', e => { if (!IS_NATIVE && e.target.closest && e.target.closest('.chat-f, .cmt-f')) setTimeout(() => { if (!document.querySelector('.chat-f textarea:focus, .cmt-f input:focus')) document.body.classList.remove('kb-open'); }, 80); });
 // 콜드스타트/OTA 리로드 직후 WebView가 100dvh를 잘못 잡아 입력창이 화면 밖으로 밀리는 문제 방지:
 // 실제 innerHeight를 재서 .app 높이(--app-h)에 고정. 진입/복귀/리사이즈마다 재측정.
 function setAppH() { try { const h = Math.round((window.visualViewport && window.visualViewport.height) || window.innerHeight); if (h > 80) document.documentElement.style.setProperty('--app-h', h + 'px'); } catch (_) {} }
