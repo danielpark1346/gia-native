@@ -137,6 +137,7 @@ h2,h3{margin:0;letter-spacing:-.02em}
 .baby .logo{display:none}
 .baby b{font-size:34px;color:var(--ink)}
 .baby small{font-size:11px;font-weight:700;color:var(--accent);background:var(--soft);border-radius:20px;padding:3px 9px;white-space:nowrap;transform:translateY(-4px)}
+.bage{font-size:11px;font-weight:700;color:var(--accent);background:var(--soft);border-radius:20px;padding:3px 9px;white-space:nowrap;flex:none}
 .tabs{display:flex;gap:2px;margin:0 auto}
 .tabs button{display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:10px;font-weight:600;color:var(--sub);position:relative;white-space:nowrap;font-size:14px}
 .tabs button:hover{background:var(--s1);color:var(--ink)}
@@ -1003,7 +1004,7 @@ span.av-s{display:inline-grid}
   .me{margin-left:auto}
   .pane{padding-bottom:100px}
 }
-@media (max-width:380px){.quick{grid-template-columns:repeat(4,minmax(0,1fr))}.sum b{font-size:16px}.baby small{display:none}}
+@media (max-width:380px){.quick{grid-template-columns:repeat(4,minmax(0,1fr))}.sum b{font-size:16px}.baby small,.bage{display:none}}
 @media (max-width:900px){.desk-only{display:none!important}}
 .prow .sm.danger{padding:5px 10px;font-size:12px;margin-left:6px}
 .cm-add{margin-left:auto;flex:0 0 auto;padding:6px 12px;border-radius:999px;border:1px solid color-mix(in srgb, var(--accent) 50%, transparent);background:var(--soft);color:var(--accent2);font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap}
@@ -1129,10 +1130,15 @@ span.av-s{display:inline-grid}
     <form id="gateForm" autocomplete="off">
       <label>가족 초대코드 <span class="muted" style="font-weight:400">(받았다면 입력)</span></label>
       <input id="gCode" type="text" placeholder="예: 835CF6" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="6" style="text-transform:uppercase">
-      <label>전화번호</label>
-      <input id="gPhone" type="tel" inputmode="numeric" placeholder="010-1234-5678" required>
-      <label>가족 비밀번호</label>
-      <div class="pwbox"><input id="gPw" type="text" class="pw" placeholder="비밀번호 (한글 입력 가능)" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" required><button type="button" class="pweye" data-for="gPw">보기</button></div>
+      <label>본인 실명</label>
+      <input id="gReal" type="text" placeholder="홍길동" maxlength="20" required>
+      <label>전화번호 <span class="muted" style="font-weight:400">(인증 필요)</span></label>
+      <div class="pwbox"><input id="gPhone" type="tel" inputmode="numeric" placeholder="010-1234-5678" required><button type="button" class="pweye" id="gSend">인증받기</button></div>
+      <div id="gCodeWrap" class="hidden" style="margin-top:8px">
+        <label>인증번호</label>
+        <div class="pwbox"><input id="gCodeNum" inputmode="numeric" placeholder="6자리 숫자" maxlength="6"><button type="button" class="pweye" id="gVerify">확인</button></div>
+        <small class="muted" id="gCodeHint"></small>
+      </div>
       <div class="err" id="gErr"></div>
       <button class="primary" style="margin-top:10px">들어가기</button>
     </form>
@@ -1169,6 +1175,8 @@ span.av-s{display:inline-grid}
         <button type="button" data-r="mom" class="spk">🤱 엄마</button>
         <button type="button" data-r="dad" class="spk">🧑 아빠</button>
       </div>
+      <label>본인 실명</label>
+      <input id="cReal" type="text" placeholder="홍길동" maxlength="20" required>
       <label>내 전화번호 <span class="muted" style="font-weight:400">(인증 필요)</span></label>
       <div class="pwbox"><input id="cPhone" type="tel" inputmode="numeric" placeholder="010-1234-5678" required><button type="button" class="pweye" id="cSend">인증받기</button></div>
       <div id="cCodeWrap" class="hidden" style="margin-top:8px">
@@ -1204,11 +1212,9 @@ span.av-s{display:inline-grid}
   <div class="gate">
     <div class="hero">👨‍👩‍👧</div>
     <h1>가족을 초대해요</h1>
-    <p>가족 비밀번호를 정하고, 초대할 가족의<br>전화번호를 등록해주세요.<br><span class="muted">나중에 설정에서도 할 수 있어요.</span></p>
+    <p>초대할 가족의 전화번호를 등록해주세요.<br>초대받은 가족은 <b>본인 번호 인증</b>으로 입장해요.<br><span class="muted">나중에 설정에서도 할 수 있어요.</span></p>
     <form id="inviteForm" autocomplete="off">
-      <label>가족 비밀번호 <span class="muted" style="font-weight:400">(가족이 입장할 때 필요)</span></label>
-      <div class="pwbox"><input id="obPw" type="text" class="pw" placeholder="4자 이상" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="button" class="pweye" data-for="obPw">보기</button></div>
-      <label style="margin-top:14px">가족 초대 <span class="muted" style="font-weight:400">(선택)</span></label>
+      <label>가족 초대 <span class="muted" style="font-weight:400">(선택)</span></label>
       <div class="row"><input id="obPhone" type="tel" inputmode="numeric" placeholder="010-0000-0000"><button type="button" class="ghost" id="obPick" title="연락처에서 불러오기" style="flex:0 0 auto;padding:0 14px;font-size:20px">📇</button></div>
       <div class="row" style="margin-top:6px"><input id="obLabel" placeholder="관계·호칭 (예: 외할머니)"></div>
       <button type="button" class="ghost" id="obAdd" style="width:100%;margin-top:8px">＋ 초대 명단에 추가</button>
@@ -1239,8 +1245,9 @@ span.av-s{display:inline-grid}
 <!-- ===== 메인 앱 ===== -->
 <div id="s-app" class="app hidden">
   <header class="top">
-    <div class="baby"><b id="babyName" class="wordmark">지아</b><small id="babyAge"></small></div>
+    <div class="baby"><b id="babyName" class="wordmark">지아</b></div>
     <button class="babychip hidden" id="babyChip" title="아기 선택"></button>
+    <small id="babyAge" class="bage"></small>
     <div class="babymenu hidden" id="babyMenu"></div>
     <nav class="tabs" id="tabs">
       <button data-tab="today"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg><span class="js-today">지아의 하루</span></button>
@@ -1574,30 +1581,64 @@ async function afterAuth() {
   startApp();
 }
 
-document.addEventListener('click', e => { const b = e.target.closest('.pweye'); if (!b) return;
-  const i = document.getElementById(b.dataset.for); i.classList.toggle('show'); b.textContent = i.classList.contains('show') ? '숨기기' : '보기'; });
-$('#gateForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const btn = e.target.querySelector('button'); btn.disabled = true; $('#gErr').textContent = '';
+document.addEventListener('click', e => { const b = e.target.closest('.pweye'); if (!b || !b.dataset.for) return;
+  const i = document.getElementById(b.dataset.for); if (!i) return; i.classList.toggle('show'); b.textContent = i.classList.contains('show') ? '숨기기' : '보기'; });
+
+/* 초대 입장: 폰 인증 */
+const GV = { verified: false };
+$('#gSend') && ($('#gSend').onclick = async () => {
+  const phone = digits($('#gPhone').value); $('#gErr').textContent = '';
+  if (phone.length < 10) { $('#gErr').textContent = '전화번호를 정확히 입력해주세요.'; return; }
+  $('#gSend').disabled = true;
   try {
     let { data: { session } } = await sb.auth.getSession();
-    if (!session) {
-      const { error } = await sb.auth.signInAnonymously();
-      if (error) throw new Error('anon:' + error.message);
-    }
-    const { error } = await sb.rpc('join_family', { p_phone: digits($('#gPhone').value), p_password: $('#gPw').value, p_code: ($('#gCode').value || '').trim().toUpperCase() || null });
+    if (!session) { const { error } = await sb.auth.signInAnonymously(); if (error) throw new Error('anon:' + error.message); }
+    const { data, error } = await sb.rpc('request_phone_code', { p_phone: phone });
+    if (error) throw error;
+    $('#gCodeWrap').classList.remove('hidden');
+    $('#gCodeHint').textContent = `테스트 서버: 인증코드 ${data?.dev_code || ''} (또는 000000) 입력`;
+    $('#gCodeNum').focus(); $('#gSend').textContent = '재전송';
+  } catch (err) { $('#gErr').textContent = String(err.message || err).startsWith('anon:') ? 'Supabase 익명 로그인을 켜주세요.' : '인증번호 발송 실패: ' + (err.message || err); }
+  finally { $('#gSend').disabled = false; }
+});
+$('#gVerify') && ($('#gVerify').onclick = async () => {
+  const phone = digits($('#gPhone').value), code = ($('#gCodeNum').value || '').trim(); $('#gErr').textContent = '';
+  $('#gVerify').disabled = true;
+  try {
+    const { error } = await sb.rpc('verify_phone_code', { p_phone: phone, p_code: code });
+    if (error) throw error;
+    GV.verified = true;
+    $('#gCodeWrap').innerHTML = '<div class="ok-line">✅ 번호 인증 완료</div>';
+  } catch (err) {
+    const m = String(err.message || err);
+    $('#gErr').textContent = m.includes('wrong_code') ? '인증번호가 틀려요.' : m.includes('expired') ? '인증번호가 만료됐어요. 다시 받아주세요.' : '인증 실패: ' + m;
+  } finally { $('#gVerify').disabled = false; }
+});
+$('#gateForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = e.target.querySelector('button.primary'); $('#gErr').textContent = '';
+  const real = $('#gReal').value.trim();
+  if (!real) { $('#gErr').textContent = '본인 실명을 입력해주세요.'; return; }
+  if (!GV.verified) { $('#gErr').textContent = '전화번호 인증을 먼저 해주세요.'; return; }
+  btn.disabled = true;
+  try {
+    let { data: { session } } = await sb.auth.getSession();
+    if (!session) { const { error } = await sb.auth.signInAnonymously(); if (error) throw new Error('anon:' + error.message); }
+    const { error } = await sb.rpc('join_family', { p_phone: digits($('#gPhone').value), p_code: ($('#gCode').value || '').trim().toUpperCase() || null, p_real_name: real });
     if (error) throw error;
     await afterAuth();
   } catch (err) {
     const m = String(err.message || err);
     $('#gErr').textContent =
       m.includes('bad_code') ? '초대코드가 맞지 않아요. 코드를 다시 확인해주세요.' :
-      m.includes('wrong_password') ? '비밀번호가 맞지 않아요. [보기]를 눌러 한글이 영어로 바뀌지 않았는지 확인해 주세요.' :
+      m.includes('phone_not_verified') ? '전화번호 인증을 먼저 해주세요.' :
       m.includes('not_invited') ? '초대되지 않은 번호예요. 가족에게 초대를 요청해주세요.' :
       m.includes('too_many') ? '시도가 너무 많아요. 10분 후 다시 시도해주세요.' :
+      m.includes('need_real_name') ? '본인 실명을 입력해주세요.' :
       m.startsWith('anon:') ? 'Supabase에서 익명 로그인(Anonymous sign-ins)을 켜주세요.' :
       '접속에 실패했어요: ' + m;
-  } finally { btn.disabled = false; }
+    btn.disabled = false;
+  }
 });
 
 /* ----- 새 가족 만들기 (온보딩) ----- */
@@ -1605,7 +1646,7 @@ $('#goCreate').addEventListener('click', () => { $('#cErr').textContent = ''; sh
 $('#cBack').addEventListener('click', () => show('gate'));
 const CF = { gender: null, role: null, verified: false };
 function cUpdateBtn() {
-  const ok = CF.gender && CF.role && CF.verified && $('#cFirst').value.trim().length > 0;
+  const ok = CF.gender && CF.role && CF.verified && $('#cFirst').value.trim().length > 0 && $('#cReal').value.trim().length > 0;
   $('#cGo').disabled = !ok;
 }
 document.addEventListener('click', e => {
@@ -1615,6 +1656,7 @@ document.addEventListener('click', e => {
   cUpdateBtn();
 });
 $('#cFirst').addEventListener('input', cUpdateBtn);
+$('#cReal').addEventListener('input', cUpdateBtn);
 if ($('#cBabyAv')) $('#cBabyAv').src = babyAvatarURI(null);
 $('#cBabyPick') && ($('#cBabyPick').onclick = () => $('#cBabyFile').click());
 $('#cBabyFile') && ($('#cBabyFile').onchange = e => { const f = e.target.files[0]; if (!f) return; CF.babyPhoto = f; try { $('#cBabyAv').src = URL.createObjectURL(f); } catch (_) {} });
@@ -1667,7 +1709,7 @@ $('#createForm').addEventListener('submit', async e => {
     const { error } = await sb.rpc('create_family', {
       p_baby_surname: $('#cSur').value.trim(), p_baby_first: $('#cFirst').value.trim(),
       p_gender: CF.gender, p_birth: $('#cBirth').value || null,
-      p_role: CF.role, p_phone: digits($('#cPhone').value) });
+      p_role: CF.role, p_phone: digits($('#cPhone').value), p_real_name: $('#cReal').value.trim() });
     if (error) throw error;
     // 생성 성공 → 닉네임 단계로
     const { data: { session } } = await sb.auth.getSession();
@@ -1696,6 +1738,7 @@ $('#createForm').addEventListener('submit', async e => {
     $('#cErr').textContent =
       m.includes('already_member') ? '이미 가족에 속해 있어요.' :
       m.includes('phone_not_verified') ? '전화번호 인증을 먼저 해주세요.' :
+      m.includes('need_real_name') ? '본인 실명을 입력해주세요.' :
       m.includes('need_name') ? '아기 이름을 입력해주세요.' :
       '가족 생성 실패: ' + m;
     btn.disabled = false;
@@ -1712,7 +1755,7 @@ $('#welcomeForm').addEventListener('submit', async e => {
   if (error) { $('#wcErr').textContent = '저장 실패: ' + error.message; return; }
   S.me.nickname = nick;
   const bf = (S.fam && S.fam.baby_first) || '';
-  $('#obPw').value = ''; $('#obList').innerHTML = ''; _obInv = [];
+  $('#obList').innerHTML = ''; _obInv = [];
   show('invite');
 });
 
@@ -1748,10 +1791,6 @@ async function obAddInvite() {
   $('#obPhone').value = ''; $('#obLabel').value = '';
 }
 async function obFinish() {
-  const pw = $('#obPw').value.trim();
-  if (pw) { if (pw.length < 4) { $('#obErr').textContent = '비밀번호는 4자 이상이어야 해요.'; return; }
-    const { error } = await sb.rpc('set_family_password', { p_password: pw }); if (error) { $('#obErr').textContent = '비밀번호 저장 실패: ' + error.message; return; } }
-  else if (_obInv.length) { $('#obErr').textContent = '초대한 가족이 입장하려면 비밀번호가 필요해요. (나중에 설정에서도 가능)'; return; }
   S.tab = 'album'; startApp(); setTab('album');
 }
 $('#obPick').addEventListener('click', obPickContact);
@@ -5960,7 +5999,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v190';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v191';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
@@ -6308,7 +6347,7 @@ async function settingsNav(page, arg) {
   }
   if (page === 'invite') {
     openModal(backH('💌 가족 초대') + `<div class="sec">
-      <p class="muted">전화번호를 등록한 사람만 들어올 수 있어요. 들어올 때 가족 비밀번호도 입력해야 해요.</p>
+      <p class="muted">전화번호를 등록한 사람만 들어올 수 있어요. 초대받은 가족은 본인 번호 인증으로 입장해요.</p>
       <div class="row"><input id="iPhone" type="tel" inputmode="numeric" placeholder="010-0000-0000"><button type="button" class="ghost" id="iPick" title="연락처에서 불러오기" style="flex:0 0 auto;padding:0 14px;font-size:20px">📇</button></div>
       <div class="row" style="margin-top:6px"><input id="iLabel" placeholder="관계·호칭 (예: 외할머니)"></div>
       <label>공개 단계 (볼 수 있는 사진이 달라져요)</label><select id="iChon">${chonOpts(2)}</select>
@@ -6364,19 +6403,6 @@ async function settingsNav(page, arg) {
     });
     return;
   }
-  if (page === 'password') {
-    openModal(backH('🔑 가족 비밀번호') + `<div class="sec">
-      <div class="row"><input id="pwNew" type="text" class="pw" placeholder="새 비밀번호 (4자 이상)" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="ghost" id="pwSave" style="flex:0 0 auto">변경</button></div>
-      <p class="muted">이미 들어온 가족은 다시 입력하지 않아도 돼요.</p></div>`, async () => {
-      $('#smBack').onclick = () => settingsNav('menu');
-      $('#pwSave').onclick = async () => {
-        const { error } = await sb.rpc('set_family_password', { p_password: $('#pwNew').value });
-        if (error) return toast(error.message.includes('too_short') ? '4자 이상 입력해주세요' : error.message);
-        $('#pwNew').value = ''; toast('가족 비밀번호를 바꿨어요');
-      };
-    });
-    return;
-  }
   if (page === 'install') {
     openModal(backH('📲 앱으로 설치하기') + `<div class="sec">
       <p class="muted" style="line-height:1.6">${isIOS ? 'Safari 아래쪽 <b>공유 버튼(□↑)</b> → <b>홈 화면에 추가</b>를 누르세요.<br>홈 화면 앱에서만 수유 알림을 받을 수 있어요.' : '브라우저 메뉴(⋮) → <b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 누르세요.'}</p>
@@ -6392,7 +6418,6 @@ async function settingsNav(page, arg) {
       ${row('mProfile', '👤', '내 프로필', '')}
       ${parent ? row('mBaby', '👶', '아기 프로필', S.babies.length > 1 ? `아기 ${S.babies.length}명` : esc(S.fam.baby_name)) : ''}
       ${parent ? row('mInvite', '💌', '가족 초대', '') : ''}
-      ${parent ? row('mPw', '🔑', '가족 비밀번호 설정', '') : ''}
       ${row('mNoti', '🔔', '알림 설정', '')}
       ${standalone ? '' : row('mInstall', '📲', '앱으로 설치하기', '')}
     </div>
@@ -6400,7 +6425,7 @@ async function settingsNav(page, arg) {
       <p class="muted" id="sVer">버전 확인 중…</p>
       <button class="ghost" id="sUpd" style="width:100%;margin-top:6px">지금 업데이트 확인</button></div>
     <div class="sec"><button class="danger" id="sOut" style="width:100%;padding:8px">이 기기에서 나가기</button>
-      <p class="muted" style="text-align:center;margin:6px 0 0">다시 들어오려면 전화번호와 비밀번호가 필요해요.</p></div>`, async () => {
+      <p class="muted" style="text-align:center;margin:6px 0 0">다시 들어오려면 전화번호 인증이 필요해요.</p></div>`, async () => {
     const showVer = async () => { const el = $('#sVer'); if (!el) return;
       if (isNative()) { el.innerHTML = `앱 버전 <b>${APP_VERSION}</b> <span class="muted">(네이티브)</span>`; return; }
       const v = await getSwVersion(); el.innerHTML = `앱 버전 <b>${v || APP_VERSION || '알 수 없음'}</b>`; };
@@ -6423,7 +6448,6 @@ async function settingsNav(page, arg) {
     $('#mInstall') && ($('#mInstall').onclick = () => settingsNav('install'));
     $('#mBaby') && ($('#mBaby').onclick = () => settingsNav('babies'));
     $('#mInvite') && ($('#mInvite').onclick = () => settingsNav('invite'));
-    $('#mPw') && ($('#mPw').onclick = () => settingsNav('password'));
     $('#sOut').onclick = async () => { if (!confirm('이 기기에서 나갈까요?')) return; await sb.auth.signOut(); location.reload(); };
   });
 }
@@ -6475,7 +6499,7 @@ async function shareInvite(phone) {
     if (!error && data?.sent) { toast(`📩 ${fmtPhone(phone)} 으로 초대 문자를 보냈어요`, 3500); return; }
   } catch {}
   // 2) 공유 시트로 보내기 (카톡 등에서 선택) — 문자 대신
-  const text = `[Gia · ${S.fam.baby_name} 가족 앨범] 👶\n${shortName()}의 사진과 하루를 함께 봐요!\n\n${url}\n\n접속 후 이 전화번호(${fmtPhone(phone)})와 가족 비밀번호를 입력해주세요.`;
+  const text = `[Gia · ${S.fam.baby_name} 가족 앨범] 👶\n${shortName()}의 사진과 하루를 함께 봐요!\n\n${url}\n\n접속 후 이 전화번호(${fmtPhone(phone)})로 본인 인증하면 입장돼요.`;
   await nativeShare({ title: `${shortName()} 가족 앨범`, text, url });
 }
 
