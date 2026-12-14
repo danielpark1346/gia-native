@@ -1132,8 +1132,6 @@ span.av-s{display:inline-grid}
     <form id="gateForm" autocomplete="off">
       <label>가족 초대코드 <span class="muted" style="font-weight:400">(받았다면 입력)</span></label>
       <input id="gCode" type="text" placeholder="예: 835CF6" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="6" style="text-transform:uppercase">
-      <label>본인 실명</label>
-      <input id="gReal" type="text" placeholder="홍길동" maxlength="20" required>
       <label>전화번호 <span class="muted" style="font-weight:400">(인증 필요)</span></label>
       <div class="pwbox"><input id="gPhone" type="tel" inputmode="numeric" placeholder="010-1234-5678" required><button type="button" class="pweye" id="gSend">인증받기</button></div>
       <div id="gCodeWrap" class="hidden" style="margin-top:8px">
@@ -1177,8 +1175,6 @@ span.av-s{display:inline-grid}
         <button type="button" data-r="mom" class="spk">🤱 엄마</button>
         <button type="button" data-r="dad" class="spk">🧑 아빠</button>
       </div>
-      <label>본인 실명</label>
-      <input id="cReal" type="text" placeholder="홍길동" maxlength="20" required>
       <label>내 전화번호 <span class="muted" style="font-weight:400">(인증 필요)</span></label>
       <div class="pwbox"><input id="cPhone" type="tel" inputmode="numeric" placeholder="010-1234-5678" required><button type="button" class="pweye" id="cSend">인증받기</button></div>
       <div id="cCodeWrap" class="hidden" style="margin-top:8px">
@@ -1200,7 +1196,9 @@ span.av-s{display:inline-grid}
     <h1>가족 앨범을 시작했어요!</h1>
     <p>가족들이 알아볼 수 있게<br>엄마·아빠 닉네임을 정해주세요.</p>
     <form id="welcomeForm">
-      <label>내 닉네임</label>
+      <label>본인 실명</label>
+      <input id="wcReal" maxlength="20" placeholder="홍길동" required>
+      <label style="margin-top:12px">내 닉네임 <span class="muted" style="font-weight:400">(가족에게 보이는 호칭)</span></label>
       <input id="wcNick" maxlength="20" required>
       <div class="chips" id="wcChips"></div>
       <div class="err" id="wcErr"></div>
@@ -1235,7 +1233,9 @@ span.av-s{display:inline-grid}
     <h1>환영해요!</h1>
     <p>가족들이 알아볼 수 있게<br>닉네임을 입력해주세요.<br><b style="color:var(--accent)" id="nickChon"></b></p>
     <form id="nickForm">
-      <label>닉네임</label>
+      <label>본인 실명</label>
+      <input id="nickReal" maxlength="20" placeholder="홍길동" required>
+      <label style="margin-top:12px">닉네임 <span class="muted" style="font-weight:400">(가족에게 보이는 호칭)</span></label>
       <input id="nickIn" maxlength="20" placeholder="예: 외할머니, 큰삼촌" required>
       <div class="chips" id="nickChips"></div>
       <div class="err" id="nErr"></div>
@@ -1615,14 +1615,12 @@ $('#gVerify') && ($('#gVerify').onclick = async () => {
 $('#gateForm').addEventListener('submit', async e => {
   e.preventDefault();
   const btn = e.target.querySelector('button.primary'); $('#gErr').textContent = '';
-  const real = $('#gReal').value.trim();
-  if (!real) { $('#gErr').textContent = '본인 실명을 입력해주세요.'; return; }
   if (!GV.verified) { $('#gErr').textContent = '전화번호 인증을 먼저 해주세요.'; return; }
   btn.disabled = true;
   try {
     let { data: { session } } = await sb.auth.getSession();
     if (!session) { const { error } = await sb.auth.signInAnonymously(); if (error) throw new Error('anon:' + error.message); }
-    const { error } = await sb.rpc('join_family', { p_phone: digits($('#gPhone').value), p_code: ($('#gCode').value || '').trim().toUpperCase() || null, p_real_name: real });
+    const { error } = await sb.rpc('join_family', { p_phone: digits($('#gPhone').value), p_code: ($('#gCode').value || '').trim().toUpperCase() || null });
     if (error) throw error;
     await afterAuth();
   } catch (err) {
@@ -1644,7 +1642,7 @@ $('#goCreate').addEventListener('click', () => { $('#cErr').textContent = ''; sh
 $('#cBack').addEventListener('click', () => show('gate'));
 const CF = { gender: null, role: null, verified: false };
 function cUpdateBtn() {
-  const ok = CF.gender && CF.role && CF.verified && $('#cFirst').value.trim().length > 0 && $('#cReal').value.trim().length > 0;
+  const ok = CF.gender && CF.role && CF.verified && $('#cFirst').value.trim().length > 0;
   $('#cGo').disabled = !ok;
 }
 document.addEventListener('click', e => {
@@ -1654,7 +1652,6 @@ document.addEventListener('click', e => {
   cUpdateBtn();
 });
 $('#cFirst').addEventListener('input', cUpdateBtn);
-$('#cReal').addEventListener('input', cUpdateBtn);
 if ($('#cBabyAv')) $('#cBabyAv').src = babyAvatarURI(null);
 $('#cBabyPick') && ($('#cBabyPick').onclick = () => $('#cBabyFile').click());
 $('#cBabyFile') && ($('#cBabyFile').onchange = e => { const f = e.target.files[0]; if (!f) return; CF.babyPhoto = f; try { $('#cBabyAv').src = URL.createObjectURL(f); } catch (_) {} });
@@ -1700,7 +1697,7 @@ $('#createForm').addEventListener('submit', async e => {
     const { data: cf, error } = await sb.rpc('create_family', {
       p_baby_surname: $('#cSur').value.trim(), p_baby_first: $('#cFirst').value.trim(),
       p_gender: CF.gender, p_birth: $('#cBirth').value || null,
-      p_role: CF.role, p_phone: digits($('#cPhone').value), p_real_name: $('#cReal').value.trim() });
+      p_role: CF.role, p_phone: digits($('#cPhone').value) });
     if (error) throw error;
     // 생성 성공 → 새 스페이스를 활성 가족으로
     const { data: { session } } = await sb.auth.getSession();
@@ -1742,8 +1739,9 @@ $('#createForm').addEventListener('submit', async e => {
 $('#welcomeForm').addEventListener('submit', async e => {
   e.preventDefault();
   const nick = $('#wcNick').value.trim(); if (!nick) return;
+  const real = $('#wcReal').value.trim(); if (!real) { $('#wcErr').textContent = '본인 실명을 입력해주세요.'; return; }
   const btn = e.target.querySelector('button'); btn.disabled = true; $('#wcErr').textContent = '';
-  const { error } = await sb.rpc('set_nickname', { p_nickname: nick });
+  const { error } = await sb.rpc('set_nickname', { p_nickname: nick, p_real_name: real });
   btn.disabled = false;
   if (error) { $('#wcErr').textContent = '저장 실패: ' + error.message; return; }
   S.me.nickname = nick;
@@ -1798,8 +1796,9 @@ function renderNickChips() {
 }
 $('#nickForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const nick = $('#nickIn').value.trim();
-  const { error } = await sb.rpc('set_nickname', { p_nickname: nick });
+  const nick = $('#nickIn').value.trim(); if (!nick) return;
+  const real = $('#nickReal').value.trim(); if (!real) { $('#nErr').textContent = '본인 실명을 입력해주세요.'; return; }
+  const { error } = await sb.rpc('set_nickname', { p_nickname: nick, p_real_name: real });
   if (error) { $('#nErr').textContent = '저장 실패: ' + error.message; return; }
   S.me.nickname = nick; startApp();
 });
@@ -6017,7 +6016,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v195';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v196';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
@@ -6307,11 +6306,13 @@ async function settingsNav(page, arg) {
   if (page === 'babies') {
     openModal(backH('👶 아기') + `<div class="sec">
       <div class="smlist">${S.babies.map(b => `<button type="button" class="smrow" data-bid="${b.id}"><img src="${babyAvatarFor(b)}" style="width:34px;height:34px;border-radius:50%;object-fit:cover;flex:none"><span class="smtx"><b>${esc(b.baby_first)}${b.id === S.babyId ? ' <span class="muted" style="font-weight:400;font-size:12px">· 보는 중</span>' : ''}</b><small>${b.baby_gender === 'M' ? '남아' : b.baby_gender === 'F' ? '여아' : '성별 미설정'}${b.baby_birth ? ' · ' + b.baby_birth : ''}</small></span><span class="smar">›</span></button>`).join('')}</div>
-      <button class="ghost" id="addBaby" style="width:100%;margin-top:10px">＋ 아기 추가</button>
-      <p class="muted" style="margin-top:8px;font-size:12px">아기를 추가하면 상단에서 전환할 수 있어요. 수유·하루 기록 분리는 곧 추가돼요.</p></div>`, async () => {
+      ${parent ? '<button class="ghost" id="addBaby" style="width:100%;margin-top:10px">＋ 이 가족에 아기 추가</button>' : ''}
+      ${!(S.spaces || []).some(s => s.is_parent) ? '<button class="ghost" id="newSpace" style="width:100%;margin-top:8px">✨ 내 아기 등록 (새 스페이스 만들기)</button>' : ''}
+      <p class="muted" style="margin-top:8px;font-size:12px">아기를 추가하면 상단에서 전환할 수 있어요.${!(S.spaces || []).some(s => s.is_parent) ? '<br>초대받은 가족과 별개로, 내 아기 공간을 새로 만들 수 있어요.' : ''}</p></div>`, async () => {
       $('#smBack').onclick = () => settingsNav('menu');
       $$('#modalBox .smrow[data-bid], .smrow[data-bid]').forEach(r => r.onclick = () => settingsNav('baby', r.dataset.bid));
-      $('#addBaby').onclick = () => settingsNav('baby', 'new');
+      $('#addBaby') && ($('#addBaby').onclick = () => settingsNav('baby', 'new'));
+      $('#newSpace') && ($('#newSpace').onclick = () => { closeModal(); startNewSpace(); });
     });
     return;
   }
