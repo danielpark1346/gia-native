@@ -4796,7 +4796,7 @@ renderLullaby();
 /* ===== 라디오 (인터넷 스트리밍) ===== */
 const Radio = (() => {
   let el = null, hls = null, cur = null;
-  const audio = () => { if (!el) { el = new Audio(); el.preload = 'none'; el.crossOrigin = 'anonymous'; } return el; };
+  const audio = () => { if (!el) { el = new Audio(); el.preload = 'none'; } return el; };   // crossOrigin 미설정: CORS 없는 방송도 재생되게
   function stop() {
     const a = audio(); try { a.pause(); } catch (_) {} try { a.removeAttribute('src'); a.load(); } catch (_) {}
     if (hls) { try { hls.destroy(); } catch (_) {} hls = null; }
@@ -4831,33 +4831,41 @@ function renderRadioState(loading) {
   const live = $('#rdLive'); if (live) live.textContent = Radio.current ? (loading ? '여는 중…' : '▶ ' + Radio.current.name) : '';
 }
 $('#radioBtn') && ($('#radioBtn').onclick = () => { if (Radio.current) { Radio.stop(); } else openRadio(); });
+const RADIO_BASE = 'https://de1.api.radio-browser.info';
+const mapStations = data => (data || []).filter(s => s.url_resolved).map(s => ({ name: s.name.trim().slice(0, 40), url: s.url_resolved, codec: s.codec, bitrate: s.bitrate }));
+async function rbFetch(qs) { const r = await fetch(`${RADIO_BASE}/json/stations/${qs}`); return mapStations(await r.json()); }
 async function radioSearch(q) {
-  const base = 'https://de1.api.radio-browser.info';
-  const byCountry = /한국|korea/i.test(q);
-  const u = byCountry
-    ? `${base}/json/stations/search?limit=40&hidebroken=true&order=clickcount&reverse=true&countrycode=KR`
-    : `${base}/json/stations/search?limit=40&hidebroken=true&order=clickcount&reverse=true&name=${encodeURIComponent(q)}`;
-  const r = await fetch(u, { headers: { 'User-Agent': 'GiaFamily/1.0' } });
-  const data = await r.json();
-  return (data || []).filter(s => s.url_resolved).map(s => ({ name: `${s.name.trim()}${s.country ? ' · ' + s.country : ''}`, url: s.url_resolved }));
+  if (/한국|korea|국내/i.test(q)) return rbFetch('bycountrycodeexact/KR?limit=40&hidebroken=true&order=clickcount&reverse=true');
+  return rbFetch(`search?limit=40&hidebroken=true&order=clickcount&reverse=true&name=${encodeURIComponent(q)}`);
 }
+function rdBtns(list, cls) { return list.map((s, i) => `<button type="button" class="ghost ${cls}" data-i="${i}" style="width:100%;text-align:left;margin-top:6px">📻 ${esc(s.name)}${s.bitrate ? ` <small class="muted">${s.bitrate}k</small>` : ''}</button>`).join(''); }
 function openRadio() {
   openModal(`<div class="sheet-h"><h3 style="flex:1">📻 라디오</h3><button data-close>✕</button></div>
     <div class="sec">
       <p class="muted" id="rdLive" style="font-size:12px;min-height:16px;color:var(--accent)"></p>
-      <div class="pwbox" style="margin-bottom:8px"><input id="rdQ" placeholder="방송 검색 (예: BBC, KBS, 한국, classical)" enterkeyhint="search"><button type="button" class="pweye" id="rdGo">검색</button></div>
+      <div class="pwbox" style="margin-bottom:8px"><input id="rdQ" placeholder="방송 검색 (예: BBC, KBS, classical, jazz)" enterkeyhint="search"><button type="button" class="pweye" id="rdGo">검색</button></div>
       <div id="rdResults"></div>
-      <div class="inbox-sec" style="margin-top:6px">수면·클래식 추천</div>
-      <div id="rdPresets">${RADIO_PRESETS.map((s, i) => `<button type="button" class="ghost rd-st" data-i="${i}" style="width:100%;text-align:left;margin-top:6px">${esc(s.name)}</button>`).join('')}</div>
-      <p class="muted" style="font-size:11px;margin-top:10px;line-height:1.5">BBC 음악 FM과 한국 지상파(KBS·MBC·SBS)는 지역제한·저작권으로 직접 재생이 제한될 수 있어요. 검색은 공개 인터넷 방송을 찾아줍니다.</p></div>`, () => {
+      <div class="inbox-sec" style="margin-top:6px">🇰🇷 한국 인기 방송</div>
+      <div id="rdKR"><p class="muted" style="font-size:12px;padding:4px 2px">불러오는 중…</p></div>
+      <div class="inbox-sec" style="margin-top:10px">🇬🇧 영국 (BBC)</div>
+      <div id="rdGB"><p class="muted" style="font-size:12px;padding:4px 2px">불러오는 중…</p></div>
+      <div class="inbox-sec" style="margin-top:10px">🌙 수면·클래식·로파이</div>
+      <div id="rdPresets">${rdBtns(RADIO_PRESETS, 'rd-st')}</div>
+      <p class="muted" style="font-size:11px;margin-top:10px;line-height:1.5">지상파 일부(KBS·MBC·SBS, BBC 음악 FM)는 지역제한·저작권으로 재생이 제한될 수 있어요. 공개 인터넷 방송만 재생됩니다.</p></div>`, async () => {
     renderRadioState();
-    $$('#rdPresets .rd-st').forEach(b => b.onclick = () => Radio.play(RADIO_PRESETS[+b.dataset.i]));
+    const wire = (box, list) => box && box.querySelectorAll('button').forEach(b => b.onclick = () => Radio.play(list[+b.dataset.i]));
+    wire($('#rdPresets'), RADIO_PRESETS);
+    // 한국·영국 프리셋 로드
+    (async () => { try { const kr = await rbFetch('bycountrycodeexact/KR?limit=10&hidebroken=true&order=clickcount&reverse=true');
+      const el = $('#rdKR'); if (el) { el.innerHTML = kr.length ? rdBtns(kr, 'rd-kr') : '<p class="muted" style="font-size:12px;padding:4px 2px">목록을 불러오지 못했어요.</p>'; wire(el, kr); } } catch (_) { const el = $('#rdKR'); if (el) el.innerHTML = '<p class="muted" style="font-size:12px;padding:4px 2px">목록을 불러오지 못했어요.</p>'; } })();
+    (async () => { try { const gb = await rbFetch('search?limit=10&hidebroken=true&order=clickcount&reverse=true&name=BBC');
+      const el = $('#rdGB'); if (el) { el.innerHTML = gb.length ? rdBtns(gb, 'rd-gb') : '<p class="muted" style="font-size:12px;padding:4px 2px">목록을 불러오지 못했어요.</p>'; wire(el, gb); } } catch (_) { const el = $('#rdGB'); if (el) el.innerHTML = '<p class="muted" style="font-size:12px;padding:4px 2px">목록을 불러오지 못했어요.</p>'; } })();
     const doSearch = async () => {
       const q = $('#rdQ').value.trim(); if (!q) return;
       const box = $('#rdResults'); box.innerHTML = '<p class="muted" style="text-align:center;padding:10px 0;font-size:13px">검색 중…</p>';
       try { const list = await radioSearch(q);
-        box.innerHTML = list.length ? list.slice(0, 20).map((s, i) => `<button type="button" class="ghost rd-fn" data-i="${i}" style="width:100%;text-align:left;margin-top:6px">${esc(s.name)}</button>`).join('') : '<p class="muted" style="text-align:center;padding:10px 0;font-size:13px">검색 결과가 없어요.</p>';
-        box.querySelectorAll('.rd-fn').forEach(b => b.onclick = () => Radio.play(list[+b.dataset.i]));
+        box.innerHTML = list.length ? rdBtns(list.slice(0, 20), 'rd-fn') : '<p class="muted" style="text-align:center;padding:10px 0;font-size:13px">검색 결과가 없어요.</p>';
+        wire(box, list);
       } catch (_) { box.innerHTML = '<p class="muted" style="text-align:center;padding:10px 0;font-size:13px">검색에 실패했어요. 잠시 후 다시 시도해주세요.</p>'; }
     };
     $('#rdGo').onclick = doSearch;
@@ -6602,7 +6610,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v235';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v236';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
