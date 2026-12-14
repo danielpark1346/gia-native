@@ -1607,13 +1607,14 @@ function show(id) {
  * ========================================================= */
 // ===== 활성 가족(멀티 가족 소속) =====
 let ACTIVE_FAM = localStorage.getItem('jia_familyId') || '';
+let VFAM = null, XSAVE = null;   // 다른 스페이스 방을 내 스페이스 유지한 채 열 때 임시 뷰 가족
 let MY_UID = '';
 function setActiveFam(fid) { ACTIVE_FAM = fid || ''; if (fid) { localStorage.setItem('jia_familyId', fid); if (MY_UID) localStorage.setItem('jia_fam_uid', MY_UID); } }
 function clearActiveFam() { ACTIVE_FAM = ''; ['jia_familyId', 'jia_fam_uid', 'jia_babyId'].forEach(k => localStorage.removeItem(k)); }
 async function boot() {
   if (!SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.includes('여기에')) return show('setup');
   sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true },
-    global: { fetch: (url, opts = {}) => { if (ACTIVE_FAM) { const u = typeof url === 'string' ? url : (url && url.url) || ''; if (u.includes('/rest/v1') || u.includes('/storage/v1')) { const h = new Headers(opts.headers || {}); h.set('x-family-id', ACTIVE_FAM); opts = { ...opts, headers: h }; } } return fetch(url, opts); } } });
+    global: { fetch: (url, opts = {}) => { const fid = VFAM || ACTIVE_FAM; if (fid) { const u = typeof url === 'string' ? url : (url && url.url) || ''; if (u.includes('/rest/v1') || u.includes('/storage/v1')) { const h = new Headers(opts.headers || {}); h.set('x-family-id', fid); opts = { ...opts, headers: h }; } } return fetch(url, opts); } } });
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return show('gate');
   await afterAuth();
@@ -5390,116 +5391,28 @@ function switchToSpaceRoom(fam, room, spaceName) {
   setTimeout(() => location.reload(), 350);
 }
 
-/* ── 다른 스페이스 방을 내 스페이스를 유지한 채 인플레이스로 열기 ── */
-const _famClients = {};
-function famClient(fid) {
-  if (_famClients[fid]) return _famClients[fid];
-  const c = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-    auth: { persistSession: false, autoRefreshToken: false },
-    global: { fetch: async (url, opts = {}) => {
-      const u = typeof url === 'string' ? url : (url && url.url) || '';
-      if (u.includes('/rest/v1') || u.includes('/storage/v1')) {
-        const h = new Headers(opts.headers || {});
-        h.set('x-family-id', fid);
-        try { const { data: { session } } = await sb.auth.getSession(); if (session?.access_token) h.set('Authorization', 'Bearer ' + session.access_token); } catch (_) {}
-        opts = { ...opts, headers: h };
-      }
-      return fetch(url, opts);
-    } }
-  });
-  _famClients[fid] = c;
-  return c;
-}
-let XR = { fam: null, room: null, space: '', mem: {}, msgs: [], sign: {} };
-function ensureXrEl() {
-  if ($('#xroom')) return;
-  const el = document.createElement('div'); el.id = 'xroom';
-  el.innerHTML = `<div class="xr-top"><button type="button" class="xr-back" id="xrBack">‹</button><b id="xrTitle"></b></div>
-    <div class="xr-body" id="xrBody"></div>
-    <form class="xr-f" id="xrForm"><textarea id="xrIn" rows="1" placeholder="메시지 입력" maxlength="1000"></textarea><button type="submit" title="보내기">${SVG.send}</button></form>`;
-  document.body.appendChild(el);
-  $('#xrBack').onclick = closeXRoom;
-  $('#xrForm').onsubmit = e => { e.preventDefault(); sendXRoom(); };
-  $('#xrIn').addEventListener('input', e => { e.target.style.height = 'auto'; e.target.style.height = Math.min(100, e.target.scrollHeight) + 'px'; });
-}
+/* ── 다른 스페이스 방을 내 스페이스를 유지한 채, 기존 방 화면 그대로 열기 ──
+   sb 헤더를 뷰 가족(VFAM)으로 라우팅하고 S 데이터만 잠깐 그 가족 것으로 바꿔
+   openRoom()을 그대로 재사용 → 입력창·첨부·스티커·전송·키보드 전부 동일. 뒤로가기 시 복구. */
 async function openXRoom(fam, room, space) {
   if (!fam || fam === ACTIVE_FAM) { setTab('chat'); openRoom(room); return; }
-  XR = { fam, room, space: space || '가족', mem: {}, msgs: [], sign: {} };
-  ensureXrEl();
-  const gb = (S.allBabies || []).find(x => x.family_id === fam);
-  const gc = gb && gb.baby_gender === 'M' ? 'boy' : gb && gb.baby_gender === 'F' ? 'girl' : '';
-  $('#xrTitle').innerHTML = `${esc(roomLabelGeneric(room))} <span class="xr-sp ${gc}">${esc(XR.space)}네</span>`;
-  $('#xrBody').innerHTML = '<p class="muted" style="text-align:center;padding:24px">불러오는 중…</p>';
-  $('#xroom').classList.add('open');
-  await loadXRoom();
-}
-async function loadXRoom() {
-  const c = famClient(XR.fam), fam = XR.fam, room = XR.room;
+  if (!XSAVE) XSAVE = { me: S.me, members: S.members, allMsgs: S.allMsgs, rooms: S.rooms, rx: S.rx, reads: S.reads, cleared: S.cleared, room: S.room };
+  VFAM = fam;
+  S.room = room; S.chatView = 'room';   // 인박스 뒤집힘 방지: 바로 방 모드로
+  setTab('chat');
+  const box = $('#chat'); if (box) { box._sig = null; box.innerHTML = '<div class="empty" style="padding:50px 10px"><p class="muted">불러오는 중…</p></div>'; }
   try {
-    const [mm, ms] = await Promise.all([
-      c.from('members').select('user_id,nickname,avatar_path').eq('family_id', fam),
-      c.from('messages').select('*').eq('room', room).order('id', { ascending: false }).limit(150)
-    ]);
-    if (XR.fam !== fam || XR.room !== room) return;   // 그새 닫혔거나 다른 방 열림
-    XR.mem = Object.fromEntries((mm.data || []).map(m => [m.user_id, m]));
-    XR.msgs = (ms.data || []).slice().reverse();
-    const mediaP = XR.msgs.filter(m => m.media_path && m.kind !== 'sticker').map(m => m.media_path);
-    const avP = (mm.data || []).map(m => m.avatar_path).filter(Boolean);
-    const paths = [...new Set([...mediaP, ...avP])];
-    XR.sign = {};
-    if (paths.length) { try { const { data: su } = await c.storage.from('photos').createSignedUrls(paths, 3600); (su || []).forEach(s => { if (s.signedUrl) XR.sign[s.path] = s.signedUrl; }); } catch (_) {} }
-    renderXRoom(); markXRead();
-  } catch (e) { $('#xrBody').innerHTML = `<p class="muted" style="text-align:center;padding:24px">불러오지 못했어요<br><small>${esc(e.message || e)}</small></p>`; }
+    S.cleared = {};
+    await loadMembers();      // S.members, S.me 를 그 가족 것으로
+    await loadMessages();     // 내부에서 reads/reactions/rooms/votes/overview/서명/렌더까지 처리
+  } catch (e) { toast('불러오지 못했어요'); restoreVFAM(); renderChatAll(); return; }
+  if (VFAM !== fam) return;   // 그새 뒤로가기로 닫힘
+  openRoom(room);
 }
-function xBubble(m) {
-  const su = m.media_path ? XR.sign[m.media_path] : '';
-  if (m.kind === 'image') return `<div class="b media" data-mid="${m.id}">${su ? `<img src="${su}" alt="">` : '<span style="padding:8px 12px;display:inline-block">📷 사진</span>'}</div>`;
-  if (m.kind === 'video') return `<div class="b media" data-mid="${m.id}">${su ? `<video src="${su}" controls playsinline preload="metadata"></video>` : '<span style="padding:8px 12px;display:inline-block">🎬 영상</span>'}</div>`;
-  if (m.kind === 'sticker') { const sid = (String(m.body || '01').replace(/[^0-9]/g, '') || '01').padStart(2, '0'); return `<div class="b sticker" data-mid="${m.id}"><img src="stickers/${sid}.webp" alt="스티커" loading="lazy"></div>`; }
-  if (m.kind === 'file') return `<a class="b filechip" data-mid="${m.id}" ${su ? `href="${su}" download="${esc(m.file_name || 'file')}" target="_blank" rel="noopener"` : ''}><span class="fi">📄</span><span class="ft"><b>${esc(m.file_name || '파일')}</b>${m.file_size ? `<small>${fmtMB(m.file_size)}</small>` : ''}</span></a>`;
-  if (m.kind === 'poll') return `<div class="b" data-mid="${m.id}">📊 ${esc((m.poll && m.poll.q) || '투표')}</div>`;
-  if (m.kind === 'post') return `<div class="b" data-mid="${m.id}">📷 게시물</div>`;
-  if (m.kind === 'storyreply') return `<div class="b" data-mid="${m.id}">💬 ${esc(m.body || '스토리 답장')}</div>`;
-  return `<div class="b" data-mid="${m.id}">${linkifyText(m.body || '')}</div>`;
+function restoreVFAM() {
+  if (!XSAVE) { VFAM = null; return; }
+  Object.assign(S, XSAVE); VFAM = null; XSAVE = null; pickRoomMsgs();
 }
-function renderXRoom() {
-  const body = $('#xrBody'); if (!body) return;
-  const ms = XR.msgs, dm = (XR.room || '').startsWith('dm:');
-  if (!ms.length) { body.innerHTML = '<p class="muted" style="text-align:center;padding:30px">첫 메시지를 보내보세요</p>'; return; }
-  const sameP = (a, b) => a && b && a.created_by === b.created_by && Math.abs(new Date(b.created_at) - new Date(a.created_at)) < 5 * 6e4;
-  const out = [];
-  ms.forEach((m, i) => {
-    const prev = ms[i - 1], next = ms[i + 1];
-    const mine = m.created_by === S.me.user_id;
-    const first = !sameP(prev, m), last = !sameP(m, next);
-    const mem = XR.mem[m.created_by] || {};
-    const nm = mem.nickname || '가족';
-    const av = mem.avatar_path ? XR.sign[mem.avatar_path] : '';
-    const avH = av ? `<img class="av-s" src="${av}" alt="">` : `<span class="av-s">${esc(nm.slice(0, 1))}</span>`;
-    out.push(`<div class="mrow ${mine ? 'mine' : ''} ${first ? 'first' : ''} ${last ? 'last' : ''} ${m.kind === 'image' || m.kind === 'video' ? 'ismedia' : ''}" data-id="${m.id}">
-      ${mine ? '' : `<div class="mav">${last ? avH : ''}</div>`}
-      <div class="mcol">${!mine && first && !dm ? `<span class="n">${esc(nm)}</span>` : ''}
-        <div class="brow"><span class="bwrap">${xBubble(m)}</span>${last ? `<span class="minfo"><span class="mtime">${msgTimeLbl(m.created_at)}</span></span>` : ''}</div></div></div>`);
-  });
-  body.innerHTML = out.join('');
-  body.scrollTop = body.scrollHeight;
-}
-async function sendXRoom() {
-  const inp = $('#xrIn'); if (!inp) return; const body = inp.value.trim(); if (!body) return;
-  inp.value = ''; inp.style.height = '';
-  const fam = XR.fam, room = XR.room, c = famClient(fam);
-  const { data, error } = await c.from('messages').insert({ body, room }).select().single();
-  if (error) { inp.value = body; return toast('전송 실패: ' + error.message); }
-  if (XR.fam === fam && XR.room === room) { XR.msgs.push(data); renderXRoom(); markXRead(); }
-}
-async function markXRead() {
-  try {
-    const maxId = XR.msgs.reduce((a, m) => Math.max(a, m.id || 0), 0);
-    if (maxId) { const c = famClient(XR.fam); await c.from('chat_reads').upsert({ family_id: XR.fam, user_id: S.me.user_id, room: XR.room, last_read_id: maxId, updated_at: new Date().toISOString() }, { onConflict: 'family_id,user_id,room' }); }
-    await loadOverview(); renderBadge(); if (S.tab === 'chat' && S.chatView === 'inbox') renderChatAll();
-  } catch (_) {}
-}
-function closeXRoom() { const el = $('#xroom'); if (el) el.classList.remove('open'); XR = { fam: null, room: null, space: '', mem: {}, msgs: [], sign: {} }; }
 const shortAgo = t => { const m = (Date.now() - new Date(t)) / 6e4; return m < 1 ? '방금' : m < 60 ? `${Math.floor(m)}분` : m < 1440 ? `${Math.floor(m / 60)}시간` : `${Math.floor(m / 1440)}일`; };
 // 탭 = 열기, 길게 누르기 = 방 정보
 function bindLongPress(el, sel, onLong, onTap) {
@@ -5609,8 +5522,8 @@ function renderChatHead() {
   h.innerHTML = `<div class="ch-top"><button class="ch-back" id="chBack">‹</button>
     <span ${dm && p ? `data-act="prof" data-u="${p.user_id}"` : 'id="chInfo2"'}>${roomAvatar(S.room, false)}</span>
     <div class="ch-tt" ${dm && p ? `data-act="prof" data-u="${p.user_id}"` : 'id="chInfo3"'}><b>${esc(roomName(S.room))}</b>${sub}</div>
-    <span class="ch-acts">${S.room !== 'family' || isParent() ? `<button class="icon ch-info" id="chInv" title="대화상대 초대">${ADD_ICONS.inv}</button>` : ''}<button class="icon ch-info" id="chInfo" title="대화방 정보">${INFO_SVG}</button></span></div>${S.room === 'family' ? '<div class="ppl" id="ppl"></div>' : ''}`;
-  $('#chBack').onclick = () => { S.chatView = 'inbox'; $('#stkPanel')?.classList.add('hidden'); renderChatAll(); };
+    <span class="ch-acts">${S.room !== 'family' || isParent() ? `<button class="icon ch-info" id="chInv" title="대화상대 초대">${ADD_ICONS.inv}</button>` : ''}<button class="icon ch-info" id="chInfo" title="대화방 정보">${INFO_SVG}</button></span></div>`;
+  $('#chBack').onclick = async () => { S.chatView = 'inbox'; $('#stkPanel')?.classList.add('hidden'); if (VFAM) { restoreVFAM(); renderChatAll(); try { await loadOverview(); } catch (_) {} } renderChatAll(); };
   $('#chInfo').onclick = () => openRoomInfo(S.room);
   $('#chInv') && ($('#chInv').onclick = () => inviteToRoom(S.room));
   ['#chInfo2', '#chInfo3'].forEach(s => $(s) && ($(s).onclick = () => openRoomInfo(S.room)));
@@ -5883,7 +5796,7 @@ const markRead = debounce(async () => {
   const room = S.room, maxId = S.msgs[S.msgs.length - 1].id;
   if (myLastRead(room) >= maxId) return;
   (S.reads[room] ||= {})[S.me.user_id] = maxId; renderBadge();
-  await sb.from('chat_reads').upsert({ family_id: ACTIVE_FAM || S.me.family_id, user_id: S.me.user_id, room, last_read_id: maxId, updated_at: new Date().toISOString() }, { onConflict: 'family_id,user_id,room' });
+  await sb.from('chat_reads').upsert({ family_id: VFAM || ACTIVE_FAM || S.me.family_id, user_id: S.me.user_id, room, last_read_id: maxId, updated_at: new Date().toISOString() }, { onConflict: 'family_id,user_id,room' });
 }, 600);
 
 async function react(mid, emoji) {
@@ -6304,7 +6217,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v207';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v208';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
@@ -6455,6 +6368,7 @@ navigator.serviceWorker?.addEventListener('message', async e => {
   const d = e.data || {};
   if (d.type === 'ask-suppress') { const port = e.ports && e.ports[0]; if (port) port.postMessage({ suppress: suppressPush(d.push || {}) }); return; }
   if (d.push) { // 푸시 도착: 화면 이동 없이 조용히 새로고침 (실시간 누락 대비)
+    if (VFAM) return;   // 다른 스페이스 방 보는 중엔 내 데이터로 덮어쓰지 않음
     const { data } = await sb.from('messages').select('*').order('id', { ascending: false }).limit(500);
     S.allMsgs = (data || []).reverse();
     await Promise.all([loadReads(), loadReactions(), loadRooms(), loadMsgVotes(), signMsgMedia(S.allMsgs)]);
@@ -6506,6 +6420,9 @@ if (window.visualViewport) {
     if (S.tab === 'chat' && S.chatView === 'room' && ae && ae.closest && ae.closest('.chat-f')) scrollChat();
   });
 }
+// 키보드 감지: 뷰포트가 resizes-content라 높이차로는 못 잡음 → 입력창 포커스로 판단해 하단 세이프 패딩 제거(입력창-키보드 사이 회색 틈 제거)
+document.addEventListener('focusin', e => { if (e.target.closest && e.target.closest('.chat-f')) { document.body.classList.add('kb-open'); if (S.chatView === 'room') setTimeout(scrollChat, 60); } });
+document.addEventListener('focusout', e => { if (e.target.closest && e.target.closest('.chat-f')) setTimeout(() => { if (!document.querySelector('.chat-f textarea:focus')) document.body.classList.remove('kb-open'); }, 80); });
 // 콜드스타트/OTA 리로드 직후 WebView가 100dvh를 잘못 잡아 입력창이 화면 밖으로 밀리는 문제 방지:
 // 실제 innerHeight를 재서 .app 높이(--app-h)에 고정. 진입/복귀/리사이즈마다 재측정.
 function setAppH() { try { const h = Math.round((window.visualViewport && window.visualViewport.height) || window.innerHeight); if (h > 80) document.documentElement.style.setProperty('--app-h', h + 'px'); } catch (_) {} }
@@ -6548,17 +6465,18 @@ function subscribe() {
       (S.typing[t.room] ||= {})[t.uid] = { nick: t.nick, until: Date.now() + 3500 };
       if (t.room === S.room && S.chatView === 'room') renderTyping(); })
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, ({ new: m }) => {
+      if (VFAM) return;
       if (S.allMsgs.some(x => x.id === m.id)) return;
       if (S.typing[m.room || 'family']) { delete S.typing[m.room || 'family'][m.created_by]; renderTyping(); }
       if (m.poll) m.msg_votes = m.msg_votes || [];
       S.allMsgs.push(m); signMsgMedia([m]).then(() => { pickRoomMsgs(); renderChat(); });
     })
-    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'messages' }, ({ old: o }) => { if (o?.id) { S.allMsgs = S.allMsgs.filter(x => x.id !== o.id); pickRoomMsgs(); renderChat(); } else loadMessages(); })
-    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages' }, ({ new: m }) => { const x = S.allMsgs.find(y => y.id === m.id); if (x) { Object.assign(x, m); renderChat(); } })
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_rooms' }, debounce(async () => { await loadRooms(); renderChatAll(); }, 300))
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_room_members' }, debounce(async () => { await loadRooms(); await loadMessages(); }, 400))
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_reads' }, ({ new: r }) => { if (r?.user_id) { (S.reads[r.room || 'family'] ||= {})[r.user_id] = r.last_read_id; if (personOf(r.user_id) !== S.me?.phone) renderChat(); } })  // 내 읽음은 내 화면을 안 바꾸니 재렌더 생략(입장 직후 깜빡임 방지)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'message_reactions' }, debounce(async () => { await loadReactions(); renderChat(); }, 300))
+    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'messages' }, ({ old: o }) => { if (VFAM) return; if (o?.id) { S.allMsgs = S.allMsgs.filter(x => x.id !== o.id); pickRoomMsgs(); renderChat(); } else loadMessages(); })
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages' }, ({ new: m }) => { if (VFAM) return; const x = S.allMsgs.find(y => y.id === m.id); if (x) { Object.assign(x, m); renderChat(); } })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_rooms' }, debounce(async () => { if (VFAM) return; await loadRooms(); renderChatAll(); }, 300))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_room_members' }, debounce(async () => { if (VFAM) return; await loadRooms(); await loadMessages(); }, 400))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_reads' }, ({ new: r }) => { if (VFAM) return; if (r?.user_id) { (S.reads[r.room || 'family'] ||= {})[r.user_id] = r.last_read_id; if (personOf(r.user_id) !== S.me?.phone) renderChat(); } })  // 내 읽음은 내 화면을 안 바꾸니 재렌더 생략(입장 직후 깜빡임 방지)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'message_reactions' }, debounce(async () => { if (VFAM) return; await loadReactions(); renderChat(); }, 300))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'msg_votes' }, applyMsgVoteRT)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'posts' }, reloadPosts)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'post_photos' }, reloadPosts)
@@ -6575,7 +6493,7 @@ function subscribe() {
 }
 async function touchSeen() { try { await sb.rpc('touch_seen'); } catch (_) {} }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && S.me && started) { loadMessages(); reloadPosts(); reloadLogs(); renderFeedStatus(); markRead(); clearSeenNotis(); touchSeen(); consumePendingNav(); renderBell(); }
+  if (document.visibilityState === 'visible' && S.me && started && !VFAM) { loadMessages(); reloadPosts(); reloadLogs(); renderFeedStatus(); markRead(); clearSeenNotis(); touchSeen(); consumePendingNav(); renderBell(); }
 });
 // 알림 복귀를 더 확실히: 포커스·bfcache 복원 때도 저장된 이동 목표 확인 (안드로이드 대비)
 window.addEventListener('focus', () => { if (started && S.me) { consumePendingNav(); renderBell(); } });
