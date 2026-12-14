@@ -823,6 +823,7 @@ aside:not(.inbox-mode) .inbox{display:none}
 .npush .warn{background:var(--soft);color:var(--accent2);border-radius:12px;padding:10px 12px;font-size:13px}
 .chat-f{display:flex;gap:6px;align-items:flex-end;padding:10px 12px;border-top:1px solid var(--line);padding-bottom:calc(10px + var(--safe-b))}
 body.kb-open .chat-f,body.kb-open .app.room-mode .chat-f,body.kb-open .app.chat-mode .chat-f{padding-bottom:10px!important}
+body.kb-open .app{height:100%!important}   /* 키보드 열림 시 앱을 부모(레이아웃 뷰포트)에 꽉 채워 입력창-키보드 사이 배경 밴드 제거 */
 .chat-f .inwrap{flex:1;min-width:0;display:flex;align-items:flex-end;background:var(--s1);border-radius:22px}
 .chat-f textarea{flex:1;min-width:0;min-height:44px;height:44px;max-height:120px;resize:none;border:0!important;border-radius:0;padding:11px 8px 11px 16px;background:none;font-size:16px;line-height:1.35;overflow-y:auto}
 .chat-f textarea:focus{border:0!important;outline:none}
@@ -6217,7 +6218,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v209';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v210';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
