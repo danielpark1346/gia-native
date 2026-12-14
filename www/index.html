@@ -148,8 +148,10 @@ h2,h3{margin:0;letter-spacing:-.02em}
 .chip{display:flex;align-items:center;gap:7px;border-radius:22px;padding:4px 12px 4px 4px;font-size:13px;font-weight:700;white-space:nowrap;background:var(--s1);border:1px solid var(--line)}
 .chip em{font-style:normal;color:var(--sub);font-weight:500;margin-left:2px}
 .chip .pen{display:none}
-.chip #myAv{display:flex}
+.chip #myAv{display:flex;position:relative}
 .chip #myAv .av-s,.chip #myAv img{width:28px;height:28px;margin:0}
+.chip #myAv .pen-badge{position:absolute;right:-3px;bottom:-3px;width:15px;height:15px;border-radius:50%;background:var(--accent);display:grid;place-items:center;border:1.5px solid var(--bg)}
+.chip #myAv .pen-badge svg{width:9px;height:9px;stroke:#fff;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .icon{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ink)}
 .icon:hover{background:var(--s1)}
 
@@ -1921,7 +1923,7 @@ function renderHeader() { applyRoleUI();
   $('#myName').textContent = S.me.nickname;
   $$('.js-today').forEach(el => el.textContent = `${shortName()}의 하루`);
   applyBabyTheme();
-  $('#myAv').innerHTML = avUrl(S.me.user_id) ? `<img class="av-s" src="${avUrl(S.me.user_id)}" alt="">` : '👤 ';
+  $('#myAv').innerHTML = (avUrl(S.me.user_id) ? `<img class="av-s" src="${avUrl(S.me.user_id)}" alt="">` : `<span class="av-s">${esc((S.me.nickname || '나').slice(0, 1))}</span>`) + `<i class="pen-badge"><svg viewBox="0 0 24 24"><path d="M4 20h4L18.5 9.5l-4-4L4 16z"/><path d="M14 6l4 4"/></svg></i>`;
   $$('.js-baby').forEach(el => el.textContent = shortName());
   document.title = 'Gia';
   renderBabyNav();
@@ -4549,7 +4551,7 @@ function openProfile(uid) {
     </button>
     <p class="bio" id="prBioTxt">${m.bio ? esc(m.bio) : (mine ? '<span class="muted">소개를 적어보세요</span>' : '')}</p>
     ${!mine ? `<div class="row prof-btns"><button class="primary" id="prDM">💌 메시지 보내기</button></div>` : ''}
-    ${mine ? `<div class="row prof-btns"><button class="ghost" id="prPhoto">프로필 사진 변경</button><button class="ghost" id="prName">이름 변경</button><button class="ghost" id="prBio">소개 편집</button></div>
+    ${mine ? `<div class="row prof-btns"><button class="ghost" id="prPhoto">프로필 사진 변경</button>${avUrl(uid) ? '<button class="ghost" id="prPhotoDel">기본 이미지로</button>' : ''}<button class="ghost" id="prName">이름 변경</button><button class="ghost" id="prBio">소개 편집</button></div>
       <input type="file" id="prFile" accept="image/*" hidden>` : ''}
     <div class="ptab">▦ 게시물</div>
     ${posts.length ? `<div class="grid3">${posts.map(p => { const f = [...p.post_photos].sort((a, b) => a.sort - b.sort)[0];
@@ -4571,6 +4573,12 @@ function openProfile(uid) {
     if (!mine) return;
     const pick = () => $('#prFile').click();
     $('#prPhoto').onclick = pick; $('#prPhoto2').onclick = pick;
+    $('#prPhotoDel') && ($('#prPhotoDel').onclick = async () => {
+      if (!confirm('프로필 사진을 기본 이미지로 바꿀까요?')) return;
+      const { error } = await sb.rpc('set_profile', { p_avatar_path: '', p_bio: null });
+      if (error) return toast(error.message);
+      await loadMembers(); refreshPeopleUI(); renderHeader(); openProfile(S.me.user_id); toast('기본 이미지로 바꿨어요');
+    });
     $('#prName').onclick = openRename;
     $('#prFile').onchange = async e => {
       const f = e.target.files[0]; if (!f) return;
@@ -4582,7 +4590,7 @@ function openProfile(uid) {
         if (error) throw error;
         const { error: e2 } = await sb.rpc('set_profile', { p_avatar_path: path, p_bio: null });
         if (e2) throw e2;
-        await loadMembers(); refreshPeopleUI(); openProfile(S.me.user_id); toast('프로필 사진을 바꿨어요');
+        await loadMembers(); refreshPeopleUI(); renderHeader(); openProfile(S.me.user_id); toast('프로필 사진을 바꿨어요');
       } catch (err) { toast('실패: ' + (err.message || err)); }
     };
     $('#prBio').onclick = () => {
@@ -5924,7 +5932,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v185';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v186';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
