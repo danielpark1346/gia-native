@@ -6037,14 +6037,14 @@ function addPendFiles(e) { const files = [...e.target.files].slice(0, 10); e.tar
 $('#chatFile').addEventListener('change', addPendFiles);
 $('#chatCam').addEventListener('change', addPendFiles);
 $('#chatDoc').addEventListener('change', addPendFiles);
-$('#chatPlus').onclick = () => openModal(`<div class="sheet-h"><h3>첨부</h3><button data-close>✕</button></div>
+$('#chatPlus').onclick = () => { try { document.activeElement && document.activeElement.blur(); } catch (_) {} document.body.classList.remove('kb-open'); openModal(`<div class="sheet-h"><h3>첨부</h3><button data-close>✕</button></div>
   <div class="amenu" style="margin:0 -18px">
     <button type="button" data-a="gallery">🖼️ 사진·영상</button>
     <button type="button" data-a="camera">📷 카메라</button>
     <button type="button" data-a="file">📁 파일</button>
     <button type="button" data-a="poll">📊 투표</button>
   </div>`, () => { $$('#sheet .amenu button[data-a]').forEach(b => b.onclick = () => { const a = b.dataset.a; closeModal();
-    if (a === 'gallery') $('#chatFile').click(); else if (a === 'camera') $('#chatCam').click(); else if (a === 'poll') openChatPollCompose(); else $('#chatDoc').click(); }); });
+    if (a === 'gallery') $('#chatFile').click(); else if (a === 'camera') $('#chatCam').click(); else if (a === 'poll') openChatPollCompose(); else $('#chatDoc').click(); }); }); };
 function openChatPollCompose() {
   openModal(`<div class="sheet-h"><h3>📊 투표 만들기</h3><button data-close>✕</button></div>
     <div class="pollbox">
@@ -6320,7 +6320,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v213';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v214';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
