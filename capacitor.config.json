@@ -19,8 +19,7 @@
       "showSpinner": false
     },
     "Keyboard": {
-      "resize": "native",
-      "resizeOnFullScreen": true
+      "resize": "none"
     }
   },
   "ios": {
