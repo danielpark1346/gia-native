@@ -32,6 +32,7 @@
   --ink:#F5F5F5; --sub:#A8A8A8; --dim:#737373;
   --accent:#FF4F8B; --accent2:#FF8AB3; --soft:rgba(255,79,139,.14); --ok:#3DDC84; --danger:#FF5A5F;
   --grad:linear-gradient(45deg,#FFB3D1 0%,#FF4F8B 45%,#B44CFF 100%);
+  --avg:linear-gradient(135deg,#9AA4B8,#6B7488);
   --mine:linear-gradient(135deg,#FF5C97,#E0368A 60%,#B44CFF);
   --r:14px; --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
   /* 아기 성별 테마 (기본=여아/미지정 분홍) */
@@ -284,7 +285,7 @@ aside{border-left:1px solid var(--line);background:var(--bg);display:flex;flex-d
 .card-h{display:flex;align-items:center;gap:10px;padding:8px 12px 10px 16px}
 .card-h b{display:block;font-size:14px;font-weight:700}.card-h small{color:var(--sub);font-size:12px}
 .card-h .more{font-size:20px;color:var(--ink);padding:4px 6px;letter-spacing:1px}
-.av{width:34px;height:34px;border-radius:50%;background:var(--grad);display:grid;place-items:center;color:#fff;font-weight:800;font-size:14px;flex:none;
+.av{width:34px;height:34px;border-radius:50%;background:var(--avg);display:grid;place-items:center;color:#fff;font-weight:800;font-size:14px;flex:none;
   box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--accent)}
 img.av{object-fit:cover;cursor:pointer;display:block}span.av{cursor:pointer}
 .htags{margin-left:auto;display:flex;gap:2px;flex-wrap:nowrap;overflow:hidden;max-width:52%}
@@ -530,9 +531,37 @@ img.av{object-fit:cover;cursor:pointer;display:block}span.av{cursor:pointer}
 .inbox{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 0}
 .irow{display:flex;align-items:center;gap:12px;width:100%;padding:10px 16px;text-align:left;color:var(--ink)}
 .inbox-sec{padding:14px 16px 6px;font-size:12px;font-weight:800;color:var(--sub)}
+.inbox-tabs{display:flex;gap:6px;padding:8px 12px 6px;position:sticky;top:0;background:var(--bg);z-index:3;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.inbox-tabs::-webkit-scrollbar{display:none}
+.inbox-tabs button{flex:0 0 auto;padding:6px 15px;border-radius:999px;font-size:13px;font-weight:700;color:var(--sub);background:var(--s1);border:1px solid var(--line);display:flex;align-items:center;gap:5px;white-space:nowrap}
+.inbox-tabs button.on{color:#fff;background:var(--accent);border-color:var(--accent)}
+.inbox-tabs button i{font-style:normal;font-size:11px;line-height:1.5;border-radius:10px;padding:0 5px;background:var(--accent);color:#fff}
+.inbox-tabs button.on i{background:rgba(255,255,255,.28)}
 .irow.xspace .xsp-badge{width:48px;height:48px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:800;color:#fff;background:linear-gradient(135deg,#7C5CFF,#C86BFF)}
 .irow.xspace .xsp-badge.girl{background:linear-gradient(135deg,#FF6FA5,#FF4D8D)}
 .irow.xspace .xsp-badge.boy{background:linear-gradient(135deg,#4D9BFF,#2E7BE4)}
+/* 다른 스페이스 방 인플레이스 오버레이 */
+#xroom{position:fixed;top:0;left:0;right:0;height:var(--app-h,100dvh);z-index:70;background:var(--bg);display:none;flex-direction:column}
+#xroom.open{display:flex}
+.xr-top{display:flex;align-items:center;gap:10px;padding:calc(10px + var(--safe-t)) 14px 10px;border-bottom:1px solid var(--line);background:rgba(0,0,0,.9)}
+.xr-top .xr-back{font-size:26px;line-height:1;background:none;color:var(--ink);padding:0 6px}
+.xr-top b{font-size:16px;color:var(--ink);display:flex;align-items:center;gap:8px;min-width:0}
+.xr-sp{font-size:11px;font-weight:800;color:#fff;border-radius:20px;padding:2px 9px;background:linear-gradient(135deg,#7C5CFF,#C86BFF);white-space:nowrap}
+.xr-sp.girl{background:linear-gradient(135deg,#FF6FA5,#FF4D8D)}
+.xr-sp.boy{background:linear-gradient(135deg,#4D9BFF,#2E7BE4)}
+.xr-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px;display:flex;flex-direction:column;gap:8px}
+.xr-m{max-width:78%;display:flex;flex-direction:column;gap:3px;align-self:flex-start;align-items:flex-start}
+.xr-m.me{align-self:flex-end;align-items:flex-end}
+.xr-nm{font-size:11px;color:var(--sub);margin-left:4px}
+.xr-b{padding:8px 12px;border-radius:14px;background:var(--s1);color:var(--ink);font-size:14px;line-height:1.4;word-break:break-word;white-space:pre-wrap}
+.xr-m.me .xr-b{background:var(--mine,linear-gradient(135deg,#FF6FA5,#FF4D8D));color:#fff}
+.xr-b.sticker{background:none!important;padding:0}.xr-b.sticker img{width:118px;height:118px;object-fit:contain}
+.xr-b .xr-img{max-width:210px;border-radius:10px;display:block}
+.xr-t{font-size:10px;color:var(--dim)}
+.xr-f{display:flex;gap:8px;align-items:flex-end;padding:10px 12px calc(10px + var(--safe-b));border-top:1px solid var(--line);background:var(--bg)}
+.xr-f textarea{flex:1;resize:none;max-height:100px;border-radius:18px;border:1px solid var(--line);background:var(--s1);color:var(--ink);padding:9px 14px;line-height:1.4}
+.xr-f button{flex:0 0 auto;border-radius:50%;width:40px;height:40px;background:var(--accent);color:#fff;display:grid;place-items:center}
+.xr-f button svg{width:20px;height:20px}
 .xsp-tag{font-size:11px;font-weight:700;color:var(--accent);background:var(--soft);border-radius:10px;padding:1px 7px;margin-left:4px;vertical-align:middle}
 .irow:active,.irow:hover{background:var(--s1)}
 .itx{flex:1;display:flex;flex-direction:column;min-width:0}
@@ -669,7 +698,7 @@ aside:not(.inbox-mode) .inbox{display:none}
 .slab{font-size:12px;font-weight:800;color:var(--sub);margin:16px 0 6px}
 .prow{display:flex;align-items:center;gap:10px;padding:7px 0;cursor:pointer}
 .prow b{font-size:14px;flex:1}.prow span{font-size:13px;color:var(--sub)}
-.av-m{width:36px;height:36px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:var(--grad);color:#fff;font-weight:800;flex:none}
+.av-m{width:36px;height:36px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:var(--avg);color:#fff;font-weight:800;flex:none}
 .npush{text-align:center;padding:10px 4px 4px}
 .feed-h{display:flex;align-items:center;gap:10px;margin:0 2px 12px}
 .feed-h>div{flex:1;min-width:0;display:flex;flex-direction:column}.feed-h b{font-size:16px}.feed-h small{font-size:12px;margin-top:2px}
@@ -909,13 +938,13 @@ details summary{color:var(--sub)}
 
 /* ---------- 프로필 ---------- */
 .av-s{width:24px;height:24px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px;display:inline-grid;place-items:center;
-  background:var(--grad);color:#fff;font-size:11px;font-weight:800;font-style:normal}
+  background:var(--avg);color:#fff;font-size:11px;font-weight:800;font-style:normal}
 span.av-s{display:inline-grid}
 .av-xs{width:18px;height:18px;border-radius:50%;object-fit:cover;margin:-2px 0 -2px -4px}
 .ppl span:has(.av-xs)::before{display:none}.ppl span.on:has(.av-xs) .av-xs{box-shadow:0 0 0 2px var(--ok)}
 .sheet.tall{min-height:82dvh}
 .prof{display:flex;align-items:center;gap:22px;margin:10px 0 12px}
-.prof-av{position:relative;flex:none;padding:3px;border-radius:50%;background:var(--grad)}
+.prof-av{position:relative;flex:none;padding:3px;border-radius:50%;background:var(--avg)}
 .av-xl{width:86px;height:86px;border-radius:50%;object-fit:cover;display:grid;place-items:center;font-size:34px;font-weight:800;color:#fff;
   background:var(--s3);border:3px solid var(--s2)}
 .av-edit{position:absolute;right:-2px;bottom:-2px;width:30px;height:30px;border-radius:50%;background:var(--accent);border:3px solid var(--s2);font-size:13px;display:grid;place-items:center}
@@ -945,7 +974,7 @@ span.av-s{display:inline-grid}
 .vhr.mine{background:color-mix(in srgb,var(--accent) 12%,transparent);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
 .vhr-n{flex:0 0 24px;text-align:center;font-weight:800;font-size:14px;color:var(--sub);background:none;align-self:center}
 .vhr-n.medal{font-size:17px}
-.vhr .av-xs{width:26px!important;height:26px!important;border-radius:50%;object-fit:cover;flex:0 0 auto;margin:0!important;display:grid;place-items:center;background:var(--grad);color:#fff;font-weight:800;font-size:12px}
+.vhr .av-xs{width:26px!important;height:26px!important;border-radius:50%;object-fit:cover;flex:0 0 auto;margin:0!important;display:grid;place-items:center;background:var(--avg);color:#fff;font-weight:800;font-size:12px}
 .vhr-name{flex:1;min-width:0;font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vhr-t{font-weight:800;font-size:14px;flex:0 0 auto}
 .ctag{font-size:12px;color:var(--accent2);background:var(--soft);border-radius:10px;padding:2px 8px;margin-left:4px;font-weight:600}
@@ -5285,28 +5314,43 @@ function inboxRooms() {
     .sort((a, b) => ((b.last?.id || 0) - (a.last?.id || 0)) || (tier(a.room) - tier(b.room)) || (S.rooms[b.room]?.created_at || '').localeCompare(S.rooms[a.room]?.created_at || ''));
 }
 function renderInbox() {
+  const filter = S.inboxFilter || 'all';
   const rows = inboxRooms();
-  const html = rows.map(r => {
+  const xsAll = (S.overview || []).filter(o => o.family_id !== ACTIVE_FAM);
+  const hasX = xsAll.length > 0;
+  const unreadN = rows.filter(r => r.unread).length + xsAll.filter(o => o.unread).length;
+  const myRows = filter === 'xspace' ? [] : (filter === 'unread' ? rows.filter(r => r.unread) : rows);
+  const tabs = `<div class="inbox-tabs">
+    <button type="button" class="${filter === 'all' ? 'on' : ''}" data-if="all">전체</button>
+    <button type="button" class="${filter === 'unread' ? 'on' : ''}" data-if="unread">안읽음${unreadN ? ` <i>${unreadN > 99 ? '99+' : unreadN}</i>` : ''}</button>
+    ${hasX ? `<button type="button" class="${filter === 'xspace' ? 'on' : ''}" data-if="xspace">외부채팅</button>` : ''}</div>`;
+  const rowsHtml = myRows.map(r => {
     const lm = r.last, grp = !r.room.startsWith('dm:');
     const preview = lm ? `${isMineMsg(lm) ? '나: ' : (grp ? esc(nameOf(lm.created_by)) + ': ' : '')}${esc(msgPreview(lm))}`
       : r.room === 'family' ? '가족 모두와 대화해요' : r.room === 'paternal' ? '아빠쪽 가족과 대화해요' : r.room === 'maternal' ? '엄마쪽 가족과 대화해요' : grp ? `${roomPhones(r.room).length}명 · 대화를 시작해보세요` : '메시지를 보내보세요';
     return `<button class="irow ${r.unread ? 'unread' : ''}" data-room="${r.room}">${roomAvatar(r.room)}
       <span class="itx"><b>${esc(roomName(r.room))}${grp && r.room !== 'family' ? ` <i class="cnt-s">${roomPhones(r.room).length}</i>` : ''}</b><small>${preview}${lm ? ` · ${shortAgo(lm.created_at)}` : ''}</small></span>
       ${r.unread ? `<span class="ibadge">${r.unread > 99 ? '99+' : r.unread}</span>` : ''}</button>`;
-  }).join('') + (!inFamily() && S.famLeftSelf ? `<button class="irow" id="famRejoin">${roomAvatar('family')}<span class="itx"><b>가족 대화방</b><small>나간 방이에요 · 눌러서 다시 참여하기</small></span></button>` : '')
-    + xspaceInbox()
-    + `<p class="muted" style="text-align:center;padding:14px">대화방을 길게 누르면 삭제·나가기를 할 수 있어요</p>`;
+  }).join('');
+  const famRej = (filter !== 'xspace' && !inFamily() && S.famLeftSelf) ? `<button class="irow" id="famRejoin">${roomAvatar('family')}<span class="itx"><b>가족 대화방</b><small>나간 방이에요 · 눌러서 다시 참여하기</small></span></button>` : '';
+  const xHtml = filter === 'all' ? xspaceInbox(false) : filter === 'unread' ? xspaceInbox(true) : filter === 'xspace' ? xspaceInbox(false, true) : '';
+  const empty = (!rowsHtml && !famRej && !xHtml) ? `<p class="muted" style="text-align:center;padding:30px 14px">${filter === 'unread' ? '안 읽은 대화가 없어요' : '대화가 없어요'}</p>` : '';
+  const hint = filter === 'all' ? `<p class="muted" style="text-align:center;padding:14px">대화방을 길게 누르면 삭제·나가기를 할 수 있어요</p>` : '';
+  const html = tabs + rowsHtml + famRej + xHtml + empty + hint;
   const el = $('#inbox'); const sig = html.replace(/[?&]token=[^"&]*/g, '');   // 토큰 제외 비교 → 내용 같으면 안 그림(깜빡임 방지)
   if (el._sig === sig) return;
   el._sig = sig; el.innerHTML = html;
+  $$('.inbox-tabs button', el).forEach(b => b.onclick = () => { S.inboxFilter = b.dataset.if; el._sig = null; renderInbox(); });
   $('#famRejoin') && ($('#famRejoin').onclick = async e => { e.stopPropagation(); if (!confirm('가족 대화방에 다시 참여할까요?')) return;
     const { error } = await sb.rpc('family_room_rejoin'); if (error) return toast(error.message);
     await loadMessages(); toast('가족 대화방에 다시 참여했어요'); });
 }
-function xspaceInbox() {   // 다른 스페이스에서 온 대화방(통합) — 탭하면 그 스페이스로 전환해 열림
-  const xs = (S.overview || []).filter(o => o.family_id !== ACTIVE_FAM).sort((a, b) => (b.last_id || 0) - (a.last_id || 0));
+function xspaceInbox(unreadOnly, noHeader) {   // 다른 스페이스에서 온 대화방(통합) — 탭하면 인플레이스로 열림
+  let xs = (S.overview || []).filter(o => o.family_id !== ACTIVE_FAM);
+  if (unreadOnly) xs = xs.filter(o => o.unread);
+  xs = xs.sort((a, b) => (b.last_id || 0) - (a.last_id || 0));
   if (!xs.length) return '';
-  return `<div class="inbox-sec">다른 가족 스페이스</div>` + xs.map(o => {
+  return `${noHeader ? '' : '<div class="inbox-sec">다른 가족 스페이스</div>'}` + xs.map(o => {
     const sp = String(o.space_name || '가족').replace(/^박/, '');
     const mine = o.last_by && o.last_by === S.me.user_id;
     const prev = o.last_body ? (mine ? '나: ' : '') + esc(o.last_body) : kindPrev(o.last_kind) || '대화를 시작해보세요';
@@ -5325,6 +5369,101 @@ function switchToSpaceRoom(fam, room, spaceName) {
   toast(`${spaceName || '다른 가족'} 스페이스로 이동…`, 1500);
   setTimeout(() => location.reload(), 350);
 }
+
+/* ── 다른 스페이스 방을 내 스페이스를 유지한 채 인플레이스로 열기 ── */
+const _famClients = {};
+function famClient(fid) {
+  if (_famClients[fid]) return _famClients[fid];
+  const c = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: async (url, opts = {}) => {
+      const u = typeof url === 'string' ? url : (url && url.url) || '';
+      if (u.includes('/rest/v1') || u.includes('/storage/v1')) {
+        const h = new Headers(opts.headers || {});
+        h.set('x-family-id', fid);
+        try { const { data: { session } } = await sb.auth.getSession(); if (session?.access_token) h.set('Authorization', 'Bearer ' + session.access_token); } catch (_) {}
+        opts = { ...opts, headers: h };
+      }
+      return fetch(url, opts);
+    } }
+  });
+  _famClients[fid] = c;
+  return c;
+}
+let XR = { fam: null, room: null, space: '', mem: {}, msgs: [], sign: {} };
+function ensureXrEl() {
+  if ($('#xroom')) return;
+  const el = document.createElement('div'); el.id = 'xroom';
+  el.innerHTML = `<div class="xr-top"><button type="button" class="xr-back" id="xrBack">‹</button><b id="xrTitle"></b></div>
+    <div class="xr-body" id="xrBody"></div>
+    <form class="xr-f" id="xrForm"><textarea id="xrIn" rows="1" placeholder="메시지 입력" maxlength="1000"></textarea><button type="submit" title="보내기">${SVG.send}</button></form>`;
+  document.body.appendChild(el);
+  $('#xrBack').onclick = closeXRoom;
+  $('#xrForm').onsubmit = e => { e.preventDefault(); sendXRoom(); };
+  $('#xrIn').addEventListener('input', e => { e.target.style.height = 'auto'; e.target.style.height = Math.min(100, e.target.scrollHeight) + 'px'; });
+}
+async function openXRoom(fam, room, space) {
+  if (!fam || fam === ACTIVE_FAM) { setTab('chat'); openRoom(room); return; }
+  XR = { fam, room, space: space || '가족', mem: {}, msgs: [], sign: {} };
+  ensureXrEl();
+  const gb = (S.allBabies || []).find(x => x.family_id === fam);
+  const gc = gb && gb.baby_gender === 'M' ? 'boy' : gb && gb.baby_gender === 'F' ? 'girl' : '';
+  $('#xrTitle').innerHTML = `${esc(roomLabelGeneric(room))} <span class="xr-sp ${gc}">${esc(XR.space)}네</span>`;
+  $('#xrBody').innerHTML = '<p class="muted" style="text-align:center;padding:24px">불러오는 중…</p>';
+  $('#xroom').classList.add('open');
+  await loadXRoom();
+}
+async function loadXRoom() {
+  const c = famClient(XR.fam), fam = XR.fam, room = XR.room;
+  try {
+    const [mm, ms] = await Promise.all([
+      c.from('members').select('user_id,nickname,avatar_path').eq('family_id', fam),
+      c.from('messages').select('*').eq('room', room).order('id', { ascending: false }).limit(150)
+    ]);
+    if (XR.fam !== fam || XR.room !== room) return;   // 그새 닫혔거나 다른 방 열림
+    XR.mem = Object.fromEntries((mm.data || []).map(m => [m.user_id, m]));
+    XR.msgs = (ms.data || []).slice().reverse();
+    const paths = [...new Set(XR.msgs.filter(m => m.media_path && m.kind !== 'sticker').map(m => m.media_path))];
+    XR.sign = {};
+    if (paths.length) { try { const { data: su } = await c.storage.from('photos').createSignedUrls(paths, 3600); (su || []).forEach(s => { if (s.signedUrl) XR.sign[s.path] = s.signedUrl; }); } catch (_) {} }
+    renderXRoom(); markXRead();
+  } catch (e) { $('#xrBody').innerHTML = `<p class="muted" style="text-align:center;padding:24px">불러오지 못했어요<br><small>${esc(e.message || e)}</small></p>`; }
+}
+function renderXRoom() {
+  const body = $('#xrBody'); if (!body) return;
+  body.innerHTML = XR.msgs.map(m => {
+    const mine = m.created_by === S.me.user_id;
+    const nm = XR.mem[m.created_by]?.nickname || '가족';
+    const su = m.media_path ? XR.sign[m.media_path] : '';
+    let inner;
+    if (m.kind === 'sticker') inner = `<div class="xr-b sticker"><img src="${esc(m.body)}" alt=""></div>`;
+    else if (m.kind === 'image' && su) inner = `<div class="xr-b"><img class="xr-img" src="${su}" alt=""></div>`;
+    else if (m.kind === 'video' && su) inner = `<div class="xr-b"><video class="xr-img" src="${su}" controls playsinline></video></div>`;
+    else if (m.kind === 'image') inner = `<div class="xr-b">📷 사진</div>`;
+    else if (m.kind === 'video') inner = `<div class="xr-b">🎬 영상</div>`;
+    else if (m.kind === 'file') inner = `<div class="xr-b">📄 ${esc(m.file_name || '파일')}</div>`;
+    else if (m.kind === 'poll') inner = `<div class="xr-b">📊 ${esc((m.poll && m.poll.q) || '투표')}</div>`;
+    else inner = `<div class="xr-b">${esc(m.body || '')}</div>`;
+    return `<div class="xr-m ${mine ? 'me' : ''}">${mine ? '' : `<span class="xr-nm">${esc(nm)}</span>`}${inner}<span class="xr-t">${m.created_at ? shortAgo(m.created_at) : ''}</span></div>`;
+  }).join('') || '<p class="muted" style="text-align:center;padding:24px">첫 메시지를 보내보세요</p>';
+  body.scrollTop = body.scrollHeight;
+}
+async function sendXRoom() {
+  const inp = $('#xrIn'); if (!inp) return; const body = inp.value.trim(); if (!body) return;
+  inp.value = ''; inp.style.height = '';
+  const fam = XR.fam, room = XR.room, c = famClient(fam);
+  const { data, error } = await c.from('messages').insert({ body, room }).select().single();
+  if (error) { inp.value = body; return toast('전송 실패: ' + error.message); }
+  if (XR.fam === fam && XR.room === room) { XR.msgs.push(data); renderXRoom(); markXRead(); }
+}
+async function markXRead() {
+  try {
+    const maxId = XR.msgs.reduce((a, m) => Math.max(a, m.id || 0), 0);
+    if (maxId) { const c = famClient(XR.fam); await c.from('chat_reads').upsert({ family_id: XR.fam, user_id: S.me.user_id, room: XR.room, last_read_id: maxId, updated_at: new Date().toISOString() }, { onConflict: 'family_id,user_id,room' }); }
+    await loadOverview(); renderBadge(); if (S.tab === 'chat' && S.chatView === 'inbox') renderChatAll();
+  } catch (_) {}
+}
+function closeXRoom() { const el = $('#xroom'); if (el) el.classList.remove('open'); XR = { fam: null, room: null, space: '', mem: {}, msgs: [], sign: {} }; }
 const shortAgo = t => { const m = (Date.now() - new Date(t)) / 6e4; return m < 1 ? '방금' : m < 60 ? `${Math.floor(m)}분` : m < 1440 ? `${Math.floor(m / 60)}시간` : `${Math.floor(m / 1440)}일`; };
 // 탭 = 열기, 길게 누르기 = 방 정보
 function bindLongPress(el, sel, onLong, onTap) {
@@ -5420,7 +5559,7 @@ bindLongPress($('#feed'), '.card', card => {
   const idx = Math.max(0, Math.min(photos.length - 1, Math.round((car?.scrollLeft || 0) / w)));
   openMediaSheet(p, photos[idx]);
 });
-bindLongPress($('#inbox'), '.irow[data-room]', b => { if (!b.dataset.fam) openRoomInfo(b.dataset.room); }, b => { if (b.dataset.fam) switchToSpaceRoom(b.dataset.fam, b.dataset.room, b.dataset.space); else openRoom(b.dataset.room); });
+bindLongPress($('#inbox'), '.irow[data-room]', b => { if (!b.dataset.fam) openRoomInfo(b.dataset.room); }, b => { if (b.dataset.fam) openXRoom(b.dataset.fam, b.dataset.room, b.dataset.space); else openRoom(b.dataset.room); });
 
 function renderChatHead() {
   const h = $('#chatHead');
@@ -6129,7 +6268,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v203';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v204';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
