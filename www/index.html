@@ -6217,7 +6217,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v208';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v209';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
@@ -6413,11 +6413,10 @@ if (window.visualViewport) {
   // 키보드가 실제로 떠 있을 때(입력창 포커스)만 바닥으로. iOS 주소창 show/hide로 인한 resize에는 반응하지 않아 첫 입장 튐 방지.
   vv.addEventListener('resize', () => {
     setAppH();   // 키보드 열림/닫힘에 맞춰 앱 높이를 실제 보이는 영역으로 → 입력창이 키보드 위에 딱 붙음(틈 제거)
-    // 키보드가 떠 있으면 하단 세이프에어리어(제스처 내비) 패딩 제거 → 입력창이 키보드에 딱 붙음
-    const kbOpen = (window.innerHeight - vv.height) > 120;
-    document.body.classList.toggle('kb-open', kbOpen);
-    const ae = document.activeElement;
-    if (S.tab === 'chat' && S.chatView === 'room' && ae && ae.closest && ae.closest('.chat-f')) scrollChat();
+    // 키보드 감지는 높이차가 아니라 "입력창 포커스"로 판단(resizes-content라 높이차가 안 생김). 하단 세이프 패딩 제거 → 입력창이 키보드에 딱 붙음
+    const ae = document.activeElement, typing = !!(ae && ae.closest && ae.closest('.chat-f'));
+    document.body.classList.toggle('kb-open', typing);
+    if (typing && S.tab === 'chat' && S.chatView === 'room') scrollChat();
   });
 }
 // 키보드 감지: 뷰포트가 resizes-content라 높이차로는 못 잡음 → 입력창 포커스로 판단해 하단 세이프 패딩 제거(입력창-키보드 사이 회색 틈 제거)
