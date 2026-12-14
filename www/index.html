@@ -5387,7 +5387,7 @@ function roomLabelGeneric(room) {
     : room === 'chat' ? '대화방' : room.startsWith('dm:') ? '1:1 대화' : room.startsWith('r:') ? '단체 대화방' : '대화방';
 }
 const kindPrev = k => k === 'poll' ? '📊 투표' : k === 'post' ? '📷 게시물' : k === 'image' ? '📷 사진' : k === 'video' ? '🎬 영상' : k === 'sticker' ? '😊 스티커' : k === 'file' ? '📄 파일' : k === 'storyreply' ? '💬 스토리 답장' : '';
-function xspaceUnread() { return (S.overview || []).filter(o => o.family_id !== ACTIVE_FAM).reduce((s, o) => s + (o.unread || 0), 0); }
+function xspaceUnread() { return (S.overview || []).filter(o => o.family_id !== homeFam()).reduce((s, o) => s + (o.unread || 0), 0); }
 async function loadReads() {
   const { data } = await sb.from('chat_reads').select('user_id,room,last_read_id');
   S.reads = {}; (data || []).forEach(r => { (S.reads[r.room] ||= {})[r.user_id] = r.last_read_id; });
@@ -5406,7 +5406,13 @@ const isMineMsg = m => personOf(m.created_by) === personOf(S.me.user_id);
 const msgPreview = m => (m.kind === 'poll' || m.poll) ? ('📊 ' + (m.poll?.q || '투표')) : m.kind === 'post' ? '📷 게시물' : m.kind === 'image' ? '📷 사진' : m.kind === 'video' ? '🎬 영상' : m.kind === 'sticker' ? '😊 스티커' : m.kind === 'file' ? ('📄 ' + (m.file_name || '파일')) : m.kind === 'storyreply' ? ('💬 ' + (m.body || '스토리 답장')) : m.body;
 function myLastRead(room) { let mx = 0; Object.entries(S.reads[room] || {}).forEach(([u, id]) => { if (personOf(u) === S.me.phone) mx = Math.max(mx, id); }); return mx; }
 function unreadIn(room) { const last = myLastRead(room); return S.allMsgs.filter(m => (m.room || 'family') === room && m.id > last && !isMineMsg(m) && visibleMsg(m)).length; }
-function totalUnread() { const rooms = new Set(S.allMsgs.map(m => m.room || 'family')); let n = 0; rooms.forEach(r => n += unreadIn(r)); return n + xspaceUnread(); }
+function totalUnread() {
+  const HF = homeFam();
+  let homeN;
+  if (ACTIVE_FAM === HF) { const rooms = new Set(S.allMsgs.map(m => m.room || 'family')); homeN = 0; rooms.forEach(r => homeN += unreadIn(r)); }
+  else homeN = (S.overview || []).filter(o => o.family_id === HF).reduce((s, o) => s + (o.unread || 0), 0);
+  return homeN + xspaceUnread();
+}
 function readersOf(m) {
   const room = m.room || 'family', best = {};
   Object.entries(S.reads[room] || {}).forEach(([u, id]) => { const p = personOf(u); best[p] = Math.max(best[p] || 0, id); });
@@ -5429,20 +5435,24 @@ function inboxRooms() {
 }
 function renderInbox() {
   const filter = S.inboxFilter || 'all';
-  const rows = inboxRooms();
-  const xsAll = (S.overview || []).filter(o => o.family_id !== ACTIVE_FAM);
-  const hasX = xsAll.length > 0;
-  const unreadN = rows.filter(r => r.unread).length + xsAll.filter(o => o.unread).length;
-  const myRows = filter === 'xspace' ? [] : (filter === 'unread' ? rows.filter(r => r.unread) : rows);
-  const rowsHtml = myRows.map(r => {
-    const lm = r.last, grp = !r.room.startsWith('dm:');
-    const preview = lm ? `${isMineMsg(lm) ? '나: ' : (grp ? esc(nameOf(lm.created_by)) + ': ' : '')}${esc(msgPreview(lm))}`
-      : r.room === 'family' ? '가족 모두와 대화해요' : r.room === 'paternal' ? '아빠쪽 가족과 대화해요' : r.room === 'maternal' ? '엄마쪽 가족과 대화해요' : grp ? `${roomPhones(r.room).length}명 · 대화를 시작해보세요` : '메시지를 보내보세요';
-    return `<button class="irow ${r.unread ? 'unread' : ''}" data-room="${r.room}">${roomAvatar(r.room)}
-      <span class="itx"><b>${esc(roomName(r.room))}${grp && r.room !== 'family' ? ` <i class="cnt-s">${roomPhones(r.room).length}</i>` : ''}</b><small>${preview}${lm ? ` · ${shortAgo(lm.created_at)}` : ''}</small></span>
-      ${r.unread ? `<span class="ibadge">${r.unread > 99 ? '99+' : r.unread}</span>` : ''}</button>`;
-  }).join('');
-  const famRej = (filter !== 'xspace' && !inFamily() && S.famLeftSelf) ? `<button class="irow" id="famRejoin">${roomAvatar('family')}<span class="itx"><b>가족 대화방</b><small>나간 방이에요 · 눌러서 다시 참여하기</small></span></button>` : '';
+  const HF = homeFam(), atHome = ACTIVE_FAM === HF;
+  // 메인 = 홈(부모) 가족 방. 홈에 있으면 로컬 데이터로 리치하게, 아니면 overview로.
+  const rows = atHome ? inboxRooms() : [];
+  const myRows = (filter === 'xspace') ? [] : (filter === 'unread' ? rows.filter(r => r.unread) : rows);
+  let rowsHtml;
+  if (atHome) {
+    rowsHtml = myRows.map(r => {
+      const lm = r.last, grp = !r.room.startsWith('dm:');
+      const preview = lm ? `${isMineMsg(lm) ? '나: ' : (grp ? esc(nameOf(lm.created_by)) + ': ' : '')}${esc(msgPreview(lm))}`
+        : r.room === 'family' ? '가족 모두와 대화해요' : r.room === 'paternal' ? '아빠쪽 가족과 대화해요' : r.room === 'maternal' ? '엄마쪽 가족과 대화해요' : grp ? `${roomPhones(r.room).length}명 · 대화를 시작해보세요` : '메시지를 보내보세요';
+      return `<button class="irow ${r.unread ? 'unread' : ''}" data-room="${r.room}">${roomAvatar(r.room)}
+        <span class="itx"><b>${esc(roomName(r.room))}${grp && r.room !== 'family' ? ` <i class="cnt-s">${roomPhones(r.room).length}</i>` : ''}</b><small>${preview}${lm ? ` · ${shortAgo(lm.created_at)}` : ''}</small></span>
+        ${r.unread ? `<span class="ibadge">${r.unread > 99 ? '99+' : r.unread}</span>` : ''}</button>`;
+    }).join('');
+  } else {
+    rowsHtml = (filter === 'xspace') ? '' : ovInbox(filter === 'unread', false);   // 홈 방을 overview로(현재 다른 스페이스 보는 중)
+  }
+  const famRej = (atHome && filter !== 'xspace' && !inFamily() && S.famLeftSelf) ? `<button class="irow" id="famRejoin">${roomAvatar('family')}<span class="itx"><b>가족 대화방</b><small>나간 방이에요 · 눌러서 다시 참여하기</small></span></button>` : '';
   const xHtml = filter === 'all' ? xspaceInbox(false) : filter === 'unread' ? xspaceInbox(true) : filter === 'xspace' ? xspaceInbox(false, true) : '';
   const empty = (!rowsHtml && !famRej && !xHtml) ? `<p class="muted" style="text-align:center;padding:30px 14px">${filter === 'unread' ? '안 읽은 대화가 없어요' : '대화가 없어요'}</p>` : '';
   const hint = filter === 'all' ? `<p class="muted" style="text-align:center;padding:14px">대화방을 길게 누르면 삭제·나가기를 할 수 있어요</p>` : '';
@@ -5458,10 +5468,11 @@ function renderInbox() {
 function renderInboxTabs() {
   const el = $('#inboxTabs'); if (!el) return;
   const filter = S.inboxFilter || 'all';
-  const rows = inboxRooms();
-  const xsAll = (S.overview || []).filter(o => o.family_id !== ACTIVE_FAM);
+  const HF = homeFam(), atHome = ACTIVE_FAM === HF;
+  const homeUnread = atHome ? inboxRooms().filter(r => r.unread).length : (S.overview || []).filter(o => o.family_id === HF && o.unread).length;
+  const xsAll = (S.overview || []).filter(o => o.family_id !== HF);
   const hasX = xsAll.length > 0;
-  const unreadN = rows.filter(r => r.unread).length + xsAll.filter(o => o.unread).length;
+  const unreadN = homeUnread + xsAll.filter(o => o.unread).length;
   if (filter === 'xspace' && !hasX) { S.inboxFilter = 'all'; return renderInboxTabs(); }
   const html = `<button type="button" class="${filter === 'all' ? 'on' : ''}" data-if="all">전체</button>
     <button type="button" class="${filter === 'unread' ? 'on' : ''}" data-if="unread">안읽음${unreadN ? ` <i>${unreadN > 99 ? '99+' : unreadN}</i>` : ''}</button>
@@ -5469,23 +5480,34 @@ function renderInboxTabs() {
   if (el._sig === html) return; el._sig = html; el.innerHTML = html;
   $$('button', el).forEach(b => b.onclick = () => { S.inboxFilter = b.dataset.if; const ib = $('#inbox'); if (ib) ib._sig = null; renderInboxTabs(); renderInbox(); });
 }
-function xspaceInbox(unreadOnly, noHeader) {   // 다른 스페이스에서 온 대화방(통합) — 탭하면 인플레이스로 열림
-  let xs = (S.overview || []).filter(o => o.family_id !== ACTIVE_FAM);
+// 홈(메인) 스페이스 = 내가 부모인(=첫번째로 등록한) 가족. 채팅 인박스는 항상 이 가족 기준.
+const homeFam = () => { const s = (S.spaces || []).find(x => x.is_parent) || (S.spaces || [])[0]; return (s && s.family_id) || ACTIVE_FAM; };
+// overview에서 가족별 대화방 렌더. external=true면 "다른 가족 스페이스"(성별 배지+태그), false면 홈 방(심플).
+function ovInbox(unreadOnly, external, noHeader) {
+  const HF = homeFam();
+  let xs = (S.overview || []).filter(o => external ? o.family_id !== HF : o.family_id === HF);
   if (unreadOnly) xs = xs.filter(o => o.unread);
   xs = xs.sort((a, b) => (b.last_id || 0) - (a.last_id || 0));
   if (!xs.length) return '';
-  return `${noHeader ? '' : '<div class="inbox-sec">다른 가족 스페이스</div>'}` + xs.map(o => {
+  const head = (external && !noHeader) ? '<div class="inbox-sec">다른 가족 스페이스</div>' : '';
+  return head + xs.map(o => {
     const sp = String(o.space_name || '가족').replace(/^박/, '');
     const mine = o.last_by && o.last_by === S.me.user_id;
     const prev = o.last_body ? (mine ? '나: ' : '') + esc(o.last_body) : kindPrev(o.last_kind) || '대화를 시작해보세요';
     const gb = (S.allBabies || []).find(x => x.family_id === o.family_id);
     const gc = gb && gb.baby_gender === 'M' ? 'boy' : gb && gb.baby_gender === 'F' ? 'girl' : '';
-    return `<button class="irow xspace ${o.unread ? 'unread' : ''}" data-room="${esc(o.room)}" data-fam="${o.family_id}" data-space="${esc(sp)}">
+    const famAttr = o.family_id !== ACTIVE_FAM ? ` data-fam="${o.family_id}" data-space="${esc(sp)}"` : '';
+    if (external) return `<button class="irow xspace ${o.unread ? 'unread' : ''}" data-room="${esc(o.room)}"${famAttr}>
       <span class="xsp-badge ${gc}">${esc(sp.slice(0, 1))}</span>
       <span class="itx"><b>${esc(roomLabelGeneric(o.room))} <i class="xsp-tag ${gc}">${esc(sp)}네</i></b><small>${prev}${o.last_at ? ` · ${shortAgo(o.last_at)}` : ''}</small></span>
       ${o.unread ? `<span class="ibadge">${o.unread > 99 ? '99+' : o.unread}</span>` : ''}</button>`;
+    return `<button class="irow ${o.unread ? 'unread' : ''}" data-room="${esc(o.room)}"${famAttr}>
+      <span class="xsp-badge ${gc}">${esc(sp.slice(0, 1))}</span>
+      <span class="itx"><b>${esc(roomLabelGeneric(o.room))}</b><small>${prev}${o.last_at ? ` · ${shortAgo(o.last_at)}` : ''}</small></span>
+      ${o.unread ? `<span class="ibadge">${o.unread > 99 ? '99+' : o.unread}</span>` : ''}</button>`;
   }).join('');
 }
+const xspaceInbox = (unreadOnly, noHeader) => ovInbox(unreadOnly, true, noHeader);
 function switchToSpaceRoom(fam, room, spaceName) {
   if (!fam || fam === ACTIVE_FAM) { openRoom(room); return; }
   localStorage.setItem('jia_familyId', fam); setActiveFam(fam);
@@ -6320,7 +6342,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v215';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v216';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
