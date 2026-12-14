@@ -1687,6 +1687,11 @@ async function afterAuth() {
 document.addEventListener('click', e => { const b = e.target.closest('.pweye'); if (!b || !b.dataset.for) return;
   const i = document.getElementById(b.dataset.for); if (!i) return; i.classList.toggle('show'); b.textContent = i.classList.contains('show') ? '숨기기' : '보기'; });
 
+/* 휴대폰 인증 (Twilio Verify 엣지함수 · 키 없으면 테스트 1208) */
+async function smsSend(phone) { const { data, error } = await sb.functions.invoke('sms', { body: { action: 'send', phone } }); if (error) throw new Error(error.message || 'send_failed'); if (data && data.error) throw new Error(data.error); return data || {}; }
+async function smsCheck(phone, code) { const { data, error } = await sb.functions.invoke('sms', { body: { action: 'check', phone, code } }); if (error) throw new Error('wrong_code'); return data || {}; }
+const codeHint = test => test ? `인증코드 <b style="color:var(--accent)">1208</b> 을 입력해주세요 <span class="muted">(테스트)</span>` : `문자로 받은 <b>인증번호</b>를 입력해주세요.`;
+
 /* 초대 입장: 폰 인증 */
 const GV = { verified: false };
 $('#gSend') && ($('#gSend').onclick = async () => {
@@ -1694,17 +1699,20 @@ $('#gSend') && ($('#gSend').onclick = async () => {
   if (phone.length < 10) { $('#gErr').textContent = '전화번호를 정확히 입력해주세요.'; return; }
   $('#gSend').disabled = true;
   try { let { data: { session } } = await sb.auth.getSession(); if (!session) await sb.auth.signInAnonymously(); } catch (_) {}
-  // 실문자(Twilio) 붙기 전까지: 발송 없이 바로 코드 입력창 + 1208 안내
-  $('#gCodeWrap').classList.remove('hidden');
-  $('#gCodeHint').innerHTML = `인증코드 <b style="color:var(--accent)">1208</b> 을 입력해주세요 <span class="muted">(테스트)</span>`;
-  $('#gCodeNum').focus(); $('#gSend').textContent = '재전송'; $('#gSend').disabled = false;
+  try {
+    const r = await smsSend(phone);
+    $('#gCodeWrap').classList.remove('hidden');
+    $('#gCodeHint').innerHTML = codeHint(r.test);
+    $('#gCodeNum').focus(); $('#gSend').textContent = '재전송';
+  } catch (e) { $('#gErr').textContent = '문자 발송에 실패했어요. 잠시 후 다시 시도해주세요.'; }
+  $('#gSend').disabled = false;
 });
 $('#gVerify') && ($('#gVerify').onclick = async () => {
   const phone = digits($('#gPhone').value), code = ($('#gCodeNum').value || '').trim(); $('#gErr').textContent = '';
   $('#gVerify').disabled = true;
   try {
-    const { error } = await sb.rpc('verify_phone_code', { p_phone: phone, p_code: code });
-    if (error) throw error;
+    const r = await smsCheck(phone, code);
+    if (!r.verified) throw new Error('wrong_code');
     GV.verified = true;
     $('#gCodeWrap').innerHTML = '<div class="ok-line">✅ 번호 인증 완료</div>';
   } catch (err) {
@@ -1793,17 +1801,20 @@ $('#cSend').addEventListener('click', async () => {
   if (phone.length < 10) { $('#cErr').textContent = '전화번호를 정확히 입력해주세요.'; return; }
   $('#cSend').disabled = true;
   try { let { data: { session } } = await sb.auth.getSession(); if (!session) await sb.auth.signInAnonymously(); } catch (_) {}
-  // 실문자(Twilio) 붙기 전까지: 발송 없이 바로 코드 입력창 + 1208 안내
-  $('#cCodeWrap').classList.remove('hidden');
-  $('#cCodeHint').innerHTML = `인증코드 <b style="color:var(--accent)">1208</b> 을 입력해주세요 <span class="muted">(테스트)</span>`;
-  $('#cCode').focus(); $('#cSend').textContent = '재전송'; $('#cSend').disabled = false;
+  try {
+    const r = await smsSend(phone);
+    $('#cCodeWrap').classList.remove('hidden');
+    $('#cCodeHint').innerHTML = codeHint(r.test);
+    $('#cCode').focus(); $('#cSend').textContent = '재전송';
+  } catch (e) { $('#cErr').textContent = '문자 발송에 실패했어요. 잠시 후 다시 시도해주세요.'; }
+  $('#cSend').disabled = false;
 });
 $('#cVerify').addEventListener('click', async () => {
   const phone = digits($('#cPhone').value), code = ($('#cCode').value || '').trim(); $('#cErr').textContent = '';
   $('#cVerify').disabled = true;
   try {
-    const { error } = await sb.rpc('verify_phone_code', { p_phone: phone, p_code: code });
-    if (error) throw error;
+    const r = await smsCheck(phone, code);
+    if (!r.verified) throw new Error('wrong_code');
     CF.verified = true; cUpdateBtn();
     $('#cCodeWrap').innerHTML = '<div class="ok-line">✅ 번호 인증 완료</div>';
     try { const { data: reg } = await sb.rpc('phone_registered', { p_phone: phone });
@@ -6689,7 +6700,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v245';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v246';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
