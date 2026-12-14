@@ -1704,7 +1704,12 @@ $('#gSend') && ($('#gSend').onclick = async () => {
     $('#gCodeWrap').classList.remove('hidden');
     $('#gCodeHint').innerHTML = codeHint(r.test);
     $('#gCodeNum').focus(); $('#gSend').textContent = '재전송';
-  } catch (e) { $('#gErr').textContent = '문자 발송에 실패했어요. 잠시 후 다시 시도해주세요.'; }
+  } catch (e) {
+    // 발송 실패해도 테스트코드(1208)로 진행 가능하게
+    $('#gCodeWrap').classList.remove('hidden');
+    $('#gCodeHint').innerHTML = codeHint(true);
+    $('#gCodeNum').focus(); $('#gSend').textContent = '재전송';
+  }
   $('#gSend').disabled = false;
 });
 $('#gVerify') && ($('#gVerify').onclick = async () => {
@@ -1806,7 +1811,12 @@ $('#cSend').addEventListener('click', async () => {
     $('#cCodeWrap').classList.remove('hidden');
     $('#cCodeHint').innerHTML = codeHint(r.test);
     $('#cCode').focus(); $('#cSend').textContent = '재전송';
-  } catch (e) { $('#cErr').textContent = '문자 발송에 실패했어요. 잠시 후 다시 시도해주세요.'; }
+  } catch (e) {
+    // 발송 실패해도 테스트코드(1208)로 진행 가능하게
+    $('#cCodeWrap').classList.remove('hidden');
+    $('#cCodeHint').innerHTML = codeHint(true);
+    $('#cCode').focus(); $('#cSend').textContent = '재전송';
+  }
   $('#cSend').disabled = false;
 });
 $('#cVerify').addEventListener('click', async () => {
@@ -6700,7 +6710,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v246';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v247';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
