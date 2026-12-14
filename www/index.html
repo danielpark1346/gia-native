@@ -1886,11 +1886,43 @@ async function startApp() {
   sb.rpc('bump_visit').then(() => { const m = S.members[S.me.user_id]; if (m) m.visit_count = (m.visit_count || 0) + 1; }).catch(() => {});   // 방문 횟수 +1
   _activeStart = Date.now(); setInterval(() => { if (document.visibilityState === 'visible') flushActive(); }, 60000);   // 체류 시간 집계
   setTimeout(maybeAskPush, 1200); renderBell(); clearSeenNotis();
+  setTimeout(checkPendingInvites, 1500);   // 내 번호로 와있는 가족 초대(수락/거절)
   renderBottleUI(); renderTimers();
   setInterval(renderTimers, 1000);
   setInterval(() => { renderFeedStatus(); }, 30000);
 }
 
+async function checkPendingInvites() {   // 내 번호로 온, 아직 수락 안 한 가족 초대 → 수락/거절 카드
+  try {
+    const { data } = await sb.rpc('my_pending_invites');
+    const list = Array.isArray(data) ? data : [];
+    if (!list.length) return;
+    const inv = list[0];
+    const fname = String(inv.baby_name || '가족').replace(/^박/, '');
+    const roleTxt = (inv.label || '').trim() || (inv.role === 'parent' ? '부모' : ((CHON[inv.chon ?? 99] && CHON[inv.chon ?? 99].n) || '가족'));
+    openModal(`<div class="sheet-h"><h3>💌 가족 초대</h3><button data-close>✕</button></div>
+      <div class="sec" style="text-align:center">
+        <p style="font-size:16px;margin:10px 0 4px"><b>${esc(fname)}네 가족 앨범</b>에서<br>당신을 <b style="color:var(--accent)">${esc(roleTxt)}</b>(으)로 초대했어요.</p>
+        <p class="muted" style="font-size:13px">수락하면 상단 전환 메뉴에서 이 가족을 오갈 수 있어요.</p>
+        <div style="display:flex;gap:8px;margin-top:16px">
+          <button class="ghost" id="invDecline" style="flex:1;padding:11px">거절</button>
+          <button class="primary" id="invAccept" style="flex:1;padding:11px">수락</button>
+        </div>
+        ${list.length > 1 ? `<p class="muted" style="font-size:12px;margin-top:10px">대기 중인 초대 ${list.length}건</p>` : ''}</div>`, async () => {
+      $('#invAccept').onclick = async () => {
+        const { error } = await sb.rpc('accept_invite', { p_family_id: inv.family_id });
+        if (error) return toast(error.message.includes('not_invited') ? '초대가 만료됐어요' : error.message);
+        closeModal(); setActiveFam(inv.family_id); LS.set('jia_familyId', inv.family_id);
+        toast(`${fname}네 가족에 들어왔어요 ✨`); setTimeout(() => location.reload(), 600);
+      };
+      $('#invDecline').onclick = async () => {
+        if (!confirm(`${fname}네 가족 초대를 거절할까요?`)) return;
+        await sb.rpc('decline_invite', { p_family_id: inv.family_id });
+        closeModal(); toast('초대를 거절했어요'); setTimeout(checkPendingInvites, 500);
+      };
+    });
+  } catch (_) {}
+}
 async function loadFamily() {
   const { data } = await sb.rpc('get_family');
   if (data) S.fam = data;
@@ -6016,7 +6048,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v196';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v197';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
