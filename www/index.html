@@ -1225,7 +1225,7 @@ span.av-s{display:inline-grid}
 <!-- ===== 메인 앱 ===== -->
 <div id="s-app" class="app hidden">
   <header class="top">
-    <div class="baby"><img id="babyAv" class="baby-av" alt="" style="display:none"><b id="babyName" class="wordmark">지아</b><small id="babyAge"></small></div>
+    <div class="baby"><b id="babyName" class="wordmark">지아</b><small id="babyAge"></small></div>
     <nav class="tabs" id="tabs">
       <button data-tab="today"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg><span class="js-today">지아의 하루</span></button>
       <button data-tab="cal"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="3.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01"/></svg><span>캘린더</span></button>
@@ -1863,7 +1863,6 @@ function renderHeader() { applyRoleUI();
   const n = ageDays(dkey(new Date()));
   $('#babyName').textContent = 'Gia';
   $('#babyName').title = S.fam.baby_name;
-  const bav = $('#babyAv'); if (bav) { bav.src = babyAvSrc(); bav.style.display = ''; }
   $('#babyAge').textContent = n != null && n >= 0 ? ageLabel(n) : '';
   $('#myName').textContent = S.me.nickname;
   $$('.js-today').forEach(el => el.textContent = `${shortName()}의 하루`);
@@ -5870,7 +5869,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v181';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v182';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
