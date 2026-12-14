@@ -2271,6 +2271,16 @@ async function loadBlocks() { try { const { data } = await sb.rpc('my_blocks'); 
 const isBlockedPhone = ph => !!(S.blocked && ph && S.blocked.has(ph));
 const isBlockedUid = uid => { const m = S.members[uid]; return !!(m && isBlockedPhone(m.phone)); };
 function reportUser(phone, nick) { reportContent('user', phone, phone, nick); }
+function openUserActions(phone, nick) {
+  if (!phone) return;
+  openModal(`<div class="amenu">
+      <button id="uaReport">🚩 신고</button>
+      <button id="uaBlock" class="danger">${isBlockedPhone(phone) ? '🚫 차단 해제' : '🚫 차단'}</button>
+      <button data-close>취소</button></div>`, () => {
+    $('#uaReport').onclick = () => reportUser(phone, nick);
+    $('#uaBlock').onclick = () => toggleBlock(phone, nick);
+  });
+}
 function reportContent(type, id, targetPhone, label) {
   openModal(`<div class="sheet-h"><h3 style="flex:1">🚩 신고</h3><button data-close>✕</button></div>
     <div class="sec">
@@ -5138,8 +5148,7 @@ function openProfile(uid) {
       <div class="tc-gd">활동을 많이 할수록 온도가 뜨거워져요 ›</div>
     </button>
     <p class="bio" id="prBioTxt">${m.bio ? esc(m.bio) : (mine ? '<span class="muted">소개를 적어보세요</span>' : '')}</p>
-    ${!mine ? `<div class="row prof-btns"><button class="primary" id="prDM">💌 메시지 보내기</button></div>
-      <div class="row prof-btns" style="margin-top:6px"><button class="ghost" id="prReport" style="flex:1;font-size:13px">🚩 신고</button><button class="ghost" id="prBlock" style="flex:1;font-size:13px;color:#d33">${(S.blocked && S.blocked.has(m.phone)) ? '🚫 차단 해제' : '🚫 차단'}</button></div>` : ''}
+    ${!mine ? `<div class="row prof-btns" style="align-items:center;gap:6px"><button class="primary" id="prDM" style="flex:1">💌 메시지 보내기</button><button class="ghost" id="prMore" title="더보기" style="flex:0 0 auto;padding:0 13px;color:var(--sub);font-size:18px">⋯</button></div>` : ''}
     ${mine ? `<div class="row prof-btns"><button class="ghost" id="prPhoto">프로필 사진 변경</button><button class="ghost" id="prName">이름 변경</button><button class="ghost" id="prBio">소개 편집</button></div>` : ''}
     <div class="ptab">▦ 게시물</div>
     ${posts.length ? `<div class="grid3">${posts.map(p => { const f = [...p.post_photos].sort((a, b) => a.sort - b.sort)[0];
@@ -5158,8 +5167,7 @@ function openProfile(uid) {
     });
     $('#prVhist') && ($('#prVhist').onclick = () => openVisitHistory(uids, m));
     $('#prDM') && ($('#prDM').onclick = () => openDM(uid));
-    $('#prReport') && ($('#prReport').onclick = () => reportUser(m.phone, m.nickname || '가족'));
-    $('#prBlock') && ($('#prBlock').onclick = () => toggleBlock(m.phone, m.nickname || '가족'));
+    $('#prMore') && ($('#prMore').onclick = () => openUserActions(m.phone, m.nickname || '가족'));
     if (!mine) return;
     $('#prPhoto') && ($('#prPhoto').onclick = openAvatarChooser);
     $('#prPhoto2') && ($('#prPhoto2').onclick = openAvatarChooser);
@@ -6614,7 +6622,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v237';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v238';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
