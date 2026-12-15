@@ -133,6 +133,12 @@ workflows:
           npx capacitor-assets generate --ios || true
       - name: Capacitor sync (iOS)
         script: npx cap sync ios
+      - name: "iOS 런치스크린 전체화면 교체 (안드와 동일한 전체 디자인, aspectFill)"
+        script: |
+          DST="ios/App/App/Base.lproj/LaunchScreen.storyboard"
+          mkdir -p "$(dirname "$DST")"
+          cp native-config/LaunchScreen.storyboard "$DST"
+          echo "--- LaunchScreen replaced ---"; head -5 "$DST"
       - name: 배포타겟 재확인 + Info.plist 권한 문구 + 빌드번호
         script: |
           # cap sync가 Podfile을 건드렸을 수 있어 배포타겟 재적용(멱등)
