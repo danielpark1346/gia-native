@@ -1215,7 +1215,7 @@ span.av-s{display:inline-grid}
       <div class="pwbox"><input id="gPhone" type="tel" inputmode="numeric" placeholder="010-1234-5678" required><button type="button" class="pweye" id="gSend">인증받기</button></div>
       <div id="gCodeWrap" class="hidden" style="margin-top:8px">
         <label>인증번호</label>
-        <div class="pwbox"><input id="gCodeNum" inputmode="numeric" placeholder="4자리 숫자" maxlength="4"><button type="button" class="pweye" id="gVerify">확인</button></div>
+        <div class="pwbox"><input id="gCodeNum" inputmode="numeric" placeholder="6자리 숫자" maxlength="6"><button type="button" class="pweye" id="gVerify">확인</button></div>
         <small class="muted" id="gCodeHint"></small>
       </div>
       <div class="err" id="gErr"></div>
@@ -1246,7 +1246,7 @@ span.av-s{display:inline-grid}
       <div class="pwbox"><input id="cPhone" type="tel" inputmode="numeric" placeholder="010-1234-5678" required><button type="button" class="pweye" id="cSend">인증받기</button></div>
       <div id="cCodeWrap" class="hidden" style="margin-top:8px">
         <label>인증번호</label>
-        <div class="pwbox"><input id="cCode" inputmode="numeric" placeholder="4자리 숫자" maxlength="4"><button type="button" class="pweye" id="cVerify">확인</button></div>
+        <div class="pwbox"><input id="cCode" inputmode="numeric" placeholder="6자리 숫자" maxlength="6"><button type="button" class="pweye" id="cVerify">확인</button></div>
         <small class="muted" id="cCodeHint"></small>
       </div>
       <div style="margin-top:14px;display:flex;flex-direction:column;gap:8px">
@@ -1698,6 +1698,10 @@ document.addEventListener('click', e => { const b = e.target.closest('.pweye'); 
 async function smsSend(phone) { const { data, error } = await sb.functions.invoke('sms', { body: { action: 'send', phone } }); if (error) throw new Error(error.message || 'send_failed'); return data || {}; }
 async function smsCheck(phone, code) { const { data, error } = await sb.functions.invoke('sms', { body: { action: 'check', phone, code } }); if (error) throw new Error('wrong_code'); return data || {}; }
 const codeHint = () => `문자로 받은 <b>인증번호</b>를 입력해주세요.`;
+/* B-full: Supabase 폰 OTP (폰당 uid 고정) */
+function toE164(phone) { let d = (phone || '').replace(/\D/g, ''); if (d.startsWith('82')) d = '0' + d.slice(2); if (d.startsWith('0')) d = d.slice(1); return '+82' + d; }
+async function otpSend(phone) { const { error } = await sb.auth.signInWithOtp({ phone: toE164(phone) }); if (error) throw error; return {}; }
+async function otpVerify(phone, code) { const { data, error } = await sb.auth.verifyOtp({ phone: toE164(phone), token: (code || '').replace(/\D/g, ''), type: 'sms' }); if (error) throw error; return { verified: !!(data && data.session) }; }
 /* 재전송 카운트다운 (연속발송 방지) */
 const _resendT = {};
 function startResend(sel, secs) {
@@ -1725,28 +1729,29 @@ $('#gSend') && ($('#gSend').onclick = async () => {
   const phone = digits($('#gPhone').value); $('#gErr').textContent = '';
   if (phone.length < 10) { $('#gErr').textContent = '전화번호를 정확히 입력해주세요.'; return; }
   $('#gSend').disabled = true;
-  try { let { data: { session } } = await sb.auth.getSession(); if (!session) await sb.auth.signInAnonymously(); } catch (_) {}
   try {
-    const r = await smsSend(phone);
-    onSendResult(r, { wrap: '#gCodeWrap', hint: '#gCodeHint', focus: '#gCodeNum', btn: '#gSend', err: '#gErr' });
+    await otpSend(phone);
+    onSendResult({}, { wrap: '#gCodeWrap', hint: '#gCodeHint', focus: '#gCodeNum', btn: '#gSend', err: '#gErr' });
   } catch (e) {
-    $('#gErr').textContent = '문자 발송에 실패했어요. 잠시 후 다시 시도해주세요.';
+    const m = String(e.message || e).toLowerCase();
+    $('#gErr').textContent = (m.includes('rate') || m.includes('limit') || m.includes('many')) ? '너무 자주 요청했어요. 잠시 후 다시 시도해주세요.' : '문자 발송에 실패했어요. 잠시 후 다시 시도해주세요.';
+    $('#gSend').disabled = false;
   }
 });
 $('#gVerify') && ($('#gVerify').onclick = async () => {
   const phone = digits($('#gPhone').value), code = ($('#gCodeNum').value || '').trim(); $('#gErr').textContent = '';
   $('#gVerify').disabled = true;
   try {
-    const r = await smsCheck(phone, code);
+    const r = await otpVerify(phone, code);
     if (!r.verified) throw new Error('wrong_code');
     GV.verified = true;
     $('#gCodeWrap').innerHTML = '<div class="ok-line">✅ 인증되었습니다</div>';
   } catch (err) {
-    const m = String(err.message || err);
-    $('#gErr').textContent = m.includes('wrong_code') ? '인증번호가 틀려요.' : m.includes('expired') ? '인증번호가 만료됐어요. 다시 받아주세요.' : '인증 실패: ' + m;
+    const m = String(err.message || err).toLowerCase();
+    $('#gErr').textContent = m.includes('expired') ? '인증번호가 만료됐어요. 다시 받아주세요.' : (m.includes('invalid') || m.includes('token') || m.includes('wrong')) ? '인증번호가 맞지 않아요.' : '인증 실패: ' + (err.message || err);
   } finally { $('#gVerify').disabled = false; }
 });
-$('#gCodeNum') && $('#gCodeNum').addEventListener('input', () => { if (($('#gCodeNum').value || '').replace(/\D/g, '').length >= 4 && !$('#gVerify').disabled) $('#gVerify').click(); });
+$('#gCodeNum') && $('#gCodeNum').addEventListener('input', () => { if (($('#gCodeNum').value || '').replace(/\D/g, '').length >= 6 && !$('#gVerify').disabled) $('#gVerify').click(); });
 $('#gateForm').addEventListener('submit', async e => {
   e.preventDefault();
   const btn = e.target.querySelector('button.primary'); $('#gErr').textContent = '';
@@ -1755,9 +1760,8 @@ $('#gateForm').addEventListener('submit', async e => {
   try {
     let { data: { session } } = await sb.auth.getSession();
     const phone = digits($('#gPhone').value), code = ($('#gCode').value || '').trim().toUpperCase() || null;
-    // 같은 번호면 기존 세션(같은 uid) 재사용 → 로그인마다 새 uid 생기는 문제 방지. 다른 번호(다른 사람)면 새 신원으로 전환.
-    if (session) { let sphone = ''; try { const { data: mp } = await sb.rpc('my_phone'); sphone = digits(mp || ''); } catch (_) {} if (sphone && sphone !== phone) { await sb.auth.signOut(); session = null; } }
-    if (!session) { const { error } = await sb.auth.signInAnonymously(); if (error) throw new Error('anon:' + error.message); }
+    // B-full: verifyOtp로 이미 폰 고정 세션이 생겼어야 함. 없으면 인증 미완료.
+    if (!session) { $('#gErr').textContent = '전화번호 인증을 먼저 해주세요.'; btn.disabled = false; return; }
     // 초대코드(권한 포함) 우선 시도 → 아니면 기존 번호초대/가족코드 방식
     let joined = false;
     if (code) { const { error: ce } = await sb.rpc('join_by_code', { p_phone: phone, p_code: code }); if (!ce) joined = true; else if (!String(ce.message || ce).includes('bad_code')) throw ce; }
@@ -1829,19 +1833,20 @@ $('#cSend').addEventListener('click', async () => {
   const phone = digits($('#cPhone').value); $('#cErr').textContent = '';
   if (phone.length < 10) { $('#cErr').textContent = '전화번호를 정확히 입력해주세요.'; return; }
   $('#cSend').disabled = true;
-  try { let { data: { session } } = await sb.auth.getSession(); if (!session) await sb.auth.signInAnonymously(); } catch (_) {}
   try {
-    const r = await smsSend(phone);
-    onSendResult(r, { wrap: '#cCodeWrap', hint: '#cCodeHint', focus: '#cCode', btn: '#cSend', err: '#cErr' });
+    await otpSend(phone);
+    onSendResult({}, { wrap: '#cCodeWrap', hint: '#cCodeHint', focus: '#cCode', btn: '#cSend', err: '#cErr' });
   } catch (e) {
-    $('#cErr').textContent = '문자 발송에 실패했어요. 잠시 후 다시 시도해주세요.';
+    const m = String(e.message || e).toLowerCase();
+    $('#cErr').textContent = (m.includes('rate') || m.includes('limit') || m.includes('many')) ? '너무 자주 요청했어요. 잠시 후 다시 시도해주세요.' : '문자 발송에 실패했어요. 잠시 후 다시 시도해주세요.';
+    $('#cSend').disabled = false;
   }
 });
 $('#cVerify').addEventListener('click', async () => {
   const phone = digits($('#cPhone').value), code = ($('#cCode').value || '').trim(); $('#cErr').textContent = '';
   $('#cVerify').disabled = true;
   try {
-    const r = await smsCheck(phone, code);
+    const r = await otpVerify(phone, code);
     if (!r.verified) throw new Error('wrong_code');
     CF.verified = true; cUpdateBtn();
     $('#cCodeWrap').innerHTML = '<div class="ok-line">✅ 인증되었습니다</div>';
@@ -1850,11 +1855,11 @@ $('#cVerify').addEventListener('click', async () => {
       else if (reg && reg.registered) { $('#cCodeWrap').innerHTML += `<p class="muted" style="font-size:12px;margin-top:6px;color:#E8893B">이미 가입된 번호예요. 초대받은 가족으로 들어가려면 <b>‹ 참여하기</b>를 눌러주세요.</p>`; }
     } catch (_) {}
   } catch (err) {
-    const m = String(err.message || err);
-    $('#cErr').textContent = m.includes('wrong_code') ? '인증번호가 틀려요.' : m.includes('expired') ? '인증번호가 만료됐어요. 다시 받아주세요.' : '인증 실패: ' + m;
+    const m = String(err.message || err).toLowerCase();
+    $('#cErr').textContent = m.includes('expired') ? '인증번호가 만료됐어요. 다시 받아주세요.' : (m.includes('invalid') || m.includes('token') || m.includes('wrong')) ? '인증번호가 맞지 않아요.' : '인증 실패: ' + (err.message || err);
   } finally { $('#cVerify').disabled = false; }
 });
-$('#cCode') && $('#cCode').addEventListener('input', () => { if (($('#cCode').value || '').replace(/\D/g, '').length >= 4 && !$('#cVerify').disabled) $('#cVerify').click(); });
+$('#cCode') && $('#cCode').addEventListener('input', () => { if (($('#cCode').value || '').replace(/\D/g, '').length >= 6 && !$('#cVerify').disabled) $('#cVerify').click(); });
 /* 1단계: 본인 실명·역할·전화 인증 → 다음(닉네임/프로필 단계로) */
 $('#createForm').addEventListener('submit', e => {
   e.preventDefault(); $('#cErr').textContent = '';
@@ -6771,7 +6776,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v260';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v261';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
