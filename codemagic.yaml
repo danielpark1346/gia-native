@@ -25,9 +25,9 @@ workflows:
         script: npm install
       - name: Add Android platform
         script: npx cap add android || true
-      - name: "Android SDK 버전 맞추기 (@capgo 의존성 - minSdk 23 / compileSdk·targetSdk 35)"
+      - name: "Android SDK 버전 맞추기 (minSdk 24 / compileSdk·targetSdk 35)"
         script: |
-          sed -i '' -E "s/minSdkVersion = [0-9]+/minSdkVersion = 23/" android/variables.gradle || true
+          sed -i '' -E "s/minSdkVersion = [0-9]+/minSdkVersion = 24/" android/variables.gradle || true
           sed -i '' -E "s/compileSdkVersion = [0-9]+/compileSdkVersion = 35/" android/variables.gradle || true
           sed -i '' -E "s/targetSdkVersion = [0-9]+/targetSdkVersion = 35/" android/variables.gradle || true
           # AGP 8.2.1의 'max compileSdk 34' 경고/에러 억제 (SDK 35로 빌드 허용)
