@@ -5777,7 +5777,7 @@ async function loadRooms() {
   S.cleared = Object.fromEntries((st || []).filter(x => x.cleared_at).map(x => [x.room, x.cleared_at]));
 }
 async function loadMessages() {
-  const { data } = await sb.from('messages').select('*').order('id', { ascending: false }).limit(500);
+  const { data } = await sb.from('messages').select('*').order('id', { ascending: false }).limit(3000);
   S.allMsgs = (data || []).reverse();
   await Promise.all([loadReads(), loadReactions(), loadRooms(), loadMsgVotes(), signMsgMedia(S.allMsgs), loadOverview()]);
   if (!isVirtualRoom(S.room) && !S.room.startsWith('dm:') && !S.rooms[S.room]) { S.room = 'family'; S.chatView = 'inbox'; }
@@ -6763,7 +6763,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v257';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v258';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
@@ -6915,7 +6915,7 @@ navigator.serviceWorker?.addEventListener('message', async e => {
   if (d.type === 'ask-suppress') { const port = e.ports && e.ports[0]; if (port) port.postMessage({ suppress: suppressPush(d.push || {}) }); return; }
   if (d.push) { // 푸시 도착: 화면 이동 없이 조용히 새로고침 (실시간 누락 대비)
     if (VFAM) return;   // 다른 스페이스 방 보는 중엔 내 데이터로 덮어쓰지 않음
-    const { data } = await sb.from('messages').select('*').order('id', { ascending: false }).limit(500);
+    const { data } = await sb.from('messages').select('*').order('id', { ascending: false }).limit(3000);
     S.allMsgs = (data || []).reverse();
     await Promise.all([loadReads(), loadReactions(), loadRooms(), loadMsgVotes(), signMsgMedia(S.allMsgs)]);
     pickRoomMsgs(); renderChat(); renderBell(); return;
