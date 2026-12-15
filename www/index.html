@@ -1629,7 +1629,7 @@ const devSideOK = (vs) => !S.dev || S.dev.chon === 0 || !vs || (S.dev.side || 'B
 const devVis = (mc, vs) => !S.dev || isGod() || ((mc ?? 99) >= S.dev.chon && devSideOK(vs));
 const devFilter = (rows) => S.dev ? (rows || []).filter(r => devVis(r.max_chon, r.vis_side)) : (rows || []);
 const devCommentVis = c => !isBlockedUid(c.created_by) && (!S.dev || isGod() || devVis(c.max_chon, c.vis_side));
-const nameOf = uid => S.members[uid]?.nickname || '가족';
+const nameOf = uid => { const ph = S.members[uid]?.phone || (S.phoneOf && S.phoneOf[uid]); return (S.members[uid] || (ph && S.memByPhone && S.memByPhone[ph]))?.nickname || '가족'; };
 const shortName = () => (S.fam.baby_first || (S.fam.baby_name || '아기').replace(/^박/, '')) ;
 function applyBabyTheme() { document.body.classList.toggle('boy', S.fam.baby_gender === 'M'); }
 // 태어난 날 = 생후 0일
@@ -2301,6 +2301,10 @@ async function loadMembers() {
   const { data } = await sb.from('members').select('user_id,nickname,role,chon,side,phone,avatar_path,bio,last_seen,visit_count,active_sec');
   S.members = Object.fromEntries((data || []).map(m => [m.user_id, m]));
   const mine = S.members[S.me.user_id]; if (mine) S.me = { ...S.me, ...mine };
+  // 전체 uid→폰 지도(과거/고아 uid 포함) + 폰→대표멤버 — 로그인/로그아웃으로 uid가 바뀌어도 폰 기준으로 일관되게 해석
+  S.phoneOf = {}; S.memByPhone = {};
+  (data || []).forEach(m => { if (m.phone) { S.phoneOf[m.user_id] = m.phone; const cur = S.memByPhone[m.phone]; if (!cur || (!cur.nickname && m.nickname)) S.memByPhone[m.phone] = m; } });
+  try { const { data: map } = await sb.rpc('uid_phone_map'); (map || []).forEach(r => { if (r.phone) S.phoneOf[r.user_id] = r.phone; }); } catch (_) {}
   await signUrls((data || []).map(m => m.avatar_path).filter(Boolean));
 }
 // ===== 신고 · 차단 (UGC 안전장치) =====
@@ -5097,8 +5101,8 @@ function scheduleNotify() {
 /* =========================================================
  *  프로필 (인스타 스타일)
  * ========================================================= */
-const avUrl = uid => { const m = S.members[uid]; let p = m?.avatar_path;
-  if (!p && m) p = Object.values(S.members).find(x => x.phone === m.phone && x.avatar_path)?.avatar_path;
+const avUrl = uid => { const ph = S.members[uid]?.phone || (S.phoneOf && S.phoneOf[uid]); let m = S.members[uid] || (ph && S.memByPhone && S.memByPhone[ph]); let p = m?.avatar_path;
+  if (!p && ph) p = Object.values(S.members).find(x => x.phone === ph && x.avatar_path)?.avatar_path;
   return p ? urlOf(p) : ''; };
 function avHTML(uid, cls = 'av') {
   const u = avUrl(uid), n = nameOf(uid);
@@ -5807,7 +5811,7 @@ async function loadReactions() {
   S.rx = {}; (data || []).forEach(r => (S.rx[r.message_id] ||= []).push(r));
 }
 const RX = ['❤️', '😂', '😮', '🥹', '😢', '👍'];
-const personOf = uid => S.members[uid]?.phone || uid;
+const personOf = uid => S.members[uid]?.phone || (S.phoneOf && S.phoneOf[uid]) || uid;
 // 좋아요를 '사람(전화번호)' 기준으로 중복 제거 — 한 사람이 기기 여러 대여도 1개로 집계
 const likeUids = pl => { const seen = new Set(), out = []; (pl || []).forEach(l => { const k = personOf(l.user_id); if (!seen.has(k)) { seen.add(k); out.push(l.user_id); } }); return out; };
 const iLiked = pl => (pl || []).some(l => personOf(l.user_id) === S.me.phone);
@@ -6759,7 +6763,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v256';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v257';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
