@@ -3533,6 +3533,20 @@ $('#feed').addEventListener('submit', submitComment);
 /* ===== 댓글 바텀시트 (인스타식: 올라와서 댓글 보고 맨 아래서 입력) ===== */
 let _cmtSheetPid = null;
 function scrollCmtBottom() { const l = document.querySelector('#cmtSheet #csList'); if (l) l.scrollTop = l.scrollHeight; }
+let _cmtVVfit = null;
+// 키보드 올라와도 댓글 시트를 '실제 보이는 영역'에 딱 맞춤 (iOS position:fixed 밀림 방지)
+function fitCmtSheet() {
+  const ov = document.getElementById('cmtSheet'); if (!ov) return;
+  const sheet = ov.querySelector('.cmt-sheet'); if (!sheet) return;
+  const vv = window.visualViewport;
+  if (vv) {
+    const kbOpen = (window.innerHeight - vv.height) > 100;   // 키보드 올라옴 감지
+    ov.style.top = vv.offsetTop + 'px'; ov.style.bottom = 'auto'; ov.style.height = vv.height + 'px';
+    if (kbOpen) { sheet.style.height = (vv.height - 6) + 'px'; sheet.style.maxHeight = (vv.height - 6) + 'px'; }
+    else { sheet.style.height = ''; sheet.style.maxHeight = ''; }   // 키보드 없으면 CSS 기본(82vh) 복귀
+  }
+  scrollCmtBottom();
+}
 function openPostComments(pid) {
   const p = S.posts.find(x => x.id === pid); if (!p) return;
   closeCmtSheet();
@@ -3552,10 +3566,12 @@ function openPostComments(pid) {
   const form = ov.querySelector('.cmt-f');
   form.addEventListener('submit', submitComment);
   form.querySelector('.cvis').addEventListener('click', e => { e.preventDefault(); commentAction(e); });
-  // 채팅처럼: 입력창 포커스하면 최신 댓글로 스크롤(입력창 위에 딱 붙는 "덮는 느낌")
-  form.querySelector('input').addEventListener('focus', () => { setTimeout(scrollCmtBottom, 80); setTimeout(scrollCmtBottom, 300); });
+  // 채팅처럼: 입력창 포커스하면 시트를 보이는 영역에 맞추고 최신 댓글로 스크롤
+  form.querySelector('input').addEventListener('focus', () => { setTimeout(fitCmtSheet, 80); setTimeout(fitCmtSheet, 300); });
+  _cmtVVfit = fitCmtSheet;
+  if (window.visualViewport) { window.visualViewport.addEventListener('resize', _cmtVVfit); window.visualViewport.addEventListener('scroll', _cmtVVfit); }
   requestAnimationFrame(() => ov.classList.add('open'));
-  loadPostComments(pid).then(() => { renderCmtSheet(); requestAnimationFrame(scrollCmtBottom); });
+  loadPostComments(pid).then(() => { renderCmtSheet(); requestAnimationFrame(fitCmtSheet); });
 }
 function renderCmtSheet() {
   const ov = $('#cmtSheet'); if (!ov || !_cmtSheetPid) return;
@@ -3567,6 +3583,8 @@ function renderCmtSheet() {
 }
 function closeCmtSheet() {
   const ov = $('#cmtSheet'); _cmtSheetPid = null;
+  if (window.visualViewport && _cmtVVfit) { window.visualViewport.removeEventListener('resize', _cmtVVfit); window.visualViewport.removeEventListener('scroll', _cmtVVfit); }
+  _cmtVVfit = null;
   if (ov) { ov.classList.remove('open'); setTimeout(() => { ov.remove(); }, 220); }
 }
 
@@ -6776,7 +6794,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v262';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v263';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
@@ -7001,13 +7019,14 @@ try {
         document.documentElement.style.setProperty('--kb', ((info && info.keyboardHeight) || 0) + 'px');
         document.body.classList.add('kb-open');
         document.body.classList.remove('kb-sub');   // resize:native → OS가 웹뷰를 줄여줌. 수동 높이보정(kb-sub)은 쓰지 않음(입력창이 화면 위로 튀는 문제 방지)
-        setTimeout(() => { setAppH(); if (S.tab === 'chat' && S.chatView === 'room') scrollChat(); scrollCmtBottom(); }, 60);
+        setTimeout(() => { setAppH(); if (S.tab === 'chat' && S.chatView === 'room') scrollChat(); fitCmtSheet(); }, 60);
         setTimeout(setAppH, 260);
       });
-      KB.addListener('keyboardDidShow', () => { if (S.tab === 'chat' && S.chatView === 'room') scrollChat(); scrollCmtBottom(); });
+      KB.addListener('keyboardDidShow', () => { if (S.tab === 'chat' && S.chatView === 'room') scrollChat(); fitCmtSheet(); });
       KB.addListener('keyboardWillHide', () => {
         document.documentElement.style.setProperty('--kb', '0px');
         document.body.classList.remove('kb-open', 'kb-sub');
+        setTimeout(fitCmtSheet, 60);
       });
     }
   }
