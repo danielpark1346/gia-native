@@ -1701,7 +1701,7 @@ const codeHint = () => `문자로 받은 <b>인증번호</b>를 입력해주세�
 /* B-full: Supabase 폰 OTP (폰당 uid 고정) */
 function toE164(phone) { let d = (phone || '').replace(/\D/g, ''); if (d.startsWith('82')) d = '0' + d.slice(2); if (d.startsWith('0')) d = d.slice(1); return '+82' + d; }
 async function otpSend(phone) { const { error } = await sb.auth.signInWithOtp({ phone: toE164(phone) }); if (error) throw error; return {}; }
-async function otpVerify(phone, code) { const { data, error } = await sb.auth.verifyOtp({ phone: toE164(phone), token: (code || '').replace(/\D/g, ''), type: 'sms' }); if (error) throw error; return { verified: !!(data && data.session) }; }
+async function otpVerify(phone, code) { const { data, error } = await sb.auth.verifyOtp({ phone: toE164(phone), token: (code || '').replace(/\D/g, ''), type: 'sms' }); if (error) throw error; try { await sb.rpc('mark_phone_verified'); } catch (_) {}  /* OTP 인증 번호를 서버 join 체크용으로 기록 */ return { verified: !!(data && data.session) }; }
 /* 재전송 카운트다운 (연속발송 방지) */
 const _resendT = {};
 function startResend(sel, secs) {
@@ -6776,7 +6776,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v261';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v262';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
