@@ -15,7 +15,7 @@
     },
     "SplashScreen": {
       "launchShowDuration": 2000,
-      "backgroundColor": "#FDF4F7",
+      "backgroundColor": "#FFFFFF",
       "showSpinner": false
     },
     "Keyboard": {
