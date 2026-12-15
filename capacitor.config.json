@@ -19,7 +19,7 @@
       "showSpinner": false
     },
     "Keyboard": {
-      "resize": "none"
+      "resize": "native"
     }
   },
   "ios": {

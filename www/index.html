@@ -6729,7 +6729,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v251';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v252';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
@@ -6953,12 +6953,9 @@ try {
         _ih = window.innerHeight;
         document.documentElement.style.setProperty('--kb', ((info && info.keyboardHeight) || 0) + 'px');
         document.body.classList.add('kb-open');
-        // 웹뷰가 스스로 줄었는지(resize:native) 아닌지(resize:none) 감지 → 안 줄었을 때만 높이에서 직접 뺌(전환기 이중보정 방지)
-        setTimeout(() => {
-          const resized = window.innerHeight < _ih - 80;
-          document.body.classList.toggle('kb-sub', !resized);
-          if (S.tab === 'chat' && S.chatView === 'room') scrollChat();
-        }, 60);
+        document.body.classList.remove('kb-sub');   // resize:native → OS가 웹뷰를 줄여줌. 수동 높이보정(kb-sub)은 쓰지 않음(입력창이 화면 위로 튀는 문제 방지)
+        setTimeout(() => { setAppH(); if (S.tab === 'chat' && S.chatView === 'room') scrollChat(); }, 60);
+        setTimeout(setAppH, 260);
       });
       KB.addListener('keyboardDidShow', () => { if (S.tab === 'chat' && S.chatView === 'room') scrollChat(); });
       KB.addListener('keyboardWillHide', () => {
