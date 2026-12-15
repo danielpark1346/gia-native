@@ -39,6 +39,7 @@ workflows:
           if ! grep -q READ_CONTACTS "$M"; then
             perl -0pi -e 's/<application/<uses-permission android:name="android.permission.READ_CONTACTS"\/>\n    <uses-permission android:name="android.permission.WRITE_CONTACTS"\/>\n    <application/' "$M"
           fi
+          grep -q "permission.AD_ID" "$M" || perl -0pi -e 's/<application/<uses-permission android:name="com.google.android.gms.permission.AD_ID"\/>\n    <application/' "$M"
           echo "--- manifest perms ---"; grep -E "uses-permission|<application" "$M"
       - name: Firebase config (google-services.json)
         script: cp native-config/google-services.json android/app/google-services.json
@@ -71,6 +72,12 @@ workflows:
           </resources>
           XML
           echo "--- v31 styles ---"; cat android/app/src/main/res/values-v31/styles.xml
+      - name: "릴리스 서명 설정 주입 (Codemagic 키스토어 환경변수 사용)"
+        script: |
+          G=android/app/build.gradle
+          grep -q "signingConfigs" "$G" || perl -0pi -e 's/android \{/android {\n    signingConfigs { release { if (System.getenv("CM_KEYSTORE_PATH")) { storeFile file(System.getenv("CM_KEYSTORE_PATH")); storePassword System.getenv("CM_KEYSTORE_PASSWORD"); keyAlias System.getenv("CM_KEY_ALIAS"); keyPassword System.getenv("CM_KEY_PASSWORD") } } }\n/' "$G"
+          grep -q "signingConfig signingConfigs.release" "$G" || perl -0pi -e 's/(buildTypes\s*\{\s*release\s*\{)/$1\n            signingConfig signingConfigs.release/s' "$G"
+          echo "--- build.gradle (signing) ---"; grep -n "signingConfig" "$G"
       - name: Build aab
         script: |
           cd android
