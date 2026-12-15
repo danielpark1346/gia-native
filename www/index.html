@@ -1691,10 +1691,10 @@ async function afterAuth() {
 document.addEventListener('click', e => { const b = e.target.closest('.pweye'); if (!b || !b.dataset.for) return;
   const i = document.getElementById(b.dataset.for); if (!i) return; i.classList.toggle('show'); b.textContent = i.classList.contains('show') ? '숨기기' : '보기'; });
 
-/* 휴대폰 인증 (Vonage Verify 엣지함수 · 키 없으면 테스트 1208) */
+/* 휴대폰 인증 (Vonage Verify 엣지함수) */
 async function smsSend(phone) { const { data, error } = await sb.functions.invoke('sms', { body: { action: 'send', phone } }); if (error) throw new Error(error.message || 'send_failed'); return data || {}; }
 async function smsCheck(phone, code) { const { data, error } = await sb.functions.invoke('sms', { body: { action: 'check', phone, code } }); if (error) throw new Error('wrong_code'); return data || {}; }
-const codeHint = test => test ? `인증코드 <b style="color:var(--accent)">1208</b> 을 입력해주세요 <span class="muted">(테스트)</span>` : `문자로 받은 <b>인증번호</b>를 입력해주세요.`;
+const codeHint = () => `문자로 받은 <b>인증번호</b>를 입력해주세요.`;
 /* 재전송 카운트다운 (연속발송 방지) */
 const _resendT = {};
 function startResend(sel, secs) {
@@ -1709,11 +1709,11 @@ function startResend(sel, secs) {
   };
   tick(); _resendT[sel] = setInterval(tick, 1000);
 }
-// 발송 결과 처리: ok/test → 코드창+3:00, too_soon/too_many → 제한 안내, 네트워크오류 → 1208 폴백
+// 발송 결과 처리: ok → 코드창+3:00, too_soon/too_many → 제한 안내
 function onSendResult(r, { wrap, hint, focus, btn, err }) {
   if (r && r.error === 'too_soon') { $(err).textContent = `너무 자주 요청했어요. ${r.wait || 60}초 후 다시 시도해주세요.`; $(wrap).classList.remove('hidden'); startResend(btn, r.wait || 60); return; }
   if (r && r.error === 'too_many') { $(err).textContent = '발송 횟수를 초과했어요. 잠시 후 다시 시도해주세요.'; $(wrap).classList.remove('hidden'); startResend(btn, 600); return; }
-  $(wrap).classList.remove('hidden'); $(hint).innerHTML = codeHint(r && r.test); $(focus).focus(); startResend(btn, 180);
+  $(wrap).classList.remove('hidden'); $(hint).innerHTML = codeHint(); $(focus).focus(); startResend(btn, 180);
 }
 
 /* 초대 입장: 폰 인증 */
@@ -1727,10 +1727,7 @@ $('#gSend') && ($('#gSend').onclick = async () => {
     const r = await smsSend(phone);
     onSendResult(r, { wrap: '#gCodeWrap', hint: '#gCodeHint', focus: '#gCodeNum', btn: '#gSend', err: '#gErr' });
   } catch (e) {
-    // 네트워크 오류 → 테스트코드(1208)로 진행 가능하게
-    $('#gCodeWrap').classList.remove('hidden');
-    $('#gCodeHint').innerHTML = codeHint(true);
-    $('#gCodeNum').focus(); startResend('#gSend', 180);
+    $('#gErr').textContent = '문자 발송에 실패했어요. 잠시 후 다시 시도해주세요.';
   }
 });
 $('#gVerify') && ($('#gVerify').onclick = async () => {
@@ -1834,10 +1831,7 @@ $('#cSend').addEventListener('click', async () => {
     const r = await smsSend(phone);
     onSendResult(r, { wrap: '#cCodeWrap', hint: '#cCodeHint', focus: '#cCode', btn: '#cSend', err: '#cErr' });
   } catch (e) {
-    // 네트워크 오류 → 테스트코드(1208)로 진행 가능하게
-    $('#cCodeWrap').classList.remove('hidden');
-    $('#cCodeHint').innerHTML = codeHint(true);
-    $('#cCode').focus(); startResend('#cSend', 180);
+    $('#cErr').textContent = '문자 발송에 실패했어요. 잠시 후 다시 시도해주세요.';
   }
 });
 $('#cVerify').addEventListener('click', async () => {
@@ -6753,7 +6747,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v253';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v254';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
