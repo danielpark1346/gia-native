@@ -25,14 +25,15 @@ workflows:
         script: npm install
       - name: Add Android platform
         script: npx cap add android || true
-      - name: "Android SDK 버전 맞추기 (minSdk 24 / compileSdk·targetSdk 35)"
+      - name: "Android SDK·빌드툴 버전 맞추기 (minSdk 24 / compile·target 36 / AGP 8.9.1 / Gradle 8.11.1)"
         script: |
           sed -i '' -E "s/minSdkVersion = [0-9]+/minSdkVersion = 24/" android/variables.gradle || true
-          sed -i '' -E "s/compileSdkVersion = [0-9]+/compileSdkVersion = 35/" android/variables.gradle || true
-          sed -i '' -E "s/targetSdkVersion = [0-9]+/targetSdkVersion = 35/" android/variables.gradle || true
-          # AGP 8.2.1의 'max compileSdk 34' 경고/에러 억제 (SDK 35로 빌드 허용)
-          grep -q "suppressUnsupportedCompileSdk" android/gradle.properties 2>/dev/null || echo "android.suppressUnsupportedCompileSdk=35" >> android/gradle.properties
-          echo "--- variables.gradle ---"; grep -E "minSdkVersion|compileSdkVersion|targetSdkVersion" android/variables.gradle
+          sed -i '' -E "s/compileSdkVersion = [0-9]+/compileSdkVersion = 36/" android/variables.gradle || true
+          sed -i '' -E "s/targetSdkVersion = [0-9]+/targetSdkVersion = 36/" android/variables.gradle || true
+          # API 36 빌드: AGP 8.9.1 + Gradle 8.11.1 필요
+          sed -i '' -E "s#com.android.tools.build:gradle:[0-9.]+#com.android.tools.build:gradle:8.9.1#g" android/build.gradle || true
+          sed -i '' -E "s#gradle-[0-9.]+-(all|bin)\.zip#gradle-8.11.1-all.zip#g" android/gradle/wrapper/gradle-wrapper.properties || true
+          echo "--- versions ---"; grep -E "minSdkVersion|compileSdkVersion|targetSdkVersion" android/variables.gradle; grep "gradle:" android/build.gradle; grep distributionUrl android/gradle/wrapper/gradle-wrapper.properties
       - name: "연락처 권한 주입 (@capacitor-community/contacts - alias가 READ+WRITE 둘 다 요구)"
         script: |
           M=android/app/src/main/AndroidManifest.xml
