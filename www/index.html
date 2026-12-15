@@ -2472,10 +2472,22 @@ async function viewedFile() {
   const ext = video ? (/webm/.test(blob.type) ? 'webm' : /quicktime|mov/.test(blob.type) ? 'mov' : 'mp4') : (/png/.test(blob.type) ? 'png' : 'jpg');
   return (S.mediaCache[src] = new File([blob], `${(name || 'gia').replace(/[^\w.-]+/g, '_')}.${ext}`, { type: blob.type || (video ? 'video/mp4' : 'image/jpeg') }));
 }
+function fileToB64(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); }); }
 async function saveMedia() {
   const it = S.viewed.items[S.viewed.idx];
   toast('저장 준비 중...');
-  try { const f = await viewedFile(); const u = URL.createObjectURL(f);
+  const CapP = window.Capacitor && window.Capacitor.Plugins;
+  const nativeSave = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && CapP && CapP.Media && CapP.Filesystem);
+  try {
+    const f = await viewedFile();
+    if (nativeSave) {
+      // 네이티브: 캐시에 쓰고 갤러리에 저장
+      const b64 = await fileToB64(f);
+      const w = await CapP.Filesystem.writeFile({ path: 'gia_' + Date.now() + '_' + f.name, data: String(b64).split(',')[1], directory: 'CACHE' });
+      if (it.video) await CapP.Media.saveVideo({ path: w.uri }); else await CapP.Media.savePhoto({ path: w.uri });
+      toast(it.video ? '영상을 저장했어요' : '사진을 저장했어요'); return;
+    }
+    const u = URL.createObjectURL(f);
     const a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(u), 8000); toast('저장했어요');
   } catch (e) {
@@ -6747,7 +6759,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v254';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v255';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {

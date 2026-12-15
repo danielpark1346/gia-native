@@ -20,6 +20,9 @@
     },
     "Keyboard": {
       "resize": "native"
+    },
+    "Media": {
+      "androidGalleryMode": true
     }
   },
   "ios": {
