@@ -162,6 +162,8 @@ workflows:
           setdesc NSPhotoLibraryUsageDescription "앨범에서 아기 사진·영상을 선택해 가족과 공유하기 위해 사용해요."
           setdesc NSPhotoLibraryAddUsageDescription "가족이 올린 사진·영상을 내 사진 앱에 저장하기 위해 사용해요."
           setdesc NSMicrophoneUsageDescription "동영상을 촬영할 때 소리를 함께 녹음하기 위해 사용해요."
+          # 수출 규정: 표준 HTTPS만 사용 → 면제. 제출 때마다 묻는 암호화 질문 자동 스킵
+          /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$PLIST" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :ITSAppUsesNonExemptEncryption false" "$PLIST"
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" "$PLIST" 2>/dev/null || true
           echo "--- 확인 ---"; for k in NSContactsUsageDescription NSCameraUsageDescription NSPhotoLibraryUsageDescription NSPhotoLibraryAddUsageDescription NSMicrophoneUsageDescription CFBundleVersion; do /usr/libexec/PlistBuddy -c "Print :$k" "$PLIST"; done
       - name: Pods
