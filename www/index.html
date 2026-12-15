@@ -878,11 +878,14 @@ body.kb-open.kb-sub .app{height:calc(100% - var(--kb,0px))!important}   /* 네�
 .ped-top b{color:#fff;font-size:15px}
 .ped-top button{color:#fff;font-size:15px;font-weight:700;padding:8px 10px;background:none}
 .ped-top .save{background:var(--accent2);border-radius:20px;padding:8px 20px}
+.ped-top-r{display:flex;align-items:center;gap:8px}
+.ped-top .undo{font-size:13px;font-weight:700;color:#fff;background:rgba(255,255,255,.14);border-radius:18px;padding:7px 14px}
+.ped-top .undo:disabled{opacity:.35}
 .ped-wrap{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;min-height:0}
 .pe-stage{position:relative;touch-action:none;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.18)}
 .pe-base{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:fill}
 .pe-pen{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1;pointer-events:none;touch-action:none}
-.pe-stage.penning .pe-pen{z-index:9;pointer-events:auto}
+.pe-stage.penning .pe-pen,.pe-stage.frecting .pe-pen{z-index:9;pointer-events:auto}
 .pe-ov{position:absolute;transform-origin:center;cursor:move;user-select:none;z-index:3;line-height:1;white-space:nowrap}
 .pe-stage.penning .pe-ov{pointer-events:none}
 .pe-ov img{width:100%;height:100%;pointer-events:none;display:block}
@@ -3733,10 +3736,29 @@ function openPhotoEditor(src, onSave) {
     const overlays = [];       // {el,type,content,color,fx,fy,fs,rot}
     let penPaths = [];         // {color,w,pts:[[fx,fy]...]}
     let curColor = PED_COLORS[0], mode = null, sel = null, curFilter = 'none';
+    // 되돌리기(undo): 변경 직전 상태 스냅샷을 쌓고, 버튼으로 복원
+    let undoStack = [], restoring = false;
+    function snapshot() {
+      return { base: baseC, filter: curFilter,
+        overlays: overlays.map(o => ({ type: o.type, content: o.content, color: o.color, fx: o.fx, fy: o.fy, fs: o.fs, rot: o.rot, fw: o.fw, fh: o.fh })),
+        pen: penPaths.map(p => ({ color: p.color, w: p.w, pts: p.pts.map(pt => pt.slice()) })) };
+    }
+    function updateUndo() { const u = root && root.querySelector('.undo'); if (u) u.disabled = !undoStack.length; }
+    function pushUndo() { if (restoring) return; undoStack.push(snapshot()); if (undoStack.length > 30) undoStack.shift(); updateUndo(); }
+    function restoreSnap(s) {
+      restoring = true;
+      overlays.slice().forEach(o => o.el.remove()); overlays.length = 0; sel = null;
+      baseC = s.base; curFilter = s.filter;
+      penPaths = s.pen.map(p => ({ color: p.color, w: p.w, pts: p.pts.map(pt => pt.slice()) }));
+      s.overlays.forEach(od => { const o = addOverlay(od.type, od.content, od.color);
+        o.fx = od.fx; o.fy = od.fy; o.fs = od.fs; o.rot = od.rot; if (od.fw != null) { o.fw = od.fw; o.fh = od.fh; } });
+      overlays.forEach(x => x.el.classList.remove('sel')); sel = null;
+      restoring = false; fitStage();
+    }
 
     const root = document.createElement('div'); root.className = 'ped';
     root.innerHTML =
-      '<div class="ped-top"><button class="x">취소</button><b>사진 꾸미기</b><button class="save">저장</button></div>' +
+      '<div class="ped-top"><button class="x">취소</button><b>사진 꾸미기</b><div class="ped-top-r"><button class="undo" disabled>↶ 되돌리기</button><button class="save">저장</button></div></div>' +
       '<div class="ped-wrap"><div class="pe-stage"><img class="pe-base" alt=""><canvas class="pe-pen"></canvas></div></div>' +
       '<div class="ped-pal hidden" id="pedPal"></div>' +
       '<div class="ped-sw hidden" id="pedSw"></div>' +
@@ -3791,7 +3813,7 @@ function openPhotoEditor(src, onSave) {
       overlays.push(o); positionOv(o); select(o); bindOv(o, del, rs); return o;
     }
     function bindOv(o, del, rs) {
-      del.onclick = e => { e.stopPropagation(); o.el.remove(); overlays.splice(overlays.indexOf(o), 1); if (sel === o) sel = null; };
+      del.onclick = e => { e.stopPropagation(); pushUndo(); o.el.remove(); overlays.splice(overlays.indexOf(o), 1); if (sel === o) sel = null; };
       const pt = e => { const r = stage.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
       o.el.addEventListener('pointerdown', e => { if (mode === 'pen' || e.target === del || e.target === rs) return;
         e.preventDefault(); e.stopPropagation(); select(o); o.el.setPointerCapture(e.pointerId);
@@ -3822,7 +3844,7 @@ function openPhotoEditor(src, onSave) {
 
     // 펜 그리기
     let curPath = null;
-    pen.addEventListener('pointerdown', e => { if (mode !== 'pen') return; e.preventDefault(); pen.setPointerCapture(e.pointerId);
+    pen.addEventListener('pointerdown', e => { if (mode !== 'pen') return; e.preventDefault(); pen.setPointerCapture(e.pointerId); pushUndo();
       const r = pen.getBoundingClientRect(); curPath = { color: curColor, w: .012, pts: [[(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]] }; penPaths.push(curPath); });
     pen.addEventListener('pointermove', e => { if (mode !== 'pen' || !curPath) return; const r = pen.getBoundingClientRect();
       curPath.pts.push([(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]); drawPen(); });
@@ -3830,7 +3852,7 @@ function openPhotoEditor(src, onSave) {
 
     // 자유 사각형: 이미지 위에 드래그해서 원하는 크기의 직사각형 그리기 (윈도우 캡처식)
     let frStart = null, frOv = null;
-    pen.addEventListener('pointerdown', e => { if (mode !== 'frect') return; e.preventDefault(); e.stopPropagation(); pen.setPointerCapture(e.pointerId);
+    pen.addEventListener('pointerdown', e => { if (mode !== 'frect') return; e.preventDefault(); e.stopPropagation(); pen.setPointerCapture(e.pointerId); pushUndo();
       const r = stage.getBoundingClientRect(); frStart = { x: e.clientX - r.left, y: e.clientY - r.top };
       frOv = addOverlay('shape', 'frect', curColor); frOv.fw = 0; frOv.fh = 0;
       frOv.fx = frStart.x / stage.clientWidth; frOv.fy = frStart.y / stage.clientHeight; positionOv(frOv); });
@@ -3840,7 +3862,7 @@ function openPhotoEditor(src, onSave) {
       const x0 = Math.min(frStart.x, x), y0 = Math.min(frStart.y, y), ww = Math.abs(x - frStart.x), hh = Math.abs(y - frStart.y);
       frOv.fx = (x0 + ww / 2) / w; frOv.fy = (y0 + hh / 2) / h; frOv.fw = ww / w; frOv.fh = hh / h; positionOv(frOv); });
     pen.addEventListener('pointerup', () => { if (mode !== 'frect') return;
-      if (frOv && (frOv.fw < .02 || frOv.fh < .02)) { frOv.el.remove(); overlays.splice(overlays.indexOf(frOv), 1); if (sel === frOv) sel = null; }
+      if (frOv && (frOv.fw < .02 || frOv.fh < .02)) { frOv.el.remove(); overlays.splice(overlays.indexOf(frOv), 1); if (sel === frOv) sel = null; undoStack.pop(); updateUndo(); }
       else if (frOv) select(frOv);
       frOv = null; frStart = null; setMode(null); });
 
@@ -3850,21 +3872,21 @@ function openPhotoEditor(src, onSave) {
       if (t === 'rotate') { rotate90(); return; }
       if (t === 'crop') { startCrop(); return; }
       if (t === 'filter') { palBox.innerHTML = PED_FILTERS.map(([nm, fv]) => `<button data-f="${fv}" style="font-size:12px;width:auto;padding:0 14px;${fv === curFilter ? 'outline:2px solid var(--accent2)' : ''}">${nm}</button>`).join('');
-        palBox.classList.remove('hidden'); palBox.querySelectorAll('button').forEach(x => x.onclick = () => { curFilter = x.dataset.f; baseImg.style.filter = curFilter;
+        palBox.classList.remove('hidden'); palBox.querySelectorAll('button').forEach(x => x.onclick = () => { if (curFilter !== x.dataset.f) pushUndo(); curFilter = x.dataset.f; baseImg.style.filter = curFilter;
           palBox.querySelectorAll('button').forEach(y => y.style.outline = y === x ? '2px solid var(--accent2)' : ''); }); return; }
       if (t === 'emoji') { palBox.innerHTML = PED_EMOJI.map(e => `<button data-e="${e}">${e}</button>`).join(''); palBox.classList.remove('hidden');
-        palBox.querySelectorAll('button').forEach(x => x.onclick = () => { addOverlay('emoji', x.dataset.e); hidePanels(); }); return; }
+        palBox.querySelectorAll('button').forEach(x => x.onclick = () => { pushUndo(); addOverlay('emoji', x.dataset.e); hidePanels(); }); return; }
       if (t === 'sticker') { let h = ''; for (let i = 1; i <= STK_N; i++) { const u = 'stickers/' + String(i).padStart(2, '0') + '.webp'; h += `<button data-s="${u}"><img src="${u}"></button>`; }
         palBox.innerHTML = h; palBox.classList.remove('hidden');
-        palBox.querySelectorAll('button').forEach(x => x.onclick = () => { addOverlay('sticker', x.dataset.s); hidePanels(); }); return; }
+        palBox.querySelectorAll('button').forEach(x => x.onclick = () => { pushUndo(); addOverlay('sticker', x.dataset.s); hidePanels(); }); return; }
       if (t === 'shape') { palBox.innerHTML = [['draw','⬚ 그리기'],['rect','⬜'],['rectf','⬛'],['circle','⭕'],['circlef','⚫']].map(([k, e]) => `<button data-sh="${k}" ${k === 'draw' ? 'style="width:auto;padding:0 12px;font-size:13px"' : ''}>${e}</button>`).join('');
         palBox.classList.remove('hidden'); showSwatches(c => { if (sel && sel.type === 'shape') { sel.color = c; sel.el.style.color = c; } });
-        palBox.querySelectorAll('button').forEach(x => x.onclick = () => { if (x.dataset.sh === 'draw') { setMode('frect'); hidePanels(); showSwatches(c => { if (sel && sel.content === 'frect') { sel.color = c; sel.el.style.color = c; } }); toast('이미지 위에 드래그해서 사각형을 그리세요'); } else addOverlay('shape', x.dataset.sh, curColor); }); return; }
-      if (t === 'text') { const txt = prompt('넣을 글자를 입력하세요'); if (txt && txt.trim()) { addOverlay('text', txt.trim(), curColor); showSwatches(c => { if (sel && sel.type === 'text') { sel.color = c; sel.el.style.color = c; } }); } return; }
+        palBox.querySelectorAll('button').forEach(x => x.onclick = () => { if (x.dataset.sh === 'draw') { setMode('frect'); hidePanels(); showSwatches(c => { if (sel && sel.content === 'frect') { sel.color = c; sel.el.style.color = c; } }); toast('이미지 위에 드래그해서 사각형을 그리세요'); } else { pushUndo(); addOverlay('shape', x.dataset.sh, curColor); } }); return; }
+      if (t === 'text') { const txt = prompt('넣을 글자를 입력하세요'); if (txt && txt.trim()) { pushUndo(); addOverlay('text', txt.trim(), curColor); showSwatches(c => { if (sel && sel.type === 'text') { sel.color = c; sel.el.style.color = c; } }); } return; }
       if (t === 'pen') { setMode(mode === 'pen' ? null : 'pen'); if (mode === 'pen') showSwatches(); return; }
     });
 
-    function rotate90() { const c = document.createElement('canvas'); c.width = baseC.height; c.height = baseC.width;
+    function rotate90() { pushUndo(); const c = document.createElement('canvas'); c.width = baseC.height; c.height = baseC.width;
       const x = c.getContext('2d'); x.translate(c.width / 2, c.height / 2); x.rotate(Math.PI / 2); x.drawImage(baseC, -baseC.width / 2, -baseC.height / 2);
       baseC = c;
       overlays.forEach(o => { const nx = 1 - o.fy, ny = o.fx; o.fx = nx; o.fy = ny; if (o.content === 'frect') { const t = o.fw; o.fw = o.fh; o.fh = t; } else o.rot += 90; });
@@ -3894,6 +3916,7 @@ function openPhotoEditor(src, onSave) {
       q('#pedCrop').classList.remove('hidden');
       q('#pedCrop .cc').onclick = () => { cr.remove(); q('#pedCrop').classList.add('hidden'); setMode(null); };
       q('#pedCrop .ap').onclick = () => {
+        pushUndo();
         const sx = box.x / sw, sy = box.y / sh, sWf = box.w / sw, sHf = box.h / sh;
         const nx = Math.round(sx * baseC.width), ny = Math.round(sy * baseC.height), nw = Math.round(sWf * baseC.width), nh = Math.round(sHf * baseC.height);
         const c = document.createElement('canvas'); c.width = nw; c.height = nh; c.getContext('2d').drawImage(baseC, nx, ny, nw, nh, 0, 0, nw, nh);
@@ -3926,6 +3949,7 @@ function openPhotoEditor(src, onSave) {
 
     stage.addEventListener('pointerdown', e => { if (e.target === stage || e.target === baseImg || e.target === pen) { sel = null; overlays.forEach(x => x.el.classList.remove('sel')); } });
     q('.x').onclick = () => root.remove();
+    q('.undo').onclick = () => { if (!undoStack.length) return; restoreSnap(undoStack.pop()); updateUndo(); };
     q('.save').onclick = async () => { const b = q('.save'); b.disabled = true; b.textContent = '저장 중…';
       try { const blob = await exportBlob(); root.remove(); onSave(blob); }
       catch (err) { b.disabled = false; b.textContent = '저장'; toast('저장 실패: ' + (err.message || err)); } };
@@ -6729,7 +6753,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v252';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v253';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
