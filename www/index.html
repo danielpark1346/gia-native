@@ -3527,6 +3527,7 @@ $('#feed').addEventListener('submit', submitComment);
 
 /* ===== 댓글 바텀시트 (인스타식: 올라와서 댓글 보고 맨 아래서 입력) ===== */
 let _cmtSheetPid = null;
+function scrollCmtBottom() { const l = document.querySelector('#cmtSheet #csList'); if (l) l.scrollTop = l.scrollHeight; }
 function openPostComments(pid) {
   const p = S.posts.find(x => x.id === pid); if (!p) return;
   closeCmtSheet();
@@ -3546,14 +3547,18 @@ function openPostComments(pid) {
   const form = ov.querySelector('.cmt-f');
   form.addEventListener('submit', submitComment);
   form.querySelector('.cvis').addEventListener('click', e => { e.preventDefault(); commentAction(e); });
+  // 채팅처럼: 입력창 포커스하면 최신 댓글로 스크롤(입력창 위에 딱 붙는 "덮는 느낌")
+  form.querySelector('input').addEventListener('focus', () => { setTimeout(scrollCmtBottom, 80); setTimeout(scrollCmtBottom, 300); });
   requestAnimationFrame(() => ov.classList.add('open'));
-  loadPostComments(pid).then(() => renderCmtSheet());
+  loadPostComments(pid).then(() => { renderCmtSheet(); requestAnimationFrame(scrollCmtBottom); });
 }
 function renderCmtSheet() {
   const ov = $('#cmtSheet'); if (!ov || !_cmtSheetPid) return;
   const p = S.posts.find(x => x.id === _cmtSheetPid); if (!p) return;
   const list = ov.querySelector('#csList'); if (!list) return;
+  const atBottom = (list.scrollHeight - list.scrollTop - list.clientHeight) < 40;   // 바닥 근처면 새 댓글 와도 최신 유지(채팅식)
   list.innerHTML = p._cmtLoaded ? (commentsHTML(p) || '<p class="muted" style="text-align:center;padding:40px 0">아직 댓글이 없어요.<br>첫 댓글을 남겨보세요!</p>') : '<p class="muted" style="text-align:center;padding:40px 0">불러오는 중…</p>';
+  if (atBottom) list.scrollTop = list.scrollHeight;
 }
 function closeCmtSheet() {
   const ov = $('#cmtSheet'); _cmtSheetPid = null;
@@ -6766,7 +6771,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v259';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v260';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
@@ -6991,10 +6996,10 @@ try {
         document.documentElement.style.setProperty('--kb', ((info && info.keyboardHeight) || 0) + 'px');
         document.body.classList.add('kb-open');
         document.body.classList.remove('kb-sub');   // resize:native → OS가 웹뷰를 줄여줌. 수동 높이보정(kb-sub)은 쓰지 않음(입력창이 화면 위로 튀는 문제 방지)
-        setTimeout(() => { setAppH(); if (S.tab === 'chat' && S.chatView === 'room') scrollChat(); }, 60);
+        setTimeout(() => { setAppH(); if (S.tab === 'chat' && S.chatView === 'room') scrollChat(); scrollCmtBottom(); }, 60);
         setTimeout(setAppH, 260);
       });
-      KB.addListener('keyboardDidShow', () => { if (S.tab === 'chat' && S.chatView === 'room') scrollChat(); });
+      KB.addListener('keyboardDidShow', () => { if (S.tab === 'chat' && S.chatView === 'room') scrollChat(); scrollCmtBottom(); });
       KB.addListener('keyboardWillHide', () => {
         document.documentElement.style.setProperty('--kb', '0px');
         document.body.classList.remove('kb-open', 'kb-sub');
