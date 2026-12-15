@@ -50,7 +50,8 @@ workflows:
         script: npx cap sync android
       - name: "Android 12+ 스플래시 테마 주입 (v31: 브랜드 배경 + 가운데 로고)"
         script: |
-          mkdir -p android/app/src/main/res/values-v31
+          mkdir -p android/app/src/main/res/values-v31 android/app/src/main/res/drawable
+          cp native-config/splash_icon.png android/app/src/main/res/drawable/splash_icon.png
           cat > android/app/src/main/res/values/splash_colors.xml <<'XML'
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
@@ -62,7 +63,7 @@ workflows:
           <resources>
               <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
                   <item name="windowSplashScreenBackground">@color/splash_bg</item>
-                  <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+                  <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
                   <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
               </style>
           </resources>
