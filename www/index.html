@@ -157,6 +157,13 @@ h2,h3{margin:0;letter-spacing:-.02em}
 .badge{position:absolute;top:4px;right:calc(50% - 20px);background:var(--accent);color:#fff;border-radius:10px;font-size:10px;font-weight:800;padding:1px 5px;line-height:1.4;border:2px solid var(--bg)}
 .tab-dot{position:absolute;top:5px;right:calc(50% - 15px);width:9px;height:9px;border-radius:50%;background:var(--accent);border:2px solid var(--bg);display:none;pointer-events:none}
 .tab-dot.on{display:block}
+/* 👑 개발자 보기 전용: 쓰기 UI 숨김 (보기는 그대로) */
+body.god-view #fab,
+body.god-view #chatForm,
+body.god-view .cmt-f,
+body.god-view .sc-foot,
+body.god-view .sv-foot,
+body.god-view .story .plus{display:none!important}
 .me{display:flex;align-items:center;gap:4px}
 .chip{display:flex;align-items:center;gap:7px;border-radius:22px;padding:4px 12px 4px 4px;font-size:13px;font-weight:700;white-space:nowrap;background:var(--s1);border:1px solid var(--line)}
 .chip em{font-style:normal;color:var(--sub);font-weight:500;margin-left:2px}
@@ -1603,7 +1610,7 @@ const DIAPER = { pee:'소변', poo:'대변', both:'소변+대변' };
 let sb, channel, deferredInstall = null;
 const S = { me:null, members:{}, babies:[], babyId:null, fam:{ baby_name:'박지아', baby_first:'지아', baby_surname:'박', baby_gender:null, emoji_set:{}, baby_birth:null, feed_interval_min:180 },
   posts:[], urls:{}, stories:[], storySeen:new Set(), storyLikes:new Set(), storyLikeCnt:{}, storyCmtCnt:{}, logDate: dkey(new Date()), logs:[], feeds:[], msgs:[], online:new Set(),
-  tab:'album', unread:0, calMonth:null, extra:0, unseen:{}, notis:[], bottle:{ kind:'formula', ml:60, mode:'timer', start:null } };
+  tab:'album', unread:0, calMonth:null, extra:0, unseen:{}, notis:[], godView:null, bottle:{ kind:'formula', ml:60, mode:'timer', start:null } };
 /* ----- 로컬 데이터 캐시: 앱 열면 마지막 데이터를 즉시 보여주고 백그라운드로 갱신 (인스타식) ----- */
 const CKEY = 'gia_cache_v1';
 function saveCache() {
@@ -1635,6 +1642,8 @@ function hydrateCache() {
 const cacheSave = debounce(saveCache, 1500);
 const realParent = () => S.me?.role === 'parent';
 const isGod = () => S.dev?.chon === 'god';
+// 👑 개발자 모드 = 읽기 전용: 어떤 쓰기도 막음(실수 전송 방지). 서버 정책도 타 가족 쓰기를 차단함.
+function roGuard() { if (isGod()) { try { toast('👑 보기 전용 모드예요 · 개발자 모드에선 작성·수정·삭제가 불가해요'); } catch (_) {} return true; } return false; }
 const canFeed = () => isParent() || isGod() || ((S.dev && S.dev.chon !== 'god' ? S.dev.chon : (S.me?.chon ?? 99)) <= 2);
 const isParent = () => realParent() && !(S.dev && S.dev.chon !== 0 && !isGod());
 /* ----- 개발자 모드 (아빠 전용): 다른 촌수로 보기 ----- */
@@ -1696,6 +1705,17 @@ async function afterAuth() {
   const { data: me } = await sb.from('members').select('*').eq('user_id', uid).eq('family_id', fid).maybeSingle();
   if (!me) return show('gate');
   S.me = me;
+  // 👑 개발자 god 뷰: 내가 멤버가 아닌 가족을 읽기 전용으로 둘러보기 (S.me는 홈 정체성 유지, 활성가족만 전환)
+  try {
+    const godFam = localStorage.getItem('jia_godfam');
+    if (godFam && me.phone === DEV_PHONE && !S.spaces.find(s => s.family_id === godFam)) {
+      S.godView = godFam;
+      S.dev = { chon: 'god' }; LS.set('jia_dev', S.dev);
+      try { await sb.rpc('set_god', { p_on: true }); } catch (_) {}
+      setActiveFam(godFam);
+      S.me = { ...me, family_id: godFam };
+    }
+  } catch (_) {}
   if (!me.nickname) { renderNickChips();
     let invLabel = '';
     try { const { data: inv } = await sb.from('invites').select('label').eq('phone', me.phone).eq('family_id', me.family_id).maybeSingle(); invLabel = (inv?.label || '').trim(); } catch (e) {}
@@ -2040,6 +2060,7 @@ wireOnbAv('nick', 'nckAvBtn', 'nckAvFile', 'nckAvPrev');
  * ========================================================= */
 function applyRoleUI() {
   document.body.classList.toggle('is-parent', isParent());
+  document.body.classList.toggle('god-view', isGod());   // 읽기 전용 UI(쓰기 요소 숨김)
   $$('.parent-only').forEach(el => el.classList.toggle('hidden', !isParent()));
   $$('.fam-only').forEach(el => el.classList.toggle('hidden', isParent()));
   const cf = canFeed();
@@ -2287,11 +2308,40 @@ function buildBabyMenu() {
   if (isParent()) html += `<button type="button" class="bm add" data-addbaby><span style="width:30px;text-align:center;flex:none">＋</span><span>내 가족에 아기 추가</span></button>`;
   html += `<button type="button" class="bm add" data-joincode><span style="width:30px;text-align:center;flex:none">🔗</span><span>초대코드로 다른 가족 참여</span></button>`;
   if (!hasOwn) html += `<button type="button" class="bm add" data-newspace><span style="width:30px;text-align:center;flex:none">✨</span><span>내 아기 등록 (새 스페이스)</span></button>`;
+  if (S.me && S.me.phone === DEV_PHONE) {
+    html += `<div class="bm-sp">👑 개발자</div>`;
+    html += `<button type="button" class="bm add" data-godfams><span style="width:30px;text-align:center;flex:none">👁</span><span>모든 가족 보기 (읽기 전용)</span></button>`;
+    if (S.godView) html += `<button type="button" class="bm add" data-godback><span style="width:30px;text-align:center;flex:none">↩</span><span>내 가족으로 돌아가기</span></button>`;
+  }
   menu.innerHTML = html;
   $$('#babyMenu .bm[data-bid]').forEach(x => x.onclick = () => { menu.classList.add('hidden'); selectBaby(x.dataset.bid); });
   const ab = menu.querySelector('.bm.add[data-addbaby]'); if (ab) ab.onclick = () => { menu.classList.add('hidden'); settingsNav('babies'); };
   const jc = menu.querySelector('.bm.add[data-joincode]'); if (jc) jc.onclick = () => { menu.classList.add('hidden'); openJoinByCode(); };
   const ns = menu.querySelector('.bm.add[data-newspace]'); if (ns) ns.onclick = () => { menu.classList.add('hidden'); startNewSpace(); };
+  const gf = menu.querySelector('.bm.add[data-godfams]'); if (gf) gf.onclick = () => { menu.classList.add('hidden'); openGodFamilies(); };
+  const gb = menu.querySelector('.bm.add[data-godback]'); if (gb) gb.onclick = () => { menu.classList.add('hidden'); try { localStorage.removeItem('jia_godfam'); } catch (_) {} location.reload(); };
+}
+// 👑 모든 가족(테넌트) 목록에서 선택해 읽기 전용으로 진입
+async function openGodFamilies() {
+  if (!S.me || S.me.phone !== DEV_PHONE) return;
+  // god 모드 켜기(서버 RLS 읽기 허용) — 아직 꺼져있으면
+  if (!isGod()) { S.dev = { chon: 'god' }; LS.set('jia_dev', S.dev); try { await sb.rpc('set_god', { p_on: true }); } catch (_) {} applyRoleUI(); renderDevBar(); }
+  openModal(`<div class="sheet-h"><h3 style="flex:1">👑 모든 가족 보기</h3><button data-close>✕</button></div>
+    <p class="muted" style="font-size:12.5px;line-height:1.6">읽기 전용으로 다른 가족을 둘러볼 수 있어요. 작성·수정·삭제는 불가합니다.</p>
+    <div id="godFamList" class="smlist"><div class="empty" style="padding:24px 10px">불러오는 중…</div></div>`, async () => {
+    const box = $('#godFamList');
+    try {
+      const { data } = await sb.rpc('all_spaces');
+      const fams = Array.isArray(data) ? data : [];
+      if (!fams.length) { box.innerHTML = '<div class="empty" style="padding:24px 10px">가족이 없어요.</div>'; return; }
+      box.innerHTML = fams.map(f => `<button type="button" class="smrow" data-gfid="${f.family_id}"><span class="smic">👶</span><span class="smtx"><b>${esc(f.baby_name || '가족')}</b><small>멤버 ${f.member_cnt || 0}명 · ${f.family_id === (VFAM || ACTIVE_FAM) ? '보는 중' : '코드 ' + esc(f.invite_code || '')}</small></span><span class="smar">›</span></button>`).join('');
+      $$('#godFamList .smrow').forEach(r => r.onclick = () => {
+        const fid = r.dataset.gfid; if (!fid) return;
+        try { localStorage.setItem('jia_godfam', fid); localStorage.removeItem('jia_babyId'); } catch (_) {}
+        toast('가족으로 이동 중…', 1200); setTimeout(() => location.reload(), 500);
+      });
+    } catch (e) { box.innerHTML = '<div class="empty" style="padding:24px 10px">불러오기 실패</div>'; }
+  });
 }
 function openJoinByCode() {
   openModal(`<div class="sheet-h"><h3 style="flex:1">🔗 초대코드로 참여</h3><button data-close>✕</button></div>
@@ -3486,6 +3536,7 @@ document.addEventListener('scroll', e => {
 document.addEventListener('play', e => { if (e.target.tagName === 'VIDEO') $$('video').forEach(v => v !== e.target && v.pause()); }, true);
 
 async function toggleLike(id, forceOn = false) {
+  if (roGuard()) return;
   const p = S.posts.find(x => x.id === id); if (!p) return;
   const liked = iLiked(p.post_likes);   // 내 다른 기기에서 눌렀어도 '누름'으로 인식 → 중복 방지
   if (liked && forceOn) return;
@@ -3532,6 +3583,8 @@ $('#feed').addEventListener('click', async e => {
   if (act === 'menu') openPostMenu(id);
 });
 async function submitComment(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  if (roGuard()) return;
   e.preventDefault();
   const card = e.target.closest('.card, .cmt-sheet'); const inp = e.target.querySelector('input'); const body = inp.value.trim();
   if (!body) return; inp.value = '';
@@ -4241,6 +4294,7 @@ function progressBar(label) {
   return { set, done: () => setTimeout(() => el.classList.add('hidden'), 600) };
 }
 $('#fab').onclick = () => {
+  if (roGuard()) return;
   let files = [];
   const defCat = isParent() ? 'baby' : 'daily';
   openModal(`<div class="sheet-h"><h3>새 게시물</h3><button data-close>✕</button></div>
@@ -6697,6 +6751,7 @@ function renderStk() { const el = $('#stkPanel'); if (!el || el.dataset.ready) r
   el.addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (b) { pendStk.push(b.dataset.s); $('#stkPanel').classList.add('hidden'); renderPendBar(); } }); }
 $('#stkBtn').onclick = () => { renderStk(); $('#stkPanel').classList.toggle('hidden'); };
 async function sendSticker(id) {
+  if (roGuard()) return;
   $('#stkPanel').classList.add('hidden');
   const rf = replyTo ? { ...replyTo } : {}; clearReply();
   const { data, error } = await sb.from('messages').insert({ kind: 'sticker', body: id, room: S.room, ...rf }).select().single();
@@ -6704,6 +6759,7 @@ async function sendSticker(id) {
   if (!S.allMsgs.some(m => m.id === data.id)) { S.allMsgs.push(data); pickRoomMsgs(); renderChat(true); }
 }
 async function sendChatFiles(files, rfOverride) {
+  if (roGuard()) return;
   files = (files || []).slice(0, 10); if (!files.length) return;
   if (!(S.chatView === 'room')) return;
   const room = S.room, safe = room.replace(/[^a-zA-Z0-9-]/g, '_'), dir = `${S.me.user_id}/chat/${safe}`;
@@ -6962,7 +7018,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v287';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v288';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
@@ -7144,6 +7200,7 @@ navigator.serviceWorker?.addEventListener('message', async e => {
 });
 
 $('#chatForm').addEventListener('submit', async e => {
+  e.preventDefault(); if (roGuard()) return;
   e.preventDefault(); const inp = $('#chatIn'); const body = inp.value.trim();
   const imgs = pendImgs.slice(), stks = pendStk.slice();
   if (!body && !imgs.length && !stks.length) return;
@@ -7433,8 +7490,8 @@ async function settingsNav(page, arg) {
       <select id="cdChon"><option value="1">가족 (가장 가까운 가족)</option><option value="2" selected>친척 (할머니·삼촌 등)</option><option value="99">친구 (모두 공개)</option></select>
       <label style="margin-top:6px">아빠쪽 / 엄마쪽</label>
       <select id="cdSide">${inviteSideOpts('P')}</select>
-      <label style="margin-top:6px">메모 <span class="muted" style="font-weight:400;font-size:12px">(선택 · 예: 외가 단톡방용)</span></label>
-      <input id="cdLabel" maxlength="30" placeholder="구분용 메모">
+      <label style="margin-top:6px">이름·호칭 <span class="muted" style="font-weight:400;font-size:12px">(받는 분의 처음 표시 이름이 돼요)</span></label>
+      <input id="cdLabel" maxlength="30" placeholder="예: 외할머니, 큰삼촌">
       <button class="primary" id="cdMake" style="margin-top:12px">초대코드 발급</button>
       <div id="cdList" style="margin-top:14px"></div></div>`, async () => {
       $('#smBack').onclick = () => settingsNav('menu');
