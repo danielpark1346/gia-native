@@ -1603,7 +1603,7 @@ const DIAPER = { pee:'소변', poo:'대변', both:'소변+대변' };
 let sb, channel, deferredInstall = null;
 const S = { me:null, members:{}, babies:[], babyId:null, fam:{ baby_name:'박지아', baby_first:'지아', baby_surname:'박', baby_gender:null, emoji_set:{}, baby_birth:null, feed_interval_min:180 },
   posts:[], urls:{}, stories:[], storySeen:new Set(), storyLikes:new Set(), storyLikeCnt:{}, storyCmtCnt:{}, logDate: dkey(new Date()), logs:[], feeds:[], msgs:[], online:new Set(),
-  tab:'album', unread:0, calMonth:null, extra:0, unseen:{}, sections:[], bottle:{ kind:'formula', ml:60, mode:'timer', start:null } };
+  tab:'album', unread:0, calMonth:null, extra:0, unseen:{}, notis:[], bottle:{ kind:'formula', ml:60, mode:'timer', start:null } };
 /* ----- 로컬 데이터 캐시: 앱 열면 마지막 데이터를 즉시 보여주고 백그라운드로 갱신 (인스타식) ----- */
 const CKEY = 'gia_cache_v1';
 function saveCache() {
@@ -6464,15 +6464,15 @@ function setNativeBadge() {
 }
 const SEC_TABS = ['today', 'cal', 'album', 'feed'];
 function sectionOfTab(t) { return SEC_TABS.includes(t) ? t : null; }
-// 서버의 내 섹션 미확인(모든 가족) → 활성가족 빨간점(S.unseen) + 전체합(S.extra=아이콘 뱃지 메시지외 부분)
+// 서버에 저장된 내 안읽은 알림 목록 → 알림함 목록 + 탭 빨간점 + 아이콘 뱃지(메시지 외)의 공통 소스
 async function refreshSections() {
-  try { if (!S.me) return; const { data } = await sb.rpc('my_sections_all'); S.sections = Array.isArray(data) ? data : []; recomputeUnseen(); } catch (_) {}
+  try { if (!S.me) return; const { data } = await sb.rpc('my_notis'); S.notis = Array.isArray(data) ? data : []; recomputeUnseen(); } catch (_) {}
 }
 function recomputeUnseen() {
   const famId = VFAM || ACTIVE_FAM || (S.me && S.me.family_id) || '';
-  const u = {}; let tot = 0;
-  (S.sections || []).forEach(r => { tot += (r.cnt || 0); if (r.family_id === famId) u[r.section] = r.cnt; });
-  S.unseen = u; S.extra = tot;
+  const u = {};
+  (S.notis || []).forEach(n => { if (n.family_id === famId) u[n.section] = (u[n.section] || 0) + 1; });
+  S.unseen = u; S.extra = (S.notis || []).length;   // 아이콘 뱃지 메시지 외 부분 = 안읽은 알림 개수(=알림함에 쌓인 메시지 외 항목 수)
   renderSectionDots(); setNativeBadge(); try { renderBell(); } catch (_) {}
 }
 function renderSectionDots() {
@@ -6484,35 +6484,28 @@ function renderSectionDots() {
     });
   } catch (_) {}
 }
-// 탭 방문 → 그 섹션 해제: 빨간점 + 서버 카운트 + 트레이/알림함 알림 함께 사라짐
+// 알림함 표시용 항목으로 변환
+function notiItems() {
+  return (S.notis || []).map(n => ({ title: n.title || '알림', body: n.body || '', timestamp: new Date(n.created_at).getTime(), data: { url: n.url || './', target: n.target || '', room: '' }, nid: n.id }));
+}
+// 탭 방문 → 그 가족+섹션 알림 읽음(빨간점 + 알림함 항목 + 뱃지 해당분 함께 사라짐)
 async function clearSection(section) {
   try {
     if (!S.me || !section) return;
     const famId = VFAM || ACTIVE_FAM || S.me.family_id;
-    const had = (S.sections || []).some(r => r.family_id === famId && r.section === section && r.cnt > 0);
-    S.sections = (S.sections || []).filter(r => !(r.family_id === famId && r.section === section));
+    const before = (S.notis || []).length;
+    S.notis = (S.notis || []).filter(n => !(n.family_id === famId && n.section === section));
     recomputeUnseen();
-    clearTrayForSection(section);
-    if (had) { try { await sb.rpc('clear_section', { p_family: famId, p_section: section }); } catch (_) {} }
+    if (S.notis.length !== before) { try { await sb.rpc('read_notis_section', { p_family: famId, p_section: section }); } catch (_) {} }
   } catch (_) {}
 }
-// 알림함 "모두 지우기" → 내 모든 섹션 0
+// 알림함 "모두 지우기" → 내 모든 알림 읽음
 async function clearAllSections() {
-  try { if (!S.me) return; S.sections = []; recomputeUnseen(); try { await sb.rpc('clear_all_sections'); } catch (_) {} } catch (_) {}
+  try { if (!S.me) return; S.notis = []; recomputeUnseen(); try { await sb.rpc('read_all_notis'); } catch (_) {} } catch (_) {}
 }
-// 섹션에 해당하는 OS 트레이 알림 닫기
-async function clearTrayForSection(section) {
-  try { const ns = await trayNotis(); (ns || []).forEach(n => { if (sectionOfNoti(n) === section) { try { n.close(); } catch (_) {} } }); renderBell(); } catch (_) {}
-}
-function sectionOfNoti(n) {
-  try {
-    const d = (n && n.data) || {}; const u = String(d.url || ''); const t = String(d.target || '');
-    if (u.includes('#today') || t === 'today' || t.indexOf('log-') === 0) return 'today';
-    if (t.indexOf('feed-') === 0) return 'feed';
-    if (u.includes('#cal') || t === 'cal' || t.indexOf('cal-') === 0) return 'cal';
-    if (u.includes('#album') || t === 'album' || t.indexOf('post-') === 0 || t.indexOf('cmt-') === 0 || t.indexOf('story') === 0) return 'album';
-  } catch (_) {}
-  return null;
+// 알림 1건 읽음 (알림함 개별 클릭/지우기)
+async function readOneNoti(id) {
+  try { if (id == null) return; S.notis = (S.notis || []).filter(n => n.id !== id); recomputeUnseen(); try { await sb.rpc('read_noti', { p_id: id }); } catch (_) {} } catch (_) {}
 }
 
 const chatVisible = () => document.visibilityState === 'visible' && $('#s-app') && !$('#s-app').classList.contains('hidden')
@@ -6866,7 +6859,7 @@ async function trayNotis() {
   } catch (_) { return []; }
 }
 async function renderBell() {
-  let count = 0; try { count = appNotis().length + (await trayNotis()).length; } catch (_) {}
+  let count = 0; try { count = appNotis().length + ((S.notis || []).length); } catch (_) {}
   const needEnable = !(await pushActive()) && pushSupported() && Notification.permission !== 'denied';
   const b = $('#bellDot'); if (b) b.classList.toggle('hidden', !(count > 0 || needEnable));
 }
@@ -6896,20 +6889,21 @@ async function markRoomRead(room) {
 }
 // 벨 아이콘 → 알림함 (안읽은 메시지 + 상태표시줄 알림, 읽으면 사라짐)
 async function openNotiInbox() {
-  let notis = [...appNotis(), ...(await trayNotis())].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+  let notis = [...appNotis(), ...notiItems()].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
   const timeTxt = ts => { if (!ts) return ''; const m = (Date.now() - ts) / 6e4; return m < 1 ? '방금' : m < 60 ? `${Math.floor(m)}분 전` : m < 1440 ? `${Math.floor(m / 60)}시간 전` : `${Math.floor(m / 1440)}일 전`; };
+  const clearOne = n => { if (n._app && n.data && n.data.room) markRoomRead(n.data.room); else if (n.nid != null) readOneNoti(n.nid); };
   const body = notis.length
     ? `<div class="noti-list">${notis.map((n, i) => `<div class="noti-row" data-i="${i}"><div class="noti-tx"><b>${esc(n.title || '알림')}</b><span>${esc(n.body || '')}</span>${n.timestamp ? `<em>${timeTxt(n.timestamp)}</em>` : ''}</div><button type="button" class="noti-x" data-xi="${i}" aria-label="지우기">✕</button></div>`).join('')}</div>`
-    : `<div class="empty" style="padding:34px 10px"><div class="big">🔔</div>새 알림이 없어요.<br><small class="muted">상태표시줄 알림이 여기에 모여요.</small></div>`;
+    : `<div class="empty" style="padding:34px 10px"><div class="big">🔔</div>새 알림이 없어요.<br><small class="muted">새 소식이 여기에 모여요.</small></div>`;
   openModal(`<div class="sheet-h"><h3>🔔 알림</h3><span style="display:flex;gap:8px;align-items:center;margin-left:auto"><button type="button" class="ghost" id="niSet" style="padding:6px 11px;font-size:13px">⚙️ 설정</button><button data-close>✕</button></span></div>
     ${notis.length > 1 ? '<button type="button" class="ghost" id="niClear" style="width:100%;margin-bottom:10px">모두 지우기</button>' : ''}
     ${body}`, () => {
     $('#niSet').onclick = () => { closeModal(); openNotiSettings(); };
-    $('#niClear') && ($('#niClear').onclick = () => { notis.forEach(n => { if (n._app && n.data && n.data.room) markRoomRead(n.data.room); else { try { n.close(); } catch (_) {} } }); clearAllSections(); renderBell(); closeModal(); });
+    $('#niClear') && ($('#niClear').onclick = () => { notis.forEach(n => { if (n._app && n.data && n.data.room) markRoomRead(n.data.room); }); clearAllSections(); renderBell(); closeModal(); });
     $$('#sheet .noti-row').forEach(row => row.onclick = ev => {
       const i = +row.dataset.i, n = notis[i]; if (!n) return;
-      if (ev.target.closest('[data-xi]')) { if (n._app && n.data && n.data.room) markRoomRead(n.data.room); else { try { n.close(); } catch (_) {} } row.remove(); renderBell(); if (!$$('#sheet .noti-row').length) closeModal(); return; }
-      const dt = n.data || {}; try { n.close(); } catch (_) {} closeModal(); renderBell();
+      if (ev.target.closest('[data-xi]')) { clearOne(n); row.remove(); renderBell(); if (!$$('#sheet .noti-row').length) closeModal(); return; }
+      const dt = n.data || {}; clearOne(n); closeModal(); renderBell();
       navTarget({ tab: (String(dt.url || '').split('#')[1] || ''), room: dt.room || '', target: dt.target || '' });
     });
   });
@@ -6968,7 +6962,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v286';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v287';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
