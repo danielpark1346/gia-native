@@ -1652,14 +1652,22 @@ const S = { me:null, members:{}, babies:[], babyId:null, fam:{ baby_name:'박지
   tab:'album', unread:0, calMonth:null, extra:0, unseen:{}, notis:[], godView:null, health:null, bottle:{ kind:'formula', ml:60, mode:'timer', start:null } };
 /* ----- 로컬 데이터 캐시: 앱 열면 마지막 데이터를 즉시 보여주고 백그라운드로 갱신 (인스타식) ----- */
 const CKEY = 'gia_cache_v2';   // v2: 가족ID(famId) 포함 + god/크로스테넌트 잔상 방지 (기존 v1 캐시는 자동 폐기)
+// 캐시용 메시지: 최근 n개 + (그보다 오래된) 각 방의 마지막 메시지 → 첫 화면 대화방 목록이 빠짐없이 바로 뜸
+function msgsForCache(n) {
+  const all = S.allMsgs || [], recent = all.slice(-n), have = new Set(recent.map(m => m.id)), lastBy = {};
+  all.forEach(m => { lastBy[m.room || 'family'] = m; });
+  const extra = Object.values(lastBy).filter(m => !have.has(m.id));
+  return extra.length ? [...extra, ...recent].sort((a, b) => a.id - b.id) : recent;
+}
 function saveCache() {
   if (S.godView || VFAM) return;   // 👑 다른 가족/스페이스 보기 중엔 캐시에 저장하지 않음(복귀 후 잔상 방지)
   const uid = S.me?.user_id || '';
   const put = (nP, nM, withUrls) => {
     const snap = { ts: Date.now(), uid, famId: (ACTIVE_FAM || ''), fam: S.fam, members: S.members,
-      posts: (S.posts || []).slice(-nP), allMsgs: (S.allMsgs || []).slice(-nM),
+      posts: (S.posts || []).slice(-nP), allMsgs: msgsForCache(nM),
       feeds: (S.feeds || []).slice(-60), urls: withUrls ? S.urls : {},
-      reads: S.readsReady ? S.reads : null, cleared: S.cleared || {} };
+      reads: S.readsReady ? S.reads : null, cleared: S.cleared || {},
+      rooms: S.rooms || {}, overview: S.overview || [], famOut: S.famOut ? [...S.famOut] : null, famLeftSelf: !!S.famLeftSelf };
     localStorage.setItem(CKEY, JSON.stringify(snap));
   };
   try { put(200, 300, true); }
@@ -1679,6 +1687,9 @@ function hydrateCache() {
     if (Array.isArray(snap.allMsgs)) S.allMsgs = snap.allMsgs;
     if (snap.reads && typeof snap.reads === 'object') { S.reads = snap.reads; S.readsReady = true; }   // 읽음 상태도 같이 복원 → 첫 화면부터 정확한 안읽음 수
     if (snap.cleared && typeof snap.cleared === 'object') S.cleared = snap.cleared;
+    if (snap.rooms && typeof snap.rooms === 'object') S.rooms = snap.rooms;   // 단체방 목록도 바로
+    if (Array.isArray(snap.overview)) S.overview = snap.overview;             // 다른 가족 스페이스 대화방
+    if (Array.isArray(snap.famOut)) { S.famOut = new Set(snap.famOut); S.famLeftSelf = !!snap.famLeftSelf; }
     if (Array.isArray(snap.feeds)) S.feeds = snap.feeds;
     if (snap.urls) S.urls = { ...snap.urls, ...S.urls };
     return true;
@@ -2165,7 +2176,8 @@ async function startApp() {
   show('app');
   applyRoleUI();
   // 캐시된 마지막 데이터를 즉시 표시(네트워크 기다리지 않음) → 아래 로드들이 끝나면 조용히 갱신
-  if (hydrateCache()) { try { applyBabyTheme(); renderHeader(); renderAlbum(); } catch (e) { console.warn('cache render', e); } }
+  if (hydrateCache()) { try { applyBabyTheme(); renderHeader(); renderAlbum(); } catch (e) { console.warn('cache render', e); }
+    try { pickRoomMsgs(); renderChatAll(); } catch (e) { console.warn('cache chat render', e); } }   // 대화방 목록도 캐시로 즉시
   await Promise.all([loadFamily(), loadMembers(), loadBlocks()]);
   await loadBabies();
   loadAllBabies();
@@ -7332,7 +7344,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v326';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v327';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
