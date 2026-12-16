@@ -841,6 +841,13 @@ aside:not(.inbox-mode) .inbox{display:none}
 .evr.vx .ei{background:none;border:1.5px dashed var(--line2)}
 .ghost.sm{font-size:12px;padding:6px 10px;white-space:nowrap}
 .up-d{font-size:12px;color:var(--accent2);font-weight:700;margin-top:10px}
+.vx-age{font-size:14px;font-weight:800;margin:-2px 0 10px;color:var(--ink)}.vx-age small{color:var(--sub);font-weight:600}
+.vx-sec{margin-bottom:8px}.vx-sh{font-size:12.5px;font-weight:800;color:var(--sub);margin:8px 0 2px}.vx-sh small{color:var(--accent2)}
+.vx-sec.hot .vx-sh{color:var(--accent)}.vx-sec.miss .vx-sh{color:#ff8a5c}
+.vxr .vx-ic{flex:none;font-size:18px;width:26px;text-align:center}
+.vxr .vx-info{font-style:normal;font-size:12px;color:var(--ink);opacity:.82;line-height:1.45;margin-top:3px}
+.vxr.now b{color:var(--ink)}.st.now{background:rgba(255,79,139,.16);color:var(--accent)}
+.vx-tip{font-size:11.5px;line-height:1.5;margin:2px 0 8px}.vx-all{width:100%;margin-top:4px}
 .vxr{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}.vxr div{flex:1;display:flex;flex-direction:column;min-width:0}
 .vxr b{font-size:14px}.vxr small{font-size:12px;color:var(--sub)}.vxr[data-ev]{cursor:pointer}.vxr.done b{color:var(--sub)}
 .st{font-size:11px;font-weight:800;border-radius:8px;padding:3px 8px;white-space:nowrap}.st.done{background:rgba(61,220,132,.15);color:var(--ok)}
@@ -5664,24 +5671,45 @@ function milestones() {
   for (let m = 1; m <= 24; m++) out.push({ k: addMonths(b, m), t: m % 12 === 0 ? (m === 12 ? '첫돌' : `${m / 12}번째 생일`) : `${m}개월`, i: m % 12 === 0 ? '🎂' : '🌙', big: m % 12 === 0 });
   return out;
 }
-// 질병관리청 2026 표준예방접종일정 기준(출생~18개월) — 참고용
+// 질병관리청 2026 표준예방접종일정 + 국민건강보험공단 영유아 건강검진(8회)·구강검진(4회) 기준 — 참고용
+// m/d = 권장 시작(개월/일), to/dto = 권장 기간 끝(개월/일), info = 이 시기 꼭 알아둘 것
 const VAX = [
-  { key: 'hepb1', m: 0, t: 'B형간염 1차', note: '출생 직후' },
-  { key: 'bcg', d: 21, t: '결핵(BCG)', note: '생후 4주 이내' },
-  { key: 'chk1', d: 21, t: '영유아 건강검진 1차', note: '생후 14~35일', kind: 'checkup' },
-  { key: 'hepb2', m: 1, t: 'B형간염 2차', note: '생후 1개월' },
-  { key: 'm2', m: 2, t: 'DTaP·폴리오·Hib·폐렴구균·로타 1차', note: '생후 2개월' },
-  { key: 'm4', m: 4, t: 'DTaP·폴리오·Hib·폐렴구균·로타 2차', note: '생후 4개월' },
-  { key: 'chk2', m: 4, t: '영유아 건강검진 2차', note: '생후 4~6개월', kind: 'checkup' },
-  { key: 'm6', m: 6, t: 'DTaP·Hib·폐렴구균·B형간염 3차', note: '생후 6개월 · 폴리오 3차는 6~18개월' },
-  { key: 'flu', m: 6, t: '인플루엔자', note: '6개월부터 매년' },
-  { key: 'm12', m: 12, t: 'MMR·수두 1차, Hib·폐렴구균 4차', note: '12~15개월' },
-  { key: 'm12b', m: 12, t: 'A형간염·일본뇌염', note: '12~23개월' },
-  { key: 'm15', m: 15, t: 'DTaP 4차·폴리오 3차', note: '15~18개월' },
-  { key: 'chk4', m: 18, t: '영유아 건강검진 4차', note: '18~24개월', kind: 'checkup' },
+  { key: 'nbs', kw: ['대사'], d: 2, dto: 7, t: '선천성 대사이상 검사', kind: 'checkup', note: '생후 48시간~7일', info: '발뒤꿈치 채혈로 갑상선기능저하증 등 선천성 질환을 조기 발견해요. 보통 출생 병원에서 해요.' },
+  { key: 'hearing', kw: ['청각'], d: 0, dto: 30, t: '신생아 청각선별검사', kind: 'checkup', note: '생후 1개월 이내', info: '재검이 나오면 생후 3개월 안에 확진검사를 받아야 해요.' },
+  { key: 'hepb1', m: 0, dto: 7, t: 'B형간염 1차', note: '출생 직후', info: '엄마가 B형간염 보유자면 출생 12시간 안에 면역글로불린과 함께 맞아요.' },
+  { key: 'bcg', kw: ['bcg', '결핵'], d: 21, dto: 28, t: '결핵(BCG)', note: '생후 4주 이내', info: '피내용 BCG는 무료예요. 접종 부위가 곪았다 아무는 건 정상 반응이에요.' },
+  { key: 'chk1', d: 14, dto: 35, t: '영유아 건강검진 1차', kind: 'checkup', note: '생후 14~35일', info: '키·몸무게·머리둘레 측정과 수유·수면·안전사고 예방 상담을 해요. 기간이 짧아 놓치기 쉬워요.' },
+  { key: 'hepb2', m: 1, to: 2, t: 'B형간염 2차', note: '생후 1개월' },
+  { key: 'm2', m: 2, to: 3, t: 'DTaP·폴리오·Hib·폐렴구균·로타 1차', note: '생후 2개월', info: '6가 혼합백신(DTaP-IPV-Hib-HepB)을 쓰면 주사 횟수가 줄어요. 로타는 먹는 백신이에요.' },
+  { key: 'm4', m: 4, to: 5, t: 'DTaP·폴리오·Hib·폐렴구균·로타 2차', note: '생후 4개월' },
+  { key: 'chk2', m: 4, to: 6, t: '영유아 건강검진 2차', kind: 'checkup', note: '생후 4~6개월', info: '신체계측과 시각·청각 문진, 이유식 준비 상담을 해요.' },
+  { key: 'm6', m: 6, to: 7, t: 'DTaP·Hib·폐렴구균·B형간염 3차', note: '생후 6개월', info: '5가 로타백신을 쓰는 경우 로타 3차도 이때 맞아요.' },
+  { key: 'ipv3', m: 6, to: 18, t: '폴리오 3차', note: '생후 6~18개월' },
+  { key: 'flu', m: 6, to: 12, t: '인플루엔자', note: '6개월부터 매년 가을', info: '처음 맞는 해에는 4주 간격으로 2회 맞아요. 만 14세까지 무료예요.' },
+  { key: 'chk3', m: 9, to: 12, t: '영유아 건강검진 3차', kind: 'checkup', note: '생후 9~12개월', info: '이번부터 발달선별검사(K-DST)가 들어가요. 문진표를 미리 작성해 가세요.' },
+  { key: 'm12', m: 12, to: 15, t: 'MMR·수두 1차, Hib·폐렴구균 4차', note: '생후 12~15개월' },
+  { key: 'm12b', m: 12, to: 23, t: 'A형간염 1차·일본뇌염 1차', note: '생후 12~23개월', info: '일본뇌염 사백신은 1·2차를 7~30일 간격으로, 생백신은 1회 맞아요.' },
+  { key: 'm15', m: 15, to: 18, t: 'DTaP 4차', note: '생후 15~18개월' },
+  { key: 'chk4', m: 18, to: 24, t: '영유아 건강검진 4차', kind: 'checkup', note: '생후 18~24개월', info: '발달선별검사와 대소변 가리기·전자미디어 노출 상담을 해요.' },
+  { key: 'oral1', m: 18, to: 29, t: '영유아 구강검진 1차', kind: 'checkup', note: '생후 18~29개월', info: '건강검진과 따로 받아요. 치과에서 받을 수 있어요.' },
+  { key: 'hepa2', m: 18, to: 35, t: 'A형간염 2차', note: '1차 후 6~12개월' },
+  { key: 'je2', m: 24, to: 35, t: '일본뇌염 추가접종', note: '이전 접종 12개월 후', info: '사백신은 3차, 생백신은 2차예요.' },
+  { key: 'chk5', m: 30, to: 36, t: '영유아 건강검진 5차', kind: 'checkup', note: '생후 30~36개월' },
+  { key: 'oral2', m: 30, to: 41, t: '영유아 구강검진 2차', kind: 'checkup', note: '생후 30~41개월' },
+  { key: 'chk6', m: 42, to: 48, t: '영유아 건강검진 6차', kind: 'checkup', note: '생후 42~48개월', info: '귓속말 청각검사와 시력검사가 추가돼요.' },
+  { key: 'oral3', m: 42, to: 53, t: '영유아 구강검진 3차', kind: 'checkup', note: '생후 42~53개월' },
+  { key: 'y4', m: 48, to: 72, t: 'DTaP 5차·폴리오 4차·MMR 2차', note: '만 4~6세', info: '초등학교 입학 전에 접종 기록을 확인해요.' },
+  { key: 'chk7', m: 54, to: 60, t: '영유아 건강검진 7차', kind: 'checkup', note: '생후 54~60개월' },
+  { key: 'oral4', m: 54, to: 65, t: '영유아 구강검진 4차', kind: 'checkup', note: '생후 54~65개월' },
+  { key: 'chk8', m: 66, to: 71, t: '영유아 건강검진 8차', kind: 'checkup', note: '생후 66~71개월', info: '마지막 검진이에요. 예방접종 기록도 함께 확인해요.' },
+  { key: 'je6', m: 72, to: 83, t: '일본뇌염 사백신 4차', note: '만 6세' },
+  { key: 'y11', m: 132, to: 155, t: 'Tdap 6차', note: '만 11~12세' },
+  { key: 'y12', m: 144, to: 155, t: 'HPV·일본뇌염 사백신 5차', note: '만 12세' },
 ];
 const vaxDate = v => v.m != null ? addMonths(S.fam.baby_birth, v.m) : addDays(S.fam.baby_birth, v.d);
-const vaxEvent = v => S.events.find(e => e.ref === v.key);
+const vaxEvent = v => S.events.find(e => e.ref === v.key) || S.events.find(e => { if (e.ref || !['vaccine', 'checkup', 'hospital'].includes(e.kind)) return false;
+  const t = (e.title || '').replace(/\s/g, '').toLowerCase(); return t === v.t.replace(/\s/g, '').toLowerCase() || (v.kw || []).some(k => t.includes(k)); });
+const vaxEnd = v => v.to != null ? addMonths(S.fam.baby_birth, v.to) : v.dto != null ? addDays(S.fam.baby_birth, v.dto) : addMonths(vaxDate(v), 1);
 const evDay = e => dkey(e.starts_at);
 function itemsOn(k) {
   const ev = S.events.filter(e => evDay(e) === k && e.kind !== 'todo').map(e => ({ type: 'ev', e }));
@@ -5949,14 +5977,39 @@ function renderCalTab() {
   if (S.fam.baby_birth) VAX.filter(v => !vaxEvent(v) && vaxDate(v) >= now && vaxDate(v) <= until).forEach(v => up.push({ k: vaxDate(v), type: 'vx', v }));
   up.sort((a, b) => a.k.localeCompare(b.k));
   $('#cmUpcoming').innerHTML = `<h3>📅 다가오는 일정 <small class="muted">60일</small></h3>${up.length ? up.map(x => `<div class="up-d">${dLabel(x.k)}</div>${itemHTML(x)}`).join('') : '<p class="muted">60일 안에 일정이 없어요.</p>'}`;
-  // 권장 예방접종 전체
-  $('#cmVax').innerHTML = !S.fam.baby_birth ? '<h3>💉 권장 예방접종</h3><p class="muted">설정에서 아기 생일을 넣으면 일정이 계산돼요.</p>'
-    : `<h3>💉 권장 예방접종 · 건강검진</h3>
-    ${VAX.map(v => { const e = vaxEvent(v), dt = e ? evDay(e) : vaxDate(v);
-      const st = e ? ((e.done || evDay(e) < now) ? '<span class="st done">완료</span>' : '<span class="st plan">예정</span>') : (dt < now ? '<span class="st past">지남</span>' : '');
-      return `<div class="vxr ${(e && (e.done || evDay(e) < now)) ? 'done' : ''}" ${e ? `data-ev="${e.id}"` : `data-vx="${v.key}"`}><div><b>${esc(v.t)}</b><small>${esc(v.note || '')} · ${fmtDate(dt)}</small></div>${st}
-        ${e ? '' : `<button class="ghost sm" data-vxadd="${v.key}">일정 추가</button>`}</div>`; }).join('')}
-    <p class="muted" style="margin:10px 0 0;line-height:1.5">질병관리청 2026 표준예방접종일정 기준 참고용이에요. 정확한 날짜는 소아청소년과와 <a href="https://nip.kdca.go.kr" target="_blank" rel="noopener" style="color:var(--accent2)">예방접종도우미</a>에서 확인하세요.</p>`;
+  // 권장 예방접종·건강검진 — 아기 개월수 기준 "지금 챙길 것" 중심
+  renderVaxBox(now);
+}
+function renderVaxBox(now) {
+  const box = $('#cmVax'); if (!box) return;
+  if (!S.fam.baby_birth) { box.innerHTML = '<h3>💉 예방접종 · 건강검진</h3><p class="muted">설정에서 아기 생일을 넣으면 개월수에 맞춰 알려드려요.</p>'; return; }
+  const b = S.fam.baby_birth, days = Math.round((parseKey(now) - parseKey(b)) / 864e5);
+  let mo = 0; while (addMonths(b, mo + 1) <= now) mo++;
+  const dIn = Math.round((parseKey(now) - parseKey(addMonths(b, mo))) / 864e5);
+  const age = days < 31 ? `생후 ${days}일` : `생후 ${mo}개월${dIn ? ` ${dIn}일` : ''} <small>(${days}일)</small>`;
+  const soon = addDays(now, 90);
+  const rows = VAX.map(v => { const e = vaxEvent(v), st = vaxDate(v), en = vaxEnd(v);
+    const done = e && (e.done || evDay(e) < now), plan = e && !done;
+    const grp = done ? 'done' : plan ? 'plan' : (st <= now && now <= en) ? 'now' : en < now ? 'miss' : st <= soon ? 'soon' : 'later';
+    return { v, e, st, en, grp }; });
+  const left = k => { const n = Math.round((parseKey(k) - parseKey(now)) / 864e5); return n <= 0 ? '오늘까지' : `${n}일 남음`; };
+  const row = r => { const v = r.v, ic = v.kind === 'checkup' ? '🩺' : '💉';
+    const when = r.e ? fmtDate(evDay(r.e)) : r.grp === 'now' ? `~ ${fmtDate(r.en)} · ${left(r.en)}` : r.grp === 'soon' ? `${fmtDate(r.st)}부터` : `${fmtDate(r.st)} ~ ${fmtDate(r.en)}`;
+    const badge = r.grp === 'done' ? '<span class="st done">완료</span>' : r.grp === 'plan' ? '<span class="st plan">예정</span>' : r.grp === 'now' ? '<span class="st now">지금</span>' : r.grp === 'miss' ? '<span class="st past">지남</span>' : '';
+    return `<div class="vxr ${r.grp}" ${r.e ? `data-ev="${r.e.id}"` : `data-vx="${v.key}"`}><span class="vx-ic">${ic}</span><div><b>${esc(v.t)}</b><small>${esc(v.note || '')} · ${when}</small>${v.info && (r.grp === 'now' || r.grp === 'soon' || r.grp === 'plan') ? `<em class="vx-info">${esc(v.info)}</em>` : ''}</div>${badge}
+      ${r.e ? '' : `<button class="ghost sm" data-vxadd="${v.key}">일정 추가</button>`}</div>`; };
+  const g = k => rows.filter(r => r.grp === k);
+  const now_ = [...g('now'), ...g('plan').filter(r => r.st <= soon)], soon_ = g('soon'), miss = g('miss'), done = g('done');
+  const sec = (title, list, cls = '') => list.length ? `<div class="vx-sec ${cls}"><div class="vx-sh">${title} <small>${list.length}</small></div>${list.map(row).join('')}</div>` : '';
+  box.innerHTML = `<h3>💉 예방접종 · 건강검진</h3>
+    <div class="vx-age">👶 ${esc(shortName())} ${age}</div>
+    ${now_.length ? sec('지금 챙길 것', now_, 'hot') : '<p class="muted" style="margin:6px 0 10px">지금 시기에 맞을 접종·검진은 없어요. 👍</p>'}
+    ${sec('곧 다가와요 <span class="muted">· 3개월 안</span>', soon_)}
+    ${miss.length ? `${sec('놓친 것 같아요', miss, 'miss')}<p class="muted vx-tip">이미 맞았다면 일정에 기록해 두세요. 늦었어도 처음부터 다시 맞지 않고 남은 차수만 이어서 맞으면 돼요. 소아청소년과와 상담하세요.</p>` : ''}
+    <button type="button" class="ghost sm vx-all" id="vxAllBtn">${S.vxAll ? '전체 일정 접기 ▴' : `전체 일정 보기 ▾ <small class="muted">완료 ${done.length} · 전체 ${rows.length}</small>`}</button>
+    ${S.vxAll ? `<div class="vx-sec">${rows.map(row).join('')}</div>` : ''}
+    <p class="muted" style="margin:10px 0 0;line-height:1.5;font-size:11.5px">질병관리청 2026 표준예방접종일정·국민건강보험공단 영유아 건강검진 기준 참고용이에요. 국가예방접종과 영유아검진은 무료예요. 정확한 날짜는 소아청소년과와 <a href="https://nip.kdca.go.kr" target="_blank" rel="noopener" style="color:var(--accent2)">예방접종도우미</a>에서 확인하세요.</p>`;
+  const ab = $('#vxAllBtn'); if (ab) ab.onclick = () => { S.vxAll = !S.vxAll; renderVaxBox(now); };
 }
 function dLabel(k) { const t = dkey(new Date()), diff = Math.round((parseKey(k) - parseKey(t)) / 864e5);
   return `${fmtDate(k)} · ${diff === 0 ? '오늘' : diff === 1 ? '내일' : diff === 2 ? '모레' : `D-${diff}`}`; }
@@ -7269,7 +7322,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v322';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v323';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
