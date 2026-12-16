@@ -841,8 +841,8 @@ aside:not(.inbox-mode) .inbox{display:none}
 .evr.vx .ei{background:none;border:1.5px dashed var(--line2)}
 .ghost.sm{font-size:12px;padding:6px 10px;white-space:nowrap}
 .up-d{font-size:12px;color:var(--accent2);font-weight:700;margin-top:10px}
-.todo button.td-edit{flex:none;align-self:center;background:none;border:0;color:var(--sub);font-size:22px;line-height:1;padding:4px 6px 4px 10px;cursor:pointer}
-.td-memo{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;cursor:pointer}.td-memo.open{white-space:pre-wrap;overflow:visible}
+.todo .td-edit.td-edit{flex:none;align-self:center;background:none;border:0;color:var(--sub);font-size:22px;line-height:1;padding:4px 6px 4px 10px;cursor:pointer}
+.td-memo{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .vx-age{font-size:14px;font-weight:800;margin:-2px 0 10px;color:var(--ink)}.vx-age small{color:var(--sub);font-weight:600}
 .vx-sec{margin-bottom:8px}.vx-sh{font-size:12.5px;font-weight:800;color:var(--sub);margin:8px 0 2px}.vx-sh small{color:var(--accent2)}
 .vx-sec.hot .vx-sh{color:var(--accent)}.vx-sec.miss .vx-sh{color:#ff8a5c}
@@ -1226,13 +1226,13 @@ span.av-s{display:inline-grid}
 .todos{background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px}
 .todos-h{font-weight:800;font-size:13px;margin-bottom:6px;color:var(--accent2)}
 .todos-h small{color:var(--sub);font-weight:700}
-.todo{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.todo{cursor:pointer;display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
 .todo:first-of-type{border-top:0}
 .todo input[type=checkbox]{width:22px;height:22px;margin-top:1px;accent-color:var(--accent);flex:none}
 .todo .ttx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 .todo .ttx b{font-size:14px}.todo .ttx small{font-size:12px;color:var(--sub)}
 .todo .ttx small.vis{color:var(--accent2)}
-.todo .td-edit,.todo .td-del{background:none;border:0;font-size:15px;cursor:pointer;flex:none}
+.todo button.td-edit,.todo .td-del{background:none;border:0;font-size:15px;cursor:pointer;flex:none}
 .feed1h{text-align:center;margin:-4px 0 10px;font-size:13px;color:var(--accent2);background:var(--soft);border-radius:10px;padding:8px 10px;line-height:1.4}
 .slab2{font-size:12px;color:var(--sub);font-weight:700;margin:12px 0 6px}
 .botbtn{width:100%;margin-top:8px;display:flex;align-items:center;justify-content:center;gap:12px;background:var(--s2);border:1px solid var(--line);border-radius:16px;padding:12px}
@@ -5728,7 +5728,7 @@ function renderTodoView() {
       <span class="ttx"><b style="${t.done ? 'text-decoration:line-through;opacity:.55' : ''}">${esc(t.title)}</b>
         <small>등록 ${sd(t.created_at)}${t.done ? ` · 완료 ${t.done_at ? sd(t.done_at) : '✓'}` : ' · 진행 중'}${(t.vis_chon ?? 99) !== 99 || t.vis_side ? ` · ${visBadge(t.vis_chon, t.vis_side)}` : ''}</small>
         ${t.memo ? `<small class="td-memo">${esc(t.memo)}</small>` : ''}</span>
-      ${canEditEv(t) ? `<button class="td-edit" data-tved="${t.id}" aria-label="수정">›</button>` : ''}</div>`;
+      <span class="td-edit" aria-hidden="true">›</span></div>`;
   $('#cmTodoView').innerHTML = `<div class="cm-dh"><b>📋 할 일 목록</b><span class="cm-adds"><button class="cm-add" id="tvAdd">＋ 할일</button></span></div>
     ${open.length ? `<div class="todos" style="margin-bottom:10px"><div class="todos-h">진행 중 <small>${open.length}</small></div>${open.map(row).join('')}</div>` : '<p class="muted" style="padding:6px 2px">진행 중인 할 일이 없어요.</p>'}
     ${done.length ? `<div class="todos"><div class="todos-h">완료 <small>${done.length}</small></div>${done.map(row).join('')}</div>` : ''}`;
@@ -5947,7 +5947,7 @@ function renderCalTab() {
   const todoHTML = todos.length ? `<div class="todos"><div class="todos-h">📋 할 일 <small>${todos.length}</small></div>${todos.map(t => `
       <div class="todo" data-td="${t.id}"><input type="checkbox" class="tdck" data-td="${t.id}">
         <span class="ttx"><b>${esc(t.title)}</b>${t.memo ? `<small class="td-memo">${esc(t.memo)}</small>` : ''}${(t.vis_chon ?? 99) !== 99 || t.vis_side ? `<small class="vis">${visBadge(t.vis_chon, t.vis_side)}</small>` : ''}</span>
-        ${canEditEv(t) ? `<button class="td-edit" data-tded="${t.id}" aria-label="수정">›</button>` : ''}</div>`).join('')}</div>` : '';
+        <span class="td-edit" aria-hidden="true">›</span></div>`).join('')}</div>` : '';
   const doneT = S.events.filter(e => e.kind === 'todo' && e.done);
   const doneHTML = doneT.length ? `<details class="done-todos"><summary>✓ 완료한 할 일 ${doneT.length}개</summary>${doneT.map(t => `
       <div class="todo done" data-td="${t.id}"><input type="checkbox" class="tdck-done" data-td="${t.id}" checked>
@@ -6186,7 +6186,10 @@ function openEventForm({ ev, date, vx } = {}) {
     });
   });
 }
-document.addEventListener('click', e => { const m = e.target.closest('.td-memo'); if (!m) return; e.stopPropagation(); m.classList.toggle('open'); }, true);
+// 할일 행 어디를 눌러도(체크박스 제외) 상세 바텀시트
+document.addEventListener('click', e => { const row = e.target.closest('#cmDay .todo[data-td], #cmTodoView .todo[data-td]'); if (!row) return;
+  if (e.target.closest('input,[data-tddel]')) return; e.stopPropagation(); e.preventDefault();
+  const t = S.events.find(x => x.id === row.dataset.td); if (t) openEventDetail(t); }, true);
 $('#calView').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; S.calView = b.dataset.v; renderCalTab(); updateAddBtn(); });
 // 캘린더 탭 좌우 스와이프로 캘린더↔할일↔건강기록 전환
 (function () { const el = $('#p-cal'); if (!el) return; let x0 = null, y0 = null, ok = false; const order = ['cal', 'todo', 'health'];
@@ -7325,7 +7328,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v324';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v325';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
