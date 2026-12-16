@@ -4577,10 +4577,21 @@ function renderGrowth() {
   $('#gtLogBtn') && ($('#gtLogBtn').onclick = (e) => { e.stopPropagation(); openGrowthHistory(); });
   $('#growthTop .gt-card').onclick = () => canRec ? openGrowthModal(g || { measured_on: day }) : openGrowthHistory();
 }
-// WHO 50백분위(남녀 평균) 참고값 — 개월별 [키cm, 몸무게kg]
-const WHO_REF = { 0: [49.5, 3.3], 1: [54.7, 4.5], 2: [58.1, 5.6], 3: [60.8, 6.4], 4: [63.0, 7.0], 5: [64.8, 7.5], 6: [66.4, 7.9], 7: [67.9, 8.3], 8: [69.3, 8.6], 9: [70.6, 8.9], 10: [71.8, 9.2], 11: [73.0, 9.4], 12: [74.1, 9.6], 15: [77.2, 10.3], 18: [80.0, 10.9], 21: [82.6, 11.5], 24: [85.1, 12.1], 30: [89.6, 13.3], 36: [94.0, 14.3] };
-const whoAt = (m, i) => { const ks = Object.keys(WHO_REF).map(Number).sort((a, b) => a - b); if (m <= ks[0]) return WHO_REF[ks[0]][i]; if (m >= ks[ks.length - 1]) return WHO_REF[ks[ks.length - 1]][i];
-  for (let j = 0; j < ks.length - 1; j++) if (m >= ks[j] && m <= ks[j + 1]) { const t = (m - ks[j]) / (ks[j + 1] - ks[j]); return WHO_REF[ks[j]][i] + t * (WHO_REF[ks[j + 1]][i] - WHO_REF[ks[j]][i]); } return WHO_REF[ks[0]][i]; };
+// WHO 아동 성장 기준 50백분위(중앙값) — 성별·개월별 [키cm, 몸무게kg]. 0~24개월 매월, 이후 30·36개월
+const WHO_H = { M: [49.9,54.7,58.4,61.4,63.9,65.9,67.6,69.2,70.6,72.0,73.3,74.5,75.7,76.9,78.0,79.1,80.2,81.2,82.3,83.2,84.2,85.1,86.0,86.9,87.8],
+                F: [49.1,53.7,57.1,59.8,62.1,64.0,65.7,67.3,68.7,70.1,71.5,72.8,74.0,75.2,76.4,77.5,78.6,79.7,80.7,81.7,82.7,83.7,84.6,85.5,86.4] };
+const WHO_W = { M: [3.3,4.5,5.6,6.4,7.0,7.5,7.9,8.3,8.6,8.9,9.2,9.4,9.6,9.9,10.1,10.3,10.5,10.7,10.9,11.1,11.3,11.5,11.8,12.0,12.2],
+                F: [3.2,4.2,5.1,5.8,6.4,6.9,7.3,7.6,7.9,8.2,8.5,8.7,8.9,9.2,9.4,9.6,9.8,10.0,10.2,10.4,10.6,10.9,11.1,11.3,11.5] };
+const WHO_LATE = { M: { 30: [91.9, 13.3], 36: [96.1, 14.3] }, F: { 30: [90.7, 12.7], 36: [95.1, 13.9] } };
+function whoRef(g) {   // g: 'M' | 'F' | 기타(성별 미입력 → 남녀 평균)
+  const one = G => { const r = {}; WHO_H[G].forEach((h, m) => r[m] = [h, WHO_W[G][m]]); Object.assign(r, WHO_LATE[G]); return r; };
+  if (g === 'M' || g === 'F') return one(g);
+  const a = one('M'), b = one('F'), r = {}; Object.keys(a).forEach(k => r[k] = [(a[k][0] + b[k][0]) / 2, (a[k][1] + b[k][1]) / 2]); return r;
+}
+const whoAt = (m, i, g = S.fam.baby_gender) => { const R = whoRef(g), ks = Object.keys(R).map(Number).sort((a, b) => a - b);
+  if (m <= ks[0]) return R[ks[0]][i]; if (m >= ks[ks.length - 1]) return R[ks[ks.length - 1]][i];
+  for (let j = 0; j < ks.length - 1; j++) if (m >= ks[j] && m <= ks[j + 1]) { const t = (m - ks[j]) / (ks[j + 1] - ks[j]); return R[ks[j]][i] + t * (R[ks[j + 1]][i] - R[ks[j]][i]); }
+  return R[ks[ks.length - 1]][i]; };
 function growthChartSVG(list, birth) {
   const pts = (list || []).map(g => { const d = String(g.measured_on).slice(0, 10);
       const m = birth ? (Date.parse(d + 'T00:00:00Z') - Date.parse(String(birth).slice(0, 10) + 'T00:00:00Z')) / 864e5 / 30.4375 : null;
@@ -4617,7 +4628,7 @@ function growthChartSVG(list, birth) {
     <text x="${W / 2}" y="${H - 1}" font-size="9" fill="var(--sub)" text-anchor="middle">개월</text>
   </svg>
   <div style="display:flex;gap:14px;justify-content:center;font-size:11px;color:var(--sub);margin-top:2px">
-    <span><b style="color:#5b9dff">●</b> 키</span><span><b style="color:#2ecc71">●</b> 몸무게</span><span style="opacity:.6">┈ WHO 평균(참고)</span></div>`;
+    <span><b style="color:#5b9dff">●</b> 키</span><span><b style="color:#2ecc71">●</b> 몸무게</span><span style="opacity:.6">┈ WHO ${S.fam.baby_gender === 'M' ? '남아' : S.fam.baby_gender === 'F' ? '여아' : '남녀'} 평균(참고)</span></div>`;
 }
 function openGrowthHistory() {
   const list = S.growth || [], canRec = isParent() || isGod();
@@ -7345,7 +7356,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v328';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v329';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
