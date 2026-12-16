@@ -1215,7 +1215,7 @@ span.av-s{display:inline-grid}
 <section id="s-gate" class="screen hidden">
   <div class="gate">
     <img src="icons/gia-192.png" alt="Gia" style="width:96px;height:96px;border-radius:24px;margin-bottom:18px;box-shadow:0 12px 44px rgba(255,79,139,.38)">
-    <p style="margin-top:0"><b style="font-family:'Nanum Pen Script',cursive;font-size:30px;line-height:1.15;color:var(--ink);font-weight:400;display:inline-block;margin-bottom:2px">지아 아빠가 만든, 우리 가족 첫 육아 SNS</b><br><span style="color:var(--sub)">아기의 오늘을 남기고,<br>사진은 믿는 가족끼리만 함께 봐요.</span></p>
+    <p style="margin-top:0"><b style="font-family:'Nanum Pen Script',cursive;font-size:30px;line-height:1.15;color:var(--ink);font-weight:400;display:inline-block;margin-bottom:2px">지아 아빠가 만든<br>우리 가족 첫 육아 SNS</b><br><span style="color:var(--sub)">아기의 오늘을 남기고,<br>사진은 믿는 가족끼리만 함께 봐요.</span></p>
     <form id="gateForm" autocomplete="off">
       <label>가족 초대코드 <span class="muted" style="font-weight:400">(받았다면 입력)</span></label>
       <input id="gCode" type="text" placeholder="예: 835CF6" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="6" style="text-transform:uppercase">
@@ -1773,6 +1773,8 @@ $('#gateForm').addEventListener('submit', async e => {
     // 초대코드(권한 포함) 우선 시도 → 아니면 기존 번호초대/가족코드 방식
     let joined = false;
     if (code) { const { error: ce } = await sb.rpc('join_by_code', { p_phone: phone, p_code: code }); if (!ce) joined = true; else if (!String(ce.message || ce).includes('bad_code')) throw ce; }
+    // 코드 없이 들어올 때: 이미 어떤 가족의 멤버면 join_family(기본가족 초대만 확인) 거치지 말고 바로 입장
+    if (!joined && !code) { try { const { data: sp } = await sb.rpc('my_spaces'); if (Array.isArray(sp) && sp.length) { await afterAuth(); return; } } catch (_) {} }
     if (!joined) { const { error } = await sb.rpc('join_family', { p_phone: phone, p_code: code }); if (error) throw error; }
     await afterAuth();
   } catch (err) {
@@ -6877,7 +6879,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v273';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v274';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
