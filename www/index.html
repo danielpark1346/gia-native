@@ -1145,15 +1145,16 @@ span.av-s{display:inline-grid}
 .typing-bar .td i{width:5px;height:5px;border-radius:50%;background:var(--accent2);display:block;animation:td 1.1s infinite}
 .typing-bar .td i:nth-child(2){animation-delay:.15s}.typing-bar .td i:nth-child(3){animation-delay:.3s}
 @keyframes td{0%,60%,100%{opacity:.35;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
-.b.post-share,.mrow.mine .b.post-share,.mprev.mine .b.post-share{padding:0!important;overflow:visible;max-width:210px;cursor:pointer;border:0!important;background:none!important;box-shadow:none!important;color:var(--ink)!important;margin:3px 0}
-.b.post-share .ps-top{background:linear-gradient(135deg,rgba(255,95,162,.16),rgba(180,76,255,.11) 55%,rgba(90,169,255,.16)),var(--s3);border:1px solid var(--line2);border-radius:14px;overflow:hidden}
-.mrow.mine .b.post-share .ps-capout,.mrow.mine .b.post-share .ps-hd b{color:var(--ink)}
+.b.post-share,.mrow.mine .b.post-share,.mprev.mine .b.post-share{padding:0!important;overflow:visible;width:230px;max-width:100%;cursor:pointer;border:0!important;background:none!important;box-shadow:none!important;color:var(--ink)!important;margin:3px 0;white-space:normal!important;line-height:1.35;border-radius:0!important}
+.b.post-share .ps-top{background:linear-gradient(135deg,rgba(255,95,162,.20),rgba(180,76,255,.14) 55%,rgba(90,169,255,.20)),var(--s3);border-radius:18px;overflow:hidden}
+.b.post-share .ps-hd{display:flex;align-items:center;gap:8px;padding:8px 10px}
+.b.post-share .ps-hd b{font-size:14px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b.post-share .ps-hd .av-s{width:28px;height:28px;font-size:12px;margin:0;flex:none}
 .b.post-share .ps-img{aspect-ratio:1;background:var(--bg)}
 .b.post-share .ps-img img{width:100%;height:100%;object-fit:cover;display:block}
-.b.post-share .ps-capout{padding:6px 3px 0;font-size:14px;line-height:1.4;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
-.b.post-share .ps-capout b{font-weight:700;margin-right:3px}
+.b.post-share .ps-capout{margin:9px 12px 11px;font-size:14px;line-height:1.4;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.b.post-share .ps-capout b{font-weight:700;margin-right:5px}
 .b.post-share .ps-capout.muted{color:var(--sub)}
-.b.post-share .ps-hd{display:flex;align-items:center;gap:8px;padding:7px 9px}.b.post-share .ps-hd b{font-size:14px;font-weight:700}.b.post-share .ps-hd .av-s{width:30px;height:30px;font-size:13px}
 .sr-attach{display:flex;align-items:center;gap:6px;margin-bottom:3px}
 .sr-attach .sr-thumb{width:28px;height:44px;border-radius:7px;overflow:hidden;flex:none;background:var(--s3);border:1px solid var(--line2)}
 .sr-attach .sr-thumb img{width:100%;height:100%;object-fit:cover;display:block}
@@ -6579,9 +6580,7 @@ function bubbleHTML(m) {
   if (m.kind === 'post') { const thumb = m.media_path ? urlOf(m.media_path) : '';
     const post = S.posts.find(x => x.id === m.post_id), au = post ? post.created_by : null;
     return `<div class="b post-share" data-mid="${m.id}" data-post="${m.post_id || ''}">
-      <div class="ps-top"><div class="ps-hd">${au ? avHTML(au, 'av-s') : '<span class="av av-s">📷</span>'}<b>${au ? esc(nameOf(au)) : '게시물'}</b></div>
-      ${thumb ? `<div class="ps-img"><img src="${thumb}" alt="" loading="lazy"></div>` : ''}</div>
-      ${m.body ? `<div class="ps-capout"><b>${au ? esc(nameOf(au)) : ''}</b> ${esc(m.body)}</div>` : (!m.post_id ? '<div class="ps-capout muted">삭제된 게시물</div>' : '')}</div>`; }
+      <div class="ps-top"><div class="ps-hd">${au ? avHTML(au, 'av-s') : '<span class="av av-s">📷</span>'}<b>${au ? esc(nameOf(au)) : '게시물'}</b></div>${thumb ? `<div class="ps-img"><img src="${thumb}" alt="" loading="lazy"></div>` : ''}${m.body ? `<div class="ps-capout"><b>${au ? esc(nameOf(au)) : ''}</b>${esc(m.body)}</div>` : (!m.post_id ? '<div class="ps-capout muted">삭제된 게시물</div>' : '')}</div></div>`; }
   if (m.kind === 'storyreply') { const thumb = m.media_path ? urlOf(m.media_path) : '';
     return `<div class="sr-attach">${thumb ? `<span class="sr-thumb"><img src="${thumb}" alt="" loading="lazy" onerror="this.parentNode.style.display='none'"></span>` : ''}<span class="sr-lbl">스토리에 답장</span></div>${m.body ? `<div class="b" data-mid="${m.id}">${esc(m.body)}</div>` : ''}`; }
   if (m.kind === 'poll' || m.poll) return chatPollHTML(m);
@@ -7189,7 +7188,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v308';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v309';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
