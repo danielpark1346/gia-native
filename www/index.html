@@ -4529,6 +4529,7 @@ async function renderTodayCal() {
     <div class="cal-h"><button id="tcPrev">‹</button><b>${y}년 ${m}월</b><button id="tcNext">›</button></div>
     <div class="cal">${cells}</div><p class="muted" style="text-align:center">기록이 있는 날을 누르면 그 날로 이동해요</p>`;
   const go = dm => { let mm = m - 1 + dm, yy = y; if (mm < 0) { mm = 11; yy--; } if (mm > 11) { mm = 0; yy++; } S.tcMonth = `${yy}-${pad(mm + 1)}`; renderTodayCal(); };
+  $$('#tcBox [data-close]').forEach(b => b.onclick = closeModal);   // 내용을 나중에 그려서 닫기 버튼을 여기서 연결
   $('#tcPrev').onclick = () => go(-1); $('#tcNext').onclick = () => go(1);
   $$('#tcBox .d[data-k]').forEach(c => c.onclick = () => { S.logDate = c.dataset.k; loadDay(); closeModal(); });
 }
@@ -7344,7 +7345,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v327';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v328';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
