@@ -5703,7 +5703,7 @@ function renderTodoView() {
   $$('#cmTodoView [data-tved]').forEach(b => b.onclick = () => { const t = S.events.find(x => x.id === b.dataset.tved); if (t) openTodoForm(t); });
 }
 /* ===== 건강기록 ===== */
-const HRK = { vaccine:{i:'💉',n:'예방접종'}, checkup:{i:'🩺',n:'영유아 검진'}, hospital:{i:'🏥',n:'병원 진료'}, test:{i:'🧪',n:'검사 결과'}, receipt:{i:'🧾',n:'영수증·서류'}, etc:{i:'📄',n:'기타'} };
+const HRK = { vaccine:{i:'💉',n:'예방접종'}, checkup:{i:'🩺',n:'영유아 검진'}, hospital:{i:'🏥',n:'병원 진료'}, test:{i:'🧪',n:'검사 결과'}, etc:{i:'📄',n:'기타'} };
 async function loadHealth() {
   try { const { data } = await sb.from('health_records').select('*').order('record_date', { ascending:false, nullsFirst:false }).order('created_at', { ascending:false });
     S.health = Array.isArray(data) ? data : []; } catch (_) { S.health = []; }
@@ -5797,7 +5797,7 @@ function openHealthAdd(opt = {}) {
       const title = $('#hrT').value.trim(); if (!title) return toast('제목을 입력해주세요');
       const btn = $('#hrSave'); btn.disabled = true; btn.textContent = '저장 중…';
       try {
-        const up = await uploadHealthFiles(pend);
+        const up = await uploadHealthFiles(pend, (i, n) => { btn.textContent = `서류 올리는 중… (${i}/${n})`; }); btn.textContent = '저장 중…';
         const vis = readVis('hr'); const files = [...existing, ...up];
         const row = { title, kind, record_date: $('#hrD').value || null, files, memo: $('#hrM').value.trim() || null,
           max_chon: vis.max_chon ?? 99, vis_side: vis.vis_side || null, baby_id: S.babyId || null };
@@ -5809,15 +5809,21 @@ function openHealthAdd(opt = {}) {
     };
   });
 }
-async function uploadHealthFiles(pend) {
+async function uploadHealthFiles(pend, onStep) {
   const out = [];
-  for (const p of pend) {
-    const ext = p.type === 'pdf' ? 'pdf' : ((p.file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g,'') || 'jpg');
-    const path = `${S.me.user_id}/health/${crypto.randomUUID()}.${ext}`;
-    const ct = p.type === 'pdf' ? 'application/pdf' : (p.file.type || 'image/jpeg');
-    const { error } = await sb.storage.from('photos').upload(path, p.file, { contentType: ct });
-    if (error) throw error;
-    out.push({ path, name: p.name, type: p.type });
+  for (let i = 0; i < pend.length; i++) {
+    const p = pend[i]; onStep && onStep(i + 1, pend.length);
+    if (p.type === 'pdf') {
+      const path = `${S.me.user_id}/health/${crypto.randomUUID()}.pdf`;
+      await uploadResumable(path, p.file, 'application/pdf');
+      out.push({ path, name: p.name, type: 'pdf' });
+    } else {
+      const { blob } = await compress(p.file, 2048, 0.9);
+      const path = `${S.me.user_id}/health/${crypto.randomUUID()}.jpg`;
+      const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' });
+      if (error) throw error;
+      out.push({ path, name: p.name, type: 'image' });
+    }
   }
   return out;
 }
@@ -7190,7 +7196,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v312';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v314';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
