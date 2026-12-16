@@ -881,6 +881,14 @@ body.kb-open.kb-sub .app{height:calc(100% - var(--kb,0px))!important}   /* 네�
 .ped-top-r{display:flex;align-items:center;gap:8px}
 .ped-top .undo{font-size:13px;font-weight:700;color:#fff;background:rgba(255,255,255,.14);border-radius:18px;padding:7px 14px}
 .ped-top .undo:disabled{opacity:.35}
+.ped-input{position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:24px}
+.ped-input.hidden{display:none}
+.ped-input-box{width:100%;max-width:340px;background:#1C1C1E;border-radius:16px;padding:16px}
+.ped-ta{width:100%;box-sizing:border-box;background:#2C2C2E;color:#fff;border:none;border-radius:10px;padding:12px;font-size:16px;line-height:1.4;resize:none;outline:none;font-family:inherit}
+.pi-btns{display:flex;gap:8px;margin-top:12px}
+.pi-btns button{flex:1;padding:11px;border-radius:10px;font-weight:700;font-size:15px;border:none;color:#fff}
+.pi-cancel{background:#2C2C2E}
+.pi-ok{background:var(--accent2)}
 .ped-wrap{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;min-height:0}
 .pe-stage{position:relative;touch-action:none;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.18)}
 .pe-base{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:fill}
@@ -3835,7 +3843,8 @@ function openPhotoEditor(src, onSave) {
         '<button data-t="sticker"><span>🧷</span>스티커</button>' +
         '<button data-t="shape"><span>⬜</span>도형</button>' +
         '<button data-t="pen"><span>✏️</span>펜</button>' +
-        '<button data-t="text"><span>🔤</span>글자</button></div>';
+        '<button data-t="text"><span>🔤</span>글자</button></div>' +
+      '<div class="ped-input hidden"><div class="ped-input-box"><textarea class="ped-ta" rows="2" placeholder="넣을 글자를 입력하세요" autocomplete="off"></textarea><div class="pi-btns"><button type="button" class="pi-cancel">취소</button><button type="button" class="pi-ok">확인</button></div></div></div>';
     document.body.appendChild(root);
     const q = s => root.querySelector(s);
     const stage = q('.pe-stage'), baseImg = q('.pe-base'), pen = q('.pe-pen'), pctx = pen.getContext('2d');
@@ -3864,6 +3873,16 @@ function openPhotoEditor(src, onSave) {
       o.el.style.transform = `translate(-50%,-50%) rotate(${o.rot}deg)`;
     }
     function select(o) { sel = o; overlays.forEach(x => x.el.classList.toggle('sel', x === o)); }
+    // 글자 입력: Capacitor에서 prompt()가 불안정해 앱 내부 입력창 사용
+    function pedText(initial, cb) {
+      const box = q('.ped-input'), ta = q('.ped-ta'), ok = q('.pi-ok'), cancel = q('.pi-cancel');
+      ta.value = initial || ''; box.classList.remove('hidden');
+      setTimeout(() => { ta.focus(); try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (_) {} }, 60);
+      const done = v => { box.classList.add('hidden'); ok.onclick = null; cancel.onclick = null; ta.onkeydown = null; cb(v); };
+      ok.onclick = () => done(ta.value.trim() || null);
+      cancel.onclick = () => done(null);
+      ta.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ok.onclick(); } };
+    }
     function addOverlay(type, content, color) {
       const el = document.createElement('div'); el.className = 'pe-ov ' + type;
       if (type === 'sticker') { const im = document.createElement('img'); im.src = content; el.appendChild(im); }
@@ -3946,7 +3965,7 @@ function openPhotoEditor(src, onSave) {
       if (t === 'shape') { palBox.innerHTML = [['draw','⬚ 그리기'],['rect','⬜'],['rectf','⬛'],['circle','⭕'],['circlef','⚫']].map(([k, e]) => `<button data-sh="${k}" ${k === 'draw' ? 'style="width:auto;padding:0 12px;font-size:13px"' : ''}>${e}</button>`).join('');
         palBox.classList.remove('hidden'); showSwatches(c => { if (sel && sel.type === 'shape') { sel.color = c; sel.el.style.color = c; } });
         palBox.querySelectorAll('button').forEach(x => x.onclick = () => { if (x.dataset.sh === 'draw') { setMode('frect'); hidePanels(); showSwatches(c => { if (sel && sel.content === 'frect') { sel.color = c; sel.el.style.color = c; } }); toast('이미지 위에 드래그해서 사각형을 그리세요'); } else { pushUndo(); addOverlay('shape', x.dataset.sh, curColor); } }); return; }
-      if (t === 'text') { const txt = prompt('넣을 글자를 입력하세요'); if (txt && txt.trim()) { pushUndo(); addOverlay('text', txt.trim(), curColor); showSwatches(c => { if (sel && sel.type === 'text') { sel.color = c; sel.el.style.color = c; } }); } return; }
+      if (t === 'text') { pedText('', txt => { if (txt) { pushUndo(); addOverlay('text', txt, curColor); showSwatches(c => { if (sel && sel.type === 'text') { sel.color = c; sel.el.style.color = c; } }); } }); return; }
       if (t === 'pen') { setMode(mode === 'pen' ? null : 'pen'); if (mode === 'pen') showSwatches(); return; }
     });
 
@@ -6817,7 +6836,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v271';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v272';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
