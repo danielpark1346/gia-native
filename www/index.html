@@ -843,6 +843,29 @@ aside:not(.inbox-mode) .inbox{display:none}
 .up-d{font-size:12px;color:var(--accent2);font-weight:700;margin-top:10px}
 .todo .td-edit.td-edit{flex:none;align-self:center;background:none;border:0;color:var(--sub);font-size:22px;line-height:1;padding:4px 6px 4px 10px;cursor:pointer}
 #sideHint{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;letter-spacing:-.2px}
+/* 지아아빠 공구 — 있을 때만 톡 튀어나와서 테두리가 돎 */
+.gg-story{animation:ggPop .6s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes ggPop{0%{transform:scale(.2);opacity:0}65%{transform:scale(1.1);opacity:1}100%{transform:scale(1)}}
+.story .ring.gg{background:transparent!important}
+.story .ring.gg::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#FFD36E,#FF9F43,#FF4F8B,#FFD36E,#FFE9A8,#FF9F43,#FFD36E);z-index:0;animation:storyspin 3.2s linear infinite}
+.story .ring.gg.unseen::before{animation-duration:1.5s}
+.story .ring.gg>*{position:relative;z-index:1}
+.story .ring.gg .gg-ic{background:var(--s2);font-size:28px}
+.story .ring.gg .gg-badge{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);z-index:2;width:auto!important;height:auto!important;border:2px solid var(--bg)!important;border-radius:8px!important;
+  background:linear-gradient(135deg,#FF9F43,#FF4F8B);color:#fff;font-size:9.5px;font-weight:900;padding:1px 6px;line-height:1.35;white-space:nowrap;display:block!important}
+.gg-story .nm{font-size:11px;letter-spacing:-.4px;white-space:nowrap;overflow:visible;max-width:none}
+.gg-card{margin:6px 12px 18px;border-radius:18px;overflow:hidden;background:linear-gradient(160deg,rgba(255,159,67,.10),rgba(255,79,139,.06) 50%,transparent),var(--s1);border:1px solid rgba(255,159,67,.28);cursor:pointer}
+.gg-h{display:flex;align-items:center;gap:8px;padding:10px 12px}.gg-h b{font-size:14px}.gg-av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#FFD36E,#FF4F8B);font-size:15px}
+.gg-ad{font-size:10px;font-weight:800;color:var(--sub);border:1px solid var(--line2);border-radius:6px;padding:1px 5px}
+.gg-dd{margin-left:auto;font-size:11px;font-weight:800;color:#FF9F43;background:rgba(255,159,67,.14);border-radius:999px;padding:3px 8px}
+.gg-img{aspect-ratio:1;background:var(--s2)}.gg-img img{width:100%;height:100%;object-fit:cover;display:block}
+.gg-b{padding:12px 14px 14px;display:flex;flex-direction:column;gap:3px}.gg-b small{color:var(--sub);font-size:12px}.gg-b b{font-size:15.5px;line-height:1.35}
+.gg-b p{margin:4px 0 0;font-size:13px;color:var(--sub);line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.gg-p{display:flex;align-items:baseline;gap:6px;margin-top:2px}.gg-p em{font-style:normal;color:#FF4F8B;font-weight:900;font-size:16px}.gg-p strong{font-size:17px;font-weight:900}.gg-p s{color:var(--sub);font-size:12px}
+.gg-buy{margin-top:10px;border:0;border-radius:12px;padding:11px;font-weight:800;font-size:14px;color:#fff;background:linear-gradient(135deg,#FF9F43,#FF4F8B);cursor:pointer}
+.gg-rail{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -18px;scrollbar-width:none}.gg-rail::-webkit-scrollbar{display:none}
+.gg-slide{flex:0 0 100%;scroll-snap-align:center;padding:0 18px;box-sizing:border-box}.gg-slide .gg-img{border-radius:16px;overflow:hidden}.gg-slide .gg-b{padding:12px 2px 0}.gg-slide .gg-dd{margin:0 0 4px;align-self:flex-start}
+.gg-dots{display:flex;justify-content:center;gap:5px;margin-top:12px}.gg-dots i{width:6px;height:6px;border-radius:50%;background:var(--line2);transition:width .2s}.gg-dots i.on{background:#FF9F43;width:16px;border-radius:3px}
 .td-memo{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .vx-age{font-size:14px;font-weight:800;margin:-2px 0 10px;color:var(--ink)}.vx-age small{color:var(--sub);font-weight:600}
 .vx-sec{margin-bottom:8px}.vx-sh{font-size:12.5px;font-weight:800;color:var(--sub);margin:8px 0 2px}.vx-sh small{color:var(--accent2)}
@@ -2194,6 +2217,7 @@ async function startApp() {
     if (pr) { localStorage.removeItem('jia_openRoom'); setTab('chat'); setTimeout(() => openRoom(pr), 200); }
   });
   loadStories().then(renderStories);
+  loadGonggu();
   setTimeout(() => { loadDay(); loadFeeds(); loadEvents(); loadGrowth(); }, 500);   // 보조 탭 데이터는 잠시 뒤 → 핵심 로딩 대역폭 확보
   subscribe(); routeHash(); consumePendingNav();
   touchSeen(); setInterval(touchSeen, 120000);   // 마지막 접속 시간 갱신 (2분마다)
@@ -2784,8 +2808,16 @@ function renderStories() {
     return `<button class="story" data-u="${p.uid}" data-phone="${esc(p.phone)}" data-mine="${p.mine ? 1 : ''}" data-story="${p.hasStory ? 1 : ''}"><div class="ring ${ringCls}">${inner}
       ${p.mine ? '<span class="plus">+</span>' : p.on ? '<span class="dot"></span>' : ''}</div><span class="nm">${p.mine ? '내 스토리' : esc(p.nick)}</span></button>`;
   }).join('');
-  const sig = html.replace(/[?&]token=[^"&]*/g, '');   // 토큰 제외 비교 → 내용 같으면 안 그림(아바타 리로드 깜빡임 방지)
-  if (box._sig !== sig) { box._sig = sig; box.innerHTML = html; }
+  let ggHtml = '';
+  if ((S.gg || []).length) {
+    const g0 = S.gg[0], unseen = (localStorage.getItem(ggSeenKey()) || '') < ggNewest();
+    ggHtml = `<button class="story gg-story" data-gg="1"><div class="ring gg ${unseen ? 'unseen' : ''}">${g0.image_url ? `<img src="${esc(g0.image_url)}" alt="">` : '<span class="gg-ic">🛍️</span>'}
+      <span class="gg-badge">공구</span></div><span class="nm">지아아빠 공구</span></button>`;
+  }
+  const meIdx = html.indexOf('</button>') + 9;   // 내 스토리 바로 다음 자리
+  const html2 = ggHtml ? html.slice(0, meIdx) + ggHtml + html.slice(meIdx) : html;
+  const sig = html2.replace(/[?&]token=[^"&]*/g, '');   // 토큰 제외 비교 → 내용 같으면 안 그림(아바타 리로드 깜빡임 방지)
+  if (box._sig !== sig) { box._sig = sig; box.innerHTML = html2; }
 }
 /* ===== 스토리 (24시간 후 사라짐) ===== */
 function activeStoriesByPhone() {   // 전화번호별 활성 스토리(오래된→최신)
@@ -3139,7 +3171,68 @@ let feedObserver = null;
 // feedSlotHTML()이 카드 HTML을 반환하게만 바꾸면 됨. 지금은 '' → 화면 변화 없음.
 // 예) return `<div class="feed-slot" data-slot="${i}">...AdMob/공구...</div>`;
 const FEED_SLOT_EVERY = 6;                 // 카드 N개마다 슬롯 1개 (0이면 비활성)
-function feedSlotHTML(i) { return ''; }    // ← 광고/공구 붙일 때 여기만 수정
+function feedSlotHTML(i) {   // 진행 중인 공구가 있을 때만 카드(없으면 '' → 화면 변화 없음)
+  const L = S.gg || []; if (!L.length) return '';
+  const idx = (i - 1) % L.length, g = L[idx]; ggTrackLater(g.id, 'view', 'feed');
+  return `<div class="gg-card" data-ggi="${idx}">
+    <div class="gg-h"><span class="gg-av">🛍️</span><b>지아아빠 공구</b><span class="gg-ad">광고</span>${ggDday(g) ? `<span class="gg-dd">${ggDday(g)}</span>` : ''}</div>
+    ${g.image_url ? `<div class="gg-img"><img src="${esc(g.image_url)}" alt="" loading="lazy"></div>` : ''}
+    <div class="gg-b">${g.brand ? `<small>${esc(g.brand)}</small>` : ''}<b>${esc(g.title)}</b>${ggPrice(g)}
+      ${g.descr ? `<p>${esc(g.descr)}</p>` : ''}<button type="button" class="gg-buy" data-ggbuy="${idx}">공구 보러가기 ›</button></div></div>`;
+}
+/* ===== 지아아빠 공구 (컬렉티브 링크) — 진행 중인 공구가 있을 때만 노출 ===== */
+S.gg = [];
+async function loadGonggu() {
+  try { const { data } = await sb.from('gonggu').select('*').order('sort').order('created_at', { ascending: false }); S.gg = data || []; }
+  catch (_) { S.gg = []; }
+  renderStories(); if (S.tab === 'album' && S.albumView !== 'grid') renderAlbum();
+}
+const ggWon = n => n == null ? '' : Number(n).toLocaleString('ko-KR') + '원';
+function ggPrice(g) {
+  if (g.price == null) return '';
+  const off = g.orig_price && g.orig_price > g.price ? Math.round((1 - g.price / g.orig_price) * 100) : 0;
+  return `<div class="gg-p">${off ? `<em>${off}%</em>` : ''}<strong>${ggWon(g.price)}</strong>${off ? `<s>${ggWon(g.orig_price)}</s>` : ''}</div>`;
+}
+function ggDday(g) {
+  if (!g.ends_at) return ''; const ms = new Date(g.ends_at) - Date.now(); if (ms <= 0) return '';
+  const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5);
+  return d >= 1 ? `D-${d}` : h >= 1 ? `${h}시간 남음` : '곧 마감';
+}
+const _ggT = new Set();
+const ggFam = () => (typeof ACTIVE_FAM !== 'undefined' && ACTIVE_FAM) || S.me?.family_id || null;
+function ggTrackLater(id, kind, place) { const k = id + kind + place; if (_ggT.has(k)) return; _ggT.add(k);
+  setTimeout(() => { try { sb.rpc('gonggu_track', { p_item: id, p_kind: kind, p_place: place, p_family: ggFam() }); } catch (_) {} }, 400); }
+async function ggOpenLink(g, place) {
+  if (!g || !g.link) return;
+  try { sb.rpc('gonggu_track', { p_item: g.id, p_kind: 'click', p_place: place, p_family: ggFam() }); } catch (_) {}
+  try { if (isNative() && Cap.Plugins && Cap.Plugins.Browser) return await Cap.Plugins.Browser.open({ url: g.link }); } catch (_) {}
+  window.open(g.link, '_blank');
+}
+const ggSeenKey = () => 'jia_gg_seen';
+const ggNewest = () => (S.gg || []).reduce((a, g) => { const t = g.updated_at || g.created_at || ''; return a > t ? a : t; }, '');
+function openGonggu(start = 0) {
+  const L = S.gg || []; if (!L.length) return;
+  try { localStorage.setItem(ggSeenKey(), ggNewest()); } catch (_) {}
+  try { sb.rpc('gonggu_track', { p_item: null, p_kind: 'open', p_place: 'story', p_family: ggFam() }); } catch (_) {}
+  openModal(`<div class="sheet-h"><h3>🛍️ 지아아빠 공구 <span class="gg-ad" style="vertical-align:middle">광고</span></h3><button data-close>✕</button></div>
+    <div class="gg-rail" id="ggRail">${L.map((g, i) => `<div class="gg-slide" data-i="${i}">
+      ${g.image_url ? `<div class="gg-img"><img src="${esc(g.image_url)}" alt=""></div>` : ''}
+      <div class="gg-b">${ggDday(g) ? `<span class="gg-dd">${ggDday(g)}</span>` : ''}${g.brand ? `<small>${esc(g.brand)}</small>` : ''}<b>${esc(g.title)}</b>${ggPrice(g)}
+        ${g.descr ? `<p>${esc(g.descr)}</p>` : ''}<button type="button" class="gg-buy" data-ggbuy="${i}">공구 보러가기 ›</button></div></div>`).join('')}</div>
+    ${L.length > 1 ? `<div class="gg-dots">${L.map((_, i) => `<i class="${i === start ? 'on' : ''}"></i>`).join('')}</div>` : ''}
+    <p class="muted" style="font-size:11px;text-align:center;margin:10px 0 0">지아아빠가 직접 고른 공동구매예요 · 구매 시 판매 수수료를 받을 수 있어요</p>`, () => {
+    const rail = $('#ggRail'); if (!rail) return;
+    requestAnimationFrame(() => { rail.scrollLeft = start * rail.clientWidth; });
+    const seen = new Set();
+    const onScroll = () => { const i = Math.round(rail.scrollLeft / Math.max(1, rail.clientWidth));
+      $$('.gg-dots i').forEach((d, k) => d.classList.toggle('on', k === i));
+      if (L[i] && !seen.has(i)) { seen.add(i); ggTrackLater(L[i].id, 'view', 'story'); } };
+    rail.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+    $$('#ggRail [data-ggbuy]').forEach(b => b.onclick = () => ggOpenLink(L[+b.dataset.ggbuy], 'story'));
+    renderStories();
+  });
+}
+
 function renderAlbum() {
   const box = $('#feed');
   S.albumFilter ||= 'all'; S.albumView ||= (LS.get('jia_albumview', 'feed'));
@@ -3218,6 +3311,7 @@ $('#albumView').addEventListener('click', e => { const b = e.target.closest('but
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 2) { const v = dx < 0 ? 'grid' : 'feed'; if (S.albumView !== v) { S.albumView = v; LS.set('jia_albumview', v); renderAlbum(); reloadPosts(); $('#main').scrollTop = 0; } } }, { passive: true });
 })();
 $('#stories').addEventListener('click', e => { const b = e.target.closest('.story'); if (!b) return;
+  if (b.dataset.gg) return openGonggu(0);
   if (b.dataset.mine && e.target.closest('.plus')) return pickStory();
   if (b.dataset.story) return openStoryViewer(b.dataset.phone);
   if (b.dataset.mine) return pickStory();
@@ -3608,6 +3702,10 @@ async function toggleLike(id, forceOn = false) {
     await sb.from('post_likes').insert({ post_id: id }); }
 }
 
+$('#feed').addEventListener('click', e => {   // 공구 카드: 버튼=링크, 카드=넘겨보기
+  const buy = e.target.closest('[data-ggbuy]'); if (buy) { e.stopImmediatePropagation(); return ggOpenLink((S.gg || [])[+buy.dataset.ggbuy], 'feed'); }
+  const card = e.target.closest('.gg-card'); if (card) { e.stopImmediatePropagation(); return openGonggu(+card.dataset.ggi || 0); }
+}, true);
 $('#feed').addEventListener('click', async e => {
   const tcell = e.target.closest('.acell.textcell'); if (tcell) { S.albumView = 'feed'; LS.set('jia_albumview', 'feed'); $$('#albumView button').forEach(x => x.classList.toggle('on', x.dataset.v === 'feed')); renderAlbum();
     const el = $(`.card[data-id="${tcell.dataset.pid}"]`); el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -7367,7 +7465,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v333';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v334';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
