@@ -5043,6 +5043,9 @@ async function rbPlayable(qs, n = 12) {
 const RSWISS = s => `https://stream.srg-ssr.ch/m/${s}/mp3_128`;   // 스위스 공영(유럽 CDN, 매우 안정)
 const RP = s => `https://stream.radioparadise.com/${s}`;          // Radio Paradise(글로벌 CDN)
 const RADIO_CURATED = {
+  bbc: [
+    { name: 'BBC Radio 2', url: 'https://as-hls-ww-live.akamaized.net/pool_904/live/ww/bbc_radio_two/bbc_radio_two.isml/bbc_radio_two-audio=96000.norewind.m3u8' },
+  ],
   sleep: [
     { name: 'Radio Paradise · Mellow (잔잔)', url: RP('mellow-128') },
     { name: 'Radio Swiss Classic (클래식)', url: RSWISS('rsc_de') },
@@ -5063,6 +5066,7 @@ const RADIO_CURATED = {
   ],
 };
 const RADIO_CATS = [
+  { k: 'bbc',     label: '📻 BBC',     curated: 'bbc' },
   { k: 'fav',     label: '⭐ 즐겨찾기', fav: true },
   { k: 'sleep',   label: '🌙 수면',    curated: 'sleep' },
   { k: 'classic', label: '🎼 클래식',  curated: 'classic' },
@@ -5142,7 +5146,7 @@ function openRadio() {
     });
     $('#rdGo').onclick = doSearch;
     $('#rdQ').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); doSearch(); } });
-    loadCat(radioFavs().length ? RADIO_CATS[0] : RADIO_CATS[1]);   // 즐겨찾기 있으면 그걸로, 없으면 수면
+    loadCat(radioFavs().length ? RADIO_CATS.find(c => c.k === 'fav') : RADIO_CATS.find(c => c.k === 'bbc'));   // 즐겨찾기 있으면 그걸로, 없으면 BBC
   });
 }
 
@@ -6882,7 +6886,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v276';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v277';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
