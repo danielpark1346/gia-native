@@ -6458,7 +6458,9 @@ function renderChat(forceBottom) {
   markRead(); renderBadge(); hydrateLinkPreviews();
 }
 function scrollChat() { const c = $('#chat'); if (!c) return; const go = () => c.scrollTop = c.scrollHeight; requestAnimationFrame(go); setTimeout(go, 60); setTimeout(go, 180); }
-function renderBadge() { const n = S.me ? totalUnread() : 0; const b = $('#chatBadge'); b.textContent = n > 99 ? '99+' : n; b.classList.toggle('hidden', !n); }
+function renderBadge() { const n = S.me ? totalUnread() : 0; const b = $('#chatBadge'); b.textContent = n > 99 ? '99+' : n; b.classList.toggle('hidden', !n);
+  try { if (isNative()) { const B = Cap.Plugins && Cap.Plugins.Badge; if (B) { n > 0 ? B.set({ count: n }) : B.clear(); } } } catch (_) {}   // 앱 아이콘 배지(안읽음 수) — 네이티브 빌드에 Badge 플러그인 필요
+}
 
 const chatVisible = () => document.visibilityState === 'visible' && $('#s-app') && !$('#s-app').classList.contains('hidden')
   && S.chatView === 'room' && (matchMedia('(min-width:901px)').matches || S.tab === 'chat');
@@ -6913,7 +6915,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v280';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v281';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
