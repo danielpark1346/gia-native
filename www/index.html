@@ -229,7 +229,7 @@ aside{border-left:1px solid var(--line);background:var(--bg);display:flex;flex-d
 .hr-tx small{font-size:12px;color:var(--sub)}.hr-tx em{font-size:12.5px;color:var(--dim);font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hr-go{flex:none;color:var(--sub);font-size:15px;padding-right:4px}
 .hr-edit{flex:none;background:none;border:0;font-size:16px;padding:8px 6px}
-.hd-edit{background:var(--s3);border:0;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;color:var(--ink)}
+.sheet-h .hd-edit{flex:none;background:var(--s3)!important;border:0!important;border-radius:999px!important;padding:3px 9px!important;font-size:11.5px!important;font-weight:700;line-height:1.3!important;color:var(--sub)!important;width:auto!important;height:auto!important;min-width:0!important}
 .hd-memo{background:var(--s2);border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.45;white-space:pre-wrap;margin-bottom:12px}
 .hd-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .hd-it{aspect-ratio:1;border-radius:10px;overflow:hidden;border:1px solid var(--line2);background:var(--s2);padding:0;position:relative}
@@ -5777,7 +5777,7 @@ async function openHealthFiles(files) {
 }
 async function openHealthDetail(o) {
   const files = o.files || [];
-  openModal(`<div class="sheet-h"><h3>${o.icon} ${esc(o.title)}</h3><span style="display:flex;align-items:center;gap:4px">${o.canEdit ? '<button type="button" class="hd-edit" id="hdEdit">편집</button>' : ''}<button data-close>✕</button></span></div>
+  openModal(`<div class="sheet-h"><h3 style="display:flex;align-items:center;gap:8px;min-width:0"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${o.icon} ${esc(o.title)}</span>${o.canEdit ? '<button type="button" class="hd-edit" id="hdEdit">편집</button>' : ''}</h3><button data-close>✕</button></div>
     <p class="muted" style="font-size:13px;margin:-4px 0 12px">${esc(o.sub || '')}</p>
     ${o.memo ? `<div class="hd-memo">${esc(o.memo)}</div>` : ''}
     <div class="hd-grid" id="hdGrid">${files.length ? files.map((f, i) => f.type === 'pdf'
@@ -7238,7 +7238,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v318';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v319';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
