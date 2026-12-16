@@ -5713,16 +5713,46 @@ function renderHealth() {
   const box = $('#cmHealth'); if (!box) return;
   if (S.health == null) { box.innerHTML = '<p class="muted" style="padding:20px 2px">불러오는 중…</p>'; loadHealth(); return; }
   const canAdd = isParent() || isGod() || (S.me && (S.me.chon ?? 99) <= 2);
-  const list = S.health || [];
+  const recs = S.health || [];
+  const byEv = {}; recs.forEach(r => { if (r.event_id) (byEv[r.event_id] ||= []).push(r); });
+  const evs = (S.events || []).filter(e => ['vaccine','checkup','hospital'].includes(e.kind));
+  const entries = [];
+  evs.forEach(ev => entries.push({ t:'ev', ev, docs: byEv[ev.id] || [], date: evDay(ev) }));
+  recs.filter(r => !r.event_id).forEach(r => entries.push({ t:'rec', rec:r, date: r.record_date || dkey(r.created_at) }));
+  entries.sort((a,b) => String(b.date||'').localeCompare(String(a.date||'')));
   box.innerHTML = `<div class="hr-h"><b>🏥 건강기록</b>${canAdd ? '<button type="button" class="hr-add" id="hrAdd">＋ 기록 추가</button>' : ''}</div>
-    <p class="muted" style="font-size:12.5px;margin:-4px 0 12px">예방접종·검진·진료 서류를 사진이나 PDF로 등록해 보관해요.</p>
-    ${list.length ? list.map(hrCard).join('') : '<div class="empty" style="padding:30px 10px"><div class="big">🗂️</div>아직 등록된 건강기록이 없어요.<br><small class="muted">위 버튼으로 첫 서류를 등록해 보세요.</small></div>'}`;
+    <p class="muted" style="font-size:12.5px;margin:-4px 0 12px">캘린더의 병원·접종·검진 일정이 자동으로 여기 나타나요. 탭해서 서류(사진·PDF)를 등록·보관하세요.</p>
+    ${entries.length ? entries.map(hrEntry).join('') : '<div class="empty" style="padding:30px 10px"><div class="big">🗂️</div>아직 건강기록이 없어요.<br><small class="muted">캘린더에 병원·접종 일정을 넣거나 위 버튼으로 등록해 보세요.</small></div>'}`;
   const ab = $('#hrAdd'); if (ab) ab.onclick = () => openHealthAdd();
   $$('#cmHealth .hr-card').forEach(c => {
-    const r = () => (S.health || []).find(x => x.id === c.dataset.id);
-    const op = c.querySelector('.hr-open'); if (op) op.onclick = () => openHealthDoc(r());
-    const ed = c.querySelector('[data-hred]'); if (ed) ed.onclick = e => { e.stopPropagation(); openHealthAdd({ rec: r() }); };
+    if (c.dataset.ev) {
+      const ev = (S.events || []).find(x => x.id === c.dataset.ev);
+      const files = (byEv[c.dataset.ev] || []).flatMap(d => Array.isArray(d.files) ? d.files : []);
+      const op = c.querySelector('.hr-open'); if (op) op.onclick = () => files.length ? openHealthFiles(files) : openHealthAdd({ event: ev });
+      const add = c.querySelector('[data-evadd]'); if (add) add.onclick = e2 => { e2.stopPropagation(); openHealthAdd({ event: ev }); };
+    } else {
+      const r = () => recs.find(x => x.id === c.dataset.id);
+      const op = c.querySelector('.hr-open'); if (op) op.onclick = () => openHealthDoc(r());
+      const ed = c.querySelector('[data-hred]'); if (ed) ed.onclick = e2 => { e2.stopPropagation(); openHealthAdd({ rec: r() }); };
+    }
   });
+}
+function hrEntry(e) {
+  if (e.t === 'rec') return hrCard(e.rec);
+  const ev = e.ev, k = EVK[ev.kind] || EVK.etc, files = (e.docs || []).flatMap(d => Array.isArray(d.files) ? d.files : []);
+  return `<div class="hr-card hr-ev" data-ev="${ev.id}">
+    <button type="button" class="hr-open">
+      <span class="hr-ic">${k.i}</span>
+      <span class="hr-tx"><b>${esc(ev.title)}</b><small>${k.n} · ${fmtDate(evDay(ev))} · 서류 ${files.length}개</small>${files.length ? '' : '<em>탭해서 서류를 등록하세요</em>'}</span>
+      <span class="hr-go">${files.length ? '📎' : '＋'}</span>
+    </button>
+    <button type="button" class="hr-edit" data-evadd="${ev.id}" title="서류 추가">＋</button></div>`;
+}
+async function openHealthFiles(files) {
+  files = Array.isArray(files) ? files : []; if (!files.length) return toast('첨부된 서류가 없어요');
+  const imgs = files.filter(f => f.type === 'image'), pdfs = files.filter(f => f.type === 'pdf');
+  if (imgs.length) { const items = []; for (const f of imgs) { const u = await signPhoto(f.path); if (u) items.push({ src: u, name: f.name || 'gia', video: false }); } if (items.length) openViewer(items); }
+  for (const f of pdfs) { const u = await signPhoto(f.path); if (!u) continue; try { if (isNative() && Cap.Plugins && Cap.Plugins.Browser) await Cap.Plugins.Browser.open({ url: u }); else window.open(u, '_blank'); } catch (_) { window.open(u, '_blank'); } }
 }
 function hrCard(r) {
   const k = HRK[r.kind] || HRK.etc; const files = Array.isArray(r.files) ? r.files : [];
@@ -5795,16 +5825,7 @@ async function signPhoto(path, ttl = 6 * 3600) { try { const { data } = await sb
 async function openHealthDoc(r) {
   if (!r) return; const files = Array.isArray(r.files) ? r.files : [];
   if (!files.length) { openHealthAdd({ rec: r }); return; }
-  const imgs = files.filter(f => f.type === 'image'), pdfs = files.filter(f => f.type === 'pdf');
-  if (imgs.length) {
-    const items = [];
-    for (const f of imgs) { const u = await signPhoto(f.path); if (u) items.push({ src: u, name: f.name || 'gia', video: false }); }
-    if (items.length) openViewer(items);
-  }
-  for (const f of pdfs) {
-    const u = await signPhoto(f.path); if (!u) continue;
-    try { if (isNative() && Cap.Plugins && Cap.Plugins.Browser) await Cap.Plugins.Browser.open({ url: u }); else window.open(u, '_blank'); } catch (_) { window.open(u, '_blank'); }
-  }
+  openHealthFiles(files);
 }
 function renderCalTab() {
   if (!$('#p-cal') || !S.me) return;
@@ -7172,7 +7193,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v299';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v300';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
