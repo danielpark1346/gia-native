@@ -5728,7 +5728,7 @@ function renderHealth() {
       const ev = (S.events || []).find(x => x.id === c.dataset.ev);
       const files = (byEv[c.dataset.ev] || []).flatMap(d => Array.isArray(d.files) ? d.files : []);
       const op = c.querySelector('.hr-open'); if (op) op.onclick = () => files.length ? openHealthFiles(files) : openHealthAdd({ event: ev });
-      const add = c.querySelector('[data-evadd]'); if (add) add.onclick = e2 => { e2.stopPropagation(); openHealthAdd({ event: ev }); };
+      const add = c.querySelector('[data-evadd]'); if (add) add.onclick = e2 => { e2.stopPropagation(); const d = (byEv[c.dataset.ev] || [])[0]; d ? openHealthAdd({ rec: d }) : openHealthAdd({ event: ev }); };
     } else {
       const r = () => recs.find(x => x.id === c.dataset.id);
       const op = c.querySelector('.hr-open'); if (op) op.onclick = () => openHealthDoc(r());
@@ -5742,9 +5742,10 @@ function hrEntry(e) {
   return `<div class="hr-card hr-ev" data-ev="${ev.id}">
     <button type="button" class="hr-open">
       <span class="hr-ic">${k.i}</span>
-      <span class="hr-tx"><b>${esc(ev.title)}</b><small>${k.n} · ${fmtDate(evDay(ev))} · 서류 ${files.length}개</small>${files.length ? '' : '<em>탭해서 서류를 등록하세요</em>'}</span>
-      <span class="hr-go">${files.length ? '📎' : '＋'}</span>
-    </button></div>`;
+      <span class="hr-tx"><b>${esc(ev.title)}</b><small>${k.n} · ${fmtDate(evDay(ev))} · 서류 ${files.length}개</small></span>
+      <span class="hr-go">${files.length ? '📎' : ''}›</span>
+    </button>
+    ${!(isParent() || isGod() || (S.me && (S.me.chon ?? 99) <= 2)) ? '' : `<button type="button" class="hr-edit" data-evadd="${ev.id}" title="서류 등록·수정">✏️</button>`}</div>`;
 }
 async function openHealthFiles(files) {
   files = Array.isArray(files) ? files : []; if (!files.length) return toast('첨부된 서류가 없어요');
@@ -7188,7 +7189,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v309';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v310';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
