@@ -6811,13 +6811,37 @@ async function trayNotis() {
   } catch (_) { return []; }
 }
 async function renderBell() {
-  let count = 0; try { count = (await trayNotis()).length; } catch (_) {}
+  let count = 0; try { count = appNotis().length + (await trayNotis()).length; } catch (_) {}
   const needEnable = !(await pushActive()) && pushSupported() && Notification.permission !== 'denied';
   const b = $('#bellDot'); if (b) b.classList.toggle('hidden', !(count > 0 || needEnable));
 }
-// 벨 아이콘 → 알림함 (상태표시줄 알림과 동기화: 거기서 지워지면 여기서도 사라짐)
+// 앱 안의 안읽은 메시지를 알림함에 표시 (읽음 상태에 연동 → 읽으면 자동으로 사라짐)
+function appNotis() {
+  const out = []; if (!S.me || !Array.isArray(S.allMsgs)) return out;
+  const rooms = {};
+  S.allMsgs.forEach(m => {
+    if (isMineMsg(m) || !visibleMsg(m) || isBlockedUid(m.created_by)) return;
+    const room = m.room || 'family';
+    if (m.id <= myLastRead(room)) return;
+    (rooms[room] ||= []).push(m);
+  });
+  Object.entries(rooms).forEach(([room, msgs]) => {
+    msgs.sort((a, b) => a.id - b.id);
+    const last = msgs[msgs.length - 1];
+    out.push({ title: `💬 ${roomName(room)}`, body: `${nameOf(last.created_by)}: ${msgPreview(last)}` + (msgs.length > 1 ? ` 외 ${msgs.length - 1}건` : ''), timestamp: new Date(last.created_at).getTime(), data: { url: './#chat', room }, _app: true, close() {} });
+  });
+  return out;
+}
+async function markRoomRead(room) {
+  const msgs = S.allMsgs.filter(m => (m.room || 'family') === room); if (!msgs.length || !S.me) return;
+  const maxId = Math.max(...msgs.map(m => m.id));
+  (S.reads[room] ||= {})[S.me.user_id] = maxId;
+  try { await sb.from('chat_reads').upsert({ family_id: VFAM || ACTIVE_FAM || S.me.family_id, user_id: S.me.user_id, room, last_read_id: maxId, updated_at: new Date().toISOString() }, { onConflict: 'family_id,user_id,room' }); } catch (_) {}
+  renderBadge(); renderBell();
+}
+// 벨 아이콘 → 알림함 (안읽은 메시지 + 상태표시줄 알림, 읽으면 사라짐)
 async function openNotiInbox() {
-  let notis = (await trayNotis()).slice().sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+  let notis = [...appNotis(), ...(await trayNotis())].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
   const timeTxt = ts => { if (!ts) return ''; const m = (Date.now() - ts) / 6e4; return m < 1 ? '방금' : m < 60 ? `${Math.floor(m)}분 전` : m < 1440 ? `${Math.floor(m / 60)}시간 전` : `${Math.floor(m / 1440)}일 전`; };
   const body = notis.length
     ? `<div class="noti-list">${notis.map((n, i) => `<div class="noti-row" data-i="${i}"><div class="noti-tx"><b>${esc(n.title || '알림')}</b><span>${esc(n.body || '')}</span>${n.timestamp ? `<em>${timeTxt(n.timestamp)}</em>` : ''}</div><button type="button" class="noti-x" data-xi="${i}" aria-label="지우기">✕</button></div>`).join('')}</div>`
@@ -6826,10 +6850,10 @@ async function openNotiInbox() {
     ${notis.length > 1 ? '<button type="button" class="ghost" id="niClear" style="width:100%;margin-bottom:10px">모두 지우기</button>' : ''}
     ${body}`, () => {
     $('#niSet').onclick = () => { closeModal(); openNotiSettings(); };
-    $('#niClear') && ($('#niClear').onclick = () => { notis.forEach(n => { try { n.close(); } catch (_) {} }); renderBell(); closeModal(); });
+    $('#niClear') && ($('#niClear').onclick = () => { notis.forEach(n => { if (n._app && n.data && n.data.room) markRoomRead(n.data.room); else { try { n.close(); } catch (_) {} } }); renderBell(); closeModal(); });
     $$('#sheet .noti-row').forEach(row => row.onclick = ev => {
       const i = +row.dataset.i, n = notis[i]; if (!n) return;
-      if (ev.target.closest('[data-xi]')) { try { n.close(); } catch (_) {} row.remove(); renderBell(); if (!$$('#sheet .noti-row').length) closeModal(); return; }
+      if (ev.target.closest('[data-xi]')) { if (n._app && n.data && n.data.room) markRoomRead(n.data.room); else { try { n.close(); } catch (_) {} } row.remove(); renderBell(); if (!$$('#sheet .noti-row').length) closeModal(); return; }
       const dt = n.data || {}; try { n.close(); } catch (_) {} closeModal(); renderBell();
       navTarget({ tab: (String(dt.url || '').split('#')[1] || ''), room: dt.room || '', target: dt.target || '' });
     });
@@ -6889,7 +6913,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v279';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v280';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
