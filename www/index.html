@@ -1658,7 +1658,8 @@ function saveCache() {
   const put = (nP, nM, withUrls) => {
     const snap = { ts: Date.now(), uid, famId: (ACTIVE_FAM || ''), fam: S.fam, members: S.members,
       posts: (S.posts || []).slice(-nP), allMsgs: (S.allMsgs || []).slice(-nM),
-      feeds: (S.feeds || []).slice(-60), urls: withUrls ? S.urls : {} };
+      feeds: (S.feeds || []).slice(-60), urls: withUrls ? S.urls : {},
+      reads: S.readsReady ? S.reads : null, cleared: S.cleared || {} };
     localStorage.setItem(CKEY, JSON.stringify(snap));
   };
   try { put(200, 300, true); }
@@ -1676,6 +1677,8 @@ function hydrateCache() {
     if (snap.members && Object.keys(snap.members).length) S.members = snap.members;
     if (Array.isArray(snap.posts)) S.posts = snap.posts;
     if (Array.isArray(snap.allMsgs)) S.allMsgs = snap.allMsgs;
+    if (snap.reads && typeof snap.reads === 'object') { S.reads = snap.reads; S.readsReady = true; }   // 읽음 상태도 같이 복원 → 첫 화면부터 정확한 안읽음 수
+    if (snap.cleared && typeof snap.cleared === 'object') S.cleared = snap.cleared;
     if (Array.isArray(snap.feeds)) S.feeds = snap.feeds;
     if (snap.urls) S.urls = { ...snap.urls, ...S.urls };
     return true;
@@ -6216,7 +6219,7 @@ $('#p-cal').addEventListener('click', e => {
 /* =========================================================
  *  대화: 가족 단톡 + 1:1 DM + 단체방 (인스타 DM 구조)
  * ========================================================= */
-S.room = 'family'; S.chatView = 'inbox'; S.allMsgs = []; S.msgs = []; S.reads = {}; S.rx = {}; S.rooms = {}; S.cleared = {}; S.typing = {};
+S.room = 'family'; S.chatView = 'inbox'; S.allMsgs = []; S.msgs = []; S.reads = {}; S.readsReady = false; S.rx = {}; S.rooms = {}; S.cleared = {}; S.typing = {};
 const dmRoom = phone => 'dm:' + [S.me.phone, phone].sort().join('-');
 const personByPhone = ph => Object.values(S.members).find(m => m.phone === ph && m.avatar_path) || Object.values(S.members).find(m => m.phone === ph);
 const otherPhones = () => [...new Set(Object.values(S.members).map(m => m.phone))].filter(p => p !== S.me.phone);
@@ -6289,7 +6292,8 @@ const kindPrev = k => k === 'poll' ? '📊 투표' : k === 'post' ? '📷 게시
 function xspaceUnread() { return (S.overview || []).filter(o => o.family_id !== homeFam()).reduce((s, o) => s + (o.unread || 0), 0); }
 async function loadReads() {
   const { data } = await sb.from('chat_reads').select('user_id,room,last_read_id');
-  S.reads = {}; (data || []).forEach(r => { (S.reads[r.room] ||= {})[r.user_id] = r.last_read_id; });
+  if (!data) return;   // 실패 시 캐시된 읽음 상태 유지
+  S.reads = {}; data.forEach(r => { (S.reads[r.room] ||= {})[r.user_id] = r.last_read_id; }); S.readsReady = true;
 }
 async function loadReactions() {
   const ids = S.allMsgs.map(m => m.id); if (!ids.length) { S.rx = {}; return; }
@@ -6304,7 +6308,7 @@ const iLiked = pl => (pl || []).some(l => personOf(l.user_id) === S.me.phone);
 const isMineMsg = m => personOf(m.created_by) === (S.me.phone || personOf(S.me.user_id));
 const msgPreview = m => (m.kind === 'poll' || m.poll) ? ('📊 ' + (m.poll?.q || '투표')) : m.kind === 'post' ? '📷 게시물' : m.kind === 'image' ? '📷 사진' : m.kind === 'video' ? '🎬 영상' : m.kind === 'sticker' ? '😊 스티커' : m.kind === 'file' ? ('📄 ' + (m.file_name || '파일')) : m.kind === 'storyreply' ? ('💬 ' + (m.body || '스토리 답장')) : m.body;
 function myLastRead(room) { let mx = 0; Object.entries(S.reads[room] || {}).forEach(([u, id]) => { if (personOf(u) === S.me.phone) mx = Math.max(mx, id); }); return mx; }
-function unreadIn(room) { const last = myLastRead(room); return S.allMsgs.filter(m => (m.room || 'family') === room && m.id > last && !isMineMsg(m) && visibleMsg(m)).length; }
+function unreadIn(room) { if (!S.readsReady) return 0; const last = myLastRead(room); return S.allMsgs.filter(m => (m.room || 'family') === room && m.id > last && !isMineMsg(m) && visibleMsg(m)).length; }
 function totalUnread() {
   const HF = homeFam();
   let homeN;
@@ -6824,7 +6828,7 @@ function renderBadge() { const n = S.me ? totalUnread() : 0; const b = $('#chatB
 // 앱 아이콘 배지(안읽음 수): 백그라운드 전환 시점에만 설정 → 시작 직후 읽음정보 로드 전 오계산(289 등) 방지
 // 아이콘 배지 = 안읽은 메시지 + 메시지 외 알림 누적(extra, 서버값 캐시). 동기적으로 캐시값 사용(백그라운드 전환 시에도 즉시 반영).
 function setNativeBadge() {
-  try { if (!isNative() || !started) return; const B = Cap.Plugins && Cap.Plugins.Badge; if (!B) return; const n = S.me ? (totalUnread() + (S.extra || 0)) : 0; n > 0 ? B.set({ count: n }) : B.clear(); } catch (_) {}
+  try { if (!isNative() || !started || !S.readsReady) return; const B = Cap.Plugins && Cap.Plugins.Badge; if (!B) return; const n = S.me ? (totalUnread() + (S.extra || 0)) : 0; n > 0 ? B.set({ count: n }) : B.clear(); } catch (_) {}
 }
 const SEC_TABS = ['today', 'cal', 'album', 'feed'];
 function sectionOfTab(t) { return SEC_TABS.includes(t) ? t : null; }
@@ -7328,7 +7332,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v325';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v326';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
