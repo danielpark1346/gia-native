@@ -3601,20 +3601,24 @@ function closeCmtSheet() {
 /* ===== 게시물 수정·삭제 (인스타식: ⋯ → 수정 / 삭제) ===== */
 function openPostMenu(id) {
   const p0 = S.posts.find(x => x.id === id); if (!p0) return;
-  const owner = canEdit(p0);
+  // 메뉴는 "내 글이냐"로만 판단: 내 글=수정/삭제, 남의 글=신고/차단(+부모는 관리 삭제)
+  const mine = p0.created_by === S.me.user_id || (S.members[p0.created_by]?.phone && S.members[p0.created_by].phone === S.me.phone);
+  const mod = !mine && isParent();
   openModal(`<div class="amenu">
-      ${owner ? `<button id="pmEdit">✏️ 게시물 수정</button>
+      ${mine ? `<button id="pmEdit">✏️ 게시물 수정</button>
       <button id="pmDel" class="danger">🗑 게시물 삭제</button>` : `
       <button id="pmReport">🚩 게시물 신고</button>
-      <button id="pmBlock" class="danger">🚫 작성자 차단</button>`}
+      <button id="pmBlock" class="danger">🚫 작성자 차단</button>
+      ${mod ? `<button id="pmDel" class="danger">🗑 게시물 삭제 (관리자)</button>` : ''}`}
       <button data-close>취소</button></div>`, () => {
-    if (owner) {
+    if (mine) {
       $('#pmEdit').onclick = () => openPostEdit(id);
       $('#pmDel').onclick = () => deletePost(id);
     } else {
       const ap = S.members[p0.created_by]; const ph = ap?.phone, nk = ap?.nickname || '작성자';
       $('#pmReport').onclick = () => reportContent('post', id, ph, '이 게시물');
       $('#pmBlock').onclick = () => toggleBlock(ph, nk);
+      if (mod) $('#pmDel').onclick = () => deletePost(id);
     }
   });
 }
@@ -6803,7 +6807,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v268';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v269';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
