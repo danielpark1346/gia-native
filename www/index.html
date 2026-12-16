@@ -2504,8 +2504,8 @@ async function saveMedia() {
       return;
     }
     if (isNative) {
-      // 네이티브인데 Media 플러그인이 없으면 → 가짜 성공 대신 공유 시트로(거기서 '이미지 저장' 가능)
-      await nativeShare({ url: it.src, title: 'Gia 가족 앨범', text: it.video ? '지아 영상' : '지아 사진' });
+      // 네이티브인데 Media 플러그인이 없는 구버전 빌드 → 공유 시트 없이 안내만
+      toast('사진 저장은 최신 버전 앱에서 돼요. 앱을 업데이트해주세요.');
       return;
     }
     // 웹: 다운로드
@@ -2514,9 +2514,7 @@ async function saveMedia() {
     setTimeout(() => URL.revokeObjectURL(u), 8000); toast('저장했어요');
   } catch (e) {
     console.error('[saveMedia]', e);
-    // 저장 실패 시 공유 시트로 폴백(거기서 저장 가능)
-    try { await nativeShare({ url: it.src, title: 'Gia 가족 앨범', text: it.video ? '지아 영상' : '지아 사진' }); }
-    catch (_) { toast('저장할 수 없어요: ' + (e && e.message ? e.message : e)); }
+    toast('저장 실패: ' + (e && e.message ? e.message : '다시 시도해주세요'));
   }
 }
 async function shareMedia() {
@@ -6805,7 +6803,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v265';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v266';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
