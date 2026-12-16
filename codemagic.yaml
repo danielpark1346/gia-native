@@ -45,8 +45,12 @@ workflows:
             perl -0pi -e 's/<application/<uses-permission android:name="android.permission.READ_CONTACTS"\/>\n    <uses-permission android:name="android.permission.WRITE_CONTACTS"\/>\n    <application/' "$M"
           fi
           grep -q "permission.AD_ID" "$M" || perl -0pi -e 's/<application/<uses-permission android:name="com.google.android.gms.permission.AD_ID"\/>\n    <application/' "$M"
-          # 갤러리 저장(@capacitor-community/media): 구형 안드로이드 저장 권한 + 13+ 미디어 읽기 권한
-          grep -q "WRITE_EXTERNAL_STORAGE" "$M" || perl -0pi -e 's/<application/<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"\/>\n    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"\/>\n    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO"\/>\n    <application/' "$M"
+          # 갤러리 "저장"만 함 → READ_MEDIA 불필요. 구형(API<=28) 저장용 WRITE_EXTERNAL_STORAGE만 유지.
+          # tools 네임스페이스 보장 (manifest 머지에서 권한 제거용)
+          grep -q 'xmlns:tools=' "$M" || perl -0pi -e 's/<manifest /<manifest xmlns:tools="http:\/\/schemas.android.com\/tools" /' "$M"
+          grep -q "WRITE_EXTERNAL_STORAGE" "$M" || perl -0pi -e 's/<application/<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"\/>\n    <application/' "$M"
+          # READ_MEDIA_IMAGES/VIDEO 명시적 제거 — 플러그인이 선언해도 머지 단계에서 삭제 (Google Play 사진/동영상 권한 선언 회피)
+          grep -q 'READ_MEDIA_IMAGES" tools:node="remove"' "$M" || perl -0pi -e 's/<application/<uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:node="remove"\/>\n    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" tools:node="remove"\/>\n    <application/' "$M"
           echo "--- manifest perms ---"; grep -E "uses-permission|<application" "$M"
       - name: Firebase config (google-services.json)
         script: cp native-config/google-services.json android/app/google-services.json
