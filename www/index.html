@@ -217,6 +217,22 @@ aside{border-left:1px solid var(--line);background:var(--bg);display:flex;flex-d
 .evd-ic{flex:none;width:20px;text-align:center}
 .evd-l{flex:none;width:66px;color:var(--dim);font-size:13px}
 .evd-v{flex:1;min-width:0;color:var(--ink);word-break:break-word;line-height:1.45}
+/* 건강기록 */
+.hr-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.hr-h b{font-size:16px}
+.hr-add{background:var(--soft);color:var(--accent2);border-radius:10px;padding:7px 12px;font-weight:700;font-size:13px}
+.evd-docs{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}.evd-docs>b{font-size:14px}
+.hr-card{display:flex;align-items:center;gap:4px;background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:4px 6px 4px 4px;margin-bottom:8px}
+.hr-card .hr-open{all:unset;display:flex;gap:10px;align-items:center;flex:1;min-width:0;cursor:pointer;padding:8px}
+.hr-ic{font-size:24px;flex:none;width:30px;text-align:center}
+.hr-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.hr-tx b{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hr-tx small{font-size:12px;color:var(--sub)}.hr-tx em{font-size:12.5px;color:var(--dim);font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hr-go{flex:none;color:var(--sub);font-size:15px;padding-right:4px}
+.hr-edit{flex:none;background:none;border:0;font-size:16px;padding:8px 6px}
+.hr-files{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.hr-f{display:flex;align-items:center;gap:8px;background:var(--s2);border:1px solid var(--line2);border-radius:10px;padding:8px 10px;font-size:13px}
+.hr-f span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hr-f button{flex:none;background:none;border:0;color:var(--dim);font-size:15px;padding:2px 4px}
 /* 자장가 */
 .lulla{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
 .lulla-h{font-size:14px;font-weight:700;margin-bottom:9px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
@@ -1418,10 +1434,11 @@ span.av-s{display:inline-grid}
     <!-- 수유 -->
     <div class="pane hidden" id="p-cal">
       <div class="cal2-h"><button id="cmPrev">‹</button><b id="cmLabel"></b><button id="cmNext">›</button><button class="ghost" id="cmToday">오늘</button></div>
-      <div class="seg calviewseg" id="calView"><button type="button" data-v="cal" class="on">📅 캘린더</button><button type="button" data-v="todo">📋 할일</button></div>
+      <div class="seg calviewseg" id="calView"><button type="button" data-v="cal" class="on">📅 캘린더</button><button type="button" data-v="todo">📋 할일</button><button type="button" data-v="health">🏥 건강기록</button></div>
       <div class="cal2" id="cmGrid"></div>
       <div class="box cm-day" id="cmDay"></div>
       <div class="box cm-day hidden" id="cmTodoView"></div>
+      <div class="box cm-day hidden" id="cmHealth"></div>
       <div class="box" id="cmUpcoming"></div>
       <div class="box" id="cmVax"></div>
     </div>
@@ -1616,7 +1633,7 @@ const DIAPER = { pee:'소변', poo:'대변', both:'소변+대변' };
 let sb, channel, deferredInstall = null;
 const S = { me:null, members:{}, babies:[], babyId:null, fam:{ baby_name:'박지아', baby_first:'지아', baby_surname:'박', baby_gender:null, emoji_set:{}, baby_birth:null, feed_interval_min:180 },
   posts:[], urls:{}, stories:[], storySeen:new Set(), storyLikes:new Set(), storyLikeCnt:{}, storyCmtCnt:{}, logDate: dkey(new Date()), logs:[], feeds:[], msgs:[], online:new Set(),
-  tab:'album', unread:0, calMonth:null, extra:0, unseen:{}, notis:[], godView:null, bottle:{ kind:'formula', ml:60, mode:'timer', start:null } };
+  tab:'album', unread:0, calMonth:null, extra:0, unseen:{}, notis:[], godView:null, health:null, bottle:{ kind:'formula', ml:60, mode:'timer', start:null } };
 /* ----- 로컬 데이터 캐시: 앱 열면 마지막 데이터를 즉시 보여주고 백그라운드로 갱신 (인스타식) ----- */
 const CKEY = 'gia_cache_v2';   // v2: 가족ID(famId) 포함 + god/크로스테넌트 잔상 방지 (기존 v1 캐시는 자동 폐기)
 function saveCache() {
@@ -3184,7 +3201,10 @@ function addAction() {
     if (S.chatView !== 'room') return { icon: 'msg', title: '새 메시지 · 단체방 만들기', run: openNewChat };
     return S.room === 'family' && !isParent() ? null : { icon: 'inv', title: '대화상대 초대', run: () => inviteToRoom(S.room) };
   }
-  if (t === 'cal') return { icon: 'cal', title: '일정 추가', run: () => openEventForm({ date: S.calSel }) };
+  if (t === 'cal') {
+    if (S.calView === 'health') return { icon: 'plus', title: '건강기록 추가', run: () => openHealthAdd() };
+    return { icon: 'cal', title: '일정 추가', run: () => openEventForm({ date: S.calSel }) };
+  }
   if (t === 'today') return isParent() ? { icon: 'log', title: '기록 추가', run: openLogPicker } : null;
   if (t === 'feed') return canFeed() ? { icon: 'log', title: '수유 기록', run: openFeedPicker } : null;
   return { icon: 'plus', title: '사진·영상 올리기', run: () => $('#fab').click() };
@@ -5682,13 +5702,120 @@ function renderTodoView() {
     if (error) { c.disabled = false; c.checked = true; return toast('처리 실패: ' + error.message); } toast('다시 할 일로 옮겼어요'); await loadEvents(); });
   $$('#cmTodoView [data-tved]').forEach(b => b.onclick = () => { const t = S.events.find(x => x.id === b.dataset.tved); if (t) openTodoForm(t); });
 }
+/* ===== 건강기록 ===== */
+const HRK = { vaccine:{i:'💉',n:'예방접종'}, checkup:{i:'🩺',n:'영유아 검진'}, hospital:{i:'🏥',n:'병원 진료'}, test:{i:'🧪',n:'검사 결과'}, receipt:{i:'🧾',n:'영수증·서류'}, etc:{i:'📄',n:'기타'} };
+async function loadHealth() {
+  try { const { data } = await sb.from('health_records').select('*').order('record_date', { ascending:false, nullsFirst:false }).order('created_at', { ascending:false });
+    S.health = Array.isArray(data) ? data : []; } catch (_) { S.health = []; }
+  if (S.calView === 'health') renderHealth();
+}
+function renderHealth() {
+  const box = $('#cmHealth'); if (!box) return;
+  if (S.health == null) { box.innerHTML = '<p class="muted" style="padding:20px 2px">불러오는 중…</p>'; loadHealth(); return; }
+  const canAdd = isParent() || isGod() || (S.me && (S.me.chon ?? 99) <= 2);
+  const list = S.health || [];
+  box.innerHTML = `<div class="hr-h"><b>🏥 건강기록</b>${canAdd ? '<button type="button" class="hr-add" id="hrAdd">＋ 기록 추가</button>' : ''}</div>
+    <p class="muted" style="font-size:12.5px;margin:-4px 0 12px">예방접종·검진·진료 서류를 사진이나 PDF로 등록해 보관해요.</p>
+    ${list.length ? list.map(hrCard).join('') : '<div class="empty" style="padding:30px 10px"><div class="big">🗂️</div>아직 등록된 건강기록이 없어요.<br><small class="muted">위 버튼으로 첫 서류를 등록해 보세요.</small></div>'}`;
+  const ab = $('#hrAdd'); if (ab) ab.onclick = () => openHealthAdd();
+  $$('#cmHealth .hr-card').forEach(c => {
+    const r = () => (S.health || []).find(x => x.id === c.dataset.id);
+    const op = c.querySelector('.hr-open'); if (op) op.onclick = () => openHealthDoc(r());
+    const ed = c.querySelector('[data-hred]'); if (ed) ed.onclick = e => { e.stopPropagation(); openHealthAdd({ rec: r() }); };
+  });
+}
+function hrCard(r) {
+  const k = HRK[r.kind] || HRK.etc; const files = Array.isArray(r.files) ? r.files : [];
+  const mine = isMyUid(r.created_by) || isParent() || isGod();
+  return `<div class="hr-card" data-id="${r.id}">
+    <button type="button" class="hr-open">
+      <span class="hr-ic">${k.i}</span>
+      <span class="hr-tx"><b>${esc(r.title)}</b><small>${k.n}${r.record_date ? ' · ' + fmtDate(r.record_date) : ''} · 서류 ${files.length}개</small>${r.memo ? `<em>${esc(r.memo)}</em>` : ''}</span>
+      <span class="hr-go">${files.length ? '📎' : ''}›</span>
+    </button>
+    ${mine ? `<button type="button" class="hr-edit" data-hred="${r.id}" title="수정">✏️</button>` : ''}</div>`;
+}
+function openHealthAdd(opt = {}) {
+  const r = opt.rec || {}, ev = opt.event;
+  const kind0 = r.kind || (ev ? (['vaccine','checkup','hospital'].includes(ev.kind) ? ev.kind : 'etc') : 'vaccine');
+  const title0 = r.title || (ev ? ev.title : '');
+  const date0 = r.record_date || (ev ? evDay(ev) : (S.calSel || dkey(new Date())));
+  let pend = []; const existing = (Array.isArray(r.files) ? r.files : []).slice();
+  openModal(`<div class="sheet-h"><h3>${r.id ? '건강기록 수정' : '건강기록 추가'}</h3><button data-close>✕</button></div>
+    <label>제목</label><input id="hrT" maxlength="60" value="${esc(title0)}" placeholder="예: BCG 접종, 2차 영유아검진">
+    <label>종류</label><div class="chips" id="hrK">${Object.entries(HRK).map(([k,v])=>`<button type="button" data-v="${k}" class="${k===kind0?'on':''}">${v.i} ${v.n}</button>`).join('')}</div>
+    <label style="margin-top:4px">날짜</label><input id="hrD" type="date" value="${date0}">
+    <label>서류 (사진·PDF)</label><div id="hrFiles" class="hr-files"></div>
+    <button type="button" class="ghost" id="hrPick" style="width:100%;margin-top:6px">＋ 사진·PDF 추가</button>
+    <input type="file" id="hrFile" accept="image/*,application/pdf" multiple hidden>
+    <label>메모</label><textarea id="hrM" maxlength="500" placeholder="병원·접종명·결과 등">${esc(r.memo||'')}</textarea>
+    <label>공개 범위</label>${visPicker('hr', r.max_chon ?? 99, r.vis_side, { self:true })}
+    <button class="primary" id="hrSave" style="margin-top:12px">${r.id ? '저장' : '등록'}</button>`, () => {
+    let kind = kind0;
+    $('#hrK').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; kind = b.dataset.v; $$('#hrK button').forEach(x => x.classList.toggle('on', x === b)); };
+    bindVisPicker('hr');
+    const renderFiles = () => {
+      $('#hrFiles').innerHTML = ([...existing.map((f,i)=>`<div class="hr-f"><span>${f.type==='pdf'?'📄':'🖼'} ${esc(f.name||'파일')}</span><button type="button" data-rmx="${i}">✕</button></div>`),
+        ...pend.map((f,i)=>`<div class="hr-f"><span>${f.type==='pdf'?'📄':'🖼'} ${esc(f.name)}</span><button type="button" data-rmp="${i}">✕</button></div>`)].join('')) || '<p class="muted" style="font-size:12px;margin:2px">첨부한 서류가 없어요.</p>';
+      $$('#hrFiles [data-rmx]').forEach(b=>b.onclick=()=>{ existing.splice(+b.dataset.rmx,1); renderFiles(); });
+      $$('#hrFiles [data-rmp]').forEach(b=>b.onclick=()=>{ pend.splice(+b.dataset.rmp,1); renderFiles(); });
+    };
+    renderFiles();
+    $('#hrPick').onclick = () => $('#hrFile').click();
+    $('#hrFile').onchange = e => { [...e.target.files].forEach(f => pend.push({ file:f, type: f.type==='application/pdf'?'pdf':'image', name:f.name })); e.target.value=''; renderFiles(); };
+    $('#hrSave').onclick = async () => {
+      const title = $('#hrT').value.trim(); if (!title) return toast('제목을 입력해주세요');
+      const btn = $('#hrSave'); btn.disabled = true; btn.textContent = '저장 중…';
+      try {
+        const up = await uploadHealthFiles(pend);
+        const vis = readVis('hr'); const files = [...existing, ...up];
+        const row = { title, kind, record_date: $('#hrD').value || null, files, memo: $('#hrM').value.trim() || null,
+          max_chon: vis.max_chon ?? 99, vis_side: vis.vis_side || null, baby_id: S.babyId || null };
+        if (ev) row.event_id = ev.id;
+        if (r.id) { const { error } = await sb.from('health_records').update(row).eq('id', r.id); if (error) throw error; }
+        else { row.family_id = VFAM || ACTIVE_FAM || S.me.family_id; const { error } = await sb.from('health_records').insert(row); if (error) throw error; }
+        closeModal(); toast('건강기록을 저장했어요'); await loadHealth();
+      } catch (err) { toast('저장 실패: ' + (err.message || err)); btn.disabled = false; btn.textContent = r.id ? '저장' : '등록'; }
+    };
+  });
+}
+async function uploadHealthFiles(pend) {
+  const out = [];
+  for (const p of pend) {
+    const ext = p.type === 'pdf' ? 'pdf' : ((p.file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g,'') || 'jpg');
+    const path = `${S.me.user_id}/health/${crypto.randomUUID()}.${ext}`;
+    const ct = p.type === 'pdf' ? 'application/pdf' : (p.file.type || 'image/jpeg');
+    const { error } = await sb.storage.from('photos').upload(path, p.file, { contentType: ct });
+    if (error) throw error;
+    out.push({ path, name: p.name, type: p.type });
+  }
+  return out;
+}
+async function signPhoto(path, ttl = 6 * 3600) { try { const { data } = await sb.storage.from('photos').createSignedUrl(path, ttl); return data?.signedUrl || ''; } catch (_) { return ''; } }
+async function openHealthDoc(r) {
+  if (!r) return; const files = Array.isArray(r.files) ? r.files : [];
+  if (!files.length) { openHealthAdd({ rec: r }); return; }
+  const imgs = files.filter(f => f.type === 'image'), pdfs = files.filter(f => f.type === 'pdf');
+  if (imgs.length) {
+    const items = [];
+    for (const f of imgs) { const u = await signPhoto(f.path); if (u) items.push({ src: u, name: f.name || 'gia', video: false }); }
+    if (items.length) openViewer(items);
+  }
+  for (const f of pdfs) {
+    const u = await signPhoto(f.path); if (!u) continue;
+    try { if (isNative() && Cap.Plugins && Cap.Plugins.Browser) await Cap.Plugins.Browser.open({ url: u }); else window.open(u, '_blank'); } catch (_) { window.open(u, '_blank'); }
+  }
+}
 function renderCalTab() {
   if (!$('#p-cal') || !S.me) return;
   S.calView ||= 'cal';
-  const todoView = S.calView === 'todo';
+  const todoView = S.calView === 'todo', healthView = S.calView === 'health';
+  const calHidden = todoView || healthView;
   $$('#calView button').forEach(x => x.classList.toggle('on', x.dataset.v === S.calView));
-  ['cmGrid', 'cmDay', 'cmUpcoming', 'cmVax', 'cmPrev', 'cmNext', 'cmLabel', 'cmToday'].forEach(id => $('#' + id)?.classList.toggle('hidden', todoView));
+  ['cmGrid', 'cmDay', 'cmUpcoming', 'cmVax', 'cmPrev', 'cmNext', 'cmLabel', 'cmToday'].forEach(id => $('#' + id)?.classList.toggle('hidden', calHidden));
   $('#cmTodoView').classList.toggle('hidden', !todoView);
+  $('#cmHealth').classList.toggle('hidden', !healthView);
+  if (healthView) return renderHealth();
   if (todoView) return renderTodoView();
   const [y, m] = S.calYM.split('-').map(Number);
   $('#cmLabel').textContent = `${y}년 ${m}월`;
@@ -5819,6 +5946,7 @@ function openEventDetail(ev) {
       <div class="evd-title ${ev.done ? 'done' : ''}">${esc(ev.title)}</div>
       <div class="evd-rows">${rows.map(([ic, l, v]) => `<div class="evd-row"><span class="evd-ic">${ic}</span><span class="evd-l">${l}</span><span class="evd-v">${v}</span></div>`).join('')}</div>
     </div>
+    ${['vaccine','checkup','hospital'].includes(ev.kind) ? `<div class="evd-docs"><b>📎 관련 서류</b><div id="evdDocList" style="margin-top:8px"><p class="muted" style="font-size:12px">불러오는 중…</p></div><button type="button" class="ghost" id="evdAddDoc" style="width:100%;margin-top:8px">＋ 서류 등록 (사진·PDF)</button></div>` : ''}
     <div class="row" style="margin-top:14px;gap:8px">
       ${canEdit ? `<button class="ghost" id="evdEdit" style="flex:0 0 32%">✏️ 수정</button>` : ''}
       <button class="primary" id="evdDone" style="flex:1">${ev.done ? '↩️ ' + (isTodo ? '다시 할 일로' : '완료 취소') : (isTodo ? '✅ 완료' : '✅ 완료로 표시')}</button>
@@ -5828,6 +5956,17 @@ function openEventDetail(ev) {
       if (error) return toast('처리 실패: ' + error.message); closeModal(); toast(nd ? (isTodo ? '할 일 완료! 👏' : '완료로 표시했어요') : '다시 예정으로 바꿨어요'); await loadEvents(); };
     const ed = $('#evdEdit'); if (ed) ed.onclick = () => { closeModal(); isTodo ? openTodoForm(ev) : openEventForm({ ev }); };
     const dl = $('#evdDel'); if (dl) dl.onclick = async () => { if (!confirm('정말 삭제할까요?')) return; await sb.from('baby_events').delete().eq('id', ev.id); closeModal(); toast('삭제했어요'); await loadEvents(); };
+    if (['vaccine','checkup','hospital'].includes(ev.kind)) {
+      (async () => { try {
+        const { data } = await sb.from('health_records').select('*').eq('event_id', ev.id).order('created_at');
+        const docs = data || [], el = $('#evdDocList'); if (!el) return;
+        el.innerHTML = docs.length ? docs.map(hrCard).join('') : '<p class="muted" style="font-size:12px">아직 등록된 서류가 없어요.</p>';
+        $$('#evdDocList .hr-card').forEach(c => { const r = docs.find(x => x.id === c.dataset.id);
+          const op = c.querySelector('.hr-open'); if (op) op.onclick = () => openHealthDoc(r);
+          const edb = c.querySelector('[data-hred]'); if (edb) edb.onclick = e => { e.stopPropagation(); closeModal(); openHealthAdd({ rec: r }); }; });
+      } catch (_) {} })();
+      const ad = $('#evdAddDoc'); if (ad) ad.onclick = () => { closeModal(); openHealthAdd({ event: ev }); };
+    }
   });
 }
 function openEventForm({ ev, date, vx } = {}) {
@@ -5900,7 +6039,7 @@ function openEventForm({ ev, date, vx } = {}) {
     });
   });
 }
-$('#calView').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; S.calView = b.dataset.v; renderCalTab(); });
+$('#calView').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; S.calView = b.dataset.v; renderCalTab(); updateAddBtn(); });
 $('#cmGrid').addEventListener('click', e => { const b = e.target.closest('.cd[data-k]'); if (!b) return; S.calSel = b.dataset.k; renderCalTab(); });
 $('#cmPrev').onclick = () => { S.calYM = addMonths(S.calYM + '-01', -1).slice(0, 7); renderCalTab(); };
 $('#cmNext').onclick = () => { S.calYM = addMonths(S.calYM + '-01', 1).slice(0, 7); renderCalTab(); };
@@ -7033,7 +7172,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v298';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v299';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
