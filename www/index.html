@@ -233,6 +233,7 @@ aside{border-left:1px solid var(--line);background:var(--bg);display:flex;flex-d
 .hd-memo{background:var(--s2);border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.45;white-space:pre-wrap;margin-bottom:12px}
 .hd-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .hd-it{aspect-ratio:1;border-radius:10px;overflow:hidden;border:1px solid var(--line2);background:var(--s2);padding:0;position:relative}
+.hd-x{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:12px;line-height:22px;text-align:center;z-index:2}
 .hd-it img{width:100%;height:100%;object-fit:cover;display:block}
 .hd-it.pdf{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px}.hd-it.pdf span{font-size:30px}.hd-it.pdf small{font-size:10.5px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 .hr-files{display:flex;flex-direction:column;gap:6px;margin-top:4px}
@@ -5775,16 +5776,18 @@ async function openHealthFiles(files) {
   if (imgs.length) { const items = []; for (const f of imgs) { const u = await signPhoto(f.path); if (u) items.push({ src: u, name: f.name || 'gia', video: false }); } if (items.length) openViewer(items); }
   for (const f of pdfs) { const u = await signPhoto(f.path); if (!u) continue; try { if (isNative() && Cap.Plugins && Cap.Plugins.Browser) await Cap.Plugins.Browser.open({ url: u }); else window.open(u, '_blank'); } catch (_) { window.open(u, '_blank'); } }
 }
-function hdGridHTML(files) {
+function hdGridHTML(files, del) {
+  const x = i => (typeof del === 'function' ? del(i) : del) ? `<span class="hd-x" data-hx="${i}" role="button" aria-label="삭제">✕</span>` : '';
   return files.map((f, i) => f.type === 'pdf'
-    ? `<button type="button" class="hd-it pdf" data-hi="${i}"><span>📄</span><small>${esc(f.name || 'PDF')}</small></button>`
-    : `<button type="button" class="hd-it img shim" data-hi="${i}"><img alt="" data-p="${esc(f.path)}"></button>`).join('');
+    ? `<button type="button" class="hd-it pdf" data-hi="${i}"><span>📄</span><small>${esc(f.name || 'PDF')}</small>${x(i)}</button>`
+    : `<button type="button" class="hd-it img shim" data-hi="${i}"><img alt="" data-p="${esc(f.path)}">${x(i)}</button>`).join('');
 }
-function wireHdGrid(root, files) {
+function wireHdGrid(root, files, onDel) {
   const imgs = files.map((f, i) => ({ f, i })).filter(x => x.f.type !== 'pdf'), urls = {};
   imgs.forEach(async ({ f, i }) => { const u = await signPhoto(f.path); urls[i] = u; const el = root.querySelector(`[data-hi="${i}"] img`); if (el && u) { el.src = u; el.parentElement.classList.remove('shim'); } });
-  root.querySelectorAll('[data-hi]').forEach(b => b.onclick = async () => {
+  root.querySelectorAll('[data-hi]').forEach(b => b.onclick = async e => {
     const i = +b.dataset.hi, f = files[i];
+    if (e && e.target.closest('[data-hx]')) { e.stopPropagation(); return onDel && onDel(i); }
     if (f.type === 'pdf') return openHealthFiles([f]);
     const list = []; for (const x of imgs) { const u = urls[x.i] || await signPhoto(x.f.path); if (u) list.push({ src: u, name: x.f.name || 'gia', video: false, _i: x.i }); }
     if (!list.length) return toast('서류를 불러오지 못했어요');
@@ -6037,8 +6040,21 @@ function openEventDetail(ev) {
       (async () => { try {
         const { data } = await sb.from('health_records').select('*').eq('event_id', ev.id).order('created_at');
         const docs = data || [];
-        const files = docs.flatMap(d => Array.isArray(d.files) ? d.files : []), fg = $('#evdFiles');
-        if (fg) { if (files.length) { fg.innerHTML = hdGridHTML(files); wireHdGrid(fg, files); } else fg.remove(); }
+        const refs = docs.flatMap(d => (Array.isArray(d.files) ? d.files : []).map(f => ({ f, d })));
+        const files = refs.map(r => r.f), fg = $('#evdFiles');
+        const canDelAt = i => !isGod() && !!refs[i] && (isParent() || isMyUid(refs[i].d.created_by)); const canDel = refs.some((_, i) => canDelAt(i));
+        const draw = () => { if (!fg) return; if (!refs.length) { fg.innerHTML = ''; fg.style.display = 'none'; return; }
+          const fs = refs.map(r => r.f); fg.innerHTML = hdGridHTML(fs, canDelAt); wireHdGrid(fg, fs, canDel ? delAt : null); };
+        const delAt = async i => {
+          const r = refs[i]; if (!r || !canDelAt(i) || !confirm('이 서류를 삭제할까요?')) return;
+          const next = (r.d.files || []).filter(f => f.path !== r.f.path);
+          const { error } = await sb.from('health_records').update({ files: next }).eq('id', r.d.id);
+          if (error) return toast('삭제 실패: ' + error.message);
+          r.d.files = next; refs.splice(i, 1);
+          try { await sb.storage.from('photos').remove([r.f.path]); } catch (_) {}
+          toast('서류를 삭제했어요'); draw(); loadHealth && loadHealth();
+        };
+        draw();
         const ad = $('#evdAddDoc'); if (ad) ad.onclick = () => { closeModal(); const d = docs.find(x => (x.files || []).length) || docs[0]; d ? openHealthAdd({ rec: d }) : openHealthAdd({ event: ev }); };
       } catch (_) {} })();
       const ad = $('#evdAddDoc'); if (ad) ad.onclick = () => { closeModal(); openHealthAdd({ event: ev }); };
@@ -7253,7 +7269,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v321';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v322';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
