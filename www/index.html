@@ -1062,8 +1062,8 @@ span.av-s{display:inline-grid}
 .temp-card{display:block;width:100%;text-align:left;background:color-mix(in srgb,var(--gc) 10%,var(--s1));border:1px solid color-mix(in srgb,var(--gc) 32%,var(--line));border-radius:16px;padding:13px 15px;margin:9px 0 2px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .temp-card:active{transform:scale(.99)}
 .tc-top{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:var(--sub);margin-bottom:8px}
-.tc-top{flex-wrap:nowrap;white-space:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.tc-top::-webkit-scrollbar{display:none}
-.tc-top .king{font-size:10.5px;padding:2px 7px;white-space:nowrap;flex:none}
+.tc-kings{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 10px}
+.tc-kings .king{font-size:11px;padding:3px 9px;white-space:nowrap;flex:none}
 .tc-row{display:flex;align-items:center;gap:9px}
 .tc-deg{font-size:32px;font-weight:900;color:var(--gc);line-height:1;letter-spacing:-.5px}
 .tc-emo{font-size:22px}
@@ -5487,7 +5487,7 @@ function openProfile(uid) {
       <div class="stats"><div><b>${posts.length}</b><small>게시물</small></div><div><b>${media}</b><small>사진·영상</small></div><div><b>${hearts}</b><small>받은 하트</small></div></div>
     </div>
     <button class="temp-card" id="prVhist" style="--gc:${band.c}">
-      <div class="tc-top">🌡️ 지아 관심온도${famBadgesHTML(m.phone, leaders)}</div>
+      <div class="tc-top">🌡️ 지아 관심온도</div>${(() => { const bb = famBadgesHTML(m.phone, leaders); return bb ? `<div class="tc-kings">${bb}</div>` : ''; })()}
       <div class="tc-row"><span class="tc-deg">${temp}°</span><span class="tc-emo">${band.i}</span><span class="tc-bn">${band.t}${wilt ? ' 🥀' : ''}</span></div>
       <div class="tc-bar"><span style="width:${temp}%"></span></div>
       <div class="tc-gd">활동을 많이 할수록 온도가 뜨거워져요 ›</div>
@@ -7190,7 +7190,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v311';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v312';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
