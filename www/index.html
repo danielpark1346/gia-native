@@ -5995,10 +5995,10 @@ function openEventDetail(ev) {
       (async () => { try {
         const { data } = await sb.from('health_records').select('*').eq('event_id', ev.id).order('created_at');
         const docs = data || [], el = $('#evdDocList'); if (!el) return;
-        el.innerHTML = docs.length ? docs.map(hrCard).join('') : '<p class="muted" style="font-size:12px">아직 등록된 서류가 없어요.</p>';
-        $$('#evdDocList .hr-card').forEach(c => { const r = docs.find(x => x.id === c.dataset.id);
-          const op = c.querySelector('.hr-open'); if (op) op.onclick = () => openHealthDoc(r);
-          const edb = c.querySelector('[data-hred]'); if (edb) edb.onclick = e => { e.stopPropagation(); closeModal(); openHealthAdd({ rec: r }); }; });
+        const files = docs.flatMap(d => Array.isArray(d.files) ? d.files : []);
+        el.innerHTML = files.length ? `<div class="hr-files">${files.map((f, i) => `<button type="button" class="hr-f" data-fi="${i}">${f.type === 'pdf' ? '📄' : '🖼️'} ${esc(f.name || (f.type === 'pdf' ? 'PDF' : '사진'))}</button>`).join('')}</div>` : '<p class="muted" style="font-size:12px">아직 등록된 서류가 없어요.</p>';
+        $$('#evdDocList [data-fi]').forEach(b => b.onclick = () => openHealthFiles([files[+b.dataset.fi]]));
+        const ad = $('#evdAddDoc'); if (ad) { ad.textContent = files.length ? '＋ 서류 추가·수정' : '＋ 서류 등록 (사진·PDF)'; ad.onclick = () => { closeModal(); const d = docs.find(x => (x.files || []).length) || docs[0]; d ? openHealthAdd({ rec: d }) : openHealthAdd({ event: ev }); }; }
       } catch (_) {} })();
       const ad = $('#evdAddDoc'); if (ad) ad.onclick = () => { closeModal(); openHealthAdd({ event: ev }); };
     }
@@ -7204,7 +7204,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v315';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v316';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
