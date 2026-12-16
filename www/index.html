@@ -2024,9 +2024,7 @@ $('#obDone').addEventListener('click', obFinish);
 $('#obSkip').addEventListener('click', () => { S.tab = 'album'; startApp(); setTab('album'); });
 
 function renderNickChips() {
-  const opts = ['엄마','아빠','외할머니','외할아버지','친할머니','친할아버지','이모','삼촌','고모'];
-  $('#nickChips').innerHTML = opts.map(o => `<button type="button">${o}</button>`).join('');
-  $$('#nickChips button').forEach(b => b.onclick = () => { $('#nickIn').value = b.textContent; });
+  const el = $('#nickChips'); if (el) el.innerHTML = '';   // 닉네임 추천 칩(엄마·아빠 등) 숨김
 }
 $('#nickForm').addEventListener('submit', async e => {
   e.preventDefault();
@@ -5919,12 +5917,15 @@ const dmRoom = phone => 'dm:' + [S.me.phone, phone].sort().join('-');
 const personByPhone = ph => Object.values(S.members).find(m => m.phone === ph && m.avatar_path) || Object.values(S.members).find(m => m.phone === ph);
 const otherPhones = () => [...new Set(Object.values(S.members).map(m => m.phone))].filter(p => p !== S.me.phone);
 const famOut = () => S.famOut || new Set();
-const inFamily = () => !famOut().has(S.me.phone);
-const sideRoomPhones = s => [...new Set(Object.values(S.members).filter(m => m.role === 'parent' || m.side === 'B' || m.side === s).map(m => m.phone))];
-const sideRoomActive = s => Object.values(S.members).some(m => m.role !== 'parent' && m.side === s);
-const canSeeSideRoom = s => (S.dev && !isGod()) ? (S.dev.chon === 0 || (S.dev.side || 'B') === 'B' || S.dev.side === s) : (realParent() || S.me?.side === 'B' || S.me?.side === s);
+// 그룹 대화방(가족·친가·외가)은 "가까운 가족"만 — 부모(chon0)·가족(chon1). 친척(2)·친구(99)는 제외.
+const myChonEff = () => isGod() ? 0 : (S.dev && S.dev.chon !== 'god' ? S.dev.chon : (S.me?.chon ?? 99));
+const isCloseFam = m => (m.role === 'parent') || ((m.chon ?? 99) <= 1);
+const inFamily = () => myChonEff() <= 1 && !famOut().has(S.me.phone);
+const sideRoomPhones = s => [...new Set(Object.values(S.members).filter(m => isCloseFam(m) && (m.role === 'parent' || m.side === 'B' || m.side === s)).map(m => m.phone))];
+const sideRoomActive = s => Object.values(S.members).some(m => m.role !== 'parent' && isCloseFam(m) && m.side === s);
+const canSeeSideRoom = s => myChonEff() <= 1 && ((S.dev && !isGod()) ? (S.dev.chon === 0 || (S.dev.side || 'B') === 'B' || S.dev.side === s) : (realParent() || S.me?.side === 'B' || S.me?.side === s));
 const isVirtualRoom = r => r === 'family' || r === 'paternal' || r === 'maternal';
-const roomPhones = room => room === 'family' ? [...new Set(Object.values(S.members).map(m => m.phone))].filter(p => !famOut().has(p))
+const roomPhones = room => room === 'family' ? [...new Set(Object.values(S.members).filter(isCloseFam).map(m => m.phone))].filter(p => !famOut().has(p))
   : room === 'paternal' ? sideRoomPhones('P') : room === 'maternal' ? sideRoomPhones('M')
   : room.startsWith('dm:') ? room.slice(3).split('-') : (S.rooms[room]?.phones || []);
 const roomPeer = room => { if (!room.startsWith('dm:')) return null; const ph = room.slice(3).split('-').find(p => p !== S.me.phone) || S.me.phone; return personByPhone(ph); };
@@ -7021,7 +7022,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v290';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v291';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
