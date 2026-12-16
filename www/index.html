@@ -174,11 +174,11 @@ body.god-view .story .plus{display:none!important}
 .chip #myAv .pen-badge svg{width:9px;height:9px;stroke:#fff;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .icon{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ink)}
 .icon:hover{background:var(--s1)}
-/* 게시물 추가(+) 버튼: 테두리(링)에만 브랜드 그라데이션 (안은 비움, 남아 테마면 파랑 자동) */
-#btnAdd{background:linear-gradient(var(--bg),var(--bg)) padding-box, var(--grad) border-box;border:2px solid transparent}
-#btnAdd svg.i{stroke:var(--accent);stroke-width:2.2}
-#btnAdd:hover{background:linear-gradient(var(--s1),var(--s1)) padding-box, var(--grad) border-box}
-#btnAdd:active{transform:scale(.92)}
+/* 게시물 추가(+) 버튼: 원 없이 아이콘 선에만 분홍→파랑 그라데이션 */
+#btnAdd{background:none!important}
+#btnAdd svg.i{stroke:url(#giaGrad);stroke-width:2.3}
+#btnAdd:hover{background:none}
+#btnAdd:active{transform:scale(.9)}
 
 main{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--s3) transparent}
 .pane{max-width:500px;margin:0 auto;padding:12px 0 110px}
@@ -1379,6 +1379,7 @@ span.av-s{display:inline-grid}
       <button class="icon" id="btnSettings" title="설정"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
       <button class="icon" id="btnBell" title="알림 설정"><svg class="i" viewBox="0 0 24 24"><path d="M18 8.5a6 6 0 1 0-12 0c0 6.5-2.8 8.3-2.8 8.3h17.6S18 15 18 8.5"/><path d="M10.2 20.5a2 2 0 0 0 3.6 0"/></svg><span class="bdot hidden" id="bellDot"></span></button>
       <button class="chip" id="btnName" title="내 프로필 · 이름 변경"><span id="myAv"></span><span id="myName"></span><em class="lbl">이름 변경</em><em class="pen">✏️</em></button>
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="giaGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF5FA2"/><stop offset=".5" stop-color="#B44CFF"/><stop offset="1" stop-color="#5AA9FF"/></linearGradient></defs></svg>
       <button class="icon" id="btnAdd" title="사진·영상 올리기"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5.5"/><path d="M12 8v8M8 12h8"/></svg></button>
     </div>
   </header>
@@ -7032,7 +7033,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v297';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v298';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
