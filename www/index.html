@@ -714,6 +714,9 @@ aside:not(.inbox-mode) .inbox{display:none}
 .minfo{display:flex;flex-direction:column;align-items:flex-start;flex:0 0 auto;gap:1px}
 .minfo .mtime{margin:0}
 .minfo .edited{margin:0}
+.mrow.ispoll .brow{flex-direction:column;align-items:flex-start;gap:2px}
+.mrow.ispoll.mine .brow{align-items:flex-end}
+.mrow.ispoll .minfo{flex-direction:row;align-items:center;gap:4px;margin:1px 8px 0}
 .seen{align-self:flex-end;font-size:11px;color:var(--sub);margin:3px 4px 4px;font-weight:600}
 .dsep{align-self:center;font-size:11px;color:var(--dim);margin:16px 0 8px;font-weight:600}
 .mprev{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin:8px 0 14px}
@@ -6425,7 +6428,7 @@ function renderChat(forceBottom) {
     }
     const bubble = isGroup ? groupBubbleHTML(groupItems, m.id) : bubbleHTML(m);
     const infoHTML = (last || m.edited_at) ? `<span class="minfo">${m.edited_at ? '<span class="edited">수정됨</span>' : ''}${last ? `<span class="mtime">${msgTimeLbl(lastItem.created_at)}</span>` : ''}</span>` : '';
-    out.push(`<div class="mrow ${mine ? 'mine' : ''} ${first ? 'first' : ''} ${last ? 'last' : ''} ${rx.length ? 'hasrx' : ''} ${isGroup || m.kind === 'image' || m.kind === 'video' ? 'ismedia' : ''}" data-id="${m.id}">
+    out.push(`<div class="mrow ${mine ? 'mine' : ''} ${first ? 'first' : ''} ${last ? 'last' : ''} ${rx.length ? 'hasrx' : ''} ${isGroup || m.kind === 'image' || m.kind === 'video' ? 'ismedia' : ''} ${(m.kind === 'poll' || m.poll) ? 'ispoll' : ''}" data-id="${m.id}">
       ${mine ? '' : `<div class="mav">${last ? avHTML(m.created_by, 'av-s') : ''}</div>`}
       <div class="mcol">${!mine && first && !dm ? `<span class="n" data-act="prof" data-u="${m.created_by}">${esc(nameOf(m.created_by))}</span>` : ''}
         ${m.reply_to ? `<button type="button" class="qr" data-qr="${m.reply_to}"><b>${esc(nameOf(m.reply_uid))}</b><span>${esc(m.reply_text || '메시지')}</span></button>` : ''}
@@ -6879,7 +6882,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v274';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v275';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
