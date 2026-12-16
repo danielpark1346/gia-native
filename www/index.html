@@ -842,6 +842,7 @@ aside:not(.inbox-mode) .inbox{display:none}
 .ghost.sm{font-size:12px;padding:6px 10px;white-space:nowrap}
 .up-d{font-size:12px;color:var(--accent2);font-weight:700;margin-top:10px}
 .todo .td-edit.td-edit{flex:none;align-self:center;background:none;border:0;color:var(--sub);font-size:22px;line-height:1;padding:4px 6px 4px 10px;cursor:pointer}
+#sideHint{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;letter-spacing:-.2px}
 .td-memo{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .vx-age{font-size:14px;font-weight:800;margin:-2px 0 10px;color:var(--ink)}.vx-age small{color:var(--sub);font-weight:600}
 .vx-sec{margin-bottom:8px}.vx-sh{font-size:12.5px;font-weight:800;color:var(--sub);margin:8px 0 2px}.vx-sh small{color:var(--accent2)}
@@ -4976,7 +4977,7 @@ function renderFeedStatus() {
   renderPet();
   const lastB = S.feeds.find(f => f.kind === 'breast');
   if ((isParent() || isGod()) && lastB?.detail) { const nx = lastB.detail === 'L' ? '오른쪽' : '왼쪽';
-    $('#sideHint') && ($('#sideHint').textContent = `지난번엔 ${lastB.detail === 'L' ? '왼쪽' : '오른쪽'}으로 끝났어요 → 이번엔 ${nx}부터 시작해보세요`, $('#sideHint').classList.remove('hidden')); }
+    $('#sideHint') && ($('#sideHint').textContent = `지난번 ${lastB.detail === 'L' ? '왼쪽' : '오른쪽'}으로 끝 → 이번엔 ${nx}부터 시작해요`, $('#sideHint').classList.remove('hidden')); }
   else $('#sideHint')?.classList.add('hidden');
 }
 
@@ -7363,7 +7364,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v330';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v331';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
