@@ -45,6 +45,8 @@ workflows:
             perl -0pi -e 's/<application/<uses-permission android:name="android.permission.READ_CONTACTS"\/>\n    <uses-permission android:name="android.permission.WRITE_CONTACTS"\/>\n    <application/' "$M"
           fi
           grep -q "permission.AD_ID" "$M" || perl -0pi -e 's/<application/<uses-permission android:name="com.google.android.gms.permission.AD_ID"\/>\n    <application/' "$M"
+          # 갤러리 저장(@capacitor-community/media): 구형 안드로이드 저장 권한 + 13+ 미디어 읽기 권한
+          grep -q "WRITE_EXTERNAL_STORAGE" "$M" || perl -0pi -e 's/<application/<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"\/>\n    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"\/>\n    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO"\/>\n    <application/' "$M"
           echo "--- manifest perms ---"; grep -E "uses-permission|<application" "$M"
       - name: Firebase config (google-services.json)
         script: cp native-config/google-services.json android/app/google-services.json
