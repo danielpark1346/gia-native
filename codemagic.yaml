@@ -169,6 +169,14 @@ workflows:
           /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$PLIST" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :ITSAppUsesNonExemptEncryption false" "$PLIST"
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" "$PLIST" 2>/dev/null || true
           echo "--- 확인 ---"; for k in NSContactsUsageDescription NSCameraUsageDescription NSPhotoLibraryUsageDescription NSPhotoLibraryAddUsageDescription NSMicrophoneUsageDescription CFBundleVersion; do /usr/libexec/PlistBuddy -c "Print :$k" "$PLIST"; done
+      - name: "Push Notifications entitlement 주입 (APNs aps-environment)"
+        script: |
+          ENT="ios/App/App/App.entitlements"
+          [ -f "$ENT" ] || printf '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">\n<dict>\n</dict>\n</plist>\n' > "$ENT"
+          /usr/libexec/PlistBuddy -c "Add :aps-environment string production" "$ENT" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :aps-environment production" "$ENT"
+          PBX="ios/App/App.xcodeproj/project.pbxproj"
+          grep -q "CODE_SIGN_ENTITLEMENTS" "$PBX" || sed -i '' -E 's/(PRODUCT_BUNDLE_IDENTIFIER = [^;]+;)/\1 CODE_SIGN_ENTITLEMENTS = App\/App.entitlements;/g' "$PBX"
+          echo "--- entitlements ---"; cat "$ENT"; echo "CODE_SIGN_ENTITLEMENTS 참조: $(grep -c CODE_SIGN_ENTITLEMENTS "$PBX")"
       - name: Pods
         script: cd ios/App && pod install
       - name: Set up code signing (인증서·프로파일 자동 생성)
