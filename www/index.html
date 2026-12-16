@@ -155,6 +155,8 @@ h2,h3{margin:0;letter-spacing:-.02em}
 .tabs button.on svg.i{stroke:var(--accent);stroke-width:2.3}
 .tabs .t-chat{display:none}
 .badge{position:absolute;top:4px;right:calc(50% - 20px);background:var(--accent);color:#fff;border-radius:10px;font-size:10px;font-weight:800;padding:1px 5px;line-height:1.4;border:2px solid var(--bg)}
+.tab-dot{position:absolute;top:5px;right:calc(50% - 15px);width:9px;height:9px;border-radius:50%;background:var(--accent);border:2px solid var(--bg);display:none;pointer-events:none}
+.tab-dot.on{display:block}
 .me{display:flex;align-items:center;gap:4px}
 .chip{display:flex;align-items:center;gap:7px;border-radius:22px;padding:4px 12px 4px 4px;font-size:13px;font-weight:700;white-space:nowrap;background:var(--s1);border:1px solid var(--line)}
 .chip em{font-style:normal;color:var(--sub);font-weight:500;margin-left:2px}
@@ -1601,7 +1603,7 @@ const DIAPER = { pee:'소변', poo:'대변', both:'소변+대변' };
 let sb, channel, deferredInstall = null;
 const S = { me:null, members:{}, babies:[], babyId:null, fam:{ baby_name:'박지아', baby_first:'지아', baby_surname:'박', baby_gender:null, emoji_set:{}, baby_birth:null, feed_interval_min:180 },
   posts:[], urls:{}, stories:[], storySeen:new Set(), storyLikes:new Set(), storyLikeCnt:{}, storyCmtCnt:{}, logDate: dkey(new Date()), logs:[], feeds:[], msgs:[], online:new Set(),
-  tab:'album', unread:0, calMonth:null, bottle:{ kind:'formula', ml:60, mode:'timer', start:null } };
+  tab:'album', unread:0, calMonth:null, extra:0, unseen:{}, sections:[], bottle:{ kind:'formula', ml:60, mode:'timer', start:null } };
 /* ----- 로컬 데이터 캐시: 앱 열면 마지막 데이터를 즉시 보여주고 백그라운드로 갱신 (인스타식) ----- */
 const CKEY = 'gia_cache_v1';
 function saveCache() {
@@ -2118,7 +2120,7 @@ async function startApp() {
   touchSeen(); setInterval(touchSeen, 120000);   // 마지막 접속 시간 갱신 (2분마다)
   sb.rpc('bump_visit').then(() => { const m = S.members[S.me.user_id]; if (m) m.visit_count = (m.visit_count || 0) + 1; }).catch(() => {});   // 방문 횟수 +1
   _activeStart = Date.now(); setInterval(() => { if (document.visibilityState === 'visible') flushActive(); }, 60000);   // 체류 시간 집계
-  setTimeout(maybeAskPush, 1200); renderBell(); clearSeenNotis(); clearExtraBadge();   // 앱 실행 시 메시지 외 알림 누적 리셋
+  setTimeout(maybeAskPush, 1200); renderBell(); clearSeenNotis(); refreshSections();   // 앱 실행 시 섹션 미확인/뱃지 갱신(리셋은 탭 방문/알림함 확인 때만)
   setTimeout(checkPendingInvites, 1500);   // 내 번호로 와있는 가족 초대(수락/거절)
   renderBottleUI(); renderTimers();
   setInterval(renderTimers, 1000);
@@ -2403,7 +2405,7 @@ function setTab(t) {
   $('#s-app').classList.toggle('room-mode', t === 'chat' && S.chatView === 'room');
   $('#fab').classList.add('hidden');
   if (t === 'chat') { renderChatAll(true); markRead?.(); }
-  if (S.me) clearSeenNotis();
+  if (S.me) { clearSeenNotis(); const sec = sectionOfTab(t); if (sec) clearSection(sec); renderSectionDots(); }
   $('#main').scrollTop = 0;
 }
 matchMedia('(min-width:901px)').addEventListener('change', () => { if (S.tab === 'chat') setTab('album'); });
@@ -2617,6 +2619,7 @@ async function loadPosts(more = false) {
 }
 const loadMorePosts = () => loadPosts(true);
 const reloadPosts = debounce(() => loadPosts(false), 700);
+const secSyncRT = debounce(() => { if (S.me) refreshSections(); }, 3500);   // 실시간 수신 후 서버 섹션 미확인 재조회(알림 bump 반영 대기)
 
 async function signUrls(paths) {
   const now = Date.now();
@@ -6455,18 +6458,61 @@ function renderChat(forceBottom) {
 function scrollChat() { const c = $('#chat'); if (!c) return; const go = () => c.scrollTop = c.scrollHeight; requestAnimationFrame(go); setTimeout(go, 60); setTimeout(go, 180); }
 function renderBadge() { const n = S.me ? totalUnread() : 0; const b = $('#chatBadge'); b.textContent = n > 99 ? '99+' : n; b.classList.toggle('hidden', !n); }
 // 앱 아이콘 배지(안읽음 수): 백그라운드 전환 시점에만 설정 → 시작 직후 읽음정보 로드 전 오계산(289 등) 방지
+// 아이콘 배지 = 안읽은 메시지 + 메시지 외 알림 누적(extra, 서버값 캐시). 동기적으로 캐시값 사용(백그라운드 전환 시에도 즉시 반영).
 function setNativeBadge() {
-  try { if (!isNative() || !started) return; const B = Cap.Plugins && Cap.Plugins.Badge; if (!B) return; const n = S.me ? totalUnread() : 0; n > 0 ? B.set({ count: n }) : B.clear(); } catch (_) {}
+  try { if (!isNative() || !started) return; const B = Cap.Plugins && Cap.Plugins.Badge; if (!B) return; const n = S.me ? (totalUnread() + (S.extra || 0)) : 0; n > 0 ? B.set({ count: n }) : B.clear(); } catch (_) {}
 }
-// 앱을 열면(포그라운드/알림함 확인) 서버의 "메시지 외 알림" 누적(extra)을 0으로 리셋하고 아이콘 배지=안읽은 메시지 수로 맞춤
-async function clearExtraBadge() {
+const SEC_TABS = ['today', 'cal', 'album', 'feed'];
+function sectionOfTab(t) { return SEC_TABS.includes(t) ? t : null; }
+// 서버의 내 섹션 미확인(모든 가족) → 활성가족 빨간점(S.unseen) + 전체합(S.extra=아이콘 뱃지 메시지외 부분)
+async function refreshSections() {
+  try { if (!S.me) return; const { data } = await sb.rpc('my_sections_all'); S.sections = Array.isArray(data) ? data : []; recomputeUnseen(); } catch (_) {}
+}
+function recomputeUnseen() {
+  const famId = VFAM || ACTIVE_FAM || (S.me && S.me.family_id) || '';
+  const u = {}; let tot = 0;
+  (S.sections || []).forEach(r => { tot += (r.cnt || 0); if (r.family_id === famId) u[r.section] = r.cnt; });
+  S.unseen = u; S.extra = tot;
+  renderSectionDots(); setNativeBadge(); try { renderBell(); } catch (_) {}
+}
+function renderSectionDots() {
   try {
-    if (!S.me) return;
-    try { await sb.rpc('reset_badge'); } catch (_) {}
-    if (!isNative() || !started) return;
-    const B = Cap.Plugins && Cap.Plugins.Badge; if (!B) return;
-    const n = totalUnread(); n > 0 ? B.set({ count: n }) : B.clear();
+    SEC_TABS.forEach(tab => {
+      const btn = document.querySelector('#tabs button[data-tab="' + tab + '"]'); if (!btn) return;
+      let d = btn.querySelector('.tab-dot'); if (!d) { d = document.createElement('i'); d.className = 'tab-dot'; btn.appendChild(d); }
+      d.classList.toggle('on', (S.unseen[tab] || 0) > 0 && S.tab !== tab);
+    });
   } catch (_) {}
+}
+// 탭 방문 → 그 섹션 해제: 빨간점 + 서버 카운트 + 트레이/알림함 알림 함께 사라짐
+async function clearSection(section) {
+  try {
+    if (!S.me || !section) return;
+    const famId = VFAM || ACTIVE_FAM || S.me.family_id;
+    const had = (S.sections || []).some(r => r.family_id === famId && r.section === section && r.cnt > 0);
+    S.sections = (S.sections || []).filter(r => !(r.family_id === famId && r.section === section));
+    recomputeUnseen();
+    clearTrayForSection(section);
+    if (had) { try { await sb.rpc('clear_section', { p_family: famId, p_section: section }); } catch (_) {} }
+  } catch (_) {}
+}
+// 알림함 "모두 지우기" → 내 모든 섹션 0
+async function clearAllSections() {
+  try { if (!S.me) return; S.sections = []; recomputeUnseen(); try { await sb.rpc('clear_all_sections'); } catch (_) {} } catch (_) {}
+}
+// 섹션에 해당하는 OS 트레이 알림 닫기
+async function clearTrayForSection(section) {
+  try { const ns = await trayNotis(); (ns || []).forEach(n => { if (sectionOfNoti(n) === section) { try { n.close(); } catch (_) {} } }); renderBell(); } catch (_) {}
+}
+function sectionOfNoti(n) {
+  try {
+    const d = (n && n.data) || {}; const u = String(d.url || ''); const t = String(d.target || '');
+    if (u.includes('#today') || t === 'today' || t.indexOf('log-') === 0) return 'today';
+    if (t.indexOf('feed-') === 0) return 'feed';
+    if (u.includes('#cal') || t === 'cal' || t.indexOf('cal-') === 0) return 'cal';
+    if (u.includes('#album') || t === 'album' || t.indexOf('post-') === 0 || t.indexOf('cmt-') === 0 || t.indexOf('story') === 0) return 'album';
+  } catch (_) {}
+  return null;
 }
 
 const chatVisible = () => document.visibilityState === 'visible' && $('#s-app') && !$('#s-app').classList.contains('hidden')
@@ -6850,7 +6896,6 @@ async function markRoomRead(room) {
 }
 // 벨 아이콘 → 알림함 (안읽은 메시지 + 상태표시줄 알림, 읽으면 사라짐)
 async function openNotiInbox() {
-  clearExtraBadge();   // 알림함 확인 = 메시지 외 알림 누적 리셋
   let notis = [...appNotis(), ...(await trayNotis())].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
   const timeTxt = ts => { if (!ts) return ''; const m = (Date.now() - ts) / 6e4; return m < 1 ? '방금' : m < 60 ? `${Math.floor(m)}분 전` : m < 1440 ? `${Math.floor(m / 60)}시간 전` : `${Math.floor(m / 1440)}일 전`; };
   const body = notis.length
@@ -6860,7 +6905,7 @@ async function openNotiInbox() {
     ${notis.length > 1 ? '<button type="button" class="ghost" id="niClear" style="width:100%;margin-bottom:10px">모두 지우기</button>' : ''}
     ${body}`, () => {
     $('#niSet').onclick = () => { closeModal(); openNotiSettings(); };
-    $('#niClear') && ($('#niClear').onclick = () => { notis.forEach(n => { if (n._app && n.data && n.data.room) markRoomRead(n.data.room); else { try { n.close(); } catch (_) {} } }); renderBell(); closeModal(); });
+    $('#niClear') && ($('#niClear').onclick = () => { notis.forEach(n => { if (n._app && n.data && n.data.room) markRoomRead(n.data.room); else { try { n.close(); } catch (_) {} } }); clearAllSections(); renderBell(); closeModal(); });
     $$('#sheet .noti-row').forEach(row => row.onclick = ev => {
       const i = +row.dataset.i, n = notis[i]; if (!n) return;
       if (ev.target.closest('[data-xi]')) { if (n._app && n.data && n.data.room) markRoomRead(n.data.room); else { try { n.close(); } catch (_) {} } row.remove(); renderBell(); if (!$$('#sheet .noti-row').length) closeModal(); return; }
@@ -6923,7 +6968,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v285';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v286';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
@@ -7069,7 +7114,7 @@ addEventListener('popstate', () => { if (S.tab === 'chat' && S.chatView === 'roo
   try {
     const A = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
     if (!A || !A.addListener) return;
-    A.addListener('appStateChange', ({ isActive }) => { if (isActive) clearExtraBadge(); else setNativeBadge(); });   // 복귀 시 알림누적 리셋 / 백그라운드 갈 때 아이콘 배지=안읽음 수
+    A.addListener('appStateChange', ({ isActive }) => { if (isActive) refreshSections(); else setNativeBadge(); });   // 복귀 시 섹션/뱃지 갱신(리셋X) / 백그라운드 갈 때 아이콘 배지 갱신
     A.addListener('backButton', () => {
       const pin = document.querySelector('.ped-input:not(.hidden)');
       if (pin) { const c = pin.querySelector('.pi-cancel'); c && c.click(); return; }                 // 편집기 글자 입력창
@@ -7241,12 +7286,18 @@ function subscribe() {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'post_comments' }, applyCommentRT)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'baby_logs' }, reloadLogs)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'baby_events' }, () => reloadEvents())
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'posts' }, secSyncRT)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'post_comments' }, secSyncRT)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'stories' }, secSyncRT)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'story_comments' }, secSyncRT)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'baby_logs' }, secSyncRT)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'baby_events' }, secSyncRT)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'members' }, async () => { await loadMembers(); renderHeader(); })
     .subscribe(async st => { if (st === 'SUBSCRIBED') await channel.track({ nickname: S.me.nickname, at: Date.now() }); });
 }
 async function touchSeen() { try { await sb.rpc('touch_seen'); } catch (_) {} }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && S.me && started && !VFAM) { loadMessages(); reloadPosts(); reloadLogs(); renderFeedStatus(); markRead(); clearSeenNotis(); touchSeen(); consumePendingNav(); renderBell(); }
+  if (document.visibilityState === 'visible' && S.me && started && !VFAM) { loadMessages(); reloadPosts(); reloadLogs(); renderFeedStatus(); markRead(); clearSeenNotis(); touchSeen(); consumePendingNav(); renderBell(); refreshSections(); }
 });
 // 알림 복귀를 더 확실히: 포커스·bfcache 복원 때도 저장된 이동 목표 확인 (안드로이드 대비)
 window.addEventListener('focus', () => { if (started && S.me) { consumePendingNav(); renderBell(); } });
