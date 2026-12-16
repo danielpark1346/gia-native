@@ -1433,8 +1433,8 @@ span.av-s{display:inline-grid}
 
     <!-- 수유 -->
     <div class="pane hidden" id="p-cal">
-      <div class="cal2-h"><button id="cmPrev">‹</button><b id="cmLabel"></b><button id="cmNext">›</button><button class="ghost" id="cmToday">오늘</button></div>
       <div class="seg calviewseg" id="calView"><button type="button" data-v="cal" class="on">📅 캘린더</button><button type="button" data-v="todo">📋 할일</button><button type="button" data-v="health">🏥 건강기록</button></div>
+      <div class="cal2-h" id="cmHead"><button id="cmPrev">‹</button><b id="cmLabel"></b><button id="cmNext">›</button><button class="ghost" id="cmToday">오늘</button></div>
       <div class="cal2" id="cmGrid"></div>
       <div class="box cm-day" id="cmDay"></div>
       <div class="box cm-day hidden" id="cmTodoView"></div>
@@ -5833,7 +5833,7 @@ function renderCalTab() {
   const todoView = S.calView === 'todo', healthView = S.calView === 'health';
   const calHidden = todoView || healthView;
   $$('#calView button').forEach(x => x.classList.toggle('on', x.dataset.v === S.calView));
-  ['cmGrid', 'cmDay', 'cmUpcoming', 'cmVax', 'cmPrev', 'cmNext', 'cmLabel', 'cmToday'].forEach(id => $('#' + id)?.classList.toggle('hidden', calHidden));
+  ['cmGrid', 'cmDay', 'cmUpcoming', 'cmVax', 'cmHead'].forEach(id => $('#' + id)?.classList.toggle('hidden', calHidden));
   $('#cmTodoView').classList.toggle('hidden', !todoView);
   $('#cmHealth').classList.toggle('hidden', !healthView);
   if (healthView) return renderHealth();
@@ -7193,7 +7193,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v300';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v301';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
