@@ -894,7 +894,7 @@ body.kb-open.kb-sub .app{height:calc(100% - var(--kb,0px))!important}   /* 네�
 .pe-base{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:fill}
 .pe-pen{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1;pointer-events:none;touch-action:none}
 .pe-stage.penning .pe-pen,.pe-stage.frecting .pe-pen{z-index:9;pointer-events:auto}
-.pe-ov{position:absolute;transform-origin:center;cursor:move;user-select:none;z-index:3;line-height:1;white-space:nowrap}
+.pe-ov{position:absolute;transform-origin:center;cursor:move;user-select:none;z-index:3;line-height:1;white-space:nowrap;touch-action:none}
 .pe-stage.penning .pe-ov{pointer-events:none}
 .pe-ov img{width:100%;height:100%;pointer-events:none;display:block}
 .pe-ov.shape{box-sizing:border-box}
@@ -3898,21 +3898,62 @@ function openPhotoEditor(src, onSave) {
     function bindOv(o, del, rs) {
       del.onclick = e => { e.stopPropagation(); pushUndo(); o.el.remove(); overlays.splice(overlays.indexOf(o), 1); if (sel === o) sel = null; };
       const pt = e => { const r = stage.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-      o.el.addEventListener('pointerdown', e => { if (mode === 'pen' || e.target === del || e.target === rs) return;
-        e.preventDefault(); e.stopPropagation(); select(o); o.el.setPointerCapture(e.pointerId);
-        const s = pt(e), ox = o.fx * stage.clientWidth, oy = o.fy * stage.clientHeight;
-        const mv = ev => { const c = pt(ev); o.fx = (ox + c.x - s.x) / stage.clientWidth; o.fy = (oy + c.y - s.y) / stage.clientHeight; positionOv(o); };
-        const up = () => { o.el.removeEventListener('pointermove', mv); o.el.removeEventListener('pointerup', up); };
-        o.el.addEventListener('pointermove', mv); o.el.addEventListener('pointerup', up); });
-      rs.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); select(o); rs.setPointerCapture(e.pointerId);
-        const cx = o.fx * stage.clientWidth, cy = o.fy * stage.clientHeight;
-        const fr = o.content === 'frect'; const d0 = Math.max(6, Math.hypot(cx - pt(e).x, cy - pt(e).y)); const fw0 = o.fw, fh0 = o.fh;
-        const mv = ev => { const c = pt(ev); const dx = c.x - cx, dy = c.y - cy;
-          if (fr) { const f = Math.max(.1, Math.min(6, Math.hypot(dx, dy) / d0)); o.fw = Math.max(.02, Math.min(2, fw0 * f)); o.fh = Math.max(.02, Math.min(2, fh0 * f)); }
-          else o.fs = Math.max(.04, Math.min(2, (Math.hypot(dx, dy) * 2) / stage.clientWidth));
-          o.rot = Math.atan2(dy, dx) * 180 / Math.PI - 45; positionOv(o); };
+      const fr = () => o.content === 'frect';
+      const cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      // 본체: 한 손가락=이동, 두 손가락=확대·회전 (카톡식)
+      const ptrs = new Map(); let base = null, moved = false;
+      const snap = () => {
+        const a = [...ptrs.values()];
+        base = { fx: o.fx, fy: o.fy, fs: o.fs, fw: o.fw, fh: o.fh, rot: o.rot };
+        if (a.length >= 2) {
+          base.cx = (a[0].x + a[1].x) / 2; base.cy = (a[0].y + a[1].y) / 2;
+          base.dist = Math.max(8, Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y));
+          base.ang = Math.atan2(a[1].y - a[0].y, a[1].x - a[0].x);
+        } else if (a.length === 1) { base.px = a[0].x; base.py = a[0].y; }
+      };
+      o.el.addEventListener('pointerdown', e => {
+        if (mode === 'pen' || e.target === del || e.target === rs) return;
+        e.preventDefault(); e.stopPropagation(); select(o);
+        try { o.el.setPointerCapture(e.pointerId); } catch (_) {}
+        ptrs.set(e.pointerId, pt(e)); moved = false; snap();
+      });
+      o.el.addEventListener('pointermove', e => {
+        if (!ptrs.has(e.pointerId) || !base) return;
+        ptrs.set(e.pointerId, pt(e));
+        const W = stage.clientWidth, H = stage.clientHeight, a = [...ptrs.values()];
+        if (!moved) { pushUndo(); moved = true; }
+        if (a.length >= 2) {
+          const cx = (a[0].x + a[1].x) / 2, cy = (a[0].y + a[1].y) / 2;
+          const dist = Math.max(8, Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y));
+          const ang = Math.atan2(a[1].y - a[0].y, a[1].x - a[0].x);
+          const f = dist / base.dist;
+          o.fx = base.fx + (cx - base.cx) / W; o.fy = base.fy + (cy - base.cy) / H;
+          if (fr()) { o.fw = cl(base.fw * f, .02, 2); o.fh = cl(base.fh * f, .02, 2); }
+          else o.fs = cl(base.fs * f, .04, 2);
+          o.rot = base.rot + (ang - base.ang) * 180 / Math.PI;
+        } else {
+          o.fx = base.fx + (a[0].x - base.px) / W; o.fy = base.fy + (a[0].y - base.py) / H;
+        }
+        positionOv(o);
+      });
+      const end = e => { ptrs.delete(e.pointerId); if (ptrs.size) snap(); else base = null; };
+      o.el.addEventListener('pointerup', end);
+      o.el.addEventListener('pointercancel', end);
+      // 코너 핸들: 한 손가락 확대+회전 (상대값이라 예측 가능)
+      rs.addEventListener('pointerdown', e => {
+        e.preventDefault(); e.stopPropagation(); select(o);
+        try { rs.setPointerCapture(e.pointerId); } catch (_) {}
+        const cx = o.fx * stage.clientWidth, cy = o.fy * stage.clientHeight, p0 = pt(e);
+        const d0 = Math.max(8, Math.hypot(p0.x - cx, p0.y - cy)), a0 = Math.atan2(p0.y - cy, p0.x - cx);
+        const fs0 = o.fs, fw0 = o.fw, fh0 = o.fh, rot0 = o.rot; let mv0 = false;
+        const mv = ev => { const c = pt(ev); if (!mv0) { pushUndo(); mv0 = true; }
+          const f = Math.hypot(c.x - cx, c.y - cy) / d0, a = Math.atan2(c.y - cy, c.x - cx);
+          if (fr()) { o.fw = cl(fw0 * f, .02, 2); o.fh = cl(fh0 * f, .02, 2); }
+          else o.fs = cl(fs0 * f, .04, 2);
+          o.rot = rot0 + (a - a0) * 180 / Math.PI; positionOv(o); };
         const up = () => { rs.removeEventListener('pointermove', mv); rs.removeEventListener('pointerup', up); };
-        rs.addEventListener('pointermove', mv); rs.addEventListener('pointerup', up); });
+        rs.addEventListener('pointermove', mv); rs.addEventListener('pointerup', up);
+      });
     }
     // 팔레트/스와치 패널
     function hidePanels() { palBox.classList.add('hidden'); swBox.classList.add('hidden'); }
@@ -6836,7 +6877,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v272';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v273';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
