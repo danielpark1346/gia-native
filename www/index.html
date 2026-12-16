@@ -856,7 +856,7 @@ aside:not(.inbox-mode) .inbox{display:none}
 .gg-story .nm{font-size:11px;letter-spacing:-.4px;white-space:nowrap;overflow:visible;max-width:none}
 .cp-ban{margin:4px 16px 14px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .cp-ban small{display:block;font-size:12px;color:var(--sub);margin-bottom:8px}
-.cp-fr{width:320px;height:320px;max-width:100%;margin:0 auto;border-radius:14px;overflow:hidden;background:#fff}.cp-fr iframe{display:block;border:0}
+.cp-fr{width:100%;height:150px;border-radius:14px;overflow:hidden;background:#fff}.cp-fr iframe{display:block;border:0;width:100%;height:150px}
 .cp-ban .cp-n{text-align:center;margin-top:8px}
 .cp-row{display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:center;margin:4px 16px 14px;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);cursor:pointer}
 .cp-t{min-width:0}.cp-t small{display:block;font-size:12px;color:var(--sub);margin-bottom:3px}
@@ -3194,10 +3194,10 @@ function feedSlotHTML(i) {   // 공구 진행 중 → 공구 카드, 없으면 �
 /* ===== 쿠팡 파트너스 (AF3369624) — 공구가 없을 때 피드 사이 'Sponsored' 줄 광고 ===== */
 S.cp = [];
 const CP_NOTICE = '이 게시물은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.';
-const CP_BANNER = 'https://ads-partners.coupang.com/widgets.html?id=1067862&template=carousel&trackingCode=AF3369624&subId=gia&width=320&height=320&tsource=';
+const CP_BANNER = 'https://jia-family-album-me6i.netlify.app/ad/cp.html?h=150';   // 쿠팡이 localhost referrer를 막아서 우리 도메인 래퍼를 거침
 function cpBannerHTML() {   // 공구·직접 등록 상품이 없을 때: 다이나믹 배너(출산/유아동 카테고리 베스트)
   return `<div class="cp-ban"><small>Sponsored · 광고</small>
-    <div class="cp-fr"><iframe src="${CP_BANNER}" width="320" height="320" frameborder="0" scrolling="no" loading="lazy" referrerpolicy="unsafe-url" title="쿠팡 추천 상품"></iframe></div>
+    <div class="cp-fr"><iframe src="${CP_BANNER}" width="100%" height="150" frameborder="0" scrolling="no" loading="lazy" title="쿠팡 추천 상품"></iframe></div>
     <div class="cp-n">${CP_NOTICE}</div></div>`;
 }
 function cpSlotHTML(i) {
@@ -7497,7 +7497,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v336';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v337';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
