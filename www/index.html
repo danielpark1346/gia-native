@@ -6109,6 +6109,14 @@ function openEventForm({ ev, date, vx } = {}) {
   });
 }
 $('#calView').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; S.calView = b.dataset.v; renderCalTab(); updateAddBtn(); });
+// 캘린더 탭 좌우 스와이프로 캘린더↔할일↔건강기록 전환
+(function () { const el = $('#p-cal'); if (!el) return; let x0 = null, y0 = null, ok = false; const order = ['cal', 'todo', 'health'];
+  el.addEventListener('touchstart', e => { if (e.touches.length !== 1) { x0 = null; return; } const t = e.target;
+    ok = !t.closest('.hr-card,input,textarea,select,video,.seg-scroll'); x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  el.addEventListener('touchend', e => { if (x0 == null || !ok) { x0 = null; return; } const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 2) { const i = order.indexOf(S.calView || 'cal'), j = i + (dx < 0 ? 1 : -1);
+      if (j >= 0 && j < order.length) { S.calView = order[j]; renderCalTab(); updateAddBtn(); $('#main').scrollTop = 0; } } }, { passive: true });
+})();
 $('#cmGrid').addEventListener('click', e => { const b = e.target.closest('.cd[data-k]'); if (!b) return; S.calSel = b.dataset.k; renderCalTab(); });
 $('#cmPrev').onclick = () => { S.calYM = addMonths(S.calYM + '-01', -1).slice(0, 7); renderCalTab(); };
 $('#cmNext').onclick = () => { S.calYM = addMonths(S.calYM + '-01', 1).slice(0, 7); renderCalTab(); };
@@ -7238,7 +7246,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v319';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v320';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
