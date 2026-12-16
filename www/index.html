@@ -2564,9 +2564,12 @@ async function loadPosts(more = false) {
   const from = more ? (S.postsRaw?.length || 0) : 0;
   const to = more ? from + POST_PAGE - 1 : Math.max(S.postsRaw?.length || 0, POST_PAGE) - 1;
   if (more) S.loadingMore = true;
-  const { data, error } = await sb.from('posts')
-    .select('*, post_photos(*), post_likes(user_id), post_comments(count)')
-    .order('taken_on', { ascending: false }).order('created_at', { ascending: false }).range(from, to);
+  const _view = S.albumView || LS.get('jia_albumview', 'feed');
+  let _q = sb.from('posts').select('*, post_photos(*), post_likes(user_id), post_comments(count)');
+  _q = (_view === 'grid')
+    ? _q.order('taken_on', { ascending: false }).order('created_at', { ascending: false })   // 앨범=날짜(촬영일)순
+    : _q.order('created_at', { ascending: false });                                           // 피드=게시(업로드)순
+  const { data, error } = await _q.range(from, to);
   if (more) S.loadingMore = false;
   if (error) { console.error(error); return; }
   const rows = data || [];
@@ -3016,17 +3019,24 @@ function renderAlbum() {
   S.albumFilter ||= 'all'; S.albumView ||= (LS.get('jia_albumview', 'feed'));
   renderFilter(); renderStories();
   $$('#albumView button').forEach(x => x.classList.toggle('on', x.dataset.v === S.albumView));
-  const list = S.posts.filter(matchFilter);
+  const feedView = S.albumView !== 'grid';
+  let list = S.posts.filter(matchFilter);
+  list = feedView
+    ? [...list].sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))                                   // 피드=게시순
+    : [...list].sort((a, b) => (b.taken_on || '').localeCompare(a.taken_on || '') || (b.created_at || '').localeCompare(a.created_at || ''));  // 앨범=날짜순
   box.classList.toggle('gridmode', S.albumView === 'grid');
   if (!list.length && !S.postsHasMore) {
     box.innerHTML = `<div class="empty"><div class="big">📷</div>
       ${S.albumFilter === 'daily' ? '아직 #일상 게시물이 없어요.' : S.albumFilter === 'baby' ? `아직 ${esc(CAT.baby.tag())} 게시물이 없어요.` : '아직 게시물이 없어요.'}<br>오른쪽 아래 ＋ 버튼으로 사진이나 영상을 올려보세요!</div>`;
     return;
   }
+  const pdate = t => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+  const gkey = p => feedView ? pdate(p.created_at) : p.taken_on;   // 피드=게시일 헤더, 앨범=촬영일 헤더
   const groups = [];
   for (const p of list) {
+    const k = gkey(p);
     const g = groups[groups.length - 1];
-    if (g && g.k === p.taken_on) g.items.push(p); else groups.push({ k: p.taken_on, items: [p] });
+    if (g && g.k === k) g.items.push(p); else groups.push({ k, items: [p] });
   }
   const head = g => { const n = ageDays(g.k); return `<h3 class="dayhead">${fmtDate(g.k)}${n != null && n >= 0 ? `<span>${ageLabel(n)}</span>` : ''}</h3>`; };
   let htmlOut;
@@ -3073,13 +3083,13 @@ function openDateGallery(date, idx) {
   if (items.length) openViewer(items, { idx: Math.max(0, Math.min(items.length - 1, offset + (idx || 0))) });
 }
 $('#albumView').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return;
-  S.albumView = b.dataset.v; LS.set('jia_albumview', S.albumView); renderAlbum(); $('#main').scrollTop = 0; });
+  S.albumView = b.dataset.v; LS.set('jia_albumview', S.albumView); renderAlbum(); reloadPosts(); $('#main').scrollTop = 0; });
 // 메인(앨범) 좌우 스와이프로 피드↔앨범 전환
 (function () { const el = $('#p-album'); if (!el) return; let x0 = null, y0 = null, ok = false;
   el.addEventListener('touchstart', e => { if (e.touches.length !== 1) { x0 = null; return; } const t = e.target;
     ok = !t.closest('.car,.stories,.story,input,textarea,video'); x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
   el.addEventListener('touchend', e => { if (x0 == null || !ok) { x0 = null; return; } const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
-    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 2) { const v = dx < 0 ? 'grid' : 'feed'; if (S.albumView !== v) { S.albumView = v; LS.set('jia_albumview', v); renderAlbum(); $('#main').scrollTop = 0; } } }, { passive: true });
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 2) { const v = dx < 0 ? 'grid' : 'feed'; if (S.albumView !== v) { S.albumView = v; LS.set('jia_albumview', v); renderAlbum(); reloadPosts(); $('#main').scrollTop = 0; } } }, { passive: true });
 })();
 $('#stories').addEventListener('click', e => { const b = e.target.closest('.story'); if (!b) return;
   if (b.dataset.mine && e.target.closest('.plus')) return pickStory();
@@ -6807,7 +6817,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v269';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v270';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
