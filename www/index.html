@@ -229,6 +229,12 @@ aside{border-left:1px solid var(--line);background:var(--bg);display:flex;flex-d
 .hr-tx small{font-size:12px;color:var(--sub)}.hr-tx em{font-size:12.5px;color:var(--dim);font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hr-go{flex:none;color:var(--sub);font-size:15px;padding-right:4px}
 .hr-edit{flex:none;background:none;border:0;font-size:16px;padding:8px 6px}
+.hd-edit{background:var(--s3);border:0;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;color:var(--ink)}
+.hd-memo{background:var(--s2);border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.45;white-space:pre-wrap;margin-bottom:12px}
+.hd-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.hd-it{aspect-ratio:1;border-radius:10px;overflow:hidden;border:1px solid var(--line2);background:var(--s2);padding:0;position:relative}
+.hd-it img{width:100%;height:100%;object-fit:cover;display:block}
+.hd-it.pdf{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px}.hd-it.pdf span{font-size:30px}.hd-it.pdf small{font-size:10.5px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 .hr-files{display:flex;flex-direction:column;gap:6px;margin-top:4px}
 .hr-f{display:flex;align-items:center;gap:8px;background:var(--s2);border:1px solid var(--line2);border-radius:10px;padding:8px 10px;font-size:13px}
 .hr-f span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1003,7 +1009,7 @@ details summary{color:var(--sub)}
 .inv small{color:var(--sub);display:block}
 .inv button{font-size:13px;padding:7px 10px;border-radius:8px;background:var(--s3);font-weight:600;white-space:nowrap}
 .inv select{background-color:var(--s2)}
-.viewer{position:fixed;inset:0;background:#000;z-index:60;display:flex;align-items:center;justify-content:center}
+.viewer{position:fixed;inset:0;background:#000;z-index:200;display:flex;align-items:center;justify-content:center}
 .viewer-box{max-width:100%;max-height:100%;display:flex;align-items:center;justify-content:center}
 .viewer-box img,.viewer-box video{max-width:100vw;max-height:100dvh;object-fit:contain;display:block}
 .viewer-box img{touch-action:none;transform-origin:center center;will-change:transform}
@@ -5721,10 +5727,15 @@ function renderHealth() {
   recs.filter(r => !r.event_id).forEach(r => entries.push({ t:'rec', rec:r, date: r.record_date || dkey(r.created_at) }));
   entries.sort((a,b) => String(b.date||'').localeCompare(String(a.date||'')));
   box.innerHTML = `<div class="hr-h"><b>🏥 건강기록</b>${canAdd ? '<button type="button" class="hr-add" id="hrAdd">＋ 기록 추가</button>' : ''}</div>
-    <p class="muted" style="font-size:12.5px;margin:-4px 0 12px">캘린더의 병원·접종·검진 일정이 자동으로 여기 나타나요. 탭하면 서류를 보고, 길게 누르면 수정해요.</p>
+    <p class="muted" style="font-size:12.5px;margin:-4px 0 12px">캘린더의 병원·접종·검진 일정이 자동으로 여기 나타나요. 탭하면 서류를 보고, 왼쪽으로 밀거나 길게 누르면 편집해요.</p>
     ${entries.length ? entries.map(hrEntry).join('') : '<div class="empty" style="padding:30px 10px"><div class="big">🗂️</div>아직 건강기록이 없어요.<br><small class="muted">캘린더에 병원·접종 일정을 넣거나 위 버튼으로 등록해 보세요.</small></div>'}`;
   const ab = $('#hrAdd'); if (ab) ab.onclick = () => openHealthAdd();
-  const hold = (el, fn) => { if (!el || !canAdd) return; let t = null; const st = () => { t = setTimeout(() => { t = 'done'; fn(); }, 550); };
+  const swipe = (el, fn) => { if (!el || !canAdd) return; let x0 = null, y0 = 0;
+    el.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    el.addEventListener('touchend', e => { if (x0 == null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = Math.abs(t.clientY - y0); x0 = null;
+      if (dx < -60 && dy < 40) { el.dataset.sw = '1'; setTimeout(() => delete el.dataset.sw, 400); fn(); } });
+    el.addEventListener('click', e => { if (el.dataset.sw) { e.stopImmediatePropagation(); e.preventDefault(); } }, true); };
+  const hold = (el, fn) => { if (!el || !canAdd) return; swipe(el, fn); let t = null; const st = () => { t = setTimeout(() => { t = 'done'; fn(); }, 550); };
     const cl = () => { if (t && t !== 'done') clearTimeout(t); };
     el.addEventListener('pointerdown', st); ['pointerup','pointerleave','pointercancel','pointermove'].forEach(e => el.addEventListener(e, ev => { if (e === 'pointermove' && Math.abs(ev.movementY) < 4) return; cl(); }));
     el.addEventListener('click', e => { if (t === 'done') { e.stopImmediatePropagation(); e.preventDefault(); t = null; } }, true);
@@ -5736,11 +5747,13 @@ function renderHealth() {
     if (c.dataset.ev) {
       const ev = (S.events || []).find(x => x.id === c.dataset.ev);
       const files = (byEv[c.dataset.ev] || []).flatMap(d => Array.isArray(d.files) ? d.files : []);
-      const op = c.querySelector('.hr-open'); if (op) op.onclick = () => files.length ? openHealthFiles(files) : openHealthAdd({ event: ev });
+      const op = c.querySelector('.hr-open'); if (op) op.onclick = () => { const docs = byEv[c.dataset.ev] || []; const d = docs.find(x => (x.files || []).length) || docs[0];
+        openHealthDetail({ icon: (EVK[ev.kind] || EVK.etc).i, title: ev.title, sub: `${(EVK[ev.kind] || EVK.etc).n} · ${fmtDate(evDay(ev))}`, memo: docs.map(x => x.memo).filter(Boolean).join('\n'), files, canEdit: canAdd, onAdd: () => d ? openHealthAdd({ rec: d }) : openHealthAdd({ event: ev }) }); };
       const add = c.querySelector('[data-evadd]'); if (add) add.onclick = e2 => { e2.stopPropagation(); const d = (byEv[c.dataset.ev] || [])[0]; d ? openHealthAdd({ rec: d }) : openHealthAdd({ event: ev }); };
     } else {
       const r = () => recs.find(x => x.id === c.dataset.id);
-      const op = c.querySelector('.hr-open'); if (op) op.onclick = () => openHealthDoc(r());
+      const op = c.querySelector('.hr-open'); if (op) op.onclick = () => { const rr = r(); if (!rr) return; const k = HRK[rr.kind] || HRK.etc;
+        openHealthDetail({ icon: k.i, title: rr.title, sub: `${k.n}${rr.record_date ? ' · ' + fmtDate(rr.record_date) : ''}`, memo: rr.memo, files: Array.isArray(rr.files) ? rr.files : [], canEdit: canAdd && (isMyUid(rr.created_by) || isParent() || isGod()), onAdd: () => openHealthAdd({ rec: rr }) }); };
       const ed = c.querySelector('[data-hred]'); if (ed) ed.onclick = e2 => { e2.stopPropagation(); openHealthAdd({ rec: r() }); };
     }
   });
@@ -5761,6 +5774,30 @@ async function openHealthFiles(files) {
   const imgs = files.filter(f => f.type === 'image'), pdfs = files.filter(f => f.type === 'pdf');
   if (imgs.length) { const items = []; for (const f of imgs) { const u = await signPhoto(f.path); if (u) items.push({ src: u, name: f.name || 'gia', video: false }); } if (items.length) openViewer(items); }
   for (const f of pdfs) { const u = await signPhoto(f.path); if (!u) continue; try { if (isNative() && Cap.Plugins && Cap.Plugins.Browser) await Cap.Plugins.Browser.open({ url: u }); else window.open(u, '_blank'); } catch (_) { window.open(u, '_blank'); } }
+}
+async function openHealthDetail(o) {
+  const files = o.files || [];
+  openModal(`<div class="sheet-h"><h3>${o.icon} ${esc(o.title)}</h3><span style="display:flex;align-items:center;gap:4px">${o.canEdit ? '<button type="button" class="hd-edit" id="hdEdit">편집</button>' : ''}<button data-close>✕</button></span></div>
+    <p class="muted" style="font-size:13px;margin:-4px 0 12px">${esc(o.sub || '')}</p>
+    ${o.memo ? `<div class="hd-memo">${esc(o.memo)}</div>` : ''}
+    <div class="hd-grid" id="hdGrid">${files.length ? files.map((f, i) => f.type === 'pdf'
+      ? `<button type="button" class="hd-it pdf" data-hi="${i}"><span>📄</span><small>${esc(f.name || 'PDF')}</small></button>`
+      : `<button type="button" class="hd-it img shim" data-hi="${i}"><img alt="" data-p="${esc(f.path)}"></button>`).join('')
+      : '<p class="muted" style="font-size:13px;grid-column:1/-1;text-align:center;padding:18px 0">아직 첨부한 서류가 없어요.</p>'}</div>
+    ${o.canEdit ? '<button type="button" class="ghost" id="hdAdd" style="width:100%;margin-top:12px">＋ 사진·PDF 추가</button>' : ''}`, () => { const m = $('#sheet');
+    const imgs = files.map((f, i) => ({ f, i })).filter(x => x.f.type !== 'pdf');
+    const urls = {};
+    imgs.forEach(async ({ f, i }) => { const u = await signPhoto(f.path); urls[i] = u; const el = m.querySelector(`[data-hi="${i}"] img`); if (el && u) { el.src = u; el.parentElement.classList.remove('shim'); } });
+    m.querySelectorAll('[data-hi]').forEach(b => b.onclick = async () => {
+      const i = +b.dataset.hi, f = files[i];
+      if (f.type === 'pdf') return openHealthFiles([f]);
+      const list = []; for (const x of imgs) { const u = urls[x.i] || await signPhoto(x.f.path); if (u) list.push({ src: u, name: x.f.name || 'gia', video: false, _i: x.i }); }
+      if (!list.length) return toast('서류를 불러오지 못했어요');
+      openViewer(list, { idx: Math.max(0, list.findIndex(x => x._i === i)) });
+    });
+    const ad = m.querySelector('#hdAdd'); if (ad) ad.onclick = () => { closeModal(); o.onAdd && o.onAdd(); };
+    const ed = m.querySelector('#hdEdit'); if (ed) ed.onclick = () => { closeModal(); o.onAdd && o.onAdd(); };
+  });
 }
 function hrCard(r) {
   const k = HRK[r.kind] || HRK.etc; const files = Array.isArray(r.files) ? r.files : [];
@@ -5981,7 +6018,7 @@ function openEventDetail(ev) {
       <div class="evd-title ${ev.done ? 'done' : ''}">${esc(ev.title)}</div>
       <div class="evd-rows">${rows.map(([ic, l, v]) => `<div class="evd-row"><span class="evd-ic">${ic}</span><span class="evd-l">${l}</span><span class="evd-v">${v}</span></div>`).join('')}</div>
     </div>
-    ${['vaccine','checkup','hospital'].includes(ev.kind) ? `<div class="evd-docs"><b>📎 관련 서류</b><div id="evdDocList" style="margin-top:8px"><p class="muted" style="font-size:12px">불러오는 중…</p></div><button type="button" class="ghost" id="evdAddDoc" style="width:100%;margin-top:8px">＋ 서류 등록 (사진·PDF)</button></div>` : ''}
+    ${['vaccine','checkup','hospital'].includes(ev.kind) ? `<button type="button" class="ghost" id="evdAddDoc" style="width:100%;margin-top:12px">＋ 사진·PDF 추가</button>` : ''}
     <div class="row" style="margin-top:14px;gap:8px">
       ${canEdit ? `<button class="ghost" id="evdEdit" style="flex:0 0 32%">✏️ 수정</button>` : ''}
       <button class="primary" id="evdDone" style="flex:1">${ev.done ? '↩️ ' + (isTodo ? '다시 할 일로' : '완료 취소') : (isTodo ? '✅ 완료' : '✅ 완료로 표시')}</button>
@@ -5994,11 +6031,8 @@ function openEventDetail(ev) {
     if (['vaccine','checkup','hospital'].includes(ev.kind)) {
       (async () => { try {
         const { data } = await sb.from('health_records').select('*').eq('event_id', ev.id).order('created_at');
-        const docs = data || [], el = $('#evdDocList'); if (!el) return;
-        const files = docs.flatMap(d => Array.isArray(d.files) ? d.files : []);
-        el.innerHTML = files.length ? `<div class="hr-files">${files.map((f, i) => `<button type="button" class="hr-f" data-fi="${i}">${f.type === 'pdf' ? '📄' : '🖼️'} ${esc(f.name || (f.type === 'pdf' ? 'PDF' : '사진'))}</button>`).join('')}</div>` : '<p class="muted" style="font-size:12px">아직 등록된 서류가 없어요.</p>';
-        $$('#evdDocList [data-fi]').forEach(b => b.onclick = () => openHealthFiles([files[+b.dataset.fi]]));
-        const ad = $('#evdAddDoc'); if (ad) { ad.textContent = files.length ? '＋ 서류 추가·수정' : '＋ 서류 등록 (사진·PDF)'; ad.onclick = () => { closeModal(); const d = docs.find(x => (x.files || []).length) || docs[0]; d ? openHealthAdd({ rec: d }) : openHealthAdd({ event: ev }); }; }
+        const docs = data || [];
+        const ad = $('#evdAddDoc'); if (ad) ad.onclick = () => { closeModal(); const d = docs.find(x => (x.files || []).length) || docs[0]; d ? openHealthAdd({ rec: d }) : openHealthAdd({ event: ev }); };
       } catch (_) {} })();
       const ad = $('#evdAddDoc'); if (ad) ad.onclick = () => { closeModal(); openHealthAdd({ event: ev }); };
     }
@@ -7204,7 +7238,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v316';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v318';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
