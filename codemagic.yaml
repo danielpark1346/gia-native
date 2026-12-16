@@ -177,6 +177,13 @@ workflows:
           PBX="ios/App/App.xcodeproj/project.pbxproj"
           grep -q "CODE_SIGN_ENTITLEMENTS" "$PBX" || sed -i '' -E 's/(PRODUCT_BUNDLE_IDENTIFIER = [^;]+;)/\1 CODE_SIGN_ENTITLEMENTS = App\/App.entitlements;/g' "$PBX"
           echo "--- entitlements ---"; cat "$ENT"; echo "CODE_SIGN_ENTITLEMENTS 참조: $(grep -c CODE_SIGN_ENTITLEMENTS "$PBX")"
+      - name: "APNs 토큰 전달 코드 주입 (AppDelegate - Capacitor 기본 미포함 → 토큰이 JS로 안 넘어오는 문제 해결)"
+        script: |
+          AD="ios/App/App/AppDelegate.swift"
+          if ! grep -q "didRegisterForRemoteNotificationsWithDeviceToken" "$AD"; then
+            perl -0pi -e 's/(var window: UIWindow\?)/$1\n\n    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {\n        NotificationCenter.default.post(name: .capacitorDidRegisterForRemoteNotifications, object: deviceToken)\n    }\n\n    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {\n        NotificationCenter.default.post(name: .capacitorDidFailToRegisterForRemoteNotifications, object: error)\n    }/' "$AD"
+          fi
+          echo "--- AppDelegate push 메서드 수(2여야 정상) ---"; grep -c "RemoteNotifications" "$AD"
       - name: Pods
         script: cd ios/App && pod install
       - name: Set up code signing (인증서·프로파일 자동 생성)
