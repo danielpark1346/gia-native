@@ -1612,11 +1612,12 @@ const S = { me:null, members:{}, babies:[], babyId:null, fam:{ baby_name:'박지
   posts:[], urls:{}, stories:[], storySeen:new Set(), storyLikes:new Set(), storyLikeCnt:{}, storyCmtCnt:{}, logDate: dkey(new Date()), logs:[], feeds:[], msgs:[], online:new Set(),
   tab:'album', unread:0, calMonth:null, extra:0, unseen:{}, notis:[], godView:null, bottle:{ kind:'formula', ml:60, mode:'timer', start:null } };
 /* ----- 로컬 데이터 캐시: 앱 열면 마지막 데이터를 즉시 보여주고 백그라운드로 갱신 (인스타식) ----- */
-const CKEY = 'gia_cache_v1';
+const CKEY = 'gia_cache_v2';   // v2: 가족ID(famId) 포함 + god/크로스테넌트 잔상 방지 (기존 v1 캐시는 자동 폐기)
 function saveCache() {
+  if (S.godView || VFAM) return;   // 👑 다른 가족/스페이스 보기 중엔 캐시에 저장하지 않음(복귀 후 잔상 방지)
   const uid = S.me?.user_id || '';
   const put = (nP, nM, withUrls) => {
-    const snap = { ts: Date.now(), uid, fam: S.fam, members: S.members,
+    const snap = { ts: Date.now(), uid, famId: (ACTIVE_FAM || ''), fam: S.fam, members: S.members,
       posts: (S.posts || []).slice(-nP), allMsgs: (S.allMsgs || []).slice(-nM),
       feeds: (S.feeds || []).slice(-60), urls: withUrls ? S.urls : {} };
     localStorage.setItem(CKEY, JSON.stringify(snap));
@@ -1630,6 +1631,8 @@ function hydrateCache() {
     const snap = JSON.parse(localStorage.getItem(CKEY) || 'null');
     if (!snap || !snap.ts || Date.now() - snap.ts > 7 * 864e5) return false;
     if (snap.uid && S.me?.user_id && snap.uid !== S.me.user_id) return false;   // 계정 바뀌면 캐시 무시
+    if (S.godView) return false;   // 👑 god 보기 중엔 캐시 사용 안 함
+    if (snap.famId && ACTIVE_FAM && snap.famId !== ACTIVE_FAM) return false;   // 다른 가족의 캐시면 무시(크로스 테넌트 잔상 방지)
     if (snap.fam) S.fam = { ...S.fam, ...snap.fam };
     if (snap.members && Object.keys(snap.members).length) S.members = snap.members;
     if (Array.isArray(snap.posts)) S.posts = snap.posts;
@@ -2319,7 +2322,7 @@ function buildBabyMenu() {
   const jc = menu.querySelector('.bm.add[data-joincode]'); if (jc) jc.onclick = () => { menu.classList.add('hidden'); openJoinByCode(); };
   const ns = menu.querySelector('.bm.add[data-newspace]'); if (ns) ns.onclick = () => { menu.classList.add('hidden'); startNewSpace(); };
   const gf = menu.querySelector('.bm.add[data-godfams]'); if (gf) gf.onclick = () => { menu.classList.add('hidden'); openGodFamilies(); };
-  const gb = menu.querySelector('.bm.add[data-godback]'); if (gb) gb.onclick = () => { menu.classList.add('hidden'); try { localStorage.removeItem('jia_godfam'); } catch (_) {} location.reload(); };
+  const gb = menu.querySelector('.bm.add[data-godback]'); if (gb) gb.onclick = () => { menu.classList.add('hidden'); try { localStorage.removeItem('jia_godfam'); localStorage.removeItem(CKEY); } catch (_) {} location.reload(); };
 }
 // 👑 모든 가족(테넌트) 목록에서 선택해 읽기 전용으로 진입
 async function openGodFamilies() {
@@ -2337,7 +2340,7 @@ async function openGodFamilies() {
       box.innerHTML = fams.map(f => `<button type="button" class="smrow" data-gfid="${f.family_id}"><span class="smic">👶</span><span class="smtx"><b>${esc(f.baby_name || '가족')}</b><small>멤버 ${f.member_cnt || 0}명 · ${f.family_id === (VFAM || ACTIVE_FAM) ? '보는 중' : '코드 ' + esc(f.invite_code || '')}</small></span><span class="smar">›</span></button>`).join('');
       $$('#godFamList .smrow').forEach(r => r.onclick = () => {
         const fid = r.dataset.gfid; if (!fid) return;
-        try { localStorage.setItem('jia_godfam', fid); localStorage.removeItem('jia_babyId'); } catch (_) {}
+        try { localStorage.setItem('jia_godfam', fid); localStorage.removeItem('jia_babyId'); localStorage.removeItem(CKEY); } catch (_) {} // 진입 시 홈 캐시 제거(잔상 방지)
         toast('가족으로 이동 중…', 1200); setTimeout(() => location.reload(), 500);
       });
     } catch (e) { box.innerHTML = '<div class="empty" style="padding:24px 10px">불러오기 실패</div>'; }
@@ -7018,7 +7021,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v288';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v289';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
