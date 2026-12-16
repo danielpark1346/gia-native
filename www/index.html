@@ -2118,7 +2118,7 @@ async function startApp() {
   touchSeen(); setInterval(touchSeen, 120000);   // 마지막 접속 시간 갱신 (2분마다)
   sb.rpc('bump_visit').then(() => { const m = S.members[S.me.user_id]; if (m) m.visit_count = (m.visit_count || 0) + 1; }).catch(() => {});   // 방문 횟수 +1
   _activeStart = Date.now(); setInterval(() => { if (document.visibilityState === 'visible') flushActive(); }, 60000);   // 체류 시간 집계
-  setTimeout(maybeAskPush, 1200); renderBell(); clearSeenNotis();
+  setTimeout(maybeAskPush, 1200); renderBell(); clearSeenNotis(); clearExtraBadge();   // 앱 실행 시 메시지 외 알림 누적 리셋
   setTimeout(checkPendingInvites, 1500);   // 내 번호로 와있는 가족 초대(수락/거절)
   renderBottleUI(); renderTimers();
   setInterval(renderTimers, 1000);
@@ -6458,6 +6458,16 @@ function renderBadge() { const n = S.me ? totalUnread() : 0; const b = $('#chatB
 function setNativeBadge() {
   try { if (!isNative() || !started) return; const B = Cap.Plugins && Cap.Plugins.Badge; if (!B) return; const n = S.me ? totalUnread() : 0; n > 0 ? B.set({ count: n }) : B.clear(); } catch (_) {}
 }
+// 앱을 열면(포그라운드/알림함 확인) 서버의 "메시지 외 알림" 누적(extra)을 0으로 리셋하고 아이콘 배지=안읽은 메시지 수로 맞춤
+async function clearExtraBadge() {
+  try {
+    if (!S.me) return;
+    try { await sb.rpc('reset_badge'); } catch (_) {}
+    if (!isNative() || !started) return;
+    const B = Cap.Plugins && Cap.Plugins.Badge; if (!B) return;
+    const n = totalUnread(); n > 0 ? B.set({ count: n }) : B.clear();
+  } catch (_) {}
+}
 
 const chatVisible = () => document.visibilityState === 'visible' && $('#s-app') && !$('#s-app').classList.contains('hidden')
   && S.chatView === 'room' && (matchMedia('(min-width:901px)').matches || S.tab === 'chat');
@@ -6840,6 +6850,7 @@ async function markRoomRead(room) {
 }
 // 벨 아이콘 → 알림함 (안읽은 메시지 + 상태표시줄 알림, 읽으면 사라짐)
 async function openNotiInbox() {
+  clearExtraBadge();   // 알림함 확인 = 메시지 외 알림 누적 리셋
   let notis = [...appNotis(), ...(await trayNotis())].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
   const timeTxt = ts => { if (!ts) return ''; const m = (Date.now() - ts) / 6e4; return m < 1 ? '방금' : m < 60 ? `${Math.floor(m)}분 전` : m < 1440 ? `${Math.floor(m / 60)}시간 전` : `${Math.floor(m / 1440)}일 전`; };
   const body = notis.length
@@ -6912,7 +6923,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v284';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v285';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
@@ -7058,7 +7069,7 @@ addEventListener('popstate', () => { if (S.tab === 'chat' && S.chatView === 'roo
   try {
     const A = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
     if (!A || !A.addListener) return;
-    A.addListener('appStateChange', ({ isActive }) => { if (!isActive) setNativeBadge(); });   // 백그라운드 갈 때 아이콘 배지=안읽음 수
+    A.addListener('appStateChange', ({ isActive }) => { if (isActive) clearExtraBadge(); else setNativeBadge(); });   // 복귀 시 알림누적 리셋 / 백그라운드 갈 때 아이콘 배지=안읽음 수
     A.addListener('backButton', () => {
       const pin = document.querySelector('.ped-input:not(.hidden)');
       if (pin) { const c = pin.querySelector('.pi-cancel'); c && c.click(); return; }                 // 편집기 글자 입력창
