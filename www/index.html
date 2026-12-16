@@ -6153,15 +6153,20 @@ function bindLongPress(el, sel, onLong, onTap) {
 }
 function openPostShare(id) {
   const p = S.posts.find(x => x.id === id); if (!p) return;
-  const rooms = Object.keys(S.rooms);
-  const dmTargets = otherPhones();
+  const ordered = inboxRooms();   // 채팅방 목록과 동일한 정렬(최근순·가족/사이드 우선)
+  const subtitleOf = room => room === 'family' ? '가족 모두' : room === 'paternal' ? '친가(아빠쪽)' : room === 'maternal' ? '외가(엄마쪽)' : `단체방 · ${roomPhones(room).length}명`;
+  const rowRoom = room => `<label class="pick ps-t" data-room="${room}">${roomAvatar(room)}<span><b>${esc(roomName(room))}</b><small>${subtitleOf(room)}</small></span><i class="go">${SVG.send}</i></label>`;
+  const rowDm = ph => { const m = personByPhone(ph); if (!m) return ''; return `<label class="pick ps-t" data-phone="${ph}">${avHTML(m.user_id, 'av-m')}<span><b>${esc(m.nickname || '가족')}</b><small>1:1 메시지</small></span><i class="go">${SVG.send}</i></label>`; };
+  const dmCovered = new Set();
+  let html = '';
+  ordered.forEach(x => {
+    if (x.room.startsWith('dm:')) { const peer = roomPeer(x.room); if (peer) { dmCovered.add(peer.phone); html += rowDm(peer.phone); } }
+    else html += rowRoom(x.room);
+  });
+  otherPhones().filter(ph => !dmCovered.has(ph)).forEach(ph => { html += rowDm(ph); });   // 아직 대화 없는 가족도 1:1 대상으로(뒤에)
   openModal(`<div class="sheet-h"><h3>누구에게 보낼까요?</h3><button data-close>✕</button></div>
     <input id="psSearch" placeholder="이름 검색" style="margin:6px 0 10px">
-    <div class="picks sendlist" id="psList">
-      <label class="pick ps-t" data-room="family">${roomAvatar('family')}<span><b>가족 대화방</b><small>가족 모두</small></span><i class="go">${SVG.send}</i></label>
-      ${rooms.map(r => `<label class="pick ps-t" data-room="${r}">${roomAvatar(r)}<span><b>${esc(roomName(r))}</b><small>단체방 · ${roomPhones(r).length}명</small></span><i class="go">${SVG.send}</i></label>`).join('')}
-      ${dmTargets.map(ph => { const m = personByPhone(ph); return `<label class="pick ps-t" data-phone="${ph}">${avHTML(m.user_id, 'av-m')}<span><b>${esc(m.nickname || '가족')}</b><small>1:1 메시지</small></span><i class="go">${SVG.send}</i></label>`; }).join('')}
-    </div>`, () => {
+    <div class="picks sendlist" id="psList">${html}</div>`, () => {
     $('#psSearch').oninput = e => { const q = e.target.value.trim(); $$('#psList .pick').forEach(l => l.classList.toggle('hidden', !!q && !l.textContent.includes(q))); };
     $$('#psList .ps-t').forEach(l => l.onclick = () => sharePostTo(p, l.dataset.room || dmRoom(l.dataset.phone)));
   });
@@ -7022,7 +7027,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v291';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v292';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
