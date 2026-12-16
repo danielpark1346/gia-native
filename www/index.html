@@ -848,6 +848,7 @@ aside:not(.inbox-mode) .inbox{display:none}
 body.kb-open .chat-f,body.kb-open .app.room-mode .chat-f,body.kb-open .app.chat-mode .chat-f{padding-bottom:10px!important}
 body.kb-open .app{height:100%!important}   /* 키보드 열림 시 앱을 부모(레이아웃 뷰포트)에 꽉 채워 입력창-키보드 사이 배경 밴드 제거 */
 body.kb-open.kb-sub .app{height:calc(100% - var(--kb,0px))!important}   /* 네이티브(resize:none): 웹뷰가 안 줄어드니 키보드 높이만큼 직접 빼서 입력창을 키보드에 딱 붙임 */
+body.kb-open.kb-android .app{height:calc(100% - var(--kb,0px))!important}   /* 안드로이드: 키보드로 웹뷰가 안 줄고 창이 밀려(pan) 헤더가 위로 사라짐 → 앱 높이를 가시영역으로 고정해 헤더 고정 */
 .chat-f .inwrap{flex:1;min-width:0;display:flex;align-items:flex-end;background:var(--s1);border-radius:22px}
 .chat-f textarea{flex:1;min-width:0;min-height:44px;height:44px;max-height:120px;resize:none;border:0!important;border-radius:0;padding:11px 8px 11px 16px;background:none;font-size:16px;line-height:1.35;overflow-y:auto}
 .chat-f textarea:focus{border:0!important;outline:none}
@@ -6911,7 +6912,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v283';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v284';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
@@ -7157,13 +7158,14 @@ try {
         document.documentElement.style.setProperty('--kb', ((info && info.keyboardHeight) || 0) + 'px');
         document.body.classList.add('kb-open');
         document.body.classList.remove('kb-sub');   // resize:native → OS가 웹뷰를 줄여줌. 수동 높이보정(kb-sub)은 쓰지 않음(입력창이 화면 위로 튀는 문제 방지)
+        try { document.body.classList.toggle('kb-android', !!(Cap.getPlatform && Cap.getPlatform() === 'android')); } catch (_) {}   // 안드로이드: 웹뷰가 안 줄고 창이 밀려 헤더가 사라짐 → 앱높이를 가시영역으로 고정(iOS는 OS가 처리하므로 미적용)
         setTimeout(() => { setAppH(); if (S.tab === 'chat' && S.chatView === 'room') scrollChat(); fitCmtSheet(); }, 60);
         setTimeout(setAppH, 260);
       });
       KB.addListener('keyboardDidShow', () => { if (S.tab === 'chat' && S.chatView === 'room') scrollChat(); fitCmtSheet(); });
       KB.addListener('keyboardWillHide', () => {
         document.documentElement.style.setProperty('--kb', '0px');
-        document.body.classList.remove('kb-open', 'kb-sub');
+        document.body.classList.remove('kb-open', 'kb-sub', 'kb-android');
         setTimeout(fitCmtSheet, 60);
       });
     }

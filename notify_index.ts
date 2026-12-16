@@ -70,7 +70,7 @@ async function apnsAuthJwt(cfg: any): Promise<string | null> {
 async function apnsSend(jwt: string, cfg: any, deviceToken: string, m: any, prod: boolean): Promise<number> {
   const host = prod ? "api.push.apple.com" : "api.sandbox.push.apple.com";
   const payload = JSON.stringify({
-    aps: { alert: { title: m.title, body: String(m.body ?? "").slice(0, 140) }, sound: "default", "thread-id": m.tag || undefined },
+    aps: { alert: { title: m.title, body: String(m.body ?? "").slice(0, 140) }, sound: "default", "thread-id": m.tag || undefined, badge: (typeof m.badge === "number" ? m.badge : undefined) },
     url: m.url || "./", room: m.room || "", target: m.target || "", tag: m.tag || "",
   });
   try {
@@ -129,9 +129,12 @@ Deno.serve(async (req) => {
         const jwt = await apnsAuthJwt(cfg);
         if (jwt) {
           const prodFirst = cfg.apns_production !== false;
+          const badgeMap: Record<string, number> = {};
+          try { const { data: bd } = await sb.rpc("users_unread", { p_uids: iosSubs.map((s: any) => s.user_id) }); (bd || []).forEach((r: any) => { badgeMap[r.uid] = r.cnt; }); } catch (_) {}
           await Promise.all(iosSubs.map(async (s: any) => {
-            let rr = await apnsSend(jwt, cfg, s.native_token, msg, prodFirst);
-            if (rr === -2) rr = await apnsSend(jwt, cfg, s.native_token, msg, !prodFirst);
+            const mb = { ...msg, badge: badgeMap[s.user_id] ?? 0 };
+            let rr = await apnsSend(jwt, cfg, s.native_token, mb, prodFirst);
+            if (rr === -2) rr = await apnsSend(jwt, cfg, s.native_token, mb, !prodFirst);
             if (rr === 1) sent++; else if (rr === -1) { await sb.from("push_subscriptions").delete().eq("native_token", s.native_token); removed++; }
           }));
         }
