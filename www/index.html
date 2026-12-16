@@ -4582,7 +4582,14 @@ const WHO_H = { M: [49.9,54.7,58.4,61.4,63.9,65.9,67.6,69.2,70.6,72.0,73.3,74.5,
                 F: [49.1,53.7,57.1,59.8,62.1,64.0,65.7,67.3,68.7,70.1,71.5,72.8,74.0,75.2,76.4,77.5,78.6,79.7,80.7,81.7,82.7,83.7,84.6,85.5,86.4] };
 const WHO_W = { M: [3.3,4.5,5.6,6.4,7.0,7.5,7.9,8.3,8.6,8.9,9.2,9.4,9.6,9.9,10.1,10.3,10.5,10.7,10.9,11.1,11.3,11.5,11.8,12.0,12.2],
                 F: [3.2,4.2,5.1,5.8,6.4,6.9,7.3,7.6,7.9,8.2,8.5,8.7,8.9,9.2,9.4,9.6,9.8,10.0,10.2,10.4,10.6,10.9,11.1,11.3,11.5] };
-const WHO_LATE = { M: { 30: [91.9, 13.3], 36: [96.1, 14.3] }, F: { 30: [90.7, 12.7], 36: [95.1, 13.9] } };
+// 36개월 이상: 「2017 소아청소년 성장도표」(질병관리청·대한소아청소년과학회, 3~18세 한국 아동) 50백분위 — 나이(세)별 [키cm, 몸무게kg]
+const KR_LATE = {
+  M: { 3: [96.5, 14.7], 4: [103.1, 16.8], 5: [109.6, 18.9], 6: [115.9, 21.3], 7: [122.1, 24.2], 8: [127.9, 27.5], 9: [133.4, 31.3], 10: [138.8, 35.5],
+       11: [144.7, 40.2], 12: [151.4, 45.4], 13: [158.6, 50.9], 14: [165.0, 56.0], 15: [169.2, 60.1], 16: [171.4, 62.9], 17: [172.6, 64.5], 18: [173.6, 66.7] },
+  F: { 3: [95.4, 14.2], 4: [102.1, 16.3], 5: [108.6, 18.4], 6: [114.7, 20.7], 7: [120.8, 23.4], 8: [126.7, 26.6], 9: [132.6, 30.2], 10: [139.1, 34.4],
+       11: [145.8, 39.1], 12: [151.7, 43.7], 13: [155.9, 47.7], 14: [158.3, 50.5], 15: [159.5, 52.6], 16: [160.0, 53.7], 17: [160.2, 54.1], 18: [160.6, 54.0] } };
+const WHO_LATE = { M: { 30: [91.9, 13.3] }, F: { 30: [90.7, 12.7] } };
+Object.keys(KR_LATE).forEach(G => Object.entries(KR_LATE[G]).forEach(([y, v]) => { WHO_LATE[G][y * 12] = v; }));
 function whoRef(g) {   // g: 'M' | 'F' | 기타(성별 미입력 → 남녀 평균)
   const one = G => { const r = {}; WHO_H[G].forEach((h, m) => r[m] = [h, WHO_W[G][m]]); Object.assign(r, WHO_LATE[G]); return r; };
   if (g === 'M' || g === 'F') return one(g);
@@ -4609,9 +4616,9 @@ function growthChartSVG(list, birth) {
   const path = (arr, yf, key) => arr.filter(p => p[key] != null).map((p, i) => (i ? 'L' : 'M') + xF(p.m).toFixed(1) + ' ' + yf(p[key]).toFixed(1)).join(' ');
   // WHO 참고선
   const whoH = [], whoW = []; for (let m = 0; m <= maxM; m += maxM / 24) { whoH.push(xF(m).toFixed(1) + ' ' + yH(whoAt(m, 0)).toFixed(1)); whoW.push(xF(m).toFixed(1) + ' ' + yW(whoAt(m, 1)).toFixed(1)); }
-  const xticks = []; const step = maxM <= 6 ? 1 : maxM <= 12 ? 2 : maxM <= 24 ? 3 : 6;
+  const xticks = []; const step = maxM <= 6 ? 1 : maxM <= 12 ? 2 : maxM <= 24 ? 3 : maxM <= 48 ? 6 : maxM <= 120 ? 12 : 24;
   for (let m = 0; m <= maxM; m += step) xticks.push(m);
-  const grid = xticks.map(m => `<line x1="${xF(m).toFixed(1)}" y1="${PT}" x2="${xF(m).toFixed(1)}" y2="${PT + ph}" stroke="var(--line)" stroke-width="1" opacity=".5"/><text x="${xF(m).toFixed(1)}" y="${H - 10}" font-size="10" fill="var(--sub)" text-anchor="middle">${m}</text>`).join('');
+  const grid = xticks.map(m => `<line x1="${xF(m).toFixed(1)}" y1="${PT}" x2="${xF(m).toFixed(1)}" y2="${PT + ph}" stroke="var(--line)" stroke-width="1" opacity=".5"/><text x="${xF(m).toFixed(1)}" y="${H - 10}" font-size="10" fill="var(--sub)" text-anchor="middle">${step >= 12 ? (m / 12) + '세' : m}</text>`).join('');
   const dots = (arr, yf, key, col) => arr.filter(p => p[key] != null).map(p => `<circle cx="${xF(p.m).toFixed(1)}" cy="${yf(p[key]).toFixed(1)}" r="3" fill="${col}"/>`).join('');
   const last = pts[pts.length - 1];
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">
@@ -4625,10 +4632,10 @@ function growthChartSVG(list, birth) {
     <text x="${W - PR}" y="${PT - 2}" font-size="10" fill="#2ecc71" font-weight="700" text-anchor="end">몸무게(kg)</text>
     <text x="4" y="${PT + 8}" font-size="9" fill="#5b9dff">${hMax}</text><text x="4" y="${PT + ph}" font-size="9" fill="#5b9dff">${hMin}</text>
     <text x="${W - 4}" y="${PT + 8}" font-size="9" fill="#2ecc71" text-anchor="end">${wMax}</text><text x="${W - 4}" y="${PT + ph}" font-size="9" fill="#2ecc71" text-anchor="end">0</text>
-    <text x="${W / 2}" y="${H - 1}" font-size="9" fill="var(--sub)" text-anchor="middle">개월</text>
+    <text x="${W / 2}" y="${H - 1}" font-size="9" fill="var(--sub)" text-anchor="middle">${step >= 12 ? '나이' : '개월'}</text>
   </svg>
   <div style="display:flex;gap:14px;justify-content:center;font-size:11px;color:var(--sub);margin-top:2px">
-    <span><b style="color:#5b9dff">●</b> 키</span><span><b style="color:#2ecc71">●</b> 몸무게</span><span style="opacity:.6">┈ WHO ${S.fam.baby_gender === 'M' ? '남아' : S.fam.baby_gender === 'F' ? '여아' : '남녀'} 평균(참고)</span></div>`;
+    <span><b style="color:#5b9dff">●</b> 키</span><span><b style="color:#2ecc71">●</b> 몸무게</span><span style="opacity:.6">┈ 한국 표준 ${S.fam.baby_gender === 'M' ? '남아' : S.fam.baby_gender === 'F' ? '여아' : '남녀'} 평균(2017 성장도표)</span></div>`;
 }
 function openGrowthHistory() {
   const list = S.growth || [], canRec = isParent() || isGod();
@@ -7356,7 +7363,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v329';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v330';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
