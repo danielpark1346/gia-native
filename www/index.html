@@ -7021,7 +7021,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v289';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v290';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
@@ -7638,17 +7638,21 @@ async function settingsNav(page, arg) {
   });
 }
 async function renderInvites() {
-  const { data } = await sb.from('invites').select('*').order('created_at');
+  const { data } = await sb.from('invites').select('*');
+  const list = (data || []).slice().sort((a, b) =>
+    ((b.phone === S.me.phone) - (a.phone === S.me.phone)) ||       // 본인(관리자) 먼저
+    ((b.role === 'parent') - (a.role === 'parent')) ||             // 부모 먼저
+    String(a.created_at || '').localeCompare(String(b.created_at || '')));
   const joined = {}; Object.values(S.members).forEach(m => { joined[m.phone] = m.nickname || '입장함'; });
-  $('#invList').innerHTML = (data || []).map(i => `<div class="inv" data-p="${i.phone}">
+  $('#invList').innerHTML = list.map(i => `<div class="inv" data-p="${i.phone}">
     <div class="grow">${i.phone !== S.me.phone
       ? `<input data-a="label" value="${esc(i.label || '')}" placeholder="관계·호칭 (예: 외할머니)" maxlength="20" style="font-weight:700;font-size:15px;width:100%;padding:4px 6px;background:var(--s2);border:1px solid var(--line);border-radius:7px">`
-      : `${esc(i.label || '이름 없음')}`} ${i.role === 'parent' ? '👑' : ''}<small>${fmtPhone(i.phone)} · ${joined[i.phone] ? `✅ ${esc(joined[i.phone])}` : '⏳ 아직 안 들어옴'}</small>
+      : `${esc(i.label || joined[i.phone] || '이름 없음')}`} ${i.role === 'parent' ? '👑' : ''}<small>${fmtPhone(i.phone)} · ${joined[i.phone] ? `✅ ${esc(joined[i.phone])}` : '⏳ 아직 안 들어옴'}</small>
       ${i.phone !== S.me.phone ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">
         <select data-a="chon" style="padding:5px 30px 5px 8px;font-size:16px;width:auto;max-width:100%">${chonOpts(i.chon)}</select>
         <select data-a="side" ${i.chon === 0 ? 'style="display:none"' : ''} style="padding:5px 30px 5px 8px;font-size:16px;width:auto;max-width:100%">${inviteSideOpts(i.side || 'B')}</select>
       </div>` : `<small>${CHON[i.chon].n}</small>`}</div>
-    <button data-a="share">초대 보내기</button>${i.phone !== S.me.phone ? '<button data-a="del">삭제</button>' : ''}</div>`).join('');
+    <button data-a="share">초대 보내기</button>${i.phone !== S.me.phone ? `<button data-a="del" class="danger">${joined[i.phone] ? '내보내기' : '삭제'}</button>` : ''}</div>`).join('');
   $$('#invList input[data-a="label"]').forEach(inp => inp.onchange = async () => {
     const phone = inp.closest('.inv').dataset.p, label = inp.value.trim() || null;
     const { error } = await sb.from('invites').update({ label }).eq('phone', phone);
@@ -7672,8 +7676,17 @@ async function renderInvites() {
   $('#invList').onclick = async e => {
     const b = e.target.closest('button'); if (!b) return; const phone = b.closest('.inv').dataset.p;
     if (b.dataset.a === 'share') shareInvite(phone);
-    if (b.dataset.a === 'del' && confirm('초대를 삭제할까요? 이미 들어온 경우 앨범에서 내보내져요.')) {
-      await sb.from('invites').delete().eq('phone', phone); await loadMembers(); renderInvites(); renderPeople();
+    if (b.dataset.a === 'del') {
+      const mem = Object.values(S.members).find(m => m.phone === phone);
+      const nm = (mem && mem.nickname) || '이 사람';
+      const msg = mem
+        ? `${nm}님을 가족 앨범에서 내보낼까요?\n더 이상 이 가족의 사진·기록·대화에 접근할 수 없어요.\n(이미 올린 콘텐츠는 남아요)`
+        : '이 초대를 삭제할까요?';
+      if (!confirm(msg)) return;
+      const { error } = await sb.from('invites').delete().eq('phone', phone);
+      if (error) return toast('실패: ' + error.message);
+      await loadMembers(); renderInvites(); renderPeople();
+      toast(mem ? `${nm}님을 내보냈어요` : '초대를 삭제했어요');
     }
   };
 }
