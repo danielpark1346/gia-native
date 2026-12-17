@@ -858,7 +858,7 @@ aside:not(.inbox-mode) .inbox{display:none}
 .cp-ban small{display:block;font-size:12px;color:var(--sub);margin-bottom:8px}
 .cp-fr{width:100%;height:150px;border-radius:14px;overflow:hidden;background:#fff}.cp-fr iframe{display:block;border:0;width:100%;height:150px}
 .cp-ban .cp-n{text-align:center;margin-top:8px}
-.cp-row{display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:center;margin:4px 16px 14px;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);cursor:pointer}
+.cp-row{display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:center;margin:4px 16px 18px;padding:10px 0;cursor:pointer}
 .cp-t{min-width:0}.cp-t small{display:block;font-size:12px;color:var(--sub);margin-bottom:3px}
 .cp-t b{display:block;font-size:15.5px;font-weight:800;line-height:1.35;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .cp-t p{margin:4px 0 0;font-size:13.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cp-t s{opacity:.6}
@@ -3202,7 +3202,7 @@ function cpBannerHTML(i = 1) {   // 공구·직접 등록 상품이 없을 때: 
     <div class="cp-n">${CP_NOTICE}</div></div>`;
 }
 function cpSlotHTML(i) {
-  const L = S.cp || []; if (!L.length) return cpBannerHTML(i);
+  const L = S.cp || []; if (!L.length) return '';   // 다이나믹 배너는 앱 톤과 안 맞아 사용 안 함
   const idx = (i - 1) % L.length, g = L[idx]; ggTrackLater(g.id, 'view', 'feed');
   return `<div class="cp-row" data-cpi="${idx}">
     <div class="cp-t"><small>Sponsored · 광고</small><b>${esc(g.title)}</b>
@@ -3215,7 +3215,8 @@ function cpSlotHTML(i) {
 S.gg = [];
 async function loadGonggu() {
   try { const { data } = await sb.from('gonggu').select('*').order('sort').order('created_at', { ascending: false });
-    const all = data || []; S.gg = all.filter(g => g.kind !== 'coupang'); S.cp = all.filter(g => g.kind === 'coupang'); }
+    const all = data || []; S.gg = all.filter(g => g.kind !== 'coupang');
+    S.cp = all.filter(g => g.kind === 'coupang' && g.image_url).map(g => [Math.random(), g]).sort((a, b) => a[0] - b[0]).map(x => x[1]); }   // 접속마다 랜덤 순서
   catch (_) { S.gg = []; S.cp = []; }
   renderStories(); if (S.tab === 'album' && S.albumView !== 'grid') renderAlbum();
 }
@@ -7498,7 +7499,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v338';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v339';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
