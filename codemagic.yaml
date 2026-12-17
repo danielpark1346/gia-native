@@ -158,6 +158,9 @@ workflows:
         script: |
           # cap sync가 Podfile을 건드렸을 수 있어 배포타겟 재적용(멱등)
           sed -i '' -E "s/platform :ios, '[0-9.]+'/platform :ios, '15.0'/" ios/App/Podfile || true
+          # 아이폰 전용 (심사팀 아이패드 실행 크래시 회피) — TARGETED_DEVICE_FAMILY 1 = iPhone
+          sed -i '' -E 's/TARGETED_DEVICE_FAMILY = "?[0-9,]+"?;/TARGETED_DEVICE_FAMILY = 1;/g' ios/App/App.xcodeproj/project.pbxproj
+          echo "device family: $(grep -o 'TARGETED_DEVICE_FAMILY = [^;]*' ios/App/App.xcodeproj/project.pbxproj | sort -u)"
           PLIST="ios/App/App/Info.plist"
           setdesc() { /usr/libexec/PlistBuddy -c "Add :$1 string $2" "$PLIST" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :$1 $2" "$PLIST"; }
           setdesc NSContactsUsageDescription "가족을 초대할 때 연락처에서 이름과 전화번호를 선택하기 위해 사용해요."
@@ -168,6 +171,7 @@ workflows:
           # 수출 규정: 표준 HTTPS만 사용 → 면제. 제출 때마다 묻는 암호화 질문 자동 스킵
           /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$PLIST" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :ITSAppUsesNonExemptEncryption false" "$PLIST"
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Delete :UISupportedInterfaceOrientations~ipad" "$PLIST" 2>/dev/null || true
           echo "--- 확인 ---"; for k in NSContactsUsageDescription NSCameraUsageDescription NSPhotoLibraryUsageDescription NSPhotoLibraryAddUsageDescription NSMicrophoneUsageDescription CFBundleVersion; do /usr/libexec/PlistBuddy -c "Print :$k" "$PLIST"; done
       - name: "Push Notifications entitlement 주입 (APNs aps-environment)"
         script: |
