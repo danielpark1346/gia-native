@@ -7503,7 +7503,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v342';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v343';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
@@ -7651,6 +7651,8 @@ addEventListener('popstate', () => { if (S.tab === 'chat' && S.chatView === 'roo
     if (!A || !A.addListener) return;
     A.addListener('appStateChange', ({ isActive }) => { if (isActive) refreshSections(); else setNativeBadge(); });   // 복귀 시 섹션/뱃지 갱신(리셋X) / 백그라운드 갈 때 아이콘 배지 갱신
     A.addListener('backButton', () => {
+      const vwr = document.getElementById('viewer');
+      if (vwr && !vwr.classList.contains('hidden')) { try { closeViewer(); } catch (e) { vwr.classList.add('hidden'); } return; }   // 사진 확대 뷰어 → 원래 화면(채팅방 등)
       const pin = document.querySelector('.ped-input:not(.hidden)');
       if (pin) { const c = pin.querySelector('.pi-cancel'); c && c.click(); return; }                 // 편집기 글자 입력창
       if (document.querySelector('.cs-ov.open')) { try { closeCmtSheet(); } catch (e) {} return; }      // 댓글 시트
