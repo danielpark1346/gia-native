@@ -7504,7 +7504,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v344';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v345';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
@@ -7521,6 +7521,10 @@ async function checkOTA(manual) {
     const cur = otaNum(APP_VERSION);
     if (otaNum(m.version) <= cur) return { ok: true, updated: false, cur };   // 이미 최신
     // @capgo가 버전 문자열을 semver로 검증할 수 있어 숫자 기반 semver로 넘김
+    // 무한 새로고침 방지: 같은 버전을 10분 안에 2번 적용했는데도 아직 옛 버전이면 이번엔 건너뜀
+    let tr = {}; try { tr = JSON.parse(localStorage.getItem('jia_ota_try') || '{}'); } catch (_) {}
+    if (!manual && tr.v === m.version && Date.now() - (tr.t || 0) < 600000 && (tr.n || 0) >= 2) return { ok: false, reason: 'loop-guard' };
+    try { localStorage.setItem('jia_ota_try', JSON.stringify({ v: m.version, t: tr.v === m.version ? (tr.t || Date.now()) : Date.now(), n: tr.v === m.version ? (tr.n || 0) + 1 : 1 })); } catch (_) {}
     const dlOpts = { url: m.url, version: '0.0.' + otaNum(m.version) };
     if (m.checksum) dlOpts.checksum = m.checksum;   // @capgo v6+는 zip SHA-256 체크섬 필수 (없으면 "Failed to download")
     const bundle = await CU.download(dlOpts);
