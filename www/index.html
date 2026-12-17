@@ -863,7 +863,7 @@ aside:not(.inbox-mode) .inbox{display:none}
 .cp-t b{display:block;font-size:15.5px;font-weight:800;line-height:1.35;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .cp-t p{margin:4px 0 0;font-size:13.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cp-t s{opacity:.6}
 .cp-go{display:inline-block;margin-top:6px;font-size:13.5px;font-weight:700;color:var(--accent)}
-.cp-img{width:84px;height:84px;border-radius:14px;overflow:hidden;background:var(--s2)}.cp-img img{width:100%;height:100%;object-fit:cover;display:block}
+.cp-img{width:84px;height:84px;border-radius:14px;overflow:hidden;background:var(--s2)}.cp-img{background:#fff}.cp-img img{width:100%;height:auto;min-height:100%;object-fit:cover;object-position:top center;display:block}
 .cp-n{grid-column:1/-1;font-size:10.5px;color:var(--dim);opacity:.75;line-height:1.4;margin-top:6px}
 .gg-card{margin:6px 12px 18px;border-radius:18px;overflow:hidden;background:linear-gradient(160deg,rgba(255,159,67,.10),rgba(255,79,139,.06) 50%,transparent),var(--s1);border:1px solid rgba(255,159,67,.28);cursor:pointer}
 .gg-h{display:flex;align-items:center;gap:8px;padding:10px 12px}.gg-h b{font-size:14px}.gg-av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#FFD36E,#FF4F8B);font-size:15px}
@@ -7499,7 +7499,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v339';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v340';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
