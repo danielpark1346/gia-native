@@ -3204,6 +3204,7 @@ function cpBannerHTML(i = 1) {   // 공구·직접 등록 상품이 없을 때: 
 function cpSlotHTML(i) {
   const L = S.cp || []; if (!L.length) return '';   // 다이나믹 배너는 앱 톤과 안 맞아 사용 안 함
   const idx = (i - 1) % L.length, g = L[idx]; ggTrackLater(g.id, 'view', 'feed');
+  if (g.id === S.cpPin) { S.cpPin = null; const sn = (LS.get('jia_cp_pin') || '').split(',').filter(Boolean); sn.push(g.id); LS.set('jia_cp_pin', sn.slice(-50).join(',')); }
   return `<div class="cp-row" data-cpi="${idx}">
     <div class="cp-t"><small>Sponsored · 광고</small><b>${esc(g.title)}</b>
       ${g.descr ? `<p>${esc(g.descr)}</p>` : g.price != null ? `<p>${ggWon(g.price)}${g.orig_price && g.orig_price > g.price ? ` · <s>${ggWon(g.orig_price)}</s>` : ''}</p>` : ''}
@@ -3216,7 +3217,10 @@ S.gg = [];
 async function loadGonggu() {
   try { const { data } = await sb.from('gonggu').select('*').order('sort').order('created_at', { ascending: false });
     const all = data || []; S.gg = all.filter(g => g.kind !== 'coupang');
-    S.cp = all.filter(g => g.kind === 'coupang' && g.image_url).map(g => [Math.random(), g]).sort((a, b) => a[0] - b[0]).map(x => x[1]); }   // 접속마다 랜덤 순서
+    S.cp = all.filter(g => g.kind === 'coupang' && g.image_url).map(g => [Math.random(), g]).sort((a, b) => a[0] - b[0]).map(x => x[1]);   // 접속마다 랜덤 순서
+    // 순서값이 음수(-1)인 상품 = '첫 광고 자리 1회 고정': 아직 안 본 사람에게만 맨 앞에 한 번
+    const seen = (LS.get('jia_cp_pin') || '').split(','), pin = S.cp.find(g => g.sort < 0 && !seen.includes(g.id));
+    if (pin) { S.cp = [pin, ...S.cp.filter(g => g !== pin)]; S.cpPin = pin.id; } else S.cpPin = null; }
   catch (_) { S.gg = []; S.cp = []; }
   renderStories(); if (S.tab === 'album' && S.albumView !== 'grid') renderAlbum();
 }
@@ -7499,7 +7503,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v341';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v342';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
