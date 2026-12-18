@@ -2232,14 +2232,15 @@ async function startApp() {
   loadGonggu();
   setTimeout(() => { loadDay(); loadFeeds(); loadEvents(); loadGrowth(); }, 500);   // 보조 탭 데이터는 잠시 뒤 → 핵심 로딩 대역폭 확보
   subscribe(); routeHash(); consumePendingNav();
-  touchSeen(); setInterval(touchSeen, 120000);   // 마지막 접속 시간 갱신 (2분마다)
+  touchSeen(); setInterval(() => { if (!document.hidden) touchSeen(); }, 120000);   // 마지막 접속 시간 갱신 (2분마다, 화면 볼 때만)
   sb.rpc('bump_visit').then(() => { const m = S.members[S.me.user_id]; if (m) m.visit_count = (m.visit_count || 0) + 1; }).catch(() => {});   // 방문 횟수 +1
   _activeStart = Date.now(); setInterval(() => { if (document.visibilityState === 'visible') flushActive(); }, 60000);   // 체류 시간 집계
   setTimeout(maybeAskPush, 1200); renderBell(); clearSeenNotis(); refreshSections();   // 앱 실행 시 섹션 미확인/뱃지 갱신(리셋은 탭 방문/알림함 확인 때만)
   setTimeout(checkPendingInvites, 1500);   // 내 번호로 와있는 가족 초대(수락/거절)
   renderBottleUI(); renderTimers();
-  setInterval(renderTimers, 1000);
-  setInterval(() => { renderFeedStatus(); }, 30000);
+  setInterval(() => { if (!document.hidden) renderTimers(); }, 1000);   // 백그라운드에선 멈춤(배터리) — 수유 시간은 시작 시각 기준이라 돌아오면 바로 맞게 표시
+  setInterval(() => { if (!document.hidden) renderFeedStatus(); }, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { try { renderTimers(); } catch (_) {} } });
 }
 
 async function checkPendingInvites() {   // 내 번호로 온, 아직 수락 안 한 가족 초대 → 수락/거절 카드
@@ -7563,7 +7564,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v349';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v350';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
@@ -7833,7 +7834,7 @@ function renderTyping() {
   bar.classList.remove('hidden');
   bar.innerHTML = `<span class="td"><i></i><i></i><i></i></span> ${esc(names.slice(0, 2).join(', '))}${names.length > 2 ? ` 외 ${names.length - 2}명` : ''}님이 입력 중`;
 }
-setInterval(() => { if (S.chatView === 'room' && Object.keys(S.typing[S.room] || {}).length) renderTyping(); }, 1500);
+setInterval(() => { if (!document.hidden && S.chatView === 'room' && Object.keys(S.typing[S.room] || {}).length) renderTyping(); }, 1500);
 
 function renderPeople() {
   const byPhone = {};
