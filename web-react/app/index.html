@@ -6927,7 +6927,7 @@ bindLongPress($('#feed'), '.card', card => {
   const idx = Math.max(0, Math.min(photos.length - 1, Math.round((car?.scrollLeft || 0) / w)));
   openMediaSheet(p, photos[idx]);
 });
-bindLongPress($('#inbox'), '.irow[data-room]', b => { if (!b.dataset.fam) openRoomInfo(b.dataset.room); }, b => { if (b.dataset.fam) openXRoom(b.dataset.fam, b.dataset.room, b.dataset.space); else openRoom(b.dataset.room); });
+window.GiaReact || bindLongPress($('#inbox'), '.irow[data-room]', b => { if (!b.dataset.fam) openRoomInfo(b.dataset.room); }, b => { if (b.dataset.fam) openXRoom(b.dataset.fam, b.dataset.room, b.dataset.space); else openRoom(b.dataset.room); });
 
 function renderChatHead() {
   const h = $('#chatHead');
@@ -7205,6 +7205,22 @@ function chatRoomModel() {
   return { env, hasOlder: full.length > ms.length, items };
 }
 const chatActions = { loadOlder: () => loadOlderChat(),
+  // 대화방 안 손동작 (React Chat.jsx → 기존 동작 함수)
+  msgMenu: (mid, sec) => openMsgSheet(mid, sec),
+  msgReact: (mid, emoji) => react(mid, emoji),
+  reply: id => startReply(id),
+  openPost: pid => goToPost(pid),
+  openGroup: (grp, idx) => { const items = S.msgs.filter(x => x.grp === grp); openViewer(items.map(it => ({ src: urlOf(it.media_path), name: 'gia' })), { idx: idx || 0 }); },
+  openVideo: url => openViewer(url, { video: true, name: 'gia_video' }),
+  openImage: (mid, src) => { const m = S.msgs.find(x => x.id === mid) || S.allMsgs.find(x => x.id === mid); openViewer(m && m.media_path ? urlOf(m.media_path) : src, { name: 'gia' }); },   // 확대는 원본 고화질
+  vote: (mid, opt) => toggleChatVote(mid, opt),
+  voters: mid => openChatPollVoters(mid),
+  jumpTo: id => { const row = $(`#chat .mrow[data-id="${id}"]`);
+    if (row) { row.scrollIntoView({ behavior: 'smooth', block: 'center' }); row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash'); } else toast('원본 메시지는 더 위에 있어요'); },
+  // 대화방 목록
+  openRoom: room => openRoom(room),
+  openXRoom: (fam, room, space) => openXRoom(fam, room, space),
+  roomInfo: room => openRoomInfo(room),
   famRejoin: async () => { if (!confirm('가족 대화방에 다시 참여할까요?')) return; const { error } = await sb.rpc('family_room_rejoin'); if (error) return toast(error.message); await loadMessages(); toast('가족 대화방에 다시 참여했어요'); } };
 function renderChat(forceBottom) {
   if (S.chatView !== 'room') { renderInbox(); renderBadge(); return; }
@@ -7396,7 +7412,7 @@ function openMsgSheet(mid, focus) {
   });
 }
 // 탭: 글자=메뉴 / 사진=크게 보기, 두 번 탭=❤️, 길게 누르기=메뉴
-bindLongPress($('#chat'), '.b[data-mid]', b => openMsgSheet(+b.dataset.mid), (b, e) => {
+window.GiaReact || bindLongPress($('#chat'), '.b[data-mid]', b => openMsgSheet(+b.dataset.mid), (b, e) => {
   if (b.classList.contains('filechip')) return; // 다운로드 링크는 그대로 동작
   if (e.target.closest('a')) return; // 링크는 그대로 열기
   if (e.target.closest('[data-cvote],[data-cvoters]')) return; // 투표 항목·참여자 보기는 클릭 핸들러가 처리
@@ -7414,7 +7430,7 @@ bindLongPress($('#chat'), '.b[data-mid]', b => openMsgSheet(+b.dataset.mid), (b,
     if (img) { const m = S.msgs.find(x => x.id === mid) || S.allMsgs.find(x => x.id === mid);   // 확대는 썸네일 말고 원본 고화질로
       openViewer(m && m.media_path ? urlOf(m.media_path) : img.src, { name: 'gia' }); } else openMsgSheet(mid); }, 330);
 });
-$('#chat').addEventListener('click', e => {
+window.GiaReact || $('#chat').addEventListener('click', e => {
   const qr = e.target.closest('.qr'); if (qr) { const row = $(`#chat .mrow[data-id="${qr.dataset.qr}"]`);
     if (row) { row.scrollIntoView({ behavior: 'smooth', block: 'center' }); row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash'); } else toast('원본 메시지는 더 위에 있어요'); return; }
   const cvb = e.target.closest('[data-cvote]'); if (cvb) { const ob = e.target.closest('[data-opt]'); if (ob) toggleChatVote(+cvb.dataset.cvote, ob.dataset.opt); return; }
@@ -7458,7 +7474,7 @@ function renderReplyBar() {
   $('#rbX').onclick = clearReply;
 }
 (() => {
-  const chat = $('#chat'); if (!chat) return;
+  const chat = $('#chat'); if (!chat || window.GiaReact) return;   // React 채팅은 Chat.jsx에서 밀어서 답장 처리
   let row = null, sx = 0, sy = 0, dx = 0, active = false;
   chat.addEventListener('touchstart', e => {
     if (e.touches.length !== 1) { row = null; return; }
