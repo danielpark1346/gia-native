@@ -1,3 +1,4 @@
+import { useVideoThumb } from './frames.js';
 import { useState, useRef, useEffect } from 'react';
 import { useActions } from './actions.js';
 import { useBack, BACK } from './backstack.js';
@@ -52,6 +53,7 @@ export function StoryViewer({ m }) {
   const replyRef = useRef(null);
   const bar = useRef(null), vidRef = useRef(null), timers = useRef({ raf: 0, to: 0 }).current;
   const g = groups[pos.pi], s = g && g.list[pos.si];
+  const svThumb = useVideoThumb(s && s.vid ? s.src : null, s && s.vid ? s.poster : null, null);   // 썸네일 없으면 첫 장면
   const stop = () => { cancelAnimationFrame(timers.raf); clearTimeout(timers.to); timers.raf = timers.to = 0; };
 
   const goTo = (dp, ds) => {   // dp: 사람 이동, ds: 스토리 이동
@@ -104,7 +106,7 @@ export function StoryViewer({ m }) {
       <div className="sv-hd" onClick={e => { if (e.target.closest('.sv-x')) return; act.close(); act.profile(s.uid); }}>
         <Avatar uid={s.av.uid} url={s.av.url} name={s.av.name} cls="av-s" /><b>{s.name}</b><small>{s.ago} 전</small><button className="sv-x" onClick={() => act.close()}>✕</button></div>
       <div className="sv-media">
-        {s.vid ? <video key={s.id} ref={vidRef} src={s.src} poster={s.poster || undefined} autoPlay playsInline webkit-playsinline=""
+        {s.vid ? <video key={s.id} ref={vidRef} src={s.src} poster={svThumb || undefined} autoPlay playsInline webkit-playsinline=""
             onTimeUpdate={e => { const v = e.currentTarget; if (v.duration && bar.current) bar.current.style.width = (v.currentTime / v.duration * 100) + '%'; }} onEnded={() => goTo(0, 1)} />
           : <img key={s.id + (imgFallback ? 'o' : '')} src={imgFallback ? s.src : s.imgSrc} onError={() => { if (!imgFallback) setImgFallback(true); }} alt="" />}
         {s.caption ? <div className="sv-cap">{s.caption}</div> : null}

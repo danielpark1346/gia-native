@@ -1,3 +1,4 @@
+import { useVideoThumb } from './frames.js';
 import { Fragment, memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useActions } from './actions.js';
 import { profProps } from './profile.js';
@@ -82,10 +83,11 @@ function FeedVideo({ s, id, idx }) {
     const sync = () => setMuted(v.muted); v.addEventListener('volumechange', sync);
     return () => { if (o) o.unobserve(v); v.removeEventListener('volumechange', sync); };
   }, []);
+  const thumb = useVideoThumb(s.src, s.poster, ref);
   const toggle = e => { e.stopPropagation(); const v = ref.current; v.muted = !v.muted; if (!v.muted) v.play().catch(() => {}); setMuted(v.muted); };
   return (
     <div className="vid">
-      <video ref={ref} className="feedvid" src={s.src} poster={s.poster || undefined} controls muted loop playsInline preload="metadata" />
+      <video ref={ref} className="feedvid" src={thumb ? s.src : s.src + '#t=0.1'} poster={thumb || undefined} controls muted loop playsInline preload="metadata" />
       <span className="vmute" aria-hidden="true" onClick={toggle}>{muted ? '🔇' : '🔊'}</span>
       {s.dur ? <span className="dur">▶ {s.dur}</span> : null}
       <button type="button" className="vx" data-vexp={s.src} title="크게 보기 · 저장" onClick={e => { e.preventDefault(); e.stopPropagation(); act.openViewer(id, idx); }}>⤢</button>
@@ -179,14 +181,19 @@ function CardView({ v, env, hl }) {
 const Card = memo(CardView, (a, b) => a.v.sig === b.v.sig && a.env === b.env && a.hl === b.hl);
 
 
+// 앨범 영상 칸: 썸네일이 없거나 못 불러오면 첫 장면을 떠서 보여줌
+function VideoCell({ c }) {
+  const act = useActions(), ref = useRef(null), thumb = useVideoThumb(c.src, c.poster, ref);
+  return (
+    <button ref={ref} type="button" className="acell vcell" data-date={c.date} data-i={c.i} onClick={() => act.gridOpen(c.date, c.i)}>
+      {thumb ? <img loading="lazy" src={thumb} alt="" /> : null}<i className="pv">▶</i>
+    </button>
+  );
+}
 function GridCell({ c }) {
   const act = useActions();
   if (c.kind === 'text') return <button type="button" className="acell textcell" data-pid={c.pid} onClick={() => act.gridText(c.pid)}><span>{c.text}</span></button>;
-  if (c.kind === 'video') return (
-    <button type="button" className="acell vcell" data-date={c.date} data-i={c.i} onClick={() => act.gridOpen(c.date, c.i)}>
-      {c.poster ? <img loading="lazy" src={c.poster} alt="" /> : null}<i className="pv">▶</i>
-    </button>
-  );
+  if (c.kind === 'video') return <VideoCell c={c} />;
   return (
     <button type="button" className="acell shim" data-date={c.date} data-i={c.i} onClick={() => act.gridOpen(c.date, c.i)}>
       <img loading="lazy" src={c.src} alt=""

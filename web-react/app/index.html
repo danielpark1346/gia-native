@@ -1471,7 +1471,7 @@ span.av-s{display:inline-grid}
 <span id="viewerSlot" style="display:contents"><div id="viewer" class="viewer hidden"><div class="viewer-box" id="viewerBox"></div><div id="viewerNav"></div><div class="viewer-bar"><button id="viewerSave">⬇ 저장</button><button id="viewerShare"><svg class="i" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-4px;width:18px;height:18px;margin-right:5px"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4"/></svg>공유</button></div><button id="viewerX" class="viewer-x">✕</button></div></span>
 
 <span id="toastSlot" style="display:contents"></span><span id="appEnvSlot" hidden></span><span id="layerSlot" style="display:contents"></span>
-<script src="react/gia-react.js?v=gia-v354"></script>
+<script src="react/gia-react.js?v=gia-v355"></script>
 <script>
 // React 화면 파일을 못 불러왔으면 빈 화면 대신 안내 (앱 OTA는 '정상 실행' 신호를 안 보내서 이전 버전으로 자동 되돌아감)
 if (!window.GiaReact) document.addEventListener('DOMContentLoaded', () => {
@@ -2939,7 +2939,8 @@ async function loadPosts(more = false) {
     S.postsHasMore = rows.length === (to + 1);
   }
   if (!more) {   // 댓글 본문은 지연 로드하되, 사람별 댓글 수 통계는 가벼운 인덱스(작성자만)로 유지
-    try { const { data: ca } = await sb.from('post_comments').select('created_by'); S.cmtByUid = {}; (ca || []).forEach(r => { S.cmtByUid[r.created_by] = (S.cmtByUid[r.created_by] || 0) + 1; }); } catch (_) { S.cmtByUid = S.cmtByUid || {}; }
+    // 사람별 댓글·게시물·좋아요·사진 수는 서버에서 집계해 숫자만 받음 (댓글 전체를 받지 않음, 불러온 글만이 아니라 전체 기준)
+    try { const { data: st, error: se } = await sb.rpc('member_stats'); if (se) throw se; S.mstats = st || null; S.cmtByUid = (st && st.cmt) || {}; } catch (_) { S.cmtByUid = S.cmtByUid || {}; }
   }
   const allPaths = S.postsRaw.flatMap(p => p.post_photos.flatMap(ph => [ph.path, ph.poster].filter(Boolean)));
   const imgPaths = S.postsRaw.flatMap(p => p.post_photos.filter(ph => !isVid(ph)).map(ph => ph.path));
@@ -3983,7 +3984,7 @@ function feedModel(groups, view) {
       let pi = 0; G.cells = [];
       g.items.forEach(p => { const phs = [...p.post_photos].sort((a, b) => a.sort - b.sort);
         if (phs.length) phs.forEach(ph => {
-          if (isVid(ph)) G.cells.push({ key: ph.path, kind: 'video', date: g.k, i: pi++, poster: ph.poster ? urlOf(ph.poster) : '' });
+          if (isVid(ph)) G.cells.push({ key: ph.path, kind: 'video', date: g.k, i: pi++, poster: ph.poster ? urlOf(ph.poster) : '', src: urlOf(ph.path) || '' });
           else G.cells.push({ key: ph.path, kind: 'image', date: g.k, i: pi++, src: dispUrl(ph.path, 800), fallback: urlOf(ph.path) }); });
         else G.cells.push({ key: 't-' + p.id, kind: 'text', pid: p.id, text: (p.caption || '').slice(0, 80) }); });
     } else {
@@ -6328,12 +6329,14 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 window.addEventListener('pagehide', flushActive);
 const fmtDur = s => { s = Math.round(s || 0); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h}시간 ${m}분` : m ? `${m}분` : `${s}초`; };
 // 가족 전체 각 부문 1등(사람 기준 합산) 전화번호: 방문·체류·좋아요받음·스토리·댓글·게시물
+const mstat = (k, uids) => uids.reduce((a, u) => a + (((S.mstats || {})[k] || {})[u] || 0), 0);
 function familyLeaders() {
   const byPhone = {}, u2p = {};
   Object.values(S.members).forEach(m => { if (!m.phone) return; u2p[m.user_id] = m.phone;
     const b = byPhone[m.phone] || (byPhone[m.phone] = { v: 0, a: 0, posts: 0, likes: 0, comments: 0, stories: 0 });
     b.v += m.visit_count || 0; b.a += m.active_sec || 0; });
-  (S.posts || []).forEach(p => { const ph = u2p[p.created_by]; if (ph && byPhone[ph]) { byPhone[ph].posts++; byPhone[ph].likes += (p.post_likes || []).length; } });
+  if (S.mstats) Object.entries(u2p).forEach(([uid, ph]) => { const b = byPhone[ph]; if (b) { b.posts += mstat('posts', [uid]); b.likes += mstat('likeGot', [uid]); } });
+  else (S.posts || []).forEach(p => { const ph = u2p[p.created_by]; if (ph && byPhone[ph]) { byPhone[ph].posts++; byPhone[ph].likes += (p.post_likes || []).length; } });
   Object.entries(S.cmtByUid || {}).forEach(([uid, n]) => { const cp = u2p[uid]; if (cp && byPhone[cp]) byPhone[cp].comments += n; });
   (S.stories || []).forEach(s => { const ph = u2p[s.created_by]; if (ph && byPhone[ph]) byPhone[ph].stories++; });
   const top = k => { let bp = null, bm = 0; for (const [ph, b] of Object.entries(byPhone)) if (b[k] > bm) { bm = b[k]; bp = ph; } return bp; };
@@ -6354,9 +6357,9 @@ function giaRanking() {
   const now = Date.now();
   return Object.values(byPhone).map(b => {
     const daysAway = b.seen ? Math.floor((now - new Date(b.seen)) / 864e5) : null;
-    const pc = S.posts.filter(p => b.uids.includes(p.created_by)).length;
+    const pc = S.mstats ? mstat('posts', b.uids) : S.posts.filter(p => b.uids.includes(p.created_by)).length;
     const cc = b.uids.reduce((a, u) => a + ((S.cmtByUid || {})[u] || 0), 0);
-    const lk = S.posts.reduce((a, p) => a + (p.post_likes || []).filter(l => b.uids.includes(l.user_id)).length, 0);
+    const lk = S.mstats ? mstat('likeGave', b.uids) : S.posts.reduce((a, p) => a + (p.post_likes || []).filter(l => b.uids.includes(l.user_id)).length, 0);
     const sc = (S.stories || []).filter(s => b.uids.includes(s.created_by)).length;
     return { phone: b.phone, uid: b.uids[0], nick: b.nick, temp: giaTemp(b.visits, b.active, daysAway, pc, cc, lk, sc) };
   }).sort((a, b) => b.temp - a.temp);
@@ -6395,9 +6398,9 @@ async function openVisitHistory(uids, m) {
   const active = uids.reduce((a, u) => a + (S.members[u]?.active_sec || 0), 0);
   const seenTs = uids.map(u => S.members[u]?.last_seen).filter(Boolean).sort().pop();
   const daysAway = seenTs ? Math.floor((Date.now() - seenTs) / 864e5) : null;
-  const pc = S.posts.filter(p => uids.includes(p.created_by)).length;
+  const pc = S.mstats ? mstat('posts', uids) : S.posts.filter(p => uids.includes(p.created_by)).length;
   const cc = uids.reduce((a, u) => a + ((S.cmtByUid || {})[u] || 0), 0);
-  const lk = S.posts.reduce((a, p) => a + (p.post_likes || []).filter(l => uids.includes(l.user_id)).length, 0);
+  const lk = S.mstats ? mstat('likeGave', uids) : S.posts.reduce((a, p) => a + (p.post_likes || []).filter(l => uids.includes(l.user_id)).length, 0);
   const sc = (S.stories || []).filter(s => uids.includes(s.created_by)).length;
   const temp = giaTemp(visits, active, daysAway, pc, cc, lk, sc), band = tempBand(temp);
   const lead = familyLeaders(), vk = lead.visitKing === m.phone, tk = lead.timeKing === m.phone;
@@ -6493,18 +6496,18 @@ function profileModel(uid) {   // openProfile과 같은 계산을 데이터로
   const daysAway = seenTs ? Math.floor((Date.now() - seenTs) / 864e5) : null;
   const wilt = daysAway != null && daysAway >= 7;
   const cmtCount = uids.reduce((a, u) => a + ((S.cmtByUid || {})[u] || 0), 0);
-  const likeGiven = S.posts.reduce((a, p) => a + (p.post_likes || []).filter(l => uids.includes(l.user_id)).length, 0);
+  const likeGiven = S.mstats ? mstat('likeGave', uids) : S.posts.reduce((a, p) => a + (p.post_likes || []).filter(l => uids.includes(l.user_id)).length, 0);
   const storyCnt = (S.stories || []).filter(s => uids.includes(s.created_by)).length;
-  const temp = giaTemp(visits, active, daysAway, posts.length, cmtCount, likeGiven, storyCnt), band = tempBand(temp);
+  const temp = giaTemp(visits, active, daysAway, S.mstats ? mstat('posts', uids) : posts.length, cmtCount, likeGiven, storyCnt), band = tempBand(temp);
   const kingDefs = [['visitKing', '👑', '방문왕', 'vk'], ['timeKing', '⏱️', '체류왕', 'tk'], ['likeKing', '❤️', '좋아요왕', 'lk'], ['storyKing', '✨', '스토리왕', 'sk'], ['commentKing', '💬', '댓글왕', 'ck'], ['postKing', '📷', '게시물왕', 'pk']];
   return { key: uid + ':' + Date.now(), uid, mine, name: m.nickname || '가족', parent: m.role === 'parent', chonName: CHON[m.chon ?? 99].n, online, wilt, bio: m.bio || '',
     lastSeen: seenD ? `마지막 접속 ${seenD.getMonth() + 1}월 ${seenD.getDate()}일 ${seenD.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })} · ${shortAgo(seenTs)} 전` : (mine ? '' : '아직 접속 기록이 없어요'),
     avUrl: avUrl(uid) || '',
-    stats: { posts: posts.length, media: posts.reduce((a, p) => a + p.post_photos.length, 0), hearts: posts.reduce((a, p) => a + likeUids(p.post_likes).length, 0) },
+    stats: S.mstats ? { posts: mstat('posts', uids), media: mstat('media', uids), hearts: mstat('likeGot', uids) } : { posts: posts.length, media: posts.reduce((a, p) => a + p.post_photos.length, 0), hearts: posts.reduce((a, p) => a + likeUids(p.post_likes).length, 0) },
     kings: m.phone ? kingDefs.filter(d => leaders[d[0]] === m.phone).map(d => ({ cls: d[3], icon: d[1], label: d[2] })) : [],
     temp: { deg: temp, color: band.c, icon: band.i, text: band.t },
     posts: posts.map(p => { const f = [...p.post_photos].sort((a, b) => a.sort - b.sort)[0];
-      return { id: p.id, bg: f ? (isVid(f) ? (f.poster ? urlOf(f.poster) : '') : dispUrl(f.path, 800)) : '', text: f ? null : (p.caption || '').slice(0, 70),
+      return { id: p.id, bg: f ? (isVid(f) ? (f.poster ? urlOf(f.poster) : '') : dispUrl(f.path, 800)) : '', vsrc: f && isVid(f) ? (urlOf(f.path) || '') : '', text: f ? null : (p.caption || '').slice(0, 70),
         video: p.post_photos.some(isVid), multi: p.post_photos.length > 1, locked: p.max_chon === 0 }; }),
     _uids: uids, _m: m };
 }
@@ -6539,9 +6542,9 @@ function openProfile(uid) {
   const daysAway = seenTs ? Math.floor((Date.now() - seenTs) / 864e5) : null;
   const wilt = daysAway != null && daysAway >= 7;   // 뜸해지면 무관심 표시
   const cmtCount = uids.reduce((a, u) => a + ((S.cmtByUid || {})[u] || 0), 0);
-  const likeGiven = S.posts.reduce((a, p) => a + (p.post_likes || []).filter(l => uids.includes(l.user_id)).length, 0);
+  const likeGiven = S.mstats ? mstat('likeGave', uids) : S.posts.reduce((a, p) => a + (p.post_likes || []).filter(l => uids.includes(l.user_id)).length, 0);
   const storyCnt = (S.stories || []).filter(s => uids.includes(s.created_by)).length;
-  const temp = giaTemp(visits, active, daysAway, posts.length, cmtCount, likeGiven, storyCnt), band = tempBand(temp);
+  const temp = giaTemp(visits, active, daysAway, S.mstats ? mstat('posts', uids) : posts.length, cmtCount, likeGiven, storyCnt), band = tempBand(temp);
   const lastSeenTxt = seenD ? `마지막 접속 ${seenD.getMonth() + 1}월 ${seenD.getDate()}일 ${seenD.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })} · ${shortAgo(seenTs)} 전` : (mine ? '' : '아직 접속 기록이 없어요');
   const ch = CHON[m.chon ?? 99];
   openModal(`<div class="sheet-h"><h3 style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">${esc(m.nickname || '가족')} <span class="ctag" style="margin-left:0">${m.role === 'parent' ? '👑 ' : ''}${ch.n}</span>${online ? '<span class="onl">● 접속 중</span>' : ''}</h3><button data-close>✕</button></div>
@@ -7514,45 +7517,82 @@ function msgDb() {
 }
 async function msgStoreGet(key) {
   try { const db = await msgDb();
-    return await new Promise(res => { const rq = db.transaction('kv').objectStore('kv').get(key); rq.onsuccess = () => res((rq.result && rq.result.msgs) || []); rq.onerror = () => res([]); });
-  } catch (_) { return []; }
+    return await new Promise(res => { const rq = db.transaction('kv').objectStore('kv').get(key); rq.onsuccess = () => res(rq.result || {}); rq.onerror = () => res({}); });
+  } catch (_) { return {}; }
 }
 async function msgStorePut() {
   if (!msgStoreOK()) return; const key = msgStoreKey(); if (S._msgStoreReady !== key) return;   // 로컬 저장분을 아직 안 읽었으면 덮어쓰지 않음
   try { const db = await msgDb(), msgs = JSON.parse(JSON.stringify((S.allMsgs || []).slice(-MSG_KEEP)));
-    db.transaction('kv', 'readwrite').objectStore('kv').put({ msgs, ts: Date.now() }, key); } catch (_) {}
+    db.transaction('kv', 'readwrite').objectStore('kv').put({ msgs, ts: Date.now(), cursor: S.msgCursor || null, more: S.roomMore || {} }, key); } catch (_) {}
 }
 const msgStoreSave = debounce(msgStorePut, 900);
 async function msgStoreClear() { try { const db = await msgDb(); db.transaction('kv', 'readwrite').objectStore('kv').clear(); } catch (_) {} }
 const mergeMsgs = (base, add) => { const mp = new Map(); (base || []).forEach(m => mp.set(m.id, m)); (add || []).forEach(m => mp.set(m.id, m)); return [...mp.values()].sort((a, b) => a.id - b.id); };
 const sameEdit = (a, b) => (a ? Date.parse(a) : 0) === (b ? Date.parse(b) : 0);
-async function fetchMsgsFull() { const { data, error } = await sb.from('messages').select('*').order('id', { ascending: false }).limit(1000); if (error) throw error; return (data || []).reverse(); }
-// 서버와 맞추기: 최근 1000개의 (id, 수정시각)만 받아 비교 → 새로 온 것·수정된 것만 본문 요청, 서버에서 사라진 것은 로컬에서도 삭제
-async function syncMsgs() {
-  if (!S.allMsgs.length) { S.allMsgs = await fetchMsgsFull(); return; }
+/* 채팅 받기 (대규모 기준: 커서 동기화 + 방별 페이지)
+   - 처음: 방마다 최근 MSG_PAGE개만 (msgs_bootstrap)
+   - 다시 열 때: 마지막 동기화 이후 바뀐 것·지워진 id만 (msgs_sync) → 몇 개 안 되는 작은 응답
+   - 방에서 위로 올리면: 그 방의 더 오래된 메시지를 MSG_PAGE개씩 (id 기준 키셋) */
+const MSG_PAGE = 50;
+S.msgCursor = null; S.roomMore = {};
+async function msgsBootstrap() {
+  const { data, error } = await sb.rpc('msgs_bootstrap', { p_n: MSG_PAGE }); if (error) throw error;
+  const n = (data && data.n) || MSG_PAGE, cnt = {}, msgs = (data && data.msgs) || [];
+  msgs.forEach(m => { const r = m.room || 'family'; cnt[r] = (cnt[r] || 0) + 1; });
+  const more = {}; Object.keys(cnt).forEach(r => { more[r] = cnt[r] >= n; });
+  return { msgs, cursor: data.now, more };
+}
+// v354 이전에 저장된 대화(커서 없음)를 한 번만 옛 방식으로 맞춘 뒤 커서로 갈아탐
+async function syncMsgsLegacyOnce() {
   const { data: idx, error } = await sb.from('messages').select('id,edited_at').order('id', { ascending: false }).limit(1000);
-  if (error || !idx) return;   // 오프라인 등: 로컬 저장분 그대로 사용
+  if (error || !idx) return false;
   const have = new Map(S.allMsgs.map(m => [m.id, m])), srv = new Set(idx.map(r => r.id));
-  const lo = idx.length < 1000 ? -Infinity : idx[idx.length - 1].id;   // 이 id 이상 구간은 서버 목록이 기준
+  const lo = idx.length < 1000 ? -Infinity : idx[idx.length - 1].id;
   const need = idx.filter(r => { const m = have.get(r.id); return !m || !sameEdit(m.edited_at, r.edited_at); }).map(r => r.id);
-  let fresh = [];
-  if (need.length > 400) fresh = await fetchMsgsFull();
-  else if (need.length) { const chunks = []; for (let i = 0; i < need.length; i += 150) chunks.push(need.slice(i, i + 150));
-    const rs = await Promise.all(chunks.map(c => sb.from('messages').select('*').in('id', c)));
-    rs.forEach(r => { if (r.error) throw r.error; fresh.push(...(r.data || [])); }); }
+  const fresh = [];
+  for (let i = 0; i < need.length; i += 150) { const r = await sb.from('messages').select('*').in('id', need.slice(i, i + 150)); if (r.error) throw r.error; fresh.push(...(r.data || [])); }
   S.allMsgs = mergeMsgs(S.allMsgs.filter(m => m.id < lo || srv.has(m.id)), fresh);
+  if (idx.length < 1000) S.allMsgs.forEach(m => { S.roomMore[m.room || 'family'] = false; });   // 전부 받은 상태 → 위로 더 받을 것 없음
+  return true;
+}
+async function syncMsgs() {
+  if (!S.allMsgs.length) { const b = await msgsBootstrap(); S.allMsgs = b.msgs; S.msgCursor = b.cursor; S.roomMore = b.more; return; }
+  if (!S.msgCursor && !(await syncMsgsLegacyOnce())) return;
+  const { data, error } = await sb.rpc('msgs_sync', { p_since: S.msgCursor || '1970-01-01T00:00:00Z' });
+  if (error || !data) return;   // 오프라인 등: 폰에 저장된 대화 그대로
+  if (data.truncated) { const b = await msgsBootstrap(); S.allMsgs = b.msgs; S.msgCursor = b.cursor; S.roomMore = b.more; return; }   // 오래 안 열어서 바뀐 게 너무 많음 → 처음처럼
+  const del = new Set(data.deleted || []);
+  S.allMsgs = mergeMsgs(del.size ? S.allMsgs.filter(m => !del.has(m.id)) : S.allMsgs, data.msgs || []);
+  S.msgCursor = data.now;
+}
+// 방에서 위로: 그 방의 더 오래된 메시지 n개 (id 키셋 — 개수와 상관없이 빠름)
+async function fetchOlderMsgs(room, n, untilId) {
+  if (S._olderBusy) return 0; S._olderBusy = true;
+  try {
+    const oldest = (S.allMsgs.find(m => (m.room || 'family') === room) || {}).id;
+    let q = sb.from('messages').select('*').eq('room', room).order('id', { ascending: false });
+    if (oldest) q = q.lt('id', oldest);
+    q = untilId ? q.gte('id', untilId).limit(500) : q.limit(n);
+    const { data, error } = await q; if (error) throw error;
+    const got = data || [];
+    if (!untilId && got.length < n) S.roomMore[room] = false;
+    if (got.length) { S.allMsgs = mergeMsgs(S.allMsgs, got); await signMsgMedia(got).catch(() => {}); pickRoomMsgs(); }
+    return got.length;
+  } catch (e) { toast('이전 메시지를 불러오지 못했어요'); return 0; }
+  finally { S._olderBusy = false; }
 }
 async function loadMessages() {
   const store = msgStoreOK(), key = msgStoreKey();
   if (store && S._msgStoreReady !== key) {   // ⓪ 폰에 저장된 대화부터 즉시(네트워크 안 기다림)
-    const loc = await msgStoreGet(key);
+    const rec = await msgStoreGet(key), loc = rec.msgs || [];
     if (msgStoreKey() !== key || VFAM) return;
-    if (S._msgStoreReady) S.allMsgs = [];   // 다른 계정·가족으로 바뀐 경우: 이전 대화와 섞이지 않게
+    if (S._msgStoreReady) { S.allMsgs = []; S.msgCursor = null; S.roomMore = {}; }   // 다른 계정·가족으로 바뀐 경우: 이전 대화와 섞이지 않게
+    if (loc.length) { S.msgCursor = rec.cursor || null; S.roomMore = rec.more || {}; }
     if (loc.length) { S.allMsgs = mergeMsgs(loc, S.allMsgs); try { pickRoomMsgs(); renderChatAll(); } catch (_) {} }
     S._msgStoreReady = key;
   }
   // ① 서버와 맞추기(바뀐 것만) + 읽음·방 정보 → 바로 그림
-  const sync = store ? syncMsgs().catch(e => console.warn('msg sync', e)) : (vf => fetchMsgsFull().then(d => { if (VFAM === vf) S.allMsgs = d; }))(VFAM);
+  const sync = store ? syncMsgs().catch(e => console.warn('msg sync', e)) : (vf => msgsBootstrap().then(b => { if (VFAM === vf) S.allMsgs = b.msgs; }))(VFAM);
   await Promise.all([sync, loadReads(), loadRooms()]);
   if (!isVirtualRoom(S.room) && !S.room.startsWith('dm:') && !S.rooms[S.room]) { S.room = 'family'; S.chatView = 'inbox'; }
   pickRoomMsgs(); renderChatAll();   // 새로고침은 강제 바닥 스크롤 안 함 → 열어둔 방의 스크롤 위치 유지(말려올라감 방지)
@@ -7599,7 +7639,11 @@ const iLiked = pl => (pl || []).some(l => personOf(l.user_id) === S.me.phone);
 const isMineMsg = m => personOf(m.created_by) === (S.me.phone || personOf(S.me.user_id));
 const msgPreview = m => (m.kind === 'poll' || m.poll) ? ('📊 ' + (m.poll?.q || '투표')) : m.kind === 'post' ? '📷 게시물' : m.kind === 'image' ? '📷 사진' : m.kind === 'video' ? '🎬 영상' : m.kind === 'sticker' ? '😊 스티커' : m.kind === 'file' ? ('📄 ' + (m.file_name || '파일')) : m.kind === 'storyreply' ? ('💬 ' + (m.body || '스토리 답장')) : m.body;
 function myLastRead(room) { let mx = 0; Object.entries(S.reads[room] || {}).forEach(([u, id]) => { if (personOf(u) === S.me.phone) mx = Math.max(mx, id); }); return mx; }
-function unreadIn(room) { if (!S.readsReady) return 0; const last = myLastRead(room); return S.allMsgs.filter(m => (m.room || 'family') === room && m.id > last && !isMineMsg(m) && visibleMsg(m)).length; }
+function unreadIn(room) { if (!S.readsReady) return 0; const last = myLastRead(room);
+  const inRoom = S.allMsgs.filter(m => (m.room || 'family') === room), n = inRoom.filter(m => m.id > last && !isMineMsg(m) && visibleMsg(m)).length;
+  // 폰에 있는 이 방 메시지가 전부 안 읽은 것이고 서버에 더 있으면(처음 설치 등) → 서버 요약의 안 읽은 수를 씀
+  if (n && inRoom.length && inRoom[0].id > last && roomMayHaveOlder(room)) { const ov = (S.overview || []).find(o => o.family_id === ACTIVE_FAM && o.room === room); if (ov && ov.unread > n) return ov.unread; }
+  return n; }
 function totalUnread() {
   const HF = homeFam();
   let homeN;
@@ -8160,8 +8204,22 @@ function emojiOnly(str) {
     return m && m.length <= 8 ? m.length : 0;
   } catch (e) { return 0; }
 }
-function loadOlderChat() {   // '이전 메시지 보기' → 더 렌더하면서 보던 위치 유지(바닥 기준 거리 보존)
-  if (window.GiaReact) { S.chatLimit = (S.chatLimit || 60) + 60; _chatKeep++; renderChat(); return; }   // React는 Chat.jsx가 위치 유지
+function roomMayHaveOlder(room) { return !!room && S.roomMore[room] !== false; }
+// 이 방에 서버 쪽 이전 메시지가 있는지 모를 때(옛 버전 저장분·새로 생긴 방): id 하나만 한 번 물어봄
+const _olderProbed = new Set();
+function probeOlder(room) {
+  if (!room || S.roomMore[room] !== undefined || _olderProbed.has(room) || !sb) return; _olderProbed.add(room);
+  try {
+    const oldest = (S.allMsgs.find(m => (m.room || 'family') === room) || {}).id;
+    let q = sb.from('messages').select('id').eq('room', room); if (oldest) q = q.lt('id', oldest);
+    Promise.resolve(q.limit(1)).then(r => { if (!r || r.error) return; S.roomMore[room] = !!(r.data && r.data.length); msgStoreSave(); if (S.room === room && !S.roomMore[room]) renderChat(); }).catch(() => {});
+  } catch (_) {}
+}
+async function loadOlderChat() {   // '이전 메시지 보기' → 폰에 있는 것부터 더 보여주고, 다 보여줬으면 서버에서 그 방의 이전 메시지를 받아옴
+  const room = S.room, LIMIT = S.chatLimit || 60;
+  if (S.msgs.length <= LIMIT && roomMayHaveOlder(room)) await fetchOlderMsgs(room, 60);
+  if (S.room !== room) return;
+  if (window.GiaReact) { S.chatLimit = LIMIT + 60; _chatKeep++; renderChat(); return; }   // React는 Chat.jsx가 위치 유지
   const box = $('#chat'); if (!box) return;
   const fromBottom = box.scrollHeight - box.scrollTop;
   S.chatLimit = (S.chatLimit || 60) + 60;
@@ -8231,9 +8289,23 @@ function chatRoomModel() {
     r.sig = JSON.stringify(r).replace(/[?&]token=[^"&]*/g, '');
     items.push(r);
   });
-  return { env, hasOlder: full.length > ms.length, items };
+  probeOlder(S.room);
+  return { env, hasOlder: full.length > ms.length || roomMayHaveOlder(S.room), items };
 }
-const chatActions = { loadOlder: () => loadOlderChat(),
+// 답장 인용을 눌렀는데 원본이 아직 안 보이면: 폰에 없으면 서버에서 그 구간을 받아오고, 보이도록 범위를 넓힘
+async function jumpLoadMsg(id) {
+  const room = S.room;
+  if (!S.msgs.some(m => m.id === id)) {
+    const oldest = (S.msgs[0] || {}).id;
+    if (!oldest || id >= oldest || !roomMayHaveOlder(room)) return false;
+    await fetchOlderMsgs(room, 0, id);
+    if (S.room !== room || !S.msgs.some(m => m.id === id)) return false;
+  }
+  const idx = S.msgs.findIndex(m => m.id === id), need = S.msgs.length - idx + 10;
+  if (need > (S.chatLimit || 60)) { S.chatLimit = need; _chatKeep++; }
+  renderChat(); return true;
+}
+const chatActions = { loadOlder: () => loadOlderChat(), jumpLoad: id => jumpLoadMsg(id),
   // 대화방 안 손동작 (React Chat.jsx → 기존 동작 함수)
   msgMenu: (mid, sec) => openMsgSheet(mid, sec),
   msgReact: (mid, emoji) => react(mid, emoji),
@@ -8886,7 +8958,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v354';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v355';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {

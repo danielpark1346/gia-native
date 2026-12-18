@@ -1,8 +1,22 @@
-import { useState, Fragment } from 'react';
+import { useVideoThumb } from './frames.js';
+import { useState, useRef, Fragment } from 'react';
 import { useActions } from './actions.js';
 import { Avatar } from './Feed.jsx';
 
 // 프로필 바텀시트 (기존 openProfile과 같은 화면·동작)
+// 프로필 게시물 칸: 첫 장이 영상이고 썸네일이 없거나 못 불러오면 첫 장면으로
+function PostCell({ p }) {
+  const act = useActions(), ref = useRef(null);
+  const thumb = useVideoThumb(p.vsrc || null, p.vsrc ? (p.bg || null) : null, ref);
+  const bg = p.vsrc ? thumb : p.bg;
+  return (
+    <button ref={ref} className={'gi ' + (p.text != null ? 'gi-text' : '')} data-id={p.id} style={bg ? { backgroundImage: `url('${bg}')` } : undefined} onClick={() => act.goPost(p.id)}>
+      {p.text != null ? <span>{p.text}</span> : null}
+      {p.video ? <i>▶</i> : p.multi ? <i>❐</i> : null}
+      {p.locked ? <i className="lk">🔒</i> : null}
+    </button>
+  );
+}
 export function Profile({ m }) {
   const act = useActions();
   const [editBio, setEditBio] = useState(false);
@@ -60,13 +74,7 @@ export function Profile({ m }) {
       <div className="ptab">▦ 게시물</div>
       {m.posts.length ? (
         <div className="grid3">
-          {m.posts.map(p => (
-            <button key={p.id} className={'gi ' + (p.text != null ? 'gi-text' : '')} data-id={p.id} style={p.bg ? { backgroundImage: `url('${p.bg}')` } : undefined} onClick={() => act.goPost(p.id)}>
-              {p.text != null ? <span>{p.text}</span> : null}
-              {p.video ? <i>▶</i> : p.multi ? <i>❐</i> : null}
-              {p.locked ? <i className="lk">🔒</i> : null}
-            </button>
-          ))}
+          {m.posts.map(p => <PostCell key={p.id} p={p} />)}
         </div>
       ) : (
         <div className="empty" style={{ padding: '30px 10px' }}><div className="big">📷</div>

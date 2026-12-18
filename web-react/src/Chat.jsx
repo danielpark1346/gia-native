@@ -1,3 +1,4 @@
+import { useVideoThumb } from './frames.js';
 import { memo, Fragment, useRef, useState, useEffect, useLayoutEffect, createContext, useContext } from 'react';
 import { useActions } from './actions.js';
 import { profProps } from './profile.js';
@@ -39,43 +40,11 @@ function LinkText({ text, env }) {
 const imgLoaded = e => e.currentTarget.parentElement.classList.add('imgld');
 const fallbackTo = url => e => { const im = e.currentTarget; if (url && im.src !== url) im.src = url; };
 
-/* ----- 썸네일 없는 영상: 첫 장면을 직접 떠서 씀 (안드로이드는 썸네일이 없으면 회색 재생 그림을 보여줌) -----
-   한 번 뜬 장면은 기억(메모리 + 기기 저장 40개)해서 다시 그릴 때 바로 보임 */
-const FRAMES = new Map(), FKEY = 'gia_vframes';
-const pathOf = src => String(src || '').split('?')[0];
-function frameStore() { try { return JSON.parse(localStorage.getItem(FKEY) || '{}'); } catch (_) { return {}; } }
-function frameSave(k, d) { try { const st = frameStore(); st[k] = { d, t: Date.now() };
-  const ks = Object.keys(st).sort((a, b) => st[b].t - st[a].t); ks.slice(40).forEach(x => delete st[x]);
-  localStorage.setItem(FKEY, JSON.stringify(st)); } catch (_) {} }
-export function firstFrame(src) {
-  const k = pathOf(src); if (!k) return Promise.resolve(null);
-  if (FRAMES.has(k)) return FRAMES.get(k);
-  const p = new Promise(res => {
-    const saved = frameStore()[k]; if (saved && saved.d) return res(saved.d);
-    const v = document.createElement('video'); let done = false;
-    const fin = d => { if (done) return; done = true; try { v.removeAttribute('src'); v.load(); } catch (_) {} if (d) frameSave(k, d); else FRAMES.delete(k); res(d); };
-    const draw = () => { try { if (!v.videoWidth) return fin(null); const r = Math.min(1, 480 / Math.max(v.videoWidth, v.videoHeight));
-      const c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * r); c.height = Math.round(v.videoHeight * r);
-      c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); fin(c.toDataURL('image/jpeg', 0.72)); } catch (_) { fin(null); } };
-    v.crossOrigin = 'anonymous'; v.muted = true; v.playsInline = true; v.preload = 'auto';
-    v.onloadeddata = () => { try { v.currentTime = Math.min(0.1, (v.duration || 1) / 4); } catch (_) { draw(); } setTimeout(() => { if (!done) draw(); }, 2500); };
-    v.onseeked = draw; v.onerror = () => fin(null); setTimeout(() => fin(null), 12000);
-    v.src = src;
-  });
-  FRAMES.set(k, p); return p;
-}
+/* ----- 영상 썸네일: 없거나 못 불러오면 첫 장면을 떠서 씀 (공통 장치 frames.js) ----- */
 function ChatVideo({ b }) {
-  const [frame, setFrame] = useState(() => b.poster ? null : (frameStore()[pathOf(b.src)] || {}).d || null);
-  const ref = useRef(null);
-  useEffect(() => {   // 화면 가까이 왔을 때만 떠옴
-    if (b.poster || frame) return; const el = ref.current; if (!el) return; let dead = false;
-    const go = () => firstFrame(b.src).then(d => { if (!dead && d) setFrame(d); });
-    if (!('IntersectionObserver' in window)) { go(); return () => { dead = true; }; }
-    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); go(); } }, { rootMargin: '400px' });
-    io.observe(el); return () => { dead = true; io.disconnect(); };
-  }, [b.src, b.poster]);
+  const ref = useRef(null), thumb = useVideoThumb(b.src, b.poster, ref);
   // 장면을 아직 못 떴으면 0.1초 지점을 가리켜 첫 장면이라도 보이게
-  return <video ref={ref} src={b.poster || frame ? b.src : b.src + '#t=0.1'} poster={b.poster || frame || undefined} style={{ aspectRatio: b.ar }} controls playsInline preload="metadata" />;
+  return <video ref={ref} src={thumb ? b.src : b.src + '#t=0.1'} poster={thumb || undefined} style={{ aspectRatio: b.ar }} controls playsInline preload="metadata" />;
 }
 
 /* ----- 말풍선 ----- */
@@ -210,9 +179,12 @@ export function ChatRoom({ model }) {
     else if (changed && c.scrollTop !== p.top) c.scrollTop = p.top;   // 과거 메시지 보는 중엔 위치 유지
   });
   const [flash, setFlash] = useState(null);
-  const jump = id => {
+  const jump = (id, retry) => {
     const row = document.querySelector(`#chat .mrow[data-id="${id}"]`);
-    if (!row) { act.toast('원본 메시지는 더 위에 있어요'); return; }
+    if (!row) {   // 아직 안 보이는 옛 메시지: 앱이 그 구간을 불러온 뒤 다시 이동
+      if (!retry && act.jumpLoad) { Promise.resolve(act.jumpLoad(id)).then(ok => { if (ok) requestAnimationFrame(() => jump(id, true)); else act.toast('원본 메시지를 찾을 수 없어요'); }); return; }
+      act.toast('원본 메시지를 찾을 수 없어요'); return;
+    }
     row.scrollIntoView({ behavior: 'smooth', block: 'center' });
     setFlash(null); requestAnimationFrame(() => setFlash(id));   // 같은 메시지를 또 눌러도 다시 반짝
     setTimeout(() => setFlash(f => f === id ? null : f), 1000);   // 반짝(0.9초) 끝나면 표시도 뗌
