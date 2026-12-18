@@ -41,7 +41,7 @@ const SHEETS = { profile: Profile, settings: Settings, postMenu: PostMenu, liker
   babyNav: Album.BabyNav, myAv: Album.MyAv, stories: Album.Stories, filter: Album.Filter, albumCal: Album.AlbumCal, postShare: Album.PostShare, upProg: Album.UpProg, devBar: Album.DevBar,
   chatHead: ChatBits.ChatHead, replyBar: ChatBits.ReplyBar, typing: ChatBits.Typing, stickers: ChatBits.StickerPanel, viewer: Viewer, storyViewer: StoryViewer,
   text: Shell.Text, chatBadge: Shell.ChatBadge, addBtn: Shell.AddBtn, wordmark: Shell.Wordmark,
-  tabs: Shell.Tabs, topRight: Shell.TopRight, albumBar: Shell.AlbumBar, fab: Shell.Fab };
+  tabs: Shell.Tabs, topRight: Shell.TopRight, albumBar: Shell.AlbumBar, fab: Shell.Fab, panes: Shell.Panes, chatInput: Shell.ChatInput };
 export function openSheet(container, kind, model, actions) {
   const C = SHEETS[kind]; if (!C) throw new Error('unknown sheet ' + kind);
   mount(container, <C key={kind + ':' + (model.key || '')} m={model} />, actions);
@@ -51,4 +51,4 @@ export function unmountSheet(container) {
   flushSync(() => root.unmount()); roots.delete(container);
 }
 export { setLinkFetcher } from './LinkCard.jsx';
-export const version = 'react-17';
+export const version = 'react-18';

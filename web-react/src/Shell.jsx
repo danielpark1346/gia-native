@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useActions } from './actions.js';
 import { Icon } from './Icon.jsx';
 
@@ -73,3 +73,54 @@ export function AlbumBar({ m }) {
 
 /* ----- 떠 있는 ＋ 버튼 (새 게시물) ----- */
 export const Fab = ({ m }) => { const act = useActions(); return <button className={'fab' + (m.hidden ? ' hidden' : '')} id="fab" title="사진·영상 올리기" onClick={() => act.run()}>＋</button>; };
+
+/* ----- 탭별 화면 틀 (앨범·오늘·수유·캘린더) -----
+   안쪽 내용은 처음 HTML 그대로 한 번만 넣고(이후 React가 건드리지 않음), 보이기·숨기기만 React가 정함.
+   앨범 화면은 좌우로 밀면 피드↔앨범 전환 (사진 넘기기·스토리·입력칸·영상 위에서는 무시). */
+export function Panes({ m }) {
+  const act = useActions(), sw = useRef({ x0: null, y0: 0, ok: false }).current;
+  const swipe = {
+    onTouchStart: e => { if (e.touches.length !== 1) { sw.x0 = null; return; }
+      sw.ok = !e.target.closest('.car,.stories,.story,input,textarea,video'); sw.x0 = e.touches[0].clientX; sw.y0 = e.touches[0].clientY; },
+    onTouchEnd: e => { if (sw.x0 == null || !sw.ok) { sw.x0 = null; return; }
+      const t = e.changedTouches[0], dx = t.clientX - sw.x0, dy = t.clientY - sw.y0; sw.x0 = null;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 2) act.swipe(dx < 0 ? 'grid' : 'feed'); },
+  };
+  return <>{m.panes.map(p => (
+    <div key={p.id} className={'pane' + (p.id === m.tab ? '' : ' hidden')} id={'p-' + p.id} dangerouslySetInnerHTML={p.html} {...(p.id === 'album' ? swipe : {})} />
+  ))}</>;
+}
+
+/* ----- 채팅 입력창 ----- */
+export function ChatInput({ m }) {
+  const act = useActions();
+  const [text, setText] = useState('');
+  const ta = useRef(null);
+  const fit = () => { const el = ta.current; if (!el) return; el.style.height = 'auto'; el.style.height = Math.min(120, el.scrollHeight) + 'px'; };
+  const submit = async e => {
+    e && e.preventDefault();
+    const body = text.trim();
+    if (!body && !m.pend) return;
+    if (body) { setText(''); if (ta.current) ta.current.style.height = ''; }
+    const ok = await act.send(body);
+    if (!ok && body) setText(body);   // 실패하면 글 되돌림
+  };
+  const files = e => act.files(e);
+  const show = !!text.trim() || m.pend > 0;
+  return (
+    <form className="chat-f" id="chatForm" onSubmit={submit}>
+      <button type="button" className="cmedia plus" id="chatPlus" title="첨부" onClick={() => act.plus()}><Icon svg={m.icons.plus} /></button>
+      <input type="file" id="chatFile" accept="image/*,video/*" multiple hidden onChange={files} />
+      <input type="file" id="chatCam" accept="image/*" capture="environment" hidden onChange={files} />
+      <input type="file" id="chatDoc" multiple hidden onChange={files} />
+      <div className="inwrap">
+        <textarea ref={ta} id="chatIn" rows={1} placeholder={m.placeholder} maxLength={1000} value={text}
+          onChange={e => { setText(e.target.value); fit(); if (e.target.value.trim()) act.typing(); }}
+          onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && m.desktop()) { e.preventDefault(); submit(); } }}
+          onFocus={() => act.focused()} />
+        <button type="button" className="cmedia stk" id="stkBtn" title="스티커" onClick={() => act.stk()}><Icon svg={m.icons.stk} /></button>
+      </div>
+      <button className="sendbtn" id="sendBtn" title="보내기" style={show ? undefined : { display: 'none' }} onMouseDown={e => e.preventDefault()}><Icon svg={m.icons.send} /></button>
+    </form>
+  );
+}
