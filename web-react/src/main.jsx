@@ -1,13 +1,13 @@
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { Feed } from './Feed.jsx';
+import { ActionsCtx } from './actions.js';
 
-// 기존 앱에서 호출: GiaReact.renderFeed(#feed 요소, 화면 모델)
-// flushSync로 즉시 그려서, 바로 뒤에 오는 기존 코드(영상 자동재생·링크 미리보기·무한스크롤 감시)가 새 DOM을 찾을 수 있게 함
+// 기존 앱에서 호출: GiaReact.renderFeed(#feed 요소, 화면 모델, 동작 함수들)
 const roots = new WeakMap();
-export function renderFeed(container, model) {
+export function renderFeed(container, model, actions) {
   let root = roots.get(container);
   if (!root) { container.textContent = ''; root = createRoot(container); roots.set(container, root); }
-  flushSync(() => root.render(<Feed model={model} />));
+  flushSync(() => root.render(<ActionsCtx.Provider value={actions}><Feed model={model} /></ActionsCtx.Provider>));
 }
-export const version = 'react-feed-1';
+export const version = 'react-feed-2';

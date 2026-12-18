@@ -3289,7 +3289,7 @@ function renderAlbum() {
   if (!list.length && !S.postsHasMore) {
     const emptyHtml = `<div class="big">📷</div>
       ${S.albumFilter === 'daily' ? '아직 #일상 게시물이 없어요.' : S.albumFilter === 'baby' ? `아직 ${esc(CAT.baby.tag())} 게시물이 없어요.` : '아직 게시물이 없어요.'}<br>오른쪽 아래 ＋ 버튼으로 사진이나 영상을 올려보세요!`;
-    if (window.GiaReact) { GiaReact.renderFeed(box, { emptyHtml, groups: [] }); return; }
+    if (window.GiaReact) { GiaReact.renderFeed(box, { emptyHtml, groups: [] }, feedActions); return; }
     box.innerHTML = `<div class="empty">${emptyHtml}</div>`;
     return;
   }
@@ -3302,7 +3302,7 @@ function renderAlbum() {
     if (g && g.k === k) g.items.push(p); else groups.push({ k, items: [p] });
   }
   if (window.GiaReact) {
-    GiaReact.renderFeed(box, feedModel(groups, S.albumView === 'grid' ? 'grid' : 'feed'));
+    GiaReact.renderFeed(box, feedModel(groups, S.albumView === 'grid' ? 'grid' : 'feed'), feedActions);
     if (S.postsHasMore) observeFeedMore();
     hydrateLinkPreviews(); observeFeedVideos();
     return;
@@ -3639,14 +3639,14 @@ function cardModel(p) {
   const cat = p.category || 'baby';
   const capTags = captionTags(p.caption);
   const v = {
-    id: p.id, createdBy: p.created_by, name, avatar: avHTML(p.created_by),
-    metaHtml: `${fmtTime(p.created_at)}${canEdit(p) && ((p.max_chon ?? 99) !== 99 || p.vis_side) ? ` · ${p.max_chon === -1 ? '<span class="vbadge vb-all">🔒 지정한 사람만</span>' : visBadge(p.max_chon, p.vis_side)}` : ''}`,
+    id: p.id, createdBy: p.created_by, name, avUrl: avUrl(p.created_by) || '', time: fmtTime(p.created_at),
+    badgeHtml: canEdit(p) && ((p.max_chon ?? 99) !== 99 || p.vis_side) ? (p.max_chon === -1 ? '<span class="vbadge vb-all">🔒 지정한 사람만</span>' : visBadge(p.max_chon, p.vis_side)) : '',
     tags: [...(cat === 'baby' ? [{ c: 'baby', label: babyTagName() }] : []), ...(p.tags || []).slice(0, cat === 'baby' ? 1 : 2).map(t => ({ c: 't:' + t, label: t }))],
-    hasPhotos: photos.length > 0, nPhotos: photos.length, ar, slidesHtml: photos.map(mediaHTML).join(''), heartFill: SVG.heartFill,
-    textHtml: photos.length ? '' : richCaption(p.caption), capHtml: p.caption && photos.length ? richCaption(p.caption) : '',
-    lpHtml: (!photos.length || p.caption) ? lpCardFor(p.caption) : '',
-    pollHtml: pollHTML(p),
-    icons: { heart: SVG.heart, cmt: SVG.cmt, send: SVG.send, share2: SVG.share2 },
+    slides: photos.map(ph => isVid(ph)
+      ? { key: ph.path, video: true, src: urlOf(ph.path), poster: ph.poster ? urlOf(ph.poster) : '', dur: ph.duration ? clock(ph.duration) : '' }
+      : { key: ph.path, src: dispUrl(ph.path, 800), fallback: urlOf(ph.path) }),
+    ar, caption: p.caption || '', linkUrl: firstUrlOf(p.caption) || '', babyTag: babyTagName(),
+    poll: pollModel(p),
     liked: iLiked(p.post_likes), likeN: likeU.length, cmtN: (p._cmtLoaded ? cmts.length : p._cmtN) || 0,
     likersText: likers.length ? `${likers[0]}님${likers.length > 1 ? ` 외 ${likers.length - 1}명` : ''}이 좋아합니다` : '',
     extraTags: (p.tags || []).filter(t => !capTags.includes(t)),
@@ -3654,8 +3654,39 @@ function cardModel(p) {
   v.sig = JSON.stringify(v);   // 내용이 같으면 React가 이 카드를 다시 그리지 않음
   return v;
 }
+function pollModel(p) {   // pollHTML과 같은 계산을 데이터로
+  if (!p.poll || !Array.isArray(p.poll.options)) return null;
+  const votes = p.post_votes || [];
+  const mine = new Set(votes.filter(v => personOf(v.user_id) === S.me.phone).map(v => v.option_id));
+  const perOpt = {}; p.poll.options.forEach(o => perOpt[o.id] = new Set());
+  votes.forEach(v => perOpt[v.option_id] && perOpt[v.option_id].add(personOf(v.user_id)));
+  const total = new Set(votes.map(v => personOf(v.user_id))).size;
+  return { q: p.poll.q, multi: !!p.poll.multi, total, seeRes: mine.size > 0,
+    options: p.poll.options.map(o => { const c = perOpt[o.id].size; return { id: o.id, text: o.text, c, pct: total ? Math.round(c / total * 100) : 0, voted: mine.has(o.id) }; }) };
+}
+let _reactEnv = null;
+function reactEnv() {
+  return _reactEnv ||= { urlRe: URL_RE, toHref, isBabyTag, icons: { heart: SVG.heart, cmt: SVG.cmt, send: SVG.send, share2: SVG.share2, heartFill: SVG.heartFill } };
+}
+// React 피드 버튼 → 기존 동작 함수 (좋아요는 바로 화면 반영 후 서버 저장)
+const feedActions = {
+  like: (id, force) => toggleLike(id, !!force),
+  comments: id => openPostComments(id),
+  menu: id => openPostMenu(id),
+  share: id => openPostShare(id),
+  xshare: id => sharePostLink(id),
+  likers: id => openLikers(id),
+  vote: (id, opt) => toggleVote(id, opt),
+  pollVoters: id => openPollVoters(id),
+  tag: c => { S.albumFilter = c; renderAlbum(); $('#main').scrollTop = 0; toast(c === 'baby' ? `#${babyTagName()} 게시물만 보는 중` : `#${c.slice(2)} 게시물만 보는 중`); },
+  openViewer: (id, idx) => { const p = S.posts.find(x => x.id === id); if (p) openViewer(postGallery(p), { idx: Math.max(0, idx || 0) }); },
+  gridOpen: (date, i) => openDateGallery(date, +i),
+  gridText: pid => { S.albumView = 'feed'; LS.set('jia_albumview', 'feed'); $$('#albumView button').forEach(x => x.classList.toggle('on', x.dataset.v === 'feed')); renderAlbum();
+    const el = $(`.card[data-id="${pid}"]`); el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (el) { el.style.transition = 'box-shadow .3s'; el.style.boxShadow = '0 0 0 3px var(--accent2)'; setTimeout(() => el.style.boxShadow = '', 1600); } },
+};
 function feedModel(groups, view) {
-  const out = { view, hasMore: !!S.postsHasMore, groups: [] };
+  const out = { view, hasMore: !!S.postsHasMore, groups: [], env: reactEnv() };
   let cc = 0;
   for (const g of groups) {
     const n = ageDays(g.k), G = { k: g.k, label: fmtDate(g.k), age: n != null && n >= 0 ? ageLabel(n) : '' };
@@ -3813,6 +3844,7 @@ $('#feed').addEventListener('click', e => {   // 공구 카드: 버튼=링크, �
   const card = e.target.closest('.gg-card'); if (card) { e.stopImmediatePropagation(); return openGonggu(+card.dataset.ggi || 0); }
 }, true);
 $('#feed').addEventListener('click', async e => {
+  if (window.GiaReact && e.target.closest('.card, .acell')) return;   // React 피드: 카드·그리드 클릭은 React가 처리
   const tcell = e.target.closest('.acell.textcell'); if (tcell) { S.albumView = 'feed'; LS.set('jia_albumview', 'feed'); $$('#albumView button').forEach(x => x.classList.toggle('on', x.dataset.v === 'feed')); renderAlbum();
     const el = $(`.card[data-id="${tcell.dataset.pid}"]`); el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     if (el) { el.style.transition = 'box-shadow .3s'; el.style.boxShadow = '0 0 0 3px var(--accent2)'; setTimeout(() => el.style.boxShadow = '', 1600); } return; }
