@@ -68,8 +68,8 @@ function Babies({ m }) {
   );
 }
 
-/* ----- 아기 추가·수정 ----- */
-function Baby({ m }) {
+/* ----- 아기 입력 칸 (설정·온보딩 공용). footer(values)로 아래 버튼을 그림 ----- */
+export function BabyFields({ m, footer }) {
   const act = useActions(), b = m.baby, fileRef = useRef(null);
   const [gender, setGender] = useState(b.gender || null);
   const [sur, setSur] = useState(b.surname || ''), [first, setFirst] = useState(b.first || '');
@@ -79,32 +79,44 @@ function Baby({ m }) {
   const pickGender = g => { setGender(g); act.previewTheme(g); if (!newFile) setAvatar(m.defaultAvatar[g]); };   // 기존과 같이: 사진을 새로 고르지 않았으면 성별 기본 이미지로 미리보기
   return (
     <>
+      <label>성별 <span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>· 선택 시 앱 테마색</span></label>
+      <div className="segpick" id="fGender">
+        <button type="button" data-g="M" className={'spk boy' + (gender === 'M' ? ' on' : '')} onClick={() => pickGender('M')}>👦 남아</button>
+        <button type="button" data-g="F" className={'spk girl' + (gender === 'F' ? ' on' : '')} onClick={() => pickGender('F')}>👧 여아</button>
+      </div>
+      <div className="crow" style={{ marginTop: 4 }}>
+        <div style={{ flex: 1 }}><label>아기 성</label><input id="fSur" value={sur} onChange={e => setSur(e.target.value)} placeholder="박" maxLength={10} /></div>
+        <div style={{ flex: 2 }}><label>아기 이름</label><input id="fFirst" value={first} onChange={e => setFirst(e.target.value)} placeholder="지아" maxLength={20} /></div>
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, margin: '10px 0 2px' }}>
+        <img id="bpAv" className="bp-av" src={avatar} alt="" />
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button type="button" className="ghost" id="bpPick" style={{ padding: '7px 14px' }} onClick={() => fileRef.current?.click()}>📷 사진 {m.isNew ? '선택' : '변경'}</button>
+          {!m.isNew && b.photo ? <button type="button" className="ghost" id="bpReset" style={{ padding: '7px 14px' }} onClick={() => act.resetBabyPhoto(b.id)}>기본 이미지</button> : null}
+        </div>
+        <input type="file" id="bpFile" accept="image/*" hidden ref={fileRef} onChange={e => { const f = e.target.files[0]; if (!f) return;
+          if (m.isNew) { setNewFile(f); try { setAvatar(URL.createObjectURL(f)); } catch (_) {} } else act.uploadBabyPhoto(b.id, f); }} />
+      </div>
+      <label>생일 <span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>(선택)</span></label>
+      <input id="fBirth" type="date" value={birth} onChange={e => setBirth(e.target.value)} />
+      <label>수유 알림 간격</label>
+      <select id="fInt" value={intv} onChange={e => setIntv(e.target.value)}>{m.intervals.map(o => <Opt key={o.v} v={o.v} t={o.t} />)}</select>
+      {footer({ id: b.id, isNew: m.isNew, first: first.trim(), surname: sur.trim(), gender, birth: birth || null, interval: +intv, newFile })}
+    </>
+  );
+}
+
+/* ----- 아기 추가·수정 ----- */
+function Baby({ m }) {
+  const act = useActions(), b = m.baby;
+  return (
+    <>
       <BackHead title={m.isNew ? '👶 아기 추가' : '👶 ' + (b.first || '아기')} />
       <div className="sec">
-        <label>성별 <span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>· 선택 시 앱 테마색</span></label>
-        <div className="segpick" id="fGender">
-          <button type="button" data-g="M" className={'spk boy' + (gender === 'M' ? ' on' : '')} onClick={() => pickGender('M')}>👦 남아</button>
-          <button type="button" data-g="F" className={'spk girl' + (gender === 'F' ? ' on' : '')} onClick={() => pickGender('F')}>👧 여아</button>
-        </div>
-        <div className="crow" style={{ marginTop: 4 }}>
-          <div style={{ flex: 1 }}><label>아기 성</label><input id="fSur" value={sur} onChange={e => setSur(e.target.value)} placeholder="박" maxLength={10} /></div>
-          <div style={{ flex: 2 }}><label>아기 이름</label><input id="fFirst" value={first} onChange={e => setFirst(e.target.value)} placeholder="지아" maxLength={20} /></div>
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, margin: '10px 0 2px' }}>
-          <img id="bpAv" className="bp-av" src={avatar} alt="" />
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button type="button" className="ghost" id="bpPick" style={{ padding: '7px 14px' }} onClick={() => fileRef.current?.click()}>📷 사진 {m.isNew ? '선택' : '변경'}</button>
-            {!m.isNew && b.photo ? <button type="button" className="ghost" id="bpReset" style={{ padding: '7px 14px' }} onClick={() => act.resetBabyPhoto(b.id)}>기본 이미지</button> : null}
-          </div>
-          <input type="file" id="bpFile" accept="image/*" hidden ref={fileRef} onChange={e => { const f = e.target.files[0]; if (!f) return;
-            if (m.isNew) { setNewFile(f); try { setAvatar(URL.createObjectURL(f)); } catch (_) {} } else act.uploadBabyPhoto(b.id, f); }} />
-        </div>
-        <label>생일 <span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>(선택)</span></label>
-        <input id="fBirth" type="date" value={birth} onChange={e => setBirth(e.target.value)} />
-        <label>수유 알림 간격</label>
-        <select id="fInt" value={intv} onChange={e => setIntv(e.target.value)}>{m.intervals.map(o => <Opt key={o.v} v={o.v} t={o.t} />)}</select>
-        <button className="primary" id="fSave" style={{ marginTop: 12 }} onClick={() => act.saveBaby({ id: b.id, isNew: m.isNew, first: first.trim(), surname: sur.trim(), gender, birth: birth || null, interval: +intv, newFile })}>{m.isNew ? '추가' : '저장'}</button>
-        {!m.isNew && m.canDelete ? <button className="danger" id="bDel" style={{ width: '100%', marginTop: 8, padding: 8 }} onClick={() => act.deleteBaby(b.id, b.first)}>이 아기 삭제</button> : null}
+        <BabyFields m={m} footer={v => <>
+          <button className="primary" id="fSave" style={{ marginTop: 12 }} onClick={() => act.saveBaby(v)}>{m.isNew ? '추가' : '저장'}</button>
+          {!m.isNew && m.canDelete ? <button className="danger" id="bDel" style={{ width: '100%', marginTop: 8, padding: 8 }} onClick={() => act.deleteBaby(b.id, b.first)}>이 아기 삭제</button> : null}
+        </>} />
       </div>
     </>
   );

@@ -2358,6 +2358,16 @@ function babyFieldsHTML(b, isNew) {
 }
 // 온보딩 전용: 아기 입력 모달(메모리에만 저장 → 가족 생성 시 일괄 반영)
 function openOnbBabyModal() {
+  if (window.GiaReact) {
+    openReactSheet('onbBaby', { key: 'obb' + Date.now(), isNew: true, baby: {}, defaultAvatar: { M: babyAvatarURI('M'), F: babyAvatarURI('F'), none: babyAvatarURI(null) },
+      intervals: [120, 150, 180, 210, 240, 270, 300].map(v => ({ v: String(v), t: hm(v) })) }, {
+      previewTheme: g => document.body.classList.toggle('boy', g === 'M'),
+      save: v => { if (!v.first) return toast('아기 이름을 입력해주세요');
+        CF.babies.push({ first: v.first, sur: v.surname, gender: v.gender, birth: v.birth, photo: v.newFile, feed: v.interval || 180 });
+        closeModal(); renderObBabyList(); cUpdateBtn(); } });
+    _modalThemeRestore = () => document.body.classList.remove('boy');   // 닫으면 테마 원복
+    return;
+  }
   openModal(`<div class="sheet-h"><h3 style="flex:1">👶 아기 추가</h3><button data-close>✕</button></div><div class="sec">${babyFieldsHTML({}, true)}
     <button class="primary" id="obbSave" style="margin-top:12px">추가</button></div>`, () => {
     let gsel = null, photoFile = null;
@@ -4189,6 +4199,61 @@ function openPostEdit(id) {
   const photos = [...p0.post_photos].sort((a, b) => a.sort - b.sort);
   const removed = new Set();
   let addFiles = [];
+  if (window.GiaReact) return openReactSheet('postEdit', { key: 'pe' + id, photos: photos.map(ph => ({ id: ph.id, thumb: thumbOf(ph), vid: isVid(ph) })), date: p0.taken_on, today: dkey(new Date()),
+    caption: p0.caption || '', baby: (p0.category || 'baby') === 'baby', tags: p0.tags || [], tagEnv: reactTagEnv(), visEnv: VIS_ENV, maxVideoMB: MAX_VIDEO_MB,
+    vis: { max: p0.max_chon ?? 99, side: p0.vis_side, peopleSel: (p0.allow_phones || []).length > 0 }, allow: p0.allow_phones || [], people: pickPeople(), poll: p0.poll, hadVotes: (p0.post_votes || []).length > 0 }, {
+    toast, who: whoCanSee, editPhoto: f => new Promise(ok => openPhotoEditor(f, blob => ok(editedFile(blob)))), trimVideo: f => new Promise(ok => openVideoTrimmer(f, nf => ok(nf || null))),
+    editExisting: pid => new Promise(async ok => { const ph = photos.find(p => p.id === pid); if (!ph) return ok(null);
+      if (isVid(ph)) openVideoTrimmer(async () => { const { data, error } = await sb.storage.from('photos').download(ph.path);
+        if (error || !data) throw error || new Error('no data'); return new File([data], 'v.mp4', { type: data.type || 'video/mp4' }); }, nf => ok(nf || null));
+      else { toast('사진 불러오는 중…'); const { data, error } = await sb.storage.from('photos').download(ph.path);
+        if (error || !data) { toast('사진을 불러오지 못했어요'); return ok(null); } openPhotoEditor(data, blob => ok(editedFile(blob))); } }),
+    save: async (d, setBtn) => {
+      const { caption, taken_on, poll, category, tags } = d, removed = new Set(d.removed), addFiles = d.addFiles, hadVotes = (p0.post_votes || []).length > 0;
+      const max_chon = d.vis.people ? -1 : d.vis.max_chon, vis_side = d.vis.people ? null : d.vis.vis_side, allow_phones = d.vis.people ? d.allow : [];
+      try {
+        const { error } = await sb.from('posts').update({ caption, taken_on, max_chon, vis_side, allow_phones, category, tags, poll }).eq('id', id);
+        if (error) throw error;
+        if (!poll && hadVotes) await sb.from('post_votes').delete().eq('post_id', id);
+        if (removed.size) {
+          const gone = photos.filter(ph => removed.has(ph.id));
+          const { error: e2 } = await sb.from('post_photos').delete().in('id', [...removed]);
+          if (e2) toast('사진 빼기 실패: ' + e2.message);
+          else { sb.storage.from('photos').remove(gone.flatMap(ph => [ph.path, ph.poster].filter(Boolean))); p0.post_photos = p0.post_photos.filter(ph => !removed.has(ph.id)); }
+        }
+        if (addFiles.length) {
+          const dir = `${S.me.user_id}/${taken_on}`;
+          let sort = photos.reduce((m, ph) => Math.max(m, ph.sort), -1) + 1;
+          const newRows = [];
+          for (let i = 0; i < addFiles.length; i++) {
+            const f = addFiles[i];
+            if (f.type.startsWith('video/')) {
+              setBtn(`영상 올리는 중... ${i + 1}/${addFiles.length}`);
+              const meta = await videoPoster(f);
+              const ext = (f.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
+              const vid = crypto.randomUUID(), path = `${dir}/${vid}.${ext}`;
+              await uploadResumable(path, f, f.type || 'video/mp4', (a, t) => setBtn(`영상 ${i + 1}/${addFiles.length} · ${Math.floor(a / t * 100)}%`));
+              let poster = null;
+              if (meta.blob) { poster = `${dir}/${vid}-poster.jpg`; const { error: pe } = await sb.storage.from('photos').upload(poster, meta.blob, { contentType: 'image/jpeg', cacheControl: '31536000' }); if (pe) poster = null; }
+              newRows.push({ post_id: id, path, poster, kind: 'video', width: meta.w, height: meta.h, duration: meta.duration, sort: sort++ });
+            } else {
+              setBtn(`사진 올리는 중... ${i + 1}/${addFiles.length}`);
+              const { blob, w, h } = await compress(f);
+              const path = `${dir}/${crypto.randomUUID()}.jpg`;
+              const { error: ue } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' }); if (ue) throw ue;
+              newRows.push({ post_id: id, path, kind: 'image', width: w, height: h, sort: sort++ });
+            }
+          }
+          const { error: ie } = await sb.from('post_photos').insert(newRows); if (ie) throw ie;
+        }
+      } catch (err) { return '수정 실패: ' + String(err.message || err); }
+      Object.assign(p0, { caption, taken_on, max_chon, vis_side, allow_phones, category, tags, poll });
+      if (!poll) p0.post_votes = [];
+      closeModal(); toast('게시물을 수정했어요');
+      if (addFiles.length) await loadPosts();
+      else { S.posts.sort((a, b) => b.taken_on.localeCompare(a.taken_on) || b.created_at.localeCompare(a.created_at)); renderAlbum(); }
+      setTimeout(() => document.querySelector(`.card[data-id="${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 100);
+      return null; } });
   openModal(`<div class="sheet-h"><h3>게시물 수정</h3><button data-close>✕</button></div>
     ${photos.length ? `<div class="pe-strip">${photos.map(ph => `<div class="pe-th" data-pid="${ph.id}" style="background-image:url('${thumbOf(ph)}')">${isVid(ph) ? '<i>▶</i>' : ''}<button type="button" class="pe-edit" title="꾸미기">${isVid(ph) ? '✂️' : '✏️'}</button><button type="button" class="pe-x" title="이 사진 빼기">✕</button></div>`).join('')}</div>
     <p class="muted" style="margin:6px 2px 0">✕를 누르면 그 사진·영상만 게시물에서 빠져요.</p>` : ''}
@@ -4782,6 +4847,9 @@ function progressBar(label) {
 }
 $('#fab').onclick = () => {
   if (roGuard()) return;
+  if (window.GiaReact) return openReactSheet('newPost', { key: 'np' + Date.now(), today: dkey(new Date()), maxVideoMB: MAX_VIDEO_MB, capPh: `${shortName()}의 오늘, 우리 집 이야기를 남겨주세요 (#태그 가능)`,
+    tagEnv: reactTagEnv(), visEnv: VIS_ENV, vis: { max: LS.get('jia_vis', 99), side: LS.get('jia_vis_side', null) }, people: pickPeople(), allow: [] },
+    { toast, who: whoCanSee, visShort, dkey, editPhoto: f => new Promise(ok => openPhotoEditor(f, blob => ok(editedFile(blob)))), trimVideo: f => new Promise(ok => openVideoTrimmer(f, nf => ok(nf || null))), submit: reactNewPost });
   let files = [];
   const defCat = isParent() ? 'baby' : 'daily';
   openModal(`<div class="sheet-h"><h3>새 게시물</h3><button data-close>✕</button></div>
@@ -4893,6 +4961,46 @@ $('#fab').onclick = () => {
     };
   });
 };
+// React 새 게시물 올리기 (기존 #upGo와 같은 순서·같은 문구). 실패하면 오류 문구를 돌려줌
+async function reactNewPost(d, setBtn) {
+  try {
+    if (d.poll === 'ERR') throw new Error('투표 질문과 항목 2개 이상을 입력해주세요');
+    const files = d.files, poll = d.poll;
+    if (!files.length && !d.caption.trim() && !poll) throw new Error('사진·영상·글·투표 중 하나는 넣어주세요');
+    if (d.vis.people && !d.allow.length) throw new Error('볼 사람을 한 명 이상 선택해주세요');
+    const date = d.date || dkey(new Date()), dir = `${S.me.user_id}/${date}`, uploaded = [];
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      if (f.type.startsWith('video/')) {
+        setBtn(`영상 준비 중... ${i + 1}/${files.length}`);
+        const meta = await videoPoster(f);
+        const ext = (f.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
+        const id = crypto.randomUUID(), path = `${dir}/${id}.${ext}`;
+        await uploadResumable(path, f, f.type || 'video/mp4', (a, t) => setBtn(`영상 올리는 중 ${i + 1}/${files.length} · ${Math.floor(a / t * 100)}% (${fmtMB(a)} / ${fmtMB(t)})`));
+        let poster = null;
+        if (meta.blob) { poster = `${dir}/${id}-poster.jpg`; const { error: pe } = await sb.storage.from('photos').upload(poster, meta.blob, { contentType: 'image/jpeg', cacheControl: '31536000' }); if (pe) poster = null; }
+        uploaded.push({ path, poster, kind: 'video', width: meta.w, height: meta.h, duration: meta.duration, sort: i });
+      } else {
+        setBtn(`사진 올리는 중... ${i + 1}/${files.length}`);
+        const { blob, w, h } = await compress(f);
+        const path = `${dir}/${crypto.randomUUID()}.jpg`;
+        const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' }); if (error) throw error;
+        uploaded.push({ path, kind: 'image', width: w, height: h, sort: i });
+      }
+    }
+    const rv = d.vis, maxc = rv.people ? -1 : rv.max_chon, vside = rv.people ? null : rv.vis_side, allow = rv.people ? d.allow : [];
+    const { data: post, error: e1 } = await sb.from('posts').insert({ taken_on: date, category: d.category, tags: d.tags, caption: d.caption.trim() || null, max_chon: maxc, vis_side: vside, allow_phones: allow, poll }).select().single();
+    if (e1) throw e1;
+    if (uploaded.length) { const { error: e2 } = await sb.from('post_photos').insert(uploaded.map(u => ({ ...u, post_id: post.id }))); if (e2) throw e2; }
+    LS.set('jia_vis', rv.people ? 99 : maxc); LS.set('jia_vis_side', rv.people ? null : vside);
+    closeModal(); toast(uploaded.length ? '올렸어요 📷' : '올렸어요 ✍️'); S.albumFilter = 'all'; await loadPosts();
+    document.getElementById('d-' + date)?.scrollIntoView({ behavior: 'smooth' });
+    return null;
+  } catch (err) {
+    const m = String(err.message || err);
+    return '업로드 실패: ' + (/TOO_LARGE|size|large|413/i.test(m) ? tooLargeMsg : /mime|type/i.test(m) ? '지원하지 않는 형식이에요 (mp4·mov·webm, jpg·png)' : m);
+  }
+}
 // 영상 첫 장면을 썸네일로
 function videoPoster(file) {
   return new Promise(resolve => {
@@ -7159,6 +7267,10 @@ function goToPost(pid) {
 function openMediaSheet(p, ph) {
   const mine = isMyUid(p.created_by), img = !isVid(ph), src = urlOf(ph.path);
   const nm = 'gia_' + (p.taken_on || '');
+  if (window.GiaReact) { const set = () => { S.viewed = { src, video: isVid(ph), name: nm }; };
+    return openReactSheet('mediaSheet', { key: ph.id || ph.path, avatar: mine && img, share: !!(navigator.share || isNative()) }, {
+      view: () => { const photos = [...p.post_photos].sort((a, b) => a.sort - b.sort); closeModal(); openViewer(postGallery(p), { idx: Math.max(0, photos.indexOf(ph)) }); },
+      save: () => { set(); closeModal(); saveMedia(); }, share: () => { set(); closeModal(); shareMedia(); }, avatar: () => setAvatarFromUrl(src) }); }
   openModal(`<div class="amenu">
     ${mine && img ? '<button id="msAvatar">🖼 이 사진을 내 프로필 사진으로</button>' : ''}
     <button id="msView">🔍 크게 보기</button>
@@ -7774,6 +7886,16 @@ let pendImgs = [];
 let pendStk = [];
 function renderPendBar() {
   const bar = $('#pendBar'); if (!bar) return;
+  if (window.GiaReact) {   // React 줄 (web-react/src/Upload.jsx PendBar)
+    if (!pendImgs.length && !pendStk.length) { GiaReact.unmountSheet(bar); bar.classList.add('hidden'); bar.innerHTML = ''; updateSend(); return; }
+    bar.classList.remove('hidden');
+    GiaReact.openSheet(bar, 'pendBar', { key: 'pb', stk: [...pendStk], files: pendImgs.map(f => { const img = f.type.startsWith('image/'); return { img, name: f.name, url: img ? (f._u || (f._u = URL.createObjectURL(f))) : '' }; }) }, {
+      remove: i => { const f = pendImgs[i]; if (f && f._u) URL.revokeObjectURL(f._u); pendImgs.splice(i, 1); renderPendBar(); },
+      edit: i => { const f = pendImgs[i]; if (!f || !f.type.startsWith('image/')) return;
+        openPhotoEditor(f, blob => { const nf = editedFile(blob); if (f._u) URL.revokeObjectURL(f._u); pendImgs[i] = nf; renderPendBar(); }); },
+      removeStk: i => { pendStk.splice(i, 1); renderPendBar(); } });
+    updateSend(); return;
+  }
   if (!pendImgs.length && !pendStk.length) { bar.classList.add('hidden'); bar.innerHTML = ''; updateSend(); return; }
   bar.classList.remove('hidden');
   const fileHtml = pendImgs.map((f, i) => f.type.startsWith('image/')
@@ -7822,7 +7944,10 @@ function addPendFiles(e) { const files = [...e.target.files].slice(0, 10); e.tar
 $('#chatFile').addEventListener('change', addPendFiles);
 $('#chatCam').addEventListener('change', addPendFiles);
 $('#chatDoc').addEventListener('change', addPendFiles);
-$('#chatPlus').onclick = () => { try { document.activeElement && document.activeElement.blur(); } catch (_) {} document.body.classList.remove('kb-open'); openModal(`<div class="sheet-h"><h3>첨부</h3><button data-close>✕</button></div>
+$('#chatPlus').onclick = () => { try { document.activeElement && document.activeElement.blur(); } catch (_) {} document.body.classList.remove('kb-open');
+  if (window.GiaReact) return openReactSheet('chatAttach', { key: 'ca' }, { pick: a => { closeModal();
+    if (a === 'gallery') $('#chatFile').click(); else if (a === 'camera') $('#chatCam').click(); else if (a === 'poll') openChatPollCompose(); else $('#chatDoc').click(); } });
+  openModal(`<div class="sheet-h"><h3>첨부</h3><button data-close>✕</button></div>
   <div class="amenu" style="margin:0 -18px">
     <button type="button" data-a="gallery">🖼️ 사진·영상</button>
     <button type="button" data-a="camera">📷 카메라</button>

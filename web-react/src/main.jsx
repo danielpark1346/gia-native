@@ -11,6 +11,7 @@ import { PhotoEditor } from './PhotoEditor.jsx';
 import { VideoTrimmer } from './VideoTrimmer.jsx';
 import { NewChat, RoomInvite, PollCompose, PollVoters } from './ChatSheets.jsx';
 import * as Misc from './Misc.jsx';
+import { NewPost, PostEdit, MediaSheet, ChatAttach, PendBar, OnbBaby } from './Upload.jsx';
 import { ActionsCtx } from './actions.js';
 
 // 기존 앱에서 호출: GiaReact.renderFeed / renderChat / renderInbox / openSheet
@@ -30,7 +31,8 @@ const SHEETS = { profile: Profile, settings: Settings, postMenu: PostMenu, liker
   newChat: NewChat, roomInvite: RoomInvite, pollCompose: PollCompose, pollVoters: PollVoters,
   notiSettings: Misc.NotiSettings, notiInbox: Misc.NotiInbox, userActions: Misc.UserActions, report: Misc.Report, rename: Misc.Rename,
   avatarChooser: Misc.AvatarChooser, commentVis: Misc.CommentVis, gonggu: Misc.Gonggu, joinByCode: Misc.JoinByCode, iosGuide: Misc.IosGuide,
-  pushAsk: Misc.PushAsk, pendingInvite: Misc.PendingInvite, visitHistory: Misc.VisitHistory, godFamilies: Misc.GodFamilies, devPicker: Misc.DevPicker, radio: Misc.Radio };
+  pushAsk: Misc.PushAsk, pendingInvite: Misc.PendingInvite, visitHistory: Misc.VisitHistory, godFamilies: Misc.GodFamilies, devPicker: Misc.DevPicker, radio: Misc.Radio,
+  newPost: NewPost, postEdit: PostEdit, mediaSheet: MediaSheet, chatAttach: ChatAttach, pendBar: PendBar, onbBaby: OnbBaby };
 export function openSheet(container, kind, model, actions) {
   const C = SHEETS[kind]; if (!C) throw new Error('unknown sheet ' + kind);
   mount(container, <C key={kind + ':' + (model.key || '')} m={model} />, actions);
@@ -39,4 +41,4 @@ export function unmountSheet(container) {
   const root = roots.get(container); if (!root) return;
   flushSync(() => root.unmount()); roots.delete(container);
 }
-export const version = 'react-10';
+export const version = 'react-11';

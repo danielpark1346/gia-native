@@ -1,0 +1,259 @@
+import { useState, useRef, useEffect } from 'react';
+import { useActions } from './actions.js';
+import { Avatar } from './Feed.jsx';
+import { VisPicker, TagEditor } from './Forms.jsx';
+import { BabyFields } from './Settings.jsx';
+
+// 올리기 쪽 시트: 새 게시물, 게시물 수정, 사진 길게 누르기 메뉴, 채팅 첨부·보낼 사진 줄, 온보딩 아기 추가
+
+const Close = () => { const act = useActions(); return <button data-close="" onClick={() => act.close()}>✕</button>; };
+
+/* 파일 → 미리보기 주소 (파일마다 한 번만 만듦) */
+const urlCache = new WeakMap();
+const fileUrl = f => { let u = urlCache.get(f); if (!u) { u = URL.createObjectURL(f); urlCache.set(f, u); } return u; };
+const isVideo = f => f.type.startsWith('video/');
+
+/* 고른 파일 미리보기 줄. onX가 있으면 ✕ 버튼 */
+function FilePrev({ id, files, attr, onEdit, onX }) {
+  return (
+    <div className="prev" id={id}>{files.map((f, i) => {
+      const a = { [attr]: i };
+      const x = onX ? <button type="button" className="pv-x" onClick={e => { e.stopPropagation(); onX(i); }}>✕</button> : null;
+      return isVideo(f)
+        ? <div key={i} className="pv" {...a} onClick={() => onEdit(i)}><video src={fileUrl(f) + '#t=0.1'} muted playsInline preload="metadata" /><span>🎬</span><button type="button" className="pv-edit">✂️</button>{x}</div>
+        : <div key={i} className="pv" {...a} onClick={() => onEdit(i)}><img src={fileUrl(f)} /><button type="button" className="pv-edit">✏️</button>{x}</div>;
+    })}</div>
+  );
+}
+
+/* '특정 사람만' 고르기 */
+function PeoplePick({ id, people, sel, setSel, show }) {
+  return (
+    <div className={'picks' + (show ? '' : ' hidden')} id={id} style={{ marginTop: 8, maxHeight: '28dvh' }}>
+      {people.map(p => (
+        <label key={p.phone} className="pick">
+          <input type="checkbox" value={p.phone} checked={sel.includes(p.phone)} onChange={e => setSel(e.target.checked ? [...sel, p.phone] : sel.filter(x => x !== p.phone))} />
+          <Avatar uid={p.uid} url={p.url} name={p.av || p.name} cls="av-m" /><span><b>{p.name}</b><small>{p.sub}</small></span><i className="ck" />
+        </label>))}
+    </div>
+  );
+}
+
+/* 투표 입력 (새 게시물·수정 공용). v: { on, q, multi, opts: [{k, v}] | null } */
+function PollEdit({ pre, v, set, variant }) {
+  const act = useActions(), nk = useRef(100);
+  const edit = variant === 'edit';
+  const opts = v.opts;
+  const setOpts = o => set({ ...v, opts: o });
+  return (
+    <>
+      <label className="pollrow" style={edit ? { marginTop: 10 } : undefined}><span>{edit ? '📊 투표' : '📊 투표 추가'}</span>
+        <input type="checkbox" id={pre + 'PollOn'} className="sw" checked={v.on} onChange={e => set({ ...v, on: e.target.checked, opts: e.target.checked && !v.opts ? [{ k: 1, v: '' }, { k: 2, v: '' }] : v.opts })} /></label>
+      <div id={pre + 'PollBox'} className={(edit ? 'pollbox' : '') + (v.on ? '' : (edit ? ' hidden' : 'hidden'))}>
+        <input id={pre + 'PollQ'} maxLength={120} placeholder="질문 (예: 이름 뭐가 좋아요?)" style={{ marginBottom: 6 }} value={v.q} onChange={e => set({ ...v, q: e.target.value })} />
+        <div id={pre + 'PollOpts'}>{(opts || []).map((o, i) => (
+          <div key={o.k} className="poll-opt">
+            <input maxLength={60} placeholder={'항목 ' + (i + 1)} value={o.v} onChange={e => setOpts(opts.map(x => x === o ? { ...x, v: e.target.value } : x))} />
+            {opts.length > 2 ? <button type="button" className="poll-x" onClick={() => setOpts(opts.filter(x => x !== o))}>✕</button> : null}
+          </div>))}</div>
+        <button type="button" id={pre + 'PollAdd'} className={edit ? 'poll-add' : 'ghost'} style={edit ? undefined : { width: '100%', marginTop: 4 }}
+          onClick={() => { const o = opts || []; if (o.length >= 6) return act.toast('항목은 최대 6개예요'); setOpts([...o, { k: nk.current++, v: '' }]); }}>{edit ? '+ 항목 추가' : '＋ 항목 추가'}</button>
+        <label className="pollrow" style={{ marginTop: 8 }}><span>복수 선택 허용</span><input type="checkbox" id={pre + 'PollMulti'} className="sw" checked={v.multi} onChange={e => set({ ...v, multi: e.target.checked })} /></label>
+        {edit ? <p className="muted" id={pre + 'PollWarn'} style={{ margin: '6px 2px 0' }}>{v.warn || ''}</p> : null}
+      </div>
+    </>
+  );
+}
+// 투표 값 읽기: 꺼짐 → null, 덜 채움 → 'ERR'
+const readPoll = v => {
+  if (!v.on) return null; const q = v.q.trim(), opts = (v.opts || []).map(o => o.v.trim()).filter(Boolean);
+  if (!q || opts.length < 2) return 'ERR'; return { q, multi: v.multi, options: opts.map((t, i) => ({ id: 'o' + i, text: t })) };
+};
+const initPoll = p => p && Array.isArray(p.options)
+  ? { on: true, q: p.q || '', multi: !!p.multi, opts: p.options.map((o, i) => ({ k: i + 1, v: o.text })) }
+  : { on: false, q: '', multi: false, opts: null };
+
+/* 공개범위 + '특정 사람만' + 볼 수 있는 사람 안내 */
+function useVis(m) {
+  const [vis, setVis] = useState(m.vis.peopleSel ? { people: true } : { max_chon: m.vis.max ?? 99, vis_side: (m.vis.max ?? 99) <= 0 ? null : (m.vis.side || null) });
+  const [sel, setSel] = useState(m.allow || []);
+  return { vis, setVis, sel, setSel };
+}
+const pickedNames = (m, sel) => m.people.filter(p => sel.includes(p.phone)).map(p => p.name);
+
+/* ===== 새 게시물 ===== */
+export function NewPost({ m }) {
+  const act = useActions();
+  const [files, setFiles] = useState([]);
+  const [date, setDate] = useState(m.today);
+  const [cap, setCap] = useState('');
+  const [poll, setPoll] = useState(initPoll(null));
+  const [err, setErr] = useState('');
+  const [btn, setBtn] = useState(null);   // 진행 문구 (null=대기)
+  const [failed, setFailed] = useState(false);
+  const { vis, setVis, sel, setSel } = useVis(m);
+  const tagRef = useRef(null);
+  const ready = files.length || cap.trim() || (poll.on && poll.q.trim());
+  const editFile = async i => { const f = files[i]; if (!f) return; const nf = await (isVideo(f) ? act.trimVideo(f) : act.editPhoto(f)); if (nf) setFiles(fs => fs.map((x, j) => j === i ? nf : x)); };
+  const pick = e => {
+    let fs = [...e.target.files].slice(0, 20);
+    const big = fs.filter(f => isVideo(f) && f.size > m.maxVideoMB * 1048576);
+    setErr(big.length ? `${big.length}개 영상이 ${m.maxVideoMB}MB를 넘어서 빠졌어요. 짧게 잘라서 올려주세요.` : '');
+    fs = fs.filter(f => !big.includes(f)); setFiles(fs);
+    const oldest = Math.min(...fs.map(f => f.lastModified || Date.now()));
+    if (oldest < Date.now() - 864e5) setDate(act.dkey(oldest));
+  };
+  const go = async () => {
+    setBtn(''); setErr('');
+    const tags = tagRef.current.get(cap);
+    const e = await act.submit({ files, caption: cap, date, poll: readPoll(poll), vis, allow: m.people.filter(p => sel.includes(p.phone)).map(p => p.phone), ...tags }, t => setBtn(t));
+    if (e) { setErr(e); setBtn(null); setFailed(true); }
+  };
+  const who = vis.people
+    ? <>선택한 <b>{sel.length}명</b>만 볼 수 있어요: {pickedNames(m, sel).join(', ') || '아직 없음'}</>
+    : (() => { const w = act.who(vis.max_chon, vis.vis_side), s = act.visShort(vis.max_chon);
+        const note = vis.max_chon === 99 && !vis.vis_side ? '초대된 모든 가족이 볼 수 있어요.'
+          : vis.vis_side ? <>{vis.vis_side === 'P' ? '아빠쪽' : '엄마쪽'} <b>{s}</b>에게만 보여요. 반대쪽 가족에게는 <b>보이지 않아요</b>. 엄마·아빠는 항상 모두 봐요.</>
+          : <><b>{s}</b>까지만 보여요. 더 먼 사이에는 <b>보이지 않아요</b>. 엄마·아빠는 항상 모두 봐요.</>;
+        return <>지금 볼 수 있는 가족 {w.length}명: {w.join(', ')}<br /><small>※ {note}</small></>; })();
+  return (
+    <>
+      <div className="sheet-h"><h3>새 게시물</h3><Close /></div>
+      <label className="drop">📷 🎬 사진·영상 선택 (선택 · 여러 개 가능)<input id="upFiles" type="file" accept="image/*,video/*" multiple hidden onChange={pick} /></label>
+      <p className="muted" style={{ margin: '6px 2px 0' }}>사진·영상 없이 <b>글만</b> 올려도 돼요 ✍️</p>
+      <FilePrev id="upPrev" files={files} attr="data-ei" onEdit={editFile} />
+      <p className="muted" style={{ margin: '6px 2px 0' }}>영상 크기 제한 없어요. 큰 영상은 올라가는 데 시간이 걸리니 <b>와이파이</b>에서 올려주세요. 중간에 끊기면 같은 영상을 다시 고르면 이어서 올라가요.</p>
+      <label>해시태그</label>
+      <TagEditor ref={tagRef} id="upTags" env={m.tagEnv} />
+      <label>날짜 (앨범·캘린더에 표시될 날)</label><input id="upDate" type="date" value={date} onChange={e => setDate(e.target.value)} />
+      <label>누가 볼 수 있나요? (공개 범위)</label>
+      <VisPicker id="up" env={m.visEnv} max={m.vis.max} side={m.vis.side} opt={{ people: true }} onChange={setVis} />
+      <PeoplePick id="upPeople" people={m.people} sel={sel} setSel={setSel} show={!!vis.people} />
+      <p className="muted" id="upWho" style={{ margin: '6px 2px 0' }}>{who}</p>
+      <label>한마디</label><textarea id="upCap" maxLength={1000} placeholder={m.capPh} value={cap} onChange={e => setCap(e.target.value)} />
+      <PollEdit pre="up" v={poll} set={setPoll} />
+      <div className="err" id="upErr">{err}</div>
+      <button className="primary" id="upGo" disabled={!ready || btn !== null} onClick={go}>{btn !== null ? (btn || '올리기') : failed ? '다시 시도' : '올리기'}</button>
+    </>
+  );
+}
+
+/* ===== 게시물 수정 ===== */
+export function PostEdit({ m }) {
+  const act = useActions();
+  const [removed, setRemoved] = useState(() => new Set());
+  const [add, setAdd] = useState([]);
+  const [date, setDate] = useState(m.date);
+  const [cap, setCap] = useState(m.caption || '');
+  const [poll, setPoll] = useState(() => ({ ...initPoll(m.poll), warn: m.poll && m.hadVotes ? '이미 받은 표가 있어요. 항목을 지우거나 순서를 바꾸면 기존 표가 어긋날 수 있어요.' : '' }));
+  const [err, setErr] = useState('');
+  const [btn, setBtn] = useState(null);
+  const { vis, setVis, sel, setSel } = useVis(m);
+  const tagRef = useRef(null);
+  const toggleX = pid => {
+    if (removed.has(pid)) { const r = new Set(removed); r.delete(pid); return setRemoved(r); }
+    if ((m.photos.length - removed.size) + add.length <= 1 && !cap.trim()) return act.toast('사진·영상 또는 글 중 하나는 남아야 해요. 전부 지우려면 게시물 삭제를 해주세요');
+    const r = new Set(removed); r.add(pid); setRemoved(r);
+  };
+  const editOld = async ph => {
+    if (removed.has(ph.id)) return;
+    const nf = await act.editExisting(ph.id); if (!nf) return;
+    setRemoved(r => { const n = new Set(r); n.add(ph.id); return n; }); setAdd(a => [...a, nf]); act.toast('편집본으로 바꿨어요');
+  };
+  const editAdd = async i => { const f = add[i]; if (!f) return; const nf = await (isVideo(f) ? act.trimVideo(f) : act.editPhoto(f)); if (nf) setAdd(a => a.map((x, j) => j === i ? nf : x)); };
+  const pick = e => {
+    const picked = [...e.target.files], big = picked.filter(f => isVideo(f) && f.size > m.maxVideoMB * 1048576);
+    setErr(big.length ? `${big.length}개 영상이 ${m.maxVideoMB}MB를 넘어서 빠졌어요.` : '');
+    setAdd(a => a.concat(picked.filter(f => !big.includes(f))).slice(0, 30));
+  };
+  const save = async () => {
+    const caption = cap.trim() || null, pv = readPoll(poll);
+    if (pv === 'ERR') return setErr('투표 질문과 항목 2개 이상을 입력하거나, 투표를 꺼주세요');
+    if (!((m.photos.length - removed.size) + add.length) && !caption && !pv) return setErr('사진·영상·글·투표 중 하나는 남겨주세요');
+    const allow = m.people.filter(p => sel.includes(p.phone)).map(p => p.phone);
+    if (vis.people && !allow.length) return setErr('볼 사람을 한 명 이상 선택해주세요');
+    setBtn('');
+    const e = await act.save({ caption, taken_on: date || m.date, poll: pv, removed: [...removed], addFiles: add, vis, allow, ...tagRef.current.get(caption || '') }, t => setBtn(t));
+    if (e) { setErr(e); setBtn(null); }
+  };
+  const who = vis.people ? `선택한 ${sel.length}명만 볼 수 있어요: ${pickedNames(m, sel).join(', ') || '아직 없음'}`
+    : (w => `지금 볼 수 있는 가족 ${w.length}명: ${w.join(', ')}`)(act.who(vis.max_chon, vis.vis_side));
+  return (
+    <>
+      <div className="sheet-h"><h3>게시물 수정</h3><Close /></div>
+      {m.photos.length ? <>
+        <div className="pe-strip">{m.photos.map(ph => (
+          <div key={ph.id} className={'pe-th' + (removed.has(ph.id) ? ' off' : '')} data-pid={ph.id} style={{ backgroundImage: `url('${ph.thumb}')` }} onClick={e => { if (!e.target.classList.contains('pe-x')) editOld(ph); }}>
+            {ph.vid ? <i>▶</i> : null}<button type="button" className="pe-edit" title="꾸미기">{ph.vid ? '✂️' : '✏️'}</button>
+            <button type="button" className="pe-x" title="이 사진 빼기" onClick={e => { e.stopPropagation(); toggleX(ph.id); }}>✕</button>
+          </div>))}</div>
+        <p className="muted" style={{ margin: '6px 2px 0' }}>✕를 누르면 그 사진·영상만 게시물에서 빠져요.</p>
+      </> : null}
+      <label className="drop" style={{ marginTop: 10 }}>➕ 사진·영상 추가 (여러 개 가능)<input id="peAdd" type="file" accept="image/*,video/*" multiple hidden onChange={pick} /></label>
+      <FilePrev id="peAddPrev" files={add} attr="data-ai" onEdit={editAdd} onX={i => setAdd(a => a.filter((_, j) => j !== i))} />
+      <label>날짜 (앨범·캘린더에 표시될 날)</label><input id="peDate" type="date" value={date} max={m.today} onChange={e => setDate(e.target.value)} />
+      <label>한마디</label><textarea id="peCap" maxLength={1000} value={cap} onChange={e => setCap(e.target.value)} />
+      <label>해시태그</label><TagEditor ref={tagRef} id="peTags" env={m.tagEnv} baby={m.baby} tags={m.tags} />
+      <label>누가 볼 수 있나요? (공개 범위)</label>
+      <VisPicker id="pe" env={m.visEnv} max={m.vis.max} side={m.vis.side} opt={{ people: true, peopleSel: m.vis.peopleSel }} onChange={setVis} />
+      <PeoplePick id="pePeople" people={m.people} sel={sel} setSel={setSel} show={!!vis.people} />
+      <p className="muted" id="peWho" style={{ margin: '6px 2px 0' }}>{who}</p>
+      <PollEdit pre="pe" v={poll} set={setPoll} variant="edit" />
+      <div className="err" id="peErr">{err}</div>
+      <button className="primary" id="peSave" style={{ marginTop: 6 }} disabled={btn !== null} onClick={save}>{btn || '수정 완료'}</button>
+    </>
+  );
+}
+
+/* ===== 사진 길게 누르기 메뉴 ===== */
+export function MediaSheet({ m }) {
+  const act = useActions();
+  return (
+    <div className="amenu">
+      {m.avatar ? <button id="msAvatar" onClick={() => act.avatar()}>🖼 이 사진을 내 프로필 사진으로</button> : null}
+      <button id="msView" onClick={() => act.view()}>🔍 크게 보기</button>
+      <button id="msSave" onClick={() => act.save()}>⬇ 저장</button>
+      {m.share ? <button id="msShare" onClick={() => act.share()}>↗ 공유</button> : null}
+      <button data-close="" onClick={() => act.close()}>취소</button>
+    </div>
+  );
+}
+
+/* ===== 채팅 ＋ 첨부 ===== */
+export function ChatAttach() {
+  const act = useActions();
+  const B = ({ a, children }) => <button type="button" data-a={a} onClick={() => act.pick(a)}>{children}</button>;
+  return (
+    <>
+      <div className="sheet-h"><h3>첨부</h3><Close /></div>
+      <div className="amenu" style={{ margin: '0 -18px' }}>
+        <B a="gallery">🖼️ 사진·영상</B><B a="camera">📷 카메라</B><B a="file">📁 파일</B><B a="poll">📊 투표</B>
+      </div>
+    </>
+  );
+}
+
+/* ===== 채팅 입력창 위 '보낼 사진' 줄 ===== */
+export function PendBar({ m }) {
+  const act = useActions();
+  return (
+    <div className="pb-row">
+      {m.files.map((f, i) => f.img
+        ? <div key={'f' + i} className="pb-th"><img src={f.url} alt="" /><button type="button" data-i={i} aria-label="삭제" onClick={() => act.remove(i)}>✕</button><button type="button" className="pb-edit" data-ie={i} aria-label="꾸미기" onClick={() => act.edit(i)}>✏️</button></div>
+        : <div key={'f' + i} className="pb-th pb-file"><span className="pf">📄</span><em>{f.name}</em><button type="button" data-i={i} aria-label="삭제" onClick={() => act.remove(i)}>✕</button></div>)}
+      {m.stk.map((id, i) => <div key={'s' + i} className="pb-th pb-stk"><img src={`stickers/${id}.webp`} alt="" /><button type="button" data-s={i} aria-label="삭제" onClick={() => act.removeStk(i)}>✕</button></div>)}
+      <span className="pb-hint">보내기를 누르면 전송돼요</span>
+    </div>
+  );
+}
+
+/* ===== 온보딩: 아기 추가 ===== */
+export function OnbBaby({ m }) {
+  const act = useActions();
+  return (
+    <>
+      <div className="sheet-h"><h3 style={{ flex: 1 }}>👶 아기 추가</h3><Close /></div>
+      <div className="sec"><BabyFields m={m} footer={v => <button className="primary" id="obbSave" style={{ marginTop: 12 }} onClick={() => act.save(v)}>추가</button>} /></div>
+    </>
+  );
+}
