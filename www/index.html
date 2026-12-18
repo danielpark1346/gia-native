@@ -6437,11 +6437,61 @@ async function loadRooms() {
   (m || []).forEach(x => S.rooms[x.room]?.phones.push(x.phone));
   S.cleared = Object.fromEntries((st || []).filter(x => x.cleared_at).map(x => [x.room, x.cleared_at]));
 }
+/* ----- 메시지 로컬 저장소(IndexedDB): 카톡처럼 폰에 쌓아두고, 켜면 바로 보여준 뒤 서버에선 '바뀐 것만' 받음 ----- */
+const MSG_KEEP = 6000;
+const msgStoreKey = () => (S.me?.user_id || '') + ':' + (ACTIVE_FAM || '');
+const msgStoreOK = () => !VFAM && !S.godView && !!S.me?.user_id && !!ACTIVE_FAM && typeof indexedDB !== 'undefined';
+let _msgDb = null;
+function msgDb() {
+  if (_msgDb) return _msgDb;
+  _msgDb = new Promise((res, rej) => { try { const rq = indexedDB.open('gia_msgs', 1);
+    rq.onupgradeneeded = () => { try { rq.result.createObjectStore('kv'); } catch (_) {} };
+    rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error); rq.onblocked = () => rej(new Error('blocked')); } catch (e) { rej(e); } });
+  _msgDb.catch(() => { _msgDb = null; });
+  return _msgDb;
+}
+async function msgStoreGet(key) {
+  try { const db = await msgDb();
+    return await new Promise(res => { const rq = db.transaction('kv').objectStore('kv').get(key); rq.onsuccess = () => res((rq.result && rq.result.msgs) || []); rq.onerror = () => res([]); });
+  } catch (_) { return []; }
+}
+async function msgStorePut() {
+  if (!msgStoreOK()) return; const key = msgStoreKey(); if (S._msgStoreReady !== key) return;   // 로컬 저장분을 아직 안 읽었으면 덮어쓰지 않음
+  try { const db = await msgDb(), msgs = JSON.parse(JSON.stringify((S.allMsgs || []).slice(-MSG_KEEP)));
+    db.transaction('kv', 'readwrite').objectStore('kv').put({ msgs, ts: Date.now() }, key); } catch (_) {}
+}
+const msgStoreSave = debounce(msgStorePut, 900);
+async function msgStoreClear() { try { const db = await msgDb(); db.transaction('kv', 'readwrite').objectStore('kv').clear(); } catch (_) {} }
+const mergeMsgs = (base, add) => { const mp = new Map(); (base || []).forEach(m => mp.set(m.id, m)); (add || []).forEach(m => mp.set(m.id, m)); return [...mp.values()].sort((a, b) => a.id - b.id); };
+const sameEdit = (a, b) => (a ? Date.parse(a) : 0) === (b ? Date.parse(b) : 0);
+async function fetchMsgsFull() { const { data, error } = await sb.from('messages').select('*').order('id', { ascending: false }).limit(1000); if (error) throw error; return (data || []).reverse(); }
+// 서버와 맞추기: 최근 1000개의 (id, 수정시각)만 받아 비교 → 새로 온 것·수정된 것만 본문 요청, 서버에서 사라진 것은 로컬에서도 삭제
+async function syncMsgs() {
+  if (!S.allMsgs.length) { S.allMsgs = await fetchMsgsFull(); return; }
+  const { data: idx, error } = await sb.from('messages').select('id,edited_at').order('id', { ascending: false }).limit(1000);
+  if (error || !idx) return;   // 오프라인 등: 로컬 저장분 그대로 사용
+  const have = new Map(S.allMsgs.map(m => [m.id, m])), srv = new Set(idx.map(r => r.id));
+  const lo = idx.length < 1000 ? -Infinity : idx[idx.length - 1].id;   // 이 id 이상 구간은 서버 목록이 기준
+  const need = idx.filter(r => { const m = have.get(r.id); return !m || !sameEdit(m.edited_at, r.edited_at); }).map(r => r.id);
+  let fresh = [];
+  if (need.length > 400) fresh = await fetchMsgsFull();
+  else if (need.length) { const chunks = []; for (let i = 0; i < need.length; i += 150) chunks.push(need.slice(i, i + 150));
+    const rs = await Promise.all(chunks.map(c => sb.from('messages').select('*').in('id', c)));
+    rs.forEach(r => { if (r.error) throw r.error; fresh.push(...(r.data || [])); }); }
+  S.allMsgs = mergeMsgs(S.allMsgs.filter(m => m.id < lo || srv.has(m.id)), fresh);
+}
 async function loadMessages() {
-  const { data } = await sb.from('messages').select('*').order('id', { ascending: false }).limit(3000);
-  S.allMsgs = (data || []).reverse();
-  // ① 글자부터 바로: 읽음·방 정보만 받고 즉시 그림 (사진 링크·반응·투표는 뒤에서 채움)
-  await Promise.all([loadReads(), loadRooms()]);
+  const store = msgStoreOK(), key = msgStoreKey();
+  if (store && S._msgStoreReady !== key) {   // ⓪ 폰에 저장된 대화부터 즉시(네트워크 안 기다림)
+    const loc = await msgStoreGet(key);
+    if (msgStoreKey() !== key || VFAM) return;
+    if (S._msgStoreReady) S.allMsgs = [];   // 다른 계정·가족으로 바뀐 경우: 이전 대화와 섞이지 않게
+    if (loc.length) { S.allMsgs = mergeMsgs(loc, S.allMsgs); try { pickRoomMsgs(); renderChatAll(); } catch (_) {} }
+    S._msgStoreReady = key;
+  }
+  // ① 서버와 맞추기(바뀐 것만) + 읽음·방 정보 → 바로 그림
+  const sync = store ? syncMsgs().catch(e => console.warn('msg sync', e)) : (vf => fetchMsgsFull().then(d => { if (VFAM === vf) S.allMsgs = d; }))(VFAM);
+  await Promise.all([sync, loadReads(), loadRooms()]);
   if (!isVirtualRoom(S.room) && !S.room.startsWith('dm:') && !S.rooms[S.room]) { S.room = 'family'; S.chatView = 'inbox'; }
   pickRoomMsgs(); renderChatAll();   // 새로고침은 강제 바닥 스크롤 안 함 → 열어둔 방의 스크롤 위치 유지(말려올라감 방지)
   // ② 최근 300개 메시지의 사진·반응·투표·다른 스페이스 요약
@@ -6457,7 +6507,7 @@ const signMsgMedia = async list => {   // 원본(배치 서명) + 채팅용 480p
   const imgPaths = list.filter(m => m.kind === 'image' && m.media_path).map(m => m.media_path).slice(-40);   // 썸네일은 1장씩 요청이라 최근 40장만
   await Promise.all([signUrls(paths), imgPaths.length ? signThumbs(imgPaths, 480) : Promise.resolve()]);
 };
-function pickRoomMsgs() { S.msgs = S.allMsgs.filter(m => (m.room || 'family') === S.room && visibleMsg(m) && !isBlockedUid(m.created_by)); }
+function pickRoomMsgs() { msgStoreSave(); S.msgs = S.allMsgs.filter(m => (m.room || 'family') === S.room && visibleMsg(m) && !isBlockedUid(m.created_by)); }
 async function loadOverview() {   // 내가 속한 모든 스페이스의 대화방 요약(통합 받은함용)
   try { const { data } = await sb.rpc('my_chat_overview'); S.overview = Array.isArray(data) ? data : [];
     try { const av = S.overview.map(o => o.peer_avatar).filter(Boolean); if (av.length) await signUrls(av); } catch (_) {}
@@ -7511,7 +7561,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v347';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v348';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
@@ -7686,10 +7736,7 @@ navigator.serviceWorker?.addEventListener('message', async e => {
   if (d.type === 'ask-suppress') { const port = e.ports && e.ports[0]; if (port) port.postMessage({ suppress: suppressPush(d.push || {}) }); return; }
   if (d.push) { // 푸시 도착: 화면 이동 없이 조용히 새로고침 (실시간 누락 대비)
     if (VFAM) return;   // 다른 스페이스 방 보는 중엔 내 데이터로 덮어쓰지 않음
-    const { data } = await sb.from('messages').select('*').order('id', { ascending: false }).limit(3000);
-    S.allMsgs = (data || []).reverse();
-    await Promise.all([loadReads(), loadReactions(), loadRooms(), loadMsgVotes(), signMsgMedia(S.allMsgs)]);
-    pickRoomMsgs(); renderChat(); renderBell(); return;
+    await loadMessages(); renderBell(); return;
   }
   navTarget(d);   // 알림을 눌렀을 때 해당 화면으로 이동
 });
@@ -7816,7 +7863,7 @@ function subscribe() {
       S.allMsgs.push(m); signMsgMedia([m]).then(() => { pickRoomMsgs(); renderChat(); });
     })
     .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'messages' }, ({ old: o }) => { if (VFAM) return; if (o?.id) { S.allMsgs = S.allMsgs.filter(x => x.id !== o.id); pickRoomMsgs(); renderChat(); } else loadMessages(); })
-    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages' }, ({ new: m }) => { if (VFAM) return; const x = S.allMsgs.find(y => y.id === m.id); if (x) { Object.assign(x, m); renderChat(); } })
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages' }, ({ new: m }) => { if (VFAM) return; const x = S.allMsgs.find(y => y.id === m.id); if (x) { Object.assign(x, m); msgStoreSave(); renderChat(); } })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_rooms' }, debounce(async () => { if (VFAM) return; await loadRooms(); renderChatAll(); }, 300))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_room_members' }, debounce(async () => { if (VFAM) return; await loadRooms(); await loadMessages(); }, 400))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_reads' }, ({ new: r }) => { if (VFAM) return; if (r?.user_id) { (S.reads[r.room || 'family'] ||= {})[r.user_id] = r.last_read_id; if (personOf(r.user_id) !== S.me?.phone) renderChat(); } })  // 내 읽음은 내 화면을 안 바꾸니 재렌더 생략(입장 직후 깜빡임 방지)
@@ -8118,13 +8165,13 @@ async function settingsNav(page, arg) {
     $('#mBaby') && ($('#mBaby').onclick = () => settingsNav('babies'));
     $('#mInvite') && ($('#mInvite').onclick = () => settingsNav('invite'));
     $('#mCode') && ($('#mCode').onclick = () => settingsNav('invitecode'));
-    $('#sOut').onclick = async () => { if (!confirm('이 기기에서 나갈까요? 다시 들어오려면 번호 인증이 필요해요.')) return; clearActiveFam(); localStorage.setItem('jia_relog', '1'); location.reload(); };  // signOut 안 함: 같은 번호로 재입장 시 같은 uid 유지(유실 방지)
+    $('#sOut').onclick = async () => { if (!confirm('이 기기에서 나갈까요? 다시 들어오려면 번호 인증이 필요해요.')) return; await msgStoreClear(); clearActiveFam(); localStorage.setItem('jia_relog', '1'); setTimeout(() => location.reload(), 120); };  // signOut 안 함: 같은 번호로 재입장 시 같은 uid 유지(유실 방지)
     $('#sDelAcc') && ($('#sDelAcc').onclick = async () => {
       if (!confirm('정말 회원탈퇴 하시겠어요?\n\n내가 만든 가족 공간의 사진·기록·스토리·대화가 모두 영구 삭제되고 되돌릴 수 없어요.')) return;
       const t = prompt('확인을 위해 "탈퇴" 라고 입력해주세요.'); if ((t || '').trim() !== '탈퇴') { toast('입력이 일치하지 않아 취소했어요'); return; }
       try { toast('계정을 삭제하는 중…'); const { error } = await sb.rpc('delete_account'); if (error) throw error;
         try { ['jia_familyId','jia_fam_uid','jia_babyId','jia_openRoom'].forEach(k => localStorage.removeItem(k)); } catch (_) {}
-        await sb.auth.signOut(); toast('회원탈퇴가 완료됐어요', 3000); setTimeout(() => location.reload(), 800);
+        await msgStoreClear(); await sb.auth.signOut(); toast('회원탈퇴가 완료됐어요', 3000); setTimeout(() => location.reload(), 800);
       } catch (err) { toast('탈퇴 실패: ' + (err.message || err), 5000); }
     });
   });
