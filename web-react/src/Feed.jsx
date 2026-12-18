@@ -1,8 +1,8 @@
 import { memo, Fragment, useRef } from 'react';
 import { useActions } from './actions.js';
+import { Icon } from './Icon.jsx';
+import { AdSlot } from './Ads.jsx';
 
-// 아이콘(SVG 문자열)·공개범위 배지처럼 고정된 작은 조각만 문자열로 끼워 넣음
-const Raw = ({ html }) => (html ? <span className="rx-raw" style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: html }} /> : null);
 const stop = e => e.stopPropagation();
 
 /* ----- 아바타 (누르면 프로필: 앱 전체 공용 data-act="prof" 처리기가 받음) ----- */
@@ -103,7 +103,7 @@ function CardView({ v, env }) {
         <Avatar uid={v.createdBy} url={v.avUrl} name={v.name} />
         <div data-act="prof" data-u={v.createdBy} style={{ cursor: 'pointer' }}>
           <b>{v.name}</b>
-          <small>{v.time}{v.badgeHtml ? <> · <Raw html={v.badgeHtml} /></> : null}</small>
+          <small>{v.time}{v.badge ? <> · <span className={'vbadge ' + v.badge.cls}>{v.badge.text}</span></> : null}</small>
         </div>
         <span className="htags">
           {v.tags.map(t => <button key={t.c} className="htag" data-act="tag" data-c={t.c} onClick={() => act.tag(t.c)}>#{t.label}</button>)}
@@ -116,7 +116,7 @@ function CardView({ v, env }) {
             {v.slides.map((s, i) => <Slide key={s.key} s={s} id={v.id} idx={i} />)}
           </div>
           {v.slides.length > 1 ? <span className="cnt">1/{v.slides.length}</span> : null}
-          <div className="heart-pop" ref={popRef}><Raw html={env.icons.heartFill} /></div>
+          <div className="heart-pop" ref={popRef}><Icon svg={env.icons.heartFill} /></div>
         </div>
       ) : (
         <>
@@ -126,10 +126,10 @@ function CardView({ v, env }) {
       )}
       <Poll id={v.id} poll={v.poll} />
       <div className="act">
-        <button data-act="like" className={'like ' + (v.liked ? 'on' : '')} title="좋아요" onClick={() => act.like(v.id)}><Raw html={env.icons.heart} />{v.likeN || ''}</button>
-        <button data-act="cmt" title="댓글" onClick={() => act.comments(v.id)}><Raw html={env.icons.cmt} />{v.cmtN || ''}</button>
-        <button data-act="share" className="share" title="대화방으로 보내기" onClick={() => act.share(v.id)}><Raw html={env.icons.send} /></button>
-        <button data-act="xshare" className="share" title="공유하기" onClick={() => act.xshare(v.id)}><Raw html={env.icons.share2} /></button>
+        <button data-act="like" className={'like ' + (v.liked ? 'on' : '')} title="좋아요" onClick={() => act.like(v.id)}><Icon svg={env.icons.heart} />{v.likeN || ''}</button>
+        <button data-act="cmt" title="댓글" onClick={() => act.comments(v.id)}><Icon svg={env.icons.cmt} />{v.cmtN || ''}</button>
+        <button data-act="share" className="share" title="대화방으로 보내기" onClick={() => act.share(v.id)}><Icon svg={env.icons.send} /></button>
+        <button data-act="xshare" className="share" title="공유하기" onClick={() => act.xshare(v.id)}><Icon svg={env.icons.share2} /></button>
       </div>
       {v.likersText ? <p className="likes" data-act="likers" onClick={() => act.likers(v.id)}>{v.likersText}</p> : null}
       {v.caption && v.slides.length ? (
@@ -152,7 +152,6 @@ function CardView({ v, env }) {
 // 카드 내용 서명(sig)이 같으면 다시 그리지 않음
 const Card = memo(CardView, (a, b) => a.v.sig === b.v.sig && a.env === b.env);
 
-const Slot = memo(({ html }) => <Raw html={html} />, (a, b) => a.html === b.html);
 
 function GridCell({ c }) {
   const act = useActions();
@@ -174,7 +173,7 @@ function GridCell({ c }) {
 
 export function Feed({ model }) {
   const act = useActions();
-  if (model.emptyHtml) return <div className="empty" dangerouslySetInnerHTML={{ __html: model.emptyHtml }} />;
+  if (model.empty) return <div className="empty"><div className="big">📷</div>{model.empty}<br />오른쪽 아래 ＋ 버튼으로 사진이나 영상을 올려보세요!</div>;
   // 캡션 속 #태그(.hl) 클릭 → 태그 필터 (카드마다 핸들러를 달지 않고 한 곳에서)
   const onClick = e => { const t = e.target.closest('.card .hl[data-act="tag"]'); if (t) act.tag(t.dataset.c); };
   return (
@@ -185,7 +184,7 @@ export function Feed({ model }) {
           {model.view === 'grid'
             ? <div className="agrid">{g.cells.map(c => <GridCell key={c.key} c={c} />)}</div>
             : g.items.map(it => it.slot != null
-              ? <Slot key={'slot-' + it.slot} html={it.html} />
+              ? <AdSlot key={'slot-' + it.slot} a={it.ad} />
               : <Card key={it.v.id} v={it.v} env={model.env} />)}
         </section>
       ))}

@@ -3289,7 +3289,7 @@ function renderAlbum() {
   if (!list.length && !S.postsHasMore) {
     const emptyHtml = `<div class="big">📷</div>
       ${S.albumFilter === 'daily' ? '아직 #일상 게시물이 없어요.' : S.albumFilter === 'baby' ? `아직 ${esc(CAT.baby.tag())} 게시물이 없어요.` : '아직 게시물이 없어요.'}<br>오른쪽 아래 ＋ 버튼으로 사진이나 영상을 올려보세요!`;
-    if (window.GiaReact) { GiaReact.renderFeed(box, { emptyHtml, groups: [] }, feedActions); return; }
+    if (window.GiaReact) { GiaReact.renderFeed(box, { empty: S.albumFilter === 'daily' ? '아직 #일상 게시물이 없어요.' : S.albumFilter === 'baby' ? `아직 ${CAT.baby.tag()} 게시물이 없어요.` : '아직 게시물이 없어요.', groups: [] }, feedActions); return; }
     box.innerHTML = `<div class="empty">${emptyHtml}</div>`;
     return;
   }
@@ -3640,7 +3640,7 @@ function cardModel(p) {
   const capTags = captionTags(p.caption);
   const v = {
     id: p.id, createdBy: p.created_by, name, avUrl: avUrl(p.created_by) || '', time: fmtTime(p.created_at),
-    badgeHtml: canEdit(p) && ((p.max_chon ?? 99) !== 99 || p.vis_side) ? (p.max_chon === -1 ? '<span class="vbadge vb-all">🔒 지정한 사람만</span>' : visBadge(p.max_chon, p.vis_side)) : '',
+    badge: canEdit(p) && ((p.max_chon ?? 99) !== 99 || p.vis_side) ? (p.max_chon === -1 ? { cls: 'vb-all', text: '🔒 지정한 사람만' } : { cls: vbClass(p.vis_side), text: '🔒 ' + visShort(p.max_chon) }) : null,
     tags: [...(cat === 'baby' ? [{ c: 'baby', label: babyTagName() }] : []), ...(p.tags || []).slice(0, cat === 'baby' ? 1 : 2).map(t => ({ c: 't:' + t, label: t }))],
     slides: photos.map(ph => isVid(ph)
       ? { key: ph.path, video: true, src: urlOf(ph.path), poster: ph.poster ? urlOf(ph.poster) : '', dur: ph.duration ? clock(ph.duration) : '' }
@@ -3685,6 +3685,18 @@ const feedActions = {
     const el = $(`.card[data-id="${pid}"]`); el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     if (el) { el.style.transition = 'box-shadow .3s'; el.style.boxShadow = '0 0 0 3px var(--accent2)'; setTimeout(() => el.style.boxShadow = '', 1600); } },
 };
+function feedSlotModel(i) {   // feedSlotHTML과 같은 규칙(공구 우선 → 쿠팡), 노출 집계·첫 자리 1회 고정도 동일
+  const L = S.gg || [];
+  if (L.length) { const idx = (i - 1) % L.length, g = L[idx]; ggTrackLater(g.id, 'view', 'feed');
+    const off = g.price != null && g.orig_price && g.orig_price > g.price ? Math.round((1 - g.price / g.orig_price) * 100) : 0;
+    return { kind: 'gg', idx, dday: ggDday(g), image: g.image_url || '', brand: g.brand || '', title: g.title, descr: g.descr || '',
+      price: g.price == null ? null : { off, won: ggWon(g.price), orig: off ? ggWon(g.orig_price) : '' } }; }
+  const C = S.cp || []; if (!C.length) return null;
+  const idx = (i - 1) % C.length, g = C[idx]; ggTrackLater(g.id, 'view', 'feed');
+  if (g.id === S.cpPin) { S.cpPin = null; const sn = (LS.get('jia_cp_pin') || '').split(',').filter(Boolean); sn.push(g.id); LS.set('jia_cp_pin', sn.slice(-50).join(',')); }
+  return { kind: 'cp', idx, title: g.title, descr: g.descr || '', won: g.price != null ? ggWon(g.price) : '', orig: g.price != null && g.orig_price && g.orig_price > g.price ? ggWon(g.orig_price) : '',
+    image: g.image_url || '', notice: CP_NOTICE };
+}
 function feedModel(groups, view) {
   const out = { view, hasMore: !!S.postsHasMore, groups: [], env: reactEnv() };
   let cc = 0;
@@ -3701,7 +3713,7 @@ function feedModel(groups, view) {
       G.items = [];
       g.items.forEach(p => {
         G.items.push({ v: cardModel(p) }); cc++;
-        if (FEED_SLOT_EVERY > 0 && cc % FEED_SLOT_EVERY === 0) { const h = feedSlotHTML(cc / FEED_SLOT_EVERY); if (h) G.items.push({ slot: cc / FEED_SLOT_EVERY, html: h }); }
+        if (FEED_SLOT_EVERY > 0 && cc % FEED_SLOT_EVERY === 0) { const ad = feedSlotModel(cc / FEED_SLOT_EVERY); if (ad) G.items.push({ slot: cc / FEED_SLOT_EVERY, ad }); }
       });
     }
     out.groups.push(G);
@@ -6664,7 +6676,46 @@ function inboxRooms() {
   return [...set].map(room => ({ room, last: last(room), unread: unreadIn(room) }))
     .sort((a, b) => ((b.last?.id || 0) - (a.last?.id || 0)) || (tier(a.room) - tier(b.room)) || (S.rooms[b.room]?.created_at || '').localeCompare(S.rooms[a.room]?.created_at || ''));
 }
+function ovRowsModel(unreadOnly, external) {   // ovInbox와 같은 규칙
+  const HF = homeFam();
+  let xs = (S.overview || []).filter(o => external ? o.family_id !== HF : o.family_id === HF);
+  if (unreadOnly) xs = xs.filter(o => o.unread);
+  xs = xs.sort((a, b) => (b.last_id || 0) - (a.last_id || 0));
+  return xs.map(o => {
+    const sp = String(o.space_name || '가족').replace(/^박/, ''), mine = o.last_by && o.last_by === S.me.user_id;
+    const gb = (S.allBabies || []).find(x => x.family_id === o.family_id);
+    const gc = gb && gb.baby_gender === 'M' ? 'boy' : gb && gb.baby_gender === 'F' ? 'girl' : '';
+    const isDm = String(o.room).startsWith('dm:'), nm = o.room_name || roomLabelGeneric(o.room);
+    return { room: o.room, unread: o.unread || 0, xspace: !!external, ...(o.family_id !== ACTIVE_FAM ? { fam: o.family_id, space: sp } : {}),
+      badge: isDm ? (o.peer_avatar && urlOf(o.peer_avatar) ? { img: urlOf(o.peer_avatar) } : { text: String(nm).slice(0, 1) }) : { grp: true, text: '👨‍👩‍👧' },
+      name: nm, tag: external ? { gc, text: sp + '네' } : null,
+      preview: o.last_body ? (mine ? '나: ' : '') + o.last_body : kindPrev(o.last_kind) || '대화를 시작해보세요', ago: o.last_at ? shortAgo(o.last_at) : '' };
+  });
+}
+function inboxModel() {
+  const filter = S.inboxFilter || 'all', HF = homeFam(), atHome = ACTIVE_FAM === HF;
+  let rows = [];
+  if (atHome) {
+    const all = inboxRooms(), mine = filter === 'xspace' ? [] : filter === 'unread' ? all.filter(r => r.unread) : all;
+    rows = mine.map(r => { const lm = r.last, grp = !r.room.startsWith('dm:');
+      return { room: r.room, unread: r.unread || 0, avatar: roomAvModel(r.room), name: roomName(r.room), cnt: grp && r.room !== 'family' ? roomPhones(r.room).length : 0,
+        preview: lm ? `${isMineMsg(lm) ? '나: ' : (grp ? nameOf(lm.created_by) + ': ' : '')}${msgPreview(lm)}`
+          : r.room === 'family' ? '가족 모두와 대화해요' : r.room === 'paternal' ? '친가(아빠쪽) 가족과 대화해요' : r.room === 'maternal' ? '외가(엄마쪽) 가족과 대화해요' : grp ? `${roomPhones(r.room).length}명 · 대화를 시작해보세요` : '메시지를 보내보세요',
+        ago: lm ? shortAgo(lm.created_at) : '' }; });
+  } else if (filter !== 'xspace') rows = ovRowsModel(filter === 'unread', false);
+  const famRejoin = (atHome && filter !== 'xspace' && !inFamily() && S.famLeftSelf) ? roomAvModel('family') : null;
+  const xrows = filter === 'all' || filter === 'xspace' ? ovRowsModel(false, true) : filter === 'unread' ? ovRowsModel(true, true) : [];
+  return { rows, famRejoin, xrows, xHeader: xrows.length > 0 && filter !== 'xspace',
+    empty: (!rows.length && !famRejoin && !xrows.length) ? (filter === 'unread' ? '안 읽은 대화가 없어요' : '대화가 없어요') : '', hint: filter === 'all' };
+}
 function renderInbox() {
+  if (window.GiaReact) {
+    const model = inboxModel(); renderInboxTabs();
+    const el = $('#inbox'), sig = JSON.stringify(model).replace(/[?&]token=[^"&]*/g, '');
+    if (el._sig === sig) return; el._sig = sig;
+    GiaReact.renderInbox(el, model, chatActions);
+    return;
+  }
   const filter = S.inboxFilter || 'all';
   const HF = homeFam(), atHome = ACTIVE_FAM === HF;
   // 메인 = 홈(부모) 가족 방. 홈에 있으면 로컬 데이터로 리치하게, 아니면 overview로.
@@ -6763,7 +6814,7 @@ async function openXRoom(fam, room, space) {
   if (matchMedia('(max-width:900px)').matches) try { history.pushState({ gia: 'xroom' }, ''); } catch (e) {}   // 하드웨어 back 대응(openRoom은 chatView가 이미 room이라 push 건너뜀)
   S.room = room; S.chatView = 'room';   // 인박스 뒤집힘 방지: 바로 방 모드로
   setTab('chat');
-  const box = $('#chat'); if (box) { box._sig = null; box.innerHTML = '<div class="empty" style="padding:50px 10px"><p class="muted">불러오는 중…</p></div>'; }
+  const box = $('#chat'); if (box) { box._sig = null; if (window.GiaReact) GiaReact.renderChat(box, { loading: true }, chatActions); else box.innerHTML = '<div class="empty" style="padding:50px 10px"><p class="muted">불러오는 중…</p></div>'; }
   try {
     S.cleared = {};
     await loadMembers();      // S.members, S.me 를 그 가족 것으로
@@ -7088,9 +7139,93 @@ function loadOlderChat() {   // '이전 메시지 보기' → 더 렌더하면�
   renderChat();
   box.scrollTop = box.scrollHeight - fromBottom;
 }
+/* ===== React 채팅용 화면 모델 (renderChat·bubbleHTML·renderInbox와 같은 내용을 데이터로) ===== */
+const avModel = (uid, cls) => ({ uid, url: avUrl(uid) || '', name: nameOf(uid), ...(cls ? { cls } : {}) });
+function roomAvModel(room, big = true, dmCls) {
+  if (room.startsWith('dm:')) { const p = roomPeer(room); return { dm: { ...(p ? avModel(p.user_id, dmCls || 'av-m') : {}), online: !!(p && isOnline(p.phone)) } }; }
+  const all = roomPhones(room).filter(p => p !== S.me.phone).map(personByPhone).filter(Boolean);
+  const ps = all.slice(0, 2);
+  return { big, people: ps.map(p => avModel(p.user_id)), extra: all.length - ps.length };
+}
+function bubbleModel(m) {
+  if (m.kind === 'image') return { kind: 'image', mid: m.id, src: dispUrl(m.media_path, 480), fallback: urlOf(m.media_path), ar: m.width && m.height ? `${m.width}/${m.height}` : '3/4' };
+  if (m.kind === 'video') return { kind: 'video', mid: m.id, src: urlOf(m.media_path), poster: m.media_poster ? urlOf(m.media_poster) : '', ar: m.width && m.height ? `${m.width}/${m.height}` : '9/16' };
+  if (m.kind === 'post') { const post = S.posts.find(x => x.id === m.post_id), au = post ? post.created_by : null;
+    return { kind: 'post', mid: m.id, postId: m.post_id || '', author: au ? avModel(au) : null, thumb: m.media_path ? urlOf(m.media_path) : '', body: m.body || '', deleted: !m.body && !m.post_id }; }
+  if (m.kind === 'storyreply') return { kind: 'storyreply', mid: m.id, thumb: m.media_path ? urlOf(m.media_path) : '', body: m.body || '' };
+  if (m.kind === 'poll' || m.poll) { const pm = (m.poll && Array.isArray(m.poll.options)) ? pollModel({ poll: m.poll, post_votes: m.msg_votes || [] }) : null; return { kind: 'poll', mid: m.id, poll: pm }; }
+  if (m.kind === 'sticker') { const sid = String(m.body || '01').replace(/[^0-9]/g, '') || '01'; return { kind: 'sticker', mid: m.id, src: `stickers/${sid.padStart(2, '0')}.webp` }; }
+  if (m.kind === 'file') return { kind: 'file', mid: m.id, url: urlOf(m.media_path), name: m.file_name || '', size: m.file_size ? fmtMB(m.file_size) : '' };
+  const eo = emojiOnly(m.body);
+  if (eo) return { kind: 'emoji', mid: m.id, level: Math.min(eo, 3), body: m.body };
+  return { kind: 'text', mid: m.id, body: m.body || '', linkUrl: firstUrlOf(m.body) || '' };
+}
+function groupModel(items, mid) {
+  const n = items.length, show = items.slice(0, 4), extra = n - show.length;
+  return { kind: 'group', mid, grp: items[0].grp, cls: n === 2 ? 'g2' : n === 3 ? 'g3' : 'g4',
+    cells: show.map((it, idx) => ({ key: it.id, src: dispUrl(it.media_path, 480), fallback: urlOf(it.media_path), more: idx === 3 && extra > 0 ? extra : 0 })) };
+}
+function chatRoomModel() {
+  const env = reactEnv();
+  if (!S.msgs.length) {
+    const dm = S.room.startsWith('dm:');
+    return { env, empty: { avatar: roomAvModel(S.room, true, 'av-xl'), name: roomName(S.room),
+      tail: S.room === 'family' ? [null, '가족 모두가 함께하는 대화방이에요.'] : dm ? ['님과의 1:1 대화예요.', null, '둘만 볼 수 있어요.'] : [null, `${roomPhones(S.room).length}명이 함께하는 단체방이에요.`] } };
+  }
+  const LIMIT = S.chatLimit || 60, full = S.msgs, ms = full.length > LIMIT ? full.slice(-LIMIT) : full;
+  const same = (a, b) => a && b && personOf(a.created_by) === personOf(b.created_by) && dkey(a.created_at) === dkey(b.created_at) && Math.abs(new Date(b.created_at) - new Date(a.created_at)) < 5 * 6e4;
+  const lastMineIdx = ms.length - 1 - [...ms].reverse().findIndex(isMineMsg);
+  const dm = S.room.startsWith('dm:'), items = [];
+  ms.forEach((m, i) => {
+    const prev = ms[i - 1];
+    if (m.grp && prev && prev.grp === m.grp) return;
+    const isGroup = !!m.grp, groupItems = isGroup ? ms.filter(x => x.grp === m.grp) : [m];
+    const lastItem = groupItems[groupItems.length - 1], lastIdx = i + groupItems.length - 1, next = ms[lastIdx + 1];
+    const newDay = !prev || dkey(prev.created_at) !== dkey(m.created_at);
+    const gap = prev && (new Date(m.created_at) - new Date(prev.created_at)) > 15 * 6e4;
+    if (newDay || gap) items.push({ key: 's' + m.id, sep: `${newDay ? fmtDate(dkey(m.created_at)) + ' ' : ''}${fmtTime(m.created_at)}` });
+    const mine = isMineMsg(m);
+    const first = newDay || gap || !same(prev, m), last = !same(lastItem, next) || (next && (new Date(next.created_at) - new Date(lastItem.created_at)) > 15 * 6e4);
+    const rx = S.rx[m.id] || [], counts = {}; rx.forEach(r => counts[r.emoji] = (counts[r.emoji] || 0) + 1);
+    const myRx = rx.find(r => personOf(r.user_id) === S.me.phone)?.emoji;
+    let seen = null;
+    if (mine && lastIdx === lastMineIdx && lastIdx === ms.length - 1) { const { seen: sn } = readersOf(lastItem); seen = { id: lastItem.id, text: sn.length ? (dm ? '읽음' : `읽음 ${sn.length}`) : '보냄' }; }
+    const r = { key: 'm' + m.id, id: m.id, mine,
+      cls: `mrow ${mine ? 'mine' : ''} ${first ? 'first' : ''} ${last ? 'last' : ''} ${rx.length ? 'hasrx' : ''} ${isGroup || m.kind === 'image' || m.kind === 'video' ? 'ismedia' : ''} ${(m.kind === 'poll' || m.poll) ? 'ispoll' : ''}`,
+      avatar: !mine && last ? avModel(m.created_by) : null,
+      name: !mine && first && !dm ? { uid: m.created_by, text: nameOf(m.created_by) } : null,
+      reply: m.reply_to ? { id: m.reply_to, name: nameOf(m.reply_uid), text: m.reply_text || '메시지' } : null,
+      bubble: isGroup ? groupModel(groupItems, m.id) : bubbleModel(m),
+      rx: rx.length ? { me: !!myRx, emojis: Object.keys(counts).slice(0, 3).join(''), n: rx.length } : null,
+      info: (last || m.edited_at) ? { edited: !!m.edited_at, time: last ? msgTimeLbl(lastItem.created_at) : '' } : null,
+      seen };
+    r.sig = JSON.stringify(r).replace(/[?&]token=[^"&]*/g, '');
+    items.push(r);
+  });
+  return { env, hasOlder: full.length > ms.length, items };
+}
+const chatActions = { loadOlder: () => loadOlderChat(),
+  famRejoin: async () => { if (!confirm('가족 대화방에 다시 참여할까요?')) return; const { error } = await sb.rpc('family_room_rejoin'); if (error) return toast(error.message); await loadMessages(); toast('가족 대화방에 다시 참여했어요'); } };
 function renderChat(forceBottom) {
   if (S.chatView !== 'room') { renderInbox(); renderBadge(); return; }
   const box = $('#chat');
+  if (window.GiaReact) {
+    const prevTop = box.scrollTop, atBottom = box.scrollHeight - prevTop - box.clientHeight < 140;
+    const model = chatRoomModel();
+    const sig = model.empty ? 'empty:' + JSON.stringify(model.empty) : (model.hasOlder ? 'o' : '') + model.items.map(x => x.sig || x.key + x.sep).join('|');
+    const changed = box._sig !== sig;
+    if (changed) { box._sig = sig; GiaReact.renderChat(box, model, chatActions); }
+    if (model.empty) { renderBadge(); return; }
+    if (forceBottom) {
+      box.scrollTop = box.scrollHeight; scrollChat();
+      if (changed) box.querySelectorAll('img').forEach(img => img.addEventListener('load', () => scrollChat(), { once: true }));
+    } else if (atBottom) {
+      if (changed) { box.scrollTop = box.scrollHeight; scrollChat();
+        box.querySelectorAll('img').forEach(img => img.addEventListener('load', () => (box.scrollHeight - box.scrollTop - box.clientHeight < 200) && scrollChat(), { once: true })); }
+    } else if (changed && box.scrollTop !== prevTop) box.scrollTop = prevTop;
+    markRead(); renderBadge(); hydrateLinkPreviews();
+    return;
+  }
   const prevTop = box.scrollTop;   // 재렌더 시 innerHTML 교체로 스크롤이 초기화되므로 보존용
   const atBottom = box.scrollHeight - prevTop - box.clientHeight < 140;
   if (!S.msgs.length) {
