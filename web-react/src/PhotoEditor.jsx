@@ -1,5 +1,6 @@
 import { useRef, useReducer, useState, useEffect, useLayoutEffect } from 'react';
 import { useActions } from './actions.js';
+import { useBack, BACK } from './backstack.js';
 
 // 사진 꾸미기(전체 화면): 필터·자르기·회전·이모지·스티커·도형·펜·글자 + 되돌리기.
 // 좌표는 모두 사진 크기 대비 비율(fx, fy, fs …)로 들고 있어서 회전·자르기·화면 크기와 무관하다.
@@ -109,6 +110,8 @@ export function PhotoEditor({ m }) {
   const [size, setSize] = useState(null);        // { w, h, url }
   const [crop, setCrop] = useState(null);        // { sw, sh, box }
   const [input, setInput] = useState(null);      // { text, cb }
+  useBack(true, BACK.editor, () => act.close());
+  useBack(!!input, BACK.pedInput, () => textDone(null));   // 글자 입력창 열려 있으면 그것부터 닫기
   const [saving, setSaving] = useState(false);
 
   const fit = () => {

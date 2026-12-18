@@ -1,10 +1,12 @@
 import { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { useActions } from './actions.js';
+import { useBack, BACK } from './backstack.js';
 
 // 사진·영상 크게 보기 (전체 화면). 좌우 넘기기, 두 손가락 확대, 두 번 눌러 확대, 확대 중 끌어서 이동.
 // #viewer 안에 그려지고, 손가락 동작은 #viewer 전체에서 받는다 (기존과 같은 범위).
 export function Viewer({ m }) {
   const act = useActions();
+  useBack(true, BACK.viewer, () => act.close());
   const [idx, setIdx] = useState(m.idx);
   const items = m.items, it = items[idx], multi = items.length > 1;
   const box = useRef(null), vz = useRef({ scale: 1, tx: 0, ty: 0 }).current;

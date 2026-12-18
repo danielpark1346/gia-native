@@ -1561,7 +1561,7 @@ span.av-s{display:inline-grid}
 <script>
 // React 탭 화면 틀 (web-react/src/Shell.jsx Panes): 다른 코드가 화면 안 요소를 찾기 전에 먼저 그림.
 // 안쪽 내용은 처음 HTML 그대로 한 번만 넣고, 보이기·숨기기와 앨범 좌우 밀기만 React가 맡음.
-const PANE_HTML = window.GiaReact ? ['album', 'today', 'cal', 'feed'].map(id => ({ id, html: { __html: document.getElementById('p-' + id).innerHTML } })) : null;
+const PANE_HTML = window.GiaReact ? ['album', 'today', 'cal', 'feed'].map(id => ({ id, html: { __html: id === 'cal' ? '<span id="calSlot" style="display:contents"></span>' : document.getElementById('p-' + id).innerHTML } })) : null;   // 캘린더 탭 안쪽은 React(Calendar.jsx)
 function renderPanes() {
   let tab = 'album'; try { tab = S.tab || 'album'; } catch (_) {}
   GiaReact.openSheet(document.getElementById('main'), 'panes', { key: 'pn', tab, panes: PANE_HTML },
@@ -2686,7 +2686,7 @@ function setTab(t) {
   if (S.me) { clearSeenNotis(); const sec = sectionOfTab(t); if (sec) clearSection(sec); renderSectionDots(); }
   $('#main').scrollTop = 0;
 }
-matchMedia('(min-width:901px)').addEventListener('change', () => { if (S.tab === 'chat') setTab('album'); });
+window.GiaReact || matchMedia('(min-width:901px)').addEventListener('change', () => { if (S.tab === 'chat') setTab('album'); });
 
 /* 내 프로필 · 이름 변경 */
 window.GiaReact || ($('#btnName').onclick = () => openProfile(S.me.user_id));
@@ -4178,7 +4178,7 @@ function scrollCmtBottom() { const l = document.querySelector('#cmtSheet #csList
 let _cmtVVfit = null;
 // 키보드 올라와도 댓글 시트를 '실제 보이는 영역'에 딱 맞춤 (iOS position:fixed 밀림 방지)
 function fitCmtSheet(fromSheet) {
-  if (window.GiaReact && fromSheet !== true) { window.dispatchEvent(new Event('gia:cmtfit')); return; }   // React 댓글 시트가 직접 맞춤(Comments.jsx)
+  if (window.GiaReact) { window.dispatchEvent(new Event('gia:cmtfit')); return; }   // React 댓글 시트가 직접 맞춤(Comments.jsx)
   const ov = document.getElementById('cmtSheet'); if (!ov) return;
   const sheet = ov.querySelector('.cmt-sheet'); if (!sheet) return;
   const vv = window.visualViewport;
@@ -4209,8 +4209,6 @@ function cmtActions(pid) {
   const P = () => S.posts.find(x => x.id === pid);
   return {
     close: () => closeCmtSheet(),
-    fit: () => { setTimeout(() => fitCmtSheet(true), 80); setTimeout(() => fitCmtSheet(true), 300); },
-    fitNow: () => fitCmtSheet(true),
     visText: (max, side) => cvisText(max, side || null),
     pickVis: o => new Promise(res => {   // 기존 공개범위 시트를 그대로 사용(분리된 폼에 값 주고받기)
       const form = document.createElement('form'); form.dataset.vmax = o.max; form.dataset.vside = o.side || '';
@@ -4259,7 +4257,7 @@ function openPostComments(pid) {
     document.body.appendChild(ov);
     GiaReact.openSheet(ov, 'comments', cmtModel(pid), cmtActions(pid));   // 키보드 맞추기 리스너는 시트(Comments.jsx)가 직접 붙임
     requestAnimationFrame(() => ov.classList.add('open'));
-    loadPostComments(pid).then(() => { renderCmtSheet(); requestAnimationFrame(() => fitCmtSheet(true)); });
+    loadPostComments(pid).then(() => renderCmtSheet());   // 맞춤은 React 시트가 불러온 뒤 스스로
     return;
   }
   const dcv = defaultCmtVis();
@@ -6576,6 +6574,7 @@ async function loadHealth() {
   if (S.calView === 'health') renderHealth();
 }
 function renderHealth() {
+  if (window.GiaReact) return renderCalTab();
   const box = $('#cmHealth'); if (!box) return;
   if (S.health == null) { box.innerHTML = '<p class="muted" style="padding:20px 2px">불러오는 중…</p>'; loadHealth(); return; }
   const canAdd = isParent() || isGod() || (S.me && (S.me.chon ?? 99) <= 2);
@@ -6655,6 +6654,8 @@ function wireHdGrid(root, files, onDel) {
 }
 async function openHealthDetail(o) {
   const files = o.files || [];
+  if (window.GiaReact) return openReactSheet('healthDetail', { key: 'hd' + Date.now(), icon: o.icon, title: o.title, sub: o.sub || '', memo: o.memo || '', files, canEdit: !!o.canEdit },
+    { add: () => { closeModal(); o.onAdd && o.onAdd(); }, ...HD_ACT });
   openModal(`<div class="sheet-h"><h3 style="display:flex;align-items:center;gap:8px;min-width:0"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${o.icon} ${esc(o.title)}</span>${o.canEdit ? '<button type="button" class="hd-edit" id="hdEdit">편집</button>' : ''}</h3><button data-close>✕</button></div>
     <p class="muted" style="font-size:13px;margin:-4px 0 12px">${esc(o.sub || '')}</p>
     ${o.memo ? `<div class="hd-memo">${esc(o.memo)}</div>` : ''}
@@ -6683,6 +6684,18 @@ function openHealthAdd(opt = {}) {
   const title0 = r.title || (ev ? ev.title : '');
   const date0 = r.record_date || (ev ? evDay(ev) : (S.calSel || dkey(new Date())));
   let pend = []; const existing = (Array.isArray(r.files) ? r.files : []).slice();
+  if (window.GiaReact) return openReactSheet('healthAdd', { key: 'ha' + Date.now(), editing: !!r.id, title: title0, kind: kind0, date: date0, files: existing, memo: r.memo || '',
+      kinds: Object.entries(HRK).map(([k, v]) => ({ k, i: v.i, n: v.n })), vis: { max: r.max_chon ?? 99, side: r.vis_side || null }, visEnv: VIS_ENV }, {
+    toast: t => toast(t),
+    save: async (f, step) => { try {
+        const up = await uploadHealthFiles(f.pend, (i, n) => step(i, n)); step(0);
+        const row = { title: f.title, kind: f.kind, record_date: f.date, files: [...f.existing, ...up], memo: f.memo,
+          max_chon: f.vis_chon ?? 99, vis_side: f.vis_side || null, baby_id: S.babyId || null };
+        if (ev) row.event_id = ev.id;
+        if (r.id) { const { error } = await sb.from('health_records').update(row).eq('id', r.id); if (error) throw error; }
+        else { row.family_id = VFAM || ACTIVE_FAM || S.me.family_id; const { error } = await sb.from('health_records').insert(row); if (error) throw error; }
+        closeModal(); toast('건강기록을 저장했어요'); await loadHealth(); return true;
+      } catch (err) { toast('저장 실패: ' + (err.message || err)); return false; } } });
   openModal(`<div class="sheet-h"><h3>${r.id ? '건강기록 수정' : '건강기록 추가'}</h3><button data-close>✕</button></div>
     <label>제목</label><input id="hrT" maxlength="60" value="${esc(title0)}" placeholder="예: BCG 접종, 2차 영유아검진">
     <label>종류</label><div class="chips" id="hrK">${Object.entries(HRK).map(([k,v])=>`<button type="button" data-v="${k}" class="${k===kind0?'on':''}">${v.i} ${v.n}</button>`).join('')}</div>
@@ -6745,9 +6758,143 @@ async function openHealthDoc(r) {
   if (!files.length) { openHealthAdd({ rec: r }); return; }
   openHealthFiles(files);
 }
+/* ===== React 캘린더 탭 (web-react/src/Calendar.jsx) ===== */
+let CAL_HL = null, _calRev = 0;
+// 서류 묶음: 주소 받기 / 누르면 크게 보기(사진) 또는 열기(PDF)
+const HD_ACT = {
+  sign: p => signPhoto(p),
+  openDoc: async (files, i, urls) => { const f = files[i]; if (!f) return; if (f.type === 'pdf') return openHealthFiles([f]);
+    const list = []; for (let j = 0; j < files.length; j++) { const x = files[j]; if (x.type === 'pdf') continue; const u = (urls && urls[x.path]) || await signPhoto(x.path); if (u) list.push({ src: u, name: x.name || 'gia', video: false, _i: j }); }
+    if (!list.length) return toast('서류를 불러오지 못했어요');
+    openViewer(list, { idx: Math.max(0, list.findIndex(x => x._i === i)) }); } };
+function calItemM(x) {
+  if (x.type === 'ms') return { type: 'ms', i: x.m.i, text: `${shortName()} ${x.m.t}` };
+  if (x.type === 'vx') return { type: 'vx', key: x.v.key, ic: x.v.kind === 'checkup' ? '🩺' : '💉', t: x.v.t, note: x.v.note || '' };
+  const e = x.e, k = EVK[e.kind] || EVK.etc;
+  const rm = e.remind_min == null ? '' : ` · 🔔 ${remindLabel(e.remind_min, e.all_day)}`;
+  return { type: 'ev', id: e.id, done: !!e.done, i: k.i, bg: k.c + '2e', title: e.title,
+    pre: `${e.all_day ? '종일' : fmtTime(e.starts_at)}${rm}${e.remind_min != null && e.notify_scope !== 'all' ? ' · ' + scopeShort(e) : ''}`,
+    badge: (e.vis_chon ?? 99) !== 99 || e.vis_side ? cmtBadge(e.vis_chon, e.vis_side) : null,
+    post: `${e.memo ? ' · ' + e.memo : ''} · ${nameOf(e.created_by)}` };
+}
+const todoBadge = t => (t.vis_chon ?? 99) !== 99 || t.vis_side ? cmtBadge(t.vis_chon, t.vis_side) : null;
+function calVaxM(now) {
+  if (!S.fam.baby_birth) return { noBirth: true };
+  const b = S.fam.baby_birth, days = Math.round((parseKey(now) - parseKey(b)) / 864e5);
+  let mo = 0; while (addMonths(b, mo + 1) <= now) mo++;
+  const dIn = Math.round((parseKey(now) - parseKey(addMonths(b, mo))) / 864e5);
+  const soon = addDays(now, 90);
+  const left = k => { const n = Math.round((parseKey(k) - parseKey(now)) / 864e5); return n <= 0 ? '오늘까지' : `${n}일 남음`; };
+  const rows = VAX.map(v => { const e = vaxEvent(v), st = vaxDate(v), en = vaxEnd(v);
+    const done = e && (e.done || evDay(e) < now), plan = e && !done;
+    const grp = done ? 'done' : plan ? 'plan' : (st <= now && now <= en) ? 'now' : en < now ? 'miss' : st <= soon ? 'soon' : 'later';
+    const when = e ? fmtDate(evDay(e)) : grp === 'now' ? `~ ${fmtDate(en)} · ${left(en)}` : grp === 'soon' ? `${fmtDate(st)}부터` : `${fmtDate(st)} ~ ${fmtDate(en)}`;
+    return { key: v.key, evId: e ? e.id : null, grp, ic: v.kind === 'checkup' ? '🩺' : '💉', t: v.t, note: v.note || '', when,
+      info: v.info && (grp === 'now' || grp === 'soon' || grp === 'plan') ? v.info : null, planSoon: grp === 'plan' && st <= soon }; });
+  return { name: shortName(), age: days < 31 ? { main: `생후 ${days}일` } : { main: `생후 ${mo}개월${dIn ? ` ${dIn}일` : ''}`, small: `(${days}일)` }, rows };
+}
+function calModel() {
+  const view = S.calView || 'cal', m = { key: 'cal', rev: ++_calRev, view, hl: CAL_HL, cal: null, todo: null, health: null };
+  if (view === 'cal') {
+    const [y, mm] = S.calYM.split('-').map(Number);
+    const first = new Date(y, mm - 1, 1), days = new Date(y, mm, 0).getDate(), today = dkey(new Date()), cells = [];
+    for (let d = 1; d <= days; d++) { const k = `${y}-${pad(mm)}-${pad(d)}`, its = itemsOn(k), ms = its.find(x => x.type === 'ms' && x.m.big);
+      cells.push({ k, d, today: k === today, sel: k === S.calSel, dow: new Date(y, mm - 1, d).getDay(), ms: ms ? ms.m.i : null,
+        dots: its.filter(x => x.type !== 'ms').slice(0, 3).map(x => x.type === 'ev' ? { c: EVK[x.e.kind].c, faded: !!x.e.done } : { vx: 1 }) }); }
+    const k = S.calSel, n = ageDays(k);
+    const now = dkey(new Date()), until = addDays(now, 60), up = [];
+    S.events.filter(e => e.kind !== 'todo' && evDay(e) >= now && evDay(e) <= until && !e.done).forEach(e => up.push({ k: evDay(e), type: 'ev', e }));
+    milestones().filter(x => x.big && x.k >= now && x.k <= until).forEach(x => up.push({ k: x.k, type: 'ms', m: x }));
+    if (S.fam.baby_birth) VAX.filter(v => !vaxEvent(v) && vaxDate(v) >= now && vaxDate(v) <= until).forEach(v => up.push({ k: vaxDate(v), type: 'vx', v }));
+    up.sort((a, b) => a.k.localeCompare(b.k));
+    m.cal = { label: `${y}년 ${mm}월`, wd: WD.split(''), blanks: first.getDay(), cells,
+      day: { k, date: fmtDate(k), age: n != null && n >= 0 ? ageLabel(n) : null, items: itemsOn(k).map(calItemM),
+        todos: S.events.filter(e => e.kind === 'todo' && !e.done).map(t => ({ id: t.id, title: t.title, memo: t.memo || '', badge: todoBadge(t) })),
+        done: S.events.filter(e => e.kind === 'todo' && e.done).map(t => ({ id: t.id, title: t.title, canDel: canEditEv(t) })) },
+      upcoming: up.map(x => ({ label: dLabel(x.k), item: calItemM(x) })), vax: calVaxM(now) };
+  } else if (view === 'todo') {
+    const sd = t => { const k = dkey(t); return `${+k.slice(5, 7)}/${+k.slice(8, 10)}`; };
+    const all = [...S.events.filter(e => e.kind === 'todo')].sort((a, b) => (a.done - b.done) || (new Date(b.created_at) - new Date(a.created_at)));
+    const row = t => ({ id: t.id, title: t.title, done: !!t.done, memo: t.memo || '', badge: todoBadge(t),
+      sub: `등록 ${sd(t.created_at)}${t.done ? ` · 완료 ${t.done_at ? sd(t.done_at) : '✓'}` : ' · 진행 중'}` });
+    m.todo = { open: all.filter(t => !t.done).map(row), done: all.filter(t => t.done).map(row) };
+  } else {
+    if (S.health == null) m.health = { loading: true };
+    else {
+      const canAdd = isParent() || isGod() || (S.me && (S.me.chon ?? 99) <= 2), recs = S.health || [], byEv = {};
+      recs.forEach(r => { if (r.event_id) (byEv[r.event_id] ||= []).push(r); });
+      const entries = [];
+      (S.events || []).filter(e => ['vaccine', 'checkup', 'hospital'].includes(e.kind)).forEach(ev => { const k = EVK[ev.kind] || EVK.etc, nf = (byEv[ev.id] || []).flatMap(d => Array.isArray(d.files) ? d.files : []).length;
+        entries.push({ date: evDay(ev), t: 'ev', id: ev.id, i: k.i, title: ev.title, sub: `${k.n} · ${fmtDate(evDay(ev))} · 서류 ${nf}개`, clip: nf > 0, canHold: canAdd }); });
+      recs.filter(r => !r.event_id).forEach(r => { const k = HRK[r.kind] || HRK.etc, nf = (Array.isArray(r.files) ? r.files : []).length;
+        entries.push({ date: r.record_date || dkey(r.created_at), t: 'rec', id: r.id, i: k.i, title: r.title, sub: `${k.n}${r.record_date ? ' · ' + fmtDate(r.record_date) : ''} · 서류 ${nf}개`, memo: r.memo || '', clip: nf > 0, canHold: canAdd }); });
+      entries.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+      m.health = { canAdd, entries };
+    }
+  }
+  return m;
+}
+const evById = id => (S.events || []).find(x => String(x.id) === String(id));
+const CAL_ACT = {
+  setView: (v, top) => { S.calView = v; renderCalTab(); updateAddBtn(); if (top) $('#main').scrollTop = 0; },
+  month: d => { S.calYM = addMonths(S.calYM + '-01', d).slice(0, 7); renderCalTab(); },
+  today: () => { S.calSel = dkey(new Date()); S.calYM = S.calSel.slice(0, 7); renderCalTab(); },
+  select: k => { S.calSel = k; renderCalTab(); },
+  addEvent: k => openEventForm({ date: k }), addTodo: () => openTodoForm(), addVx: key => openEventForm({ vx: VAX.find(v => v.key === key) }),
+  detail: id => { const ev = evById(id); if (ev) openEventDetail(ev); },
+  todoDone: async (id, v) => { const { error } = await sb.from('baby_events').update(v ? { done: true, done_at: new Date().toISOString() } : { done: false, done_at: null }).eq('id', id);
+    if (error) { toast('처리 실패: ' + error.message); return false; } toast(v ? '할 일 완료! 👏' : '다시 할 일로 옮겼어요'); await loadEvents(); return true; },
+  todoDel: async id => { if (!confirm('이 완료 항목을 삭제할까요?')) return; await sb.from('baby_events').delete().eq('id', id); await loadEvents(); },
+  healthAdd: () => openHealthAdd(),
+  healthOpen: (t, id) => { const recs = S.health || [];
+    if (t === 'ev') { const ev = evById(id); if (!ev) return; const docs = recs.filter(r => r.event_id === ev.id), d = docs.find(x => (x.files || []).length) || docs[0], k = EVK[ev.kind] || EVK.etc;
+      return openHealthDetail({ icon: k.i, title: ev.title, sub: `${k.n} · ${fmtDate(evDay(ev))}`, memo: docs.map(x => x.memo).filter(Boolean).join('\n'), files: docs.flatMap(x => Array.isArray(x.files) ? x.files : []),
+        canEdit: isParent() || isGod() || (S.me && (S.me.chon ?? 99) <= 2), onAdd: () => d ? openHealthAdd({ rec: d }) : openHealthAdd({ event: ev }) }); }
+    const rr = recs.find(x => x.id === id); if (!rr) return; const k = HRK[rr.kind] || HRK.etc, canAdd = isParent() || isGod() || (S.me && (S.me.chon ?? 99) <= 2);
+    openHealthDetail({ icon: k.i, title: rr.title, sub: `${k.n}${rr.record_date ? ' · ' + fmtDate(rr.record_date) : ''}`, memo: rr.memo, files: Array.isArray(rr.files) ? rr.files : [],
+      canEdit: canAdd && (isMyUid(rr.created_by) || isParent() || isGod()), onAdd: () => openHealthAdd({ rec: rr }) }); },
+  healthEdit: (t, id) => { const recs = S.health || [];
+    if (t === 'ev') { const ev = evById(id); const d = recs.find(r => r.event_id === id); return d ? openHealthAdd({ rec: d }) : openHealthAdd({ event: ev }); }
+    const rr = recs.find(x => x.id === id); if (rr && (isMyUid(rr.created_by) || isParent() || isGod())) openHealthAdd({ rec: rr }); },
+};
+function renderCalR() { const sl = document.getElementById('calSlot'); if (sl) GiaReact.openSheet(sl, 'calTab', calModel(), CAL_ACT); }
+// 일정 추가·수정 시트 (Calendar.jsx EventForm)
+function openEventFormR({ e, editing, day, time, allDay, kind, rmin, vx }) {
+  if (editing && !canEditEv(e)) { const k = EVK[e.kind] || EVK.etc;
+    return openReactSheet('calEvent', { key: 'ef' + Date.now(), ro: true, icon: k.i, title: e.title, when: `${fmtDate(day)} ${e.all_day ? '종일' : fmtTime(e.starts_at)}`, memo: e.memo || '', owner: nameOf(e.created_by) }, {}); }
+  const scopes = [['all', '👨‍👩‍👧 가족 모두'], ['me', '🙋 나만'], ['parents', '👑 엄마·아빠만'], ...[1, 2].map(c => ['chon:' + c, `${CHON[c].n}까지 (${CHON[c].who})`]), ['people', '✅ 사람 직접 선택…']];
+  const cur = e.notify_scope === 'chon' ? 'chon:' + e.notify_chon : (e.notify_scope || 'all');
+  const phones = otherPhonesAll();
+  const people = phones.map(p => { const mm = personByPhone(p); return { phone: p, uid: mm.user_id, url: avUrl(mm.user_id) || '', avName: nameOf(mm.user_id), name: mm.nickname || '가족', me: p === S.me.phone, chon: CHON[mm.chon ?? 99]?.n || '' }; });
+  const readScope = (v, picked) => v.startsWith('chon:') ? { notify_scope: 'chon', notify_chon: +v.slice(5), notify_phones: [] }
+    : v === 'people' ? { notify_scope: 'people', notify_chon: null, notify_phones: phones.filter(p => picked.includes(p)) } : { notify_scope: v, notify_chon: null, notify_phones: [] };
+  openReactSheet('calEvent', { key: 'ef' + Date.now(), editing, title: e.title || vx?.t || '', kind, kinds: Object.entries(EVK).map(([k, v]) => ({ k, i: v.i, n: v.n })),
+    day, time, allDay: !!allDay, remind0: REMINDS.some(r => r[0] === rmin) ? String(rmin ?? '') : '', reminds: REMINDS,
+    scope: scopes.some(o => o[0] === cur) ? cur : 'all', scopes, people, picked: e.notify_phones || [S.me.phone],
+    memo: e.memo || (vx?.note ? '권장 시기: ' + vx.note : ''), done: !!e.done, vis: { max: e.vis_chon ?? 99, side: e.vis_side || null }, visEnv: VIS_ENV }, {
+    readScope,
+    visWho: (mx, sd) => mx === -1 ? '나만 볼 수 있어요 (다른 가족에게 숨김)' : `볼 수 있는 가족: ${whoCanSee(mx, sd).join(', ')}`,
+    hint: (v, all, sc) => { const who = notifyWho(sc); return v === '' ? '알림 없이 캘린더에만 표시돼요.' : `🔔 ${remindLabel(+v, all)}에 알림 → ${who.length ? who.join(', ') : '아무도 없음'}`; },
+    save: async f => {
+      const d = f.day || day;
+      const starts_at = fromLocalInput(`${d}T${f.allDay ? '09:00' : (f.time || '10:00')}`).toISOString();
+      const row = { title: f.title, kind: f.kind, starts_at, all_day: f.allDay, remind_min: f.remind === '' ? null : +f.remind, ...f.scope, vis_chon: f.vis_chon, vis_side: f.vis_side, memo: f.memo };
+      if (editing) row.done = f.done; else if (vx) row.ref = vx.key;
+      const { error } = await (editing ? sb.from('baby_events').update(row).eq('id', e.id) : sb.from('baby_events').insert(row));
+      if (error) return '저장 실패: ' + error.message;
+      closeModal(); S.calSel = d; S.calYM = d.slice(0, 7); await loadEvents();
+      toast(editing ? '일정을 수정했어요' : '일정을 추가했어요');
+      if (row.remind_min != null && !(await pushActive())) setTimeout(() => toast('🔔 알림을 받으려면 위쪽 종 아이콘에서 알림을 켜주세요', 4000), 1200);
+      return null; },
+    del: async () => { if (!confirm('이 일정을 삭제할까요?')) return;
+      const { error } = await sb.from('baby_events').delete().eq('id', e.id);
+      if (error) return toast('삭제 실패: ' + error.message);
+      closeModal(); await loadEvents(); toast('일정을 삭제했어요'); } });
+}
 function renderCalTab() {
   if (!$('#p-cal') || !S.me) return;
   S.calView ||= 'cal';
+  if (window.GiaReact) { if (S.calView === 'health' && S.health == null) loadHealth(); return renderCalR(); }
   const todoView = S.calView === 'todo', healthView = S.calView === 'health';
   const calHidden = todoView || healthView;
   $$('#calView button').forEach(x => x.classList.toggle('on', x.dataset.v === S.calView));
@@ -6872,6 +7019,15 @@ const REMINDS = [[null, '알림 없음'], [0, '일정 시각'], [30, '30분 전'
 const remindLabel = (m, allDay) => allDay ? (m === 0 ? '당일 오전 9시' : m === 1440 ? '전날 오전 9시' : m === 2880 ? '이틀 전 오전 9시' : m === 10080 ? '일주일 전 오전 9시' : REMINDS.find(r => r[0] === m)?.[1] || '') : (REMINDS.find(r => r[0] === m)?.[1] || `${m}분 전`);
 function openTodoForm(todo) {
   const t = todo || {}, editing = !!todo, vv = t.vis_chon ?? 99;
+  if (window.GiaReact) return openReactSheet('calTodo', { key: 'td' + Date.now(), editing, title: t.title || '', memo: t.memo || '', vis: { max: vv, side: t.vis_side || null }, visEnv: VIS_ENV }, {
+    who: (mx, sd) => mx === -1 ? '나만 볼 수 있어요' : `볼 수 있는 가족: ${whoCanSee(mx, sd).join(', ')}`,
+    save: async r => {
+      const row = { title: r.title, kind: 'todo', all_day: true, starts_at: editing ? t.starts_at : new Date().toISOString(), memo: r.memo, vis_chon: r.vis_chon, vis_side: r.vis_side, remind_min: null, notify_scope: 'all' };
+      if (editing) row.done = t.done;
+      const { error } = await (editing ? sb.from('baby_events').update(row).eq('id', t.id) : sb.from('baby_events').insert(row));
+      if (error) return '저장 실패: ' + error.message;
+      closeModal(); await loadEvents(); toast(editing ? '수정했어요' : '할 일을 추가했어요'); return null; },
+    del: async () => { if (!confirm('이 할 일을 삭제할까요?')) return; await sb.from('baby_events').delete().eq('id', t.id); closeModal(); await loadEvents(); } });
   openModal(`<div class="sheet-h"><h3>${editing ? '할 일 수정' : '할 일 추가'}</h3><button data-close>✕</button></div>
     <label>할 일</label><input id="tdT" maxlength="60" value="${esc(t.title || '')}" placeholder="예: 예방접종 예약, 기저귀 주문">
     <label>메모 (선택)</label><textarea id="tdM" maxlength="500" placeholder="자세한 내용">${esc(t.memo || '')}</textarea>
@@ -6905,6 +7061,33 @@ function openEventDetail(ev) {
   if (isTodo) rows.push(['✅', '상태', ev.done ? `완료${ev.done_at ? ' · ' + fmtDate(dkey(ev.done_at)) : ''}` : '진행 중']);
   else if (ev.done) rows.push(['✅', '상태', '완료']);
   const canEdit = canEditEv(ev);
+  if (window.GiaReact) {   // React 상세 시트 (Calendar.jsx EventDetail)
+    const rr = [['📅', isTodo ? '등록일' : '일시', when]];
+    if (!isTodo && ev.remind_min != null) rr.push(['🔔', '알림', remindLabel(ev.remind_min, ev.all_day) + (ev.notify_scope !== 'all' ? ' · ' + scopeShort(ev) : '')]);
+    rr.push(['👁️', '공개 범위', ((ev.vis_chon ?? 99) !== 99 || ev.vis_side) ? whoCanSee(ev.vis_chon, ev.vis_side).join(', ') : '가족 모두']);
+    if (ev.memo) rr.push(['📝', '메모', ev.memo]);
+    rr.push(['🙋', '만든 사람', nameOf(ev.created_by)]);
+    if (isTodo) rr.push(['✅', '상태', ev.done ? `완료${ev.done_at ? ' · ' + fmtDate(dkey(ev.done_at)) : ''}` : '진행 중']);
+    else if (ev.done) rr.push(['✅', '상태', '완료']);
+    let docs = null;
+    return openReactSheet('calDetail', { key: 'ed' + ev.id + Date.now(), icon: k.i, kindName: k.n || '일정', color: k.c, title: ev.title, done: !!ev.done,
+      rows: rr.map(([ic, l, v]) => ({ ic, l, v })), canEdit, hasDocs: ['vaccine', 'checkup', 'hospital'].includes(ev.kind),
+      doneLabel: ev.done ? '↩️ ' + (isTodo ? '다시 할 일로' : '완료 취소') : (isTodo ? '✅ 완료' : '✅ 완료로 표시') }, {
+      toggleDone: async () => { const nd = !ev.done; const { error } = await sb.from('baby_events').update({ done: nd, done_at: nd ? new Date().toISOString() : null }).eq('id', ev.id);
+        if (error) return toast('처리 실패: ' + error.message); closeModal(); toast(nd ? (isTodo ? '할 일 완료! 👏' : '완료로 표시했어요') : '다시 예정으로 바꿨어요'); await loadEvents(); },
+      edit: () => { closeModal(); isTodo ? openTodoForm(ev) : openEventForm({ ev }); },
+      del: async () => { if (!confirm('정말 삭제할까요?')) return; await sb.from('baby_events').delete().eq('id', ev.id); closeModal(); toast('삭제했어요'); await loadEvents(); },
+      loadDocs: async () => { try { const { data } = await sb.from('health_records').select('*').eq('event_id', ev.id).order('created_at'); docs = data || [];
+          return docs.flatMap(d => (Array.isArray(d.files) ? d.files : []).map(f => ({ ...f, _d: d, canDel: !isGod() && (isParent() || isMyUid(d.created_by)) }))); } catch (_) { return null; } },
+      delDoc: async r => { if (!r || !r.canDel || !confirm('이 서류를 삭제할까요?')) return false;
+        const d = r._d, next = (d.files || []).filter(f => f.path !== r.path);
+        const { error } = await sb.from('health_records').update({ files: next }).eq('id', d.id);
+        if (error) { toast('삭제 실패: ' + error.message); return false; }
+        d.files = next; try { await sb.storage.from('photos').remove([r.path]); } catch (_) {}
+        toast('서류를 삭제했어요'); loadHealth && loadHealth(); return true; },
+      addDoc: () => { closeModal(); const d = docs && (docs.find(x => (x.files || []).length) || docs[0]); d ? openHealthAdd({ rec: d }) : openHealthAdd({ event: ev }); },
+      ...HD_ACT });
+  }
   openModal(`<div class="sheet-h"><h3>${k.i} ${esc(k.n || '일정')}</h3><button data-close>✕</button></div>
     <div class="evd" style="--ec:${k.c}">
       <div class="evd-title ${ev.done ? 'done' : ''}">${esc(ev.title)}</div>
@@ -6952,6 +7135,7 @@ function openEventForm({ ev, date, vx } = {}) {
   const allDay = editing ? e.all_day : !!vx;
   const kind = e.kind || (vx ? (vx.kind || 'vaccine') : 'etc');
   const rmin = editing ? e.remind_min : (vx ? 1440 : 60);
+  if (window.GiaReact) return openEventFormR({ e, editing, day, time, allDay, kind, rmin, vx });
   if (editing && !canEditEv(e)) {
     const k = EVK[e.kind] || EVK.etc;
     return openModal(`<div class="sheet-h"><h3>${k.i} ${esc(e.title)}</h3><button data-close>✕</button></div>
@@ -7016,9 +7200,10 @@ function openEventForm({ ev, date, vx } = {}) {
   });
 }
 // 할일 행 어디를 눌러도(체크박스 제외) 상세 바텀시트
-document.addEventListener('click', e => { const row = e.target.closest('#cmDay .todo[data-td], #cmTodoView .todo[data-td]'); if (!row) return;
+window.GiaReact || document.addEventListener('click', e => { const row = e.target.closest('#cmDay .todo[data-td], #cmTodoView .todo[data-td]'); if (!row) return;
   if (e.target.closest('input,[data-tddel]')) return; e.stopPropagation(); e.preventDefault();
   const t = S.events.find(x => x.id === row.dataset.td); if (t) openEventDetail(t); }, true);
+if (!window.GiaReact) {   // React는 Calendar.jsx CalTab이 처리
 $('#calView').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; S.calView = b.dataset.v; renderCalTab(); updateAddBtn(); });
 // 캘린더 탭 좌우 스와이프로 캘린더↔할일↔건강기록 전환
 (function () { const el = $('#p-cal'); if (!el) return; let x0 = null, y0 = null, ok = false; const order = ['cal', 'todo', 'health'];
@@ -7038,6 +7223,7 @@ $('#p-cal').addEventListener('click', e => {
   const td = e.target.closest('.todo[data-td]'); if (td) { const t = S.events.find(x => x.id === td.dataset.td); if (t) return openEventDetail(t); }
   const r = e.target.closest('[data-ev]'); if (r) { const ev = S.events.find(x => x.id === r.dataset.ev); if (ev) openEventDetail(ev); }
 });
+}
 
 /* =========================================================
  *  가족 대화방 + 접속자
@@ -8588,6 +8774,7 @@ function goToCalEvent(id) {
   setTab('cal');
   const ev = (S.events || []).find(e => String(e.id) === String(id));
   if (ev) { S.calSel = evDay(ev); S.calYM = S.calSel.slice(0, 7); }
+  if (window.GiaReact) { CAL_HL = { id, n: (CAL_HL ? CAL_HL.n : 0) + 1 }; renderCalTab(); return; }   // 강조는 React가
   renderCalTab();
   setTimeout(() => hilite($(`#cmDay .evr[data-ev="${id}"]`) || $(`#cmUpcoming .evr[data-ev="${id}"]`)), 150);
 }
@@ -8623,7 +8810,11 @@ async function consumePendingNav() {
     if (d && Date.now() - (d.ts || 0) < 180000 && (d.target || d.room || d.tab)) navTarget(d);
   } catch (_) {}
 }
-function routeHash() { const h = location.hash.slice(1);
+// 주소 해석은 React(Frame.jsx parseHash)가, 이동만 앱이
+function routeTo(r) { if (!r) return;
+  if (r.kind === 'room') { setTab('chat'); openRoom(r.val); } else if (r.kind === 'post') goToPost(r.val); else if (r.kind === 'log') goToLog(r.val);
+  else if (r.kind === 'calev') goToCalEvent(r.val); else if (r.kind === 'tab') setTab(r.val); }
+function routeHash() { if (window.GiaReact) return routeTo(GiaReact.parseHash(location.hash)); const h = location.hash.slice(1);
   if (h.startsWith('room=')) { setTab('chat'); openRoom(decodeURIComponent(h.slice(5))); return; }
   if (h.startsWith('post=')) { goToPost(decodeURIComponent(h.slice(5))); return; }
   if (h.startsWith('log=')) { goToLog(decodeURIComponent(h.slice(4))); return; }
@@ -9449,13 +9640,13 @@ if ('serviceWorker' in navigator) {
 boot().catch(err => { console.error(err); toast('연결에 실패했어요: ' + err.message, 5000); show('gate'); });
 // React 앱 장치 (Frame.jsx AppEnv): 채팅 모드 표시 + 키보드·뒤로가기·붙여넣기·영상 하나만·전화번호 하이픈
 function renderAppEnv() {
-  GiaReact.openSheet(document.getElementById('appEnvSlot'), 'appEnv', { key: 'env', native: IS_NATIVE, chatMode: S.tab === 'chat',
+  GiaReact.openSheet(document.getElementById('appEnvSlot'), 'appEnv', { key: 'env', native: IS_NATIVE, tab: S.tab, inRoom: S.chatView === 'room', chatMode: S.tab === 'chat',
     roomMode: S.tab === 'chat' && S.chatView === 'room' && RF.inbox !== true, inboxMode: RF.inbox == null ? null : RF.inbox }, {
     fmtPhone: fmtPhoneLive, inRoom: () => !!(S.me && S.chatView === 'room'),
     addFiles: fs => { fs.forEach(f => pendImgs.push(f)); renderPendBar(); $('#chatIn') && $('#chatIn').focus(); },
-    setAppH: () => setAppH(), scrollChatInRoom: anyTab => { if (S.chatView === 'room' && (anyTab || S.tab === 'chat')) scrollChat(); },
-    popState: () => onPopState(), hashChange: () => routeHash(),
-    nativeListeners: () => { registerNativeKeyboard(); registerNativeApp(); return []; } });
+    scrollChatInRoom: anyTab => { if (S.chatView === 'room' && (anyTab || S.tab === 'chat')) scrollChat(); },
+    setTab: t => setTab(t), route: r => routeTo(r), appActive: on => { if (on) refreshSections(); else setNativeBadge(); },
+    leaveRoom: () => { S.chatView = 'inbox'; stkSet(false); if (typeof VFAM !== 'undefined' && VFAM) { restoreVFAM(); renderChatAll(); loadOverview().catch(() => {}); } renderChatAll(); } });
 }
 if (window.GiaReact && GiaReact.setProfileOpener) GiaReact.setProfileOpener(u => openProfile(u));   // React 화면의 사람 사진·이름 누르기
 // React 고정 틀: 스크립트를 다 읽은 직후 한 번 그려서, 시작 전에 눌러도 동작하게

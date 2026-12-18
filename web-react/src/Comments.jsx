@@ -1,4 +1,5 @@
-import { useState, useRef, useEffect, Fragment } from 'react';
+import { useState, useRef, useEffect, useLayoutEffect, Fragment } from 'react';
+import { useBack, BACK } from './backstack.js';
 import { useActions } from './actions.js';
 import { profProps } from './profile.js';
 import { Avatar } from './Feed.jsx';
@@ -65,12 +66,26 @@ export function CommentSheet({ m }) {
   const inRef = useRef(null), listRef = useRef(null), stick = useRef(true);
   // 바닥 근처를 보고 있었으면 새 댓글이 와도 최신(맨 아래) 유지
   useEffect(() => { const l = listRef.current; if (l && stick.current) l.scrollTop = l.scrollHeight; }, [m.rev]);
-  useEffect(() => {   // 키보드가 올라오면 시트를 실제 보이는 영역에 맞춤 (앱 키보드 이벤트는 'gia:cmtfit'로 전달됨)
-    const vv = window.visualViewport, f = () => act.fitNow();
-    if (vv) { vv.addEventListener('resize', f); vv.addEventListener('scroll', f); }
-    window.addEventListener('gia:cmtfit', f);
-    return () => { if (vv) { vv.removeEventListener('resize', f); vv.removeEventListener('scroll', f); } window.removeEventListener('gia:cmtfit', f); };
+  useBack(true, BACK.comments, () => act.close());
+  // 키보드가 올라와도 시트를 '실제 보이는 영역'에 딱 맞춤 (iOS position:fixed 밀림 방지). 앱 키보드 이벤트는 'gia:cmtfit'로 옴
+  const sheetRef = useRef(null);
+  const [fit, setFit] = useState(null);   // { top, h, kb }
+  const fitNow = () => { const vv = window.visualViewport; if (vv) setFit({ top: vv.offsetTop, h: vv.height, kb: (window.innerHeight - vv.height) > 100, n: Date.now() }); else setFit(f => ({ ...(f || {}), n: Date.now() })); };
+  useLayoutEffect(() => {
+    if (!fit) return;
+    const sh = sheetRef.current, ov = sh && sh.parentNode;
+    if (ov && fit.h != null) { ov.style.top = fit.top + 'px'; ov.style.bottom = 'auto'; ov.style.height = fit.h + 'px'; }
+    if (sh && fit.h != null) { sh.style.height = fit.kb ? (fit.h - 6) + 'px' : ''; sh.style.maxHeight = fit.kb ? (fit.h - 6) + 'px' : ''; }
+    const l = listRef.current; if (l) l.scrollTop = l.scrollHeight;   // 맞춘 뒤 맨 아래로
+  }, [fit]);
+  const fitLater = () => { setTimeout(fitNow, 80); setTimeout(fitNow, 300); };
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (vv) { vv.addEventListener('resize', fitNow); vv.addEventListener('scroll', fitNow); }
+    window.addEventListener('gia:cmtfit', fitNow);
+    return () => { if (vv) { vv.removeEventListener('resize', fitNow); vv.removeEventListener('scroll', fitNow); } window.removeEventListener('gia:cmtfit', fitNow); };
   }, []);
+  useEffect(() => { if (m.loaded) requestAnimationFrame(fitNow); }, [m.loaded]);   // 댓글 불러오면 한 번 맞춤
   const resetForm = () => { setReply(null); setVis({ max: m.defVis.max, side: m.defVis.side }); };
   const onReply = c => {
     const r = act.replyInfo(c.id); if (!r) return;
@@ -89,7 +104,7 @@ export function CommentSheet({ m }) {
   return (
     <>
       <div className="cs-backdrop" onClick={() => act.close()} />
-      <div className="cmt-sheet" data-id={m.pid}>
+      <div className="cmt-sheet" data-id={m.pid} ref={sheetRef}>
         <div className="cs-h"><span className="cs-grab" /><b>댓글</b><button type="button" className="cs-x" onClick={() => act.close()}>✕</button></div>
         <div className="cs-list cmts" id="csList" ref={listRef} onScroll={e => { const l = e.currentTarget; stick.current = (l.scrollHeight - l.scrollTop - l.clientHeight) < 40; }}>
           {!m.loaded ? <p className="muted" style={{ textAlign: 'center', padding: '40px 0' }}>불러오는 중…</p>
@@ -110,7 +125,7 @@ export function CommentSheet({ m }) {
         <form className="cmt-f cs-foot" data-vmax={vis.max} data-vside={vis.side || ''} onSubmit={submit}>
           <Avatar uid={m.me.uid} url={m.me.url} name={m.me.name} cls="av-s" />
           <input ref={inRef} placeholder={reply ? '답글 달기...' : '댓글 달기...'} maxLength={500} enterKeyHint="send" value={text}
-            onChange={e => setText(e.target.value)} onFocus={() => act.fit()} />
+            onChange={e => setText(e.target.value)} onFocus={fitLater} />
           <button type="button" className="cvis" data-ca="cvis" title="댓글 공개 범위" onClick={async () => {
             const v = await act.pickVis({ max: vis.max, side: vis.side, reply: reply ? { max: reply.max, side: reply.side } : null }); if (v) setVis(v); }}>{act.visText(vis.max, vis.side)}</button>
           <button className="cpost">게시</button>

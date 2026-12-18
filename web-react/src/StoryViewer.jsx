@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { useActions } from './actions.js';
+import { useBack, BACK } from './backstack.js';
 import { Avatar } from './Feed.jsx';
 import { VisPicker } from './Forms.jsx';
 import { Icon } from './Icon.jsx';
@@ -40,6 +41,7 @@ function Comments({ s, m, onClose }) {
 
 export function StoryViewer({ m }) {
   const act = useActions();
+  useBack(true, BACK.story, () => act.close());
   const [groups, setGroups] = useState(m.groups);
   const [pos, setPos] = useState({ pi: m.pi, si: m.si, run: 0 });   // run: 같은 스토리를 처음부터 다시 재생할 때 올림
   const [cmts, setCmts] = useState(false);

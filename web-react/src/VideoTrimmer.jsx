@@ -1,5 +1,6 @@
 import { useRef, useState, useEffect } from 'react';
 import { useActions } from './actions.js';
+import { useBack, BACK } from './backstack.js';
 
 // 영상 자르기(전체 화면): 양 끝 손잡이로 구간을 정하고, 그 구간을 재생하며 녹화해 새 파일로 만든다.
 // m.source: File | () => Promise<File>.  act.save(file|null): null이면 원본 그대로 사용
@@ -33,6 +34,7 @@ export function VideoTrimmer({ m }) {
     return () => { dead = true; if (r.timer) clearTimeout(r.timer); };
   }, []);
   const finish = file => { try { vidRef.current.pause(); } catch (_) {} if (r.url) URL.revokeObjectURL(r.url); act.close(); if (file !== undefined) act.save(file); };
+  useBack(true, BACK.editor, () => finish(undefined));
 
   const onMeta = () => {
     const v = vidRef.current; r.ready = true; if (r.timer) clearTimeout(r.timer);

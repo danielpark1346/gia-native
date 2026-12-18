@@ -3,6 +3,7 @@ import { useActions } from './actions.js';
 import { Viewer } from './Viewer.jsx';
 import { Typing, ReplyBar, StickerPanel } from './ChatBits.jsx';
 import { PendBar } from './Upload.jsx';
+import { useBack, BACK, runBack } from './backstack.js';
 
 // 앱 틀(그릇)과 브라우저 장치: 바텀시트 틀, 사진 뷰어 틀, 채팅 아래 줄들, 알림 문구(토스트),
 // 채팅 모드 표시, 그리고 화면을 그리지 않는 장치들(키보드·뒤로가기·붙여넣기·영상 하나만 재생·전화번호 하이픈)
@@ -10,6 +11,7 @@ import { PendBar } from './Upload.jsx';
 /* ----- 바텀시트 틀: 어두운 배경 + 시트 그릇. 안쪽은 시트마다 따로 그림 ----- */
 export function ModalFrame({ m }) {
   const act = useActions();
+  useBack(!!m.open, BACK.modal, () => act.backdrop());
   return (
     <div id="modal" className={'modal' + (m.open ? '' : ' hidden')} onClick={e => { if (e.target === e.currentTarget) act.backdrop(); }}>
       <div className={'sheet' + (m.tall ? ' tall' : '')} id="sheet" />
@@ -39,9 +41,26 @@ export function Toasts({ m }) {
   return <>{m.list.map(t => <div key={t.id} className="toast">{t.msg}</div>)}</>;
 }
 
+/* ----- 앱 높이: 실제 보이는 영역 높이를 --app-h로 (콜드스타트·OTA 직후 100dvh 오측정, 키보드 열림 대비) ----- */
+function setAppH() {
+  try { const h = Math.round((window.visualViewport && window.visualViewport.height) || window.innerHeight);
+    if (h > 80) document.documentElement.style.setProperty('--app-h', h + 'px'); } catch (_) {}
+}
+const cmtFit = () => window.dispatchEvent(new Event('gia:cmtfit'));   // 열린 댓글 시트가 스스로 맞춤(Comments.jsx)
+
+// 주소(#...)를 화면 이동으로: #room=, #post=, #log=, #calev=, 또는 탭 이름
+export function parseHash(h) {
+  h = (h || '').replace(/^#/, '');
+  for (const [p, kind] of [['room=', 'room'], ['post=', 'post'], ['log=', 'log'], ['calev=', 'calev']])
+    if (h.startsWith(p)) return { kind, val: decodeURIComponent(h.slice(p.length)) };
+  if (['album', 'today', 'feed', 'chat', 'cal'].includes(h)) return { kind: 'tab', val: h };
+  return null;
+}
+
 /* ----- 화면을 그리지 않는 장치 모음 (앱 시작 때 한 번 붙임) ----- */
 export function AppEnv({ m }) {
   const act = useActions();
+  const mr = useRef(m); mr.current = m;
   // 채팅 모드 표시: 앱 맨 바깥 틀(#s-app)과 채팅 칸(#aside)의 표시를 지금 상태에 맞춤
   useLayoutEffect(() => {
     const app = document.getElementById('s-app'), aside = document.getElementById('aside');
@@ -49,8 +68,9 @@ export function AppEnv({ m }) {
     if (aside && m.inboxMode != null) aside.classList.toggle('inbox-mode', m.inboxMode);
   }, [m.chatMode, m.roomMode, m.inboxMode]);
   useEffect(() => {
-    const off = [];
+    const off = [], handles = [];
     const on = (t, ev, fn, o) => { t.addEventListener(ev, fn, o); off.push(() => t.removeEventListener(ev, fn, o)); };
+    const body = document.body, root = document.documentElement;
     // 전화번호 칸: 입력하면서 하이픈 자동
     on(document, 'input', e => { const t = e.target; if (!t || t.tagName !== 'INPUT' || t.type !== 'tel') return;
       const atEnd = t.selectionStart === t.value.length, f = act.fmtPhone(t.value);
@@ -70,20 +90,50 @@ export function AppEnv({ m }) {
       ['dragleave', 'dragend'].forEach(ev => on(zone, ev, e => { if (e.target === zone) zone.classList.remove('aside-drop'); }));
       on(zone, 'drop', e => { zone.classList.remove('aside-drop'); if (!act.inRoom()) return; const fs = [...(e.dataTransfer?.files || [])]; if (!fs.length) return; e.preventDefault(); act.addFiles(fs.slice(0, 10)); });
     }
-    // 키보드: 웹은 입력칸 포커스로, 앱(네이티브)은 키보드 플러그인으로. 앱 높이를 실제 보이는 영역에 맞춤
+    // 키보드(웹): 입력칸에 포커스가 있으면 키보드가 올라온 것으로 봄. 앱(네이티브)은 아래 키보드 플러그인이 판단
+    const typingNow = () => { const ae = document.activeElement; return !!(ae && ae.closest && ae.closest('.chat-f, .cmt-f')); };
     const vv = window.visualViewport;
-    if (vv) on(vv, 'resize', () => { act.setAppH(); if (!m.native) { const ae = document.activeElement, typing = !!(ae && ae.closest && ae.closest('.chat-f, .cmt-f'));
-      document.body.classList.toggle('kb-open', typing); if (typing) act.scrollChatInRoom(); } });
-    on(document, 'focusin', e => { if (!m.native && e.target.closest && e.target.closest('.chat-f, .cmt-f')) { document.body.classList.add('kb-open'); setTimeout(() => act.scrollChatInRoom(true), 60); } });
-    on(document, 'focusout', e => { if (!m.native && e.target.closest && e.target.closest('.chat-f, .cmt-f')) setTimeout(() => { if (!document.querySelector('.chat-f textarea:focus, .cmt-f input:focus')) document.body.classList.remove('kb-open'); }, 120); });
-    ['resize', 'orientationchange', 'pageshow'].forEach(ev => on(window, ev, () => { act.setAppH(); setTimeout(act.setAppH, 250); }));
-    on(document, 'visibilitychange', () => { if (document.visibilityState === 'visible') { act.setAppH(); setTimeout(act.setAppH, 250); } });
-    act.setAppH(); [120, 400, 900].forEach(t => setTimeout(act.setAppH, t));
-    // 뒤로가기: 브라우저 뒤로(popstate)·주소 바뀜(hashchange)·안드로이드 버튼
-    on(window, 'popstate', () => act.popState());
-    on(window, 'hashchange', () => act.hashChange());
-    const handles = act.nativeListeners();   // 앱 전용 리스너(키보드·뒤로가기 버튼)는 앱이 붙이고 떼는 손잡이를 돌려줌
-    return () => { off.forEach(f => f()); (handles || []).forEach(h => { try { h.remove(); } catch (_) {} }); };
+    if (vv) on(vv, 'resize', () => { setAppH(); if (!m.native) { const typing = typingNow(); body.classList.toggle('kb-open', typing); if (typing) act.scrollChatInRoom(); } });
+    on(document, 'focusin', e => { if (!m.native && e.target.closest && e.target.closest('.chat-f, .cmt-f')) { body.classList.add('kb-open'); setTimeout(() => act.scrollChatInRoom(true), 60); } });
+    on(document, 'focusout', e => { if (!m.native && e.target.closest && e.target.closest('.chat-f, .cmt-f')) setTimeout(() => { if (!document.querySelector('.chat-f textarea:focus, .cmt-f input:focus')) body.classList.remove('kb-open'); }, 120); });
+    // 앱 높이
+    ['resize', 'orientationchange', 'pageshow'].forEach(ev => on(window, ev, () => { setAppH(); setTimeout(setAppH, 250); }));
+    on(document, 'visibilitychange', () => { if (document.visibilityState === 'visible') { setAppH(); setTimeout(setAppH, 250); } });
+    setAppH(); [120, 400, 900].forEach(t => setTimeout(setAppH, t));
+    // PC 넓은 화면이 되면 채팅 탭은 홈으로 (넓은 화면은 채팅이 옆에 늘 보임)
+    const wide = window.matchMedia && matchMedia('(min-width:901px)');
+    if (wide) on(wide, 'change', () => { if (mr.current.tab === 'chat') act.setTab('album'); });
+    // 주소(#...) 바뀜 → 해당 화면으로
+    on(window, 'hashchange', () => { const r = parseHash(location.hash); if (r) act.route(r); });
+    // 뒤로가기 순서: 열린 화면(뷰어 > 편집기 글자 입력 > 댓글 > 스토리 > 편집기 > 바텀시트) → 채팅방이면 목록 → 다른 탭이면 홈 → 홈이면 앱 종료
+    const leaveRoomIfIn = () => { const c = mr.current; if (c.tab === 'chat' && c.inRoom) { act.leaveRoom(); return true; } return false; };
+    on(window, 'popstate', () => { leaveRoomIfIn(); });   // 브라우저 뒤로: 채팅방 → 목록
+    const Cap = window.Capacitor, P = Cap && Cap.Plugins;
+    const native = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
+    const listen = (pl, ev, fn) => { try { const h = pl.addListener(ev, fn); if (h) handles.push(h); } catch (_) {} };
+    if (native && P && P.App && P.App.addListener) {
+      const A = P.App;
+      listen(A, 'appStateChange', ({ isActive }) => act.appActive(!!isActive));   // 복귀 시 새로고침 / 백그라운드 갈 때 아이콘 배지
+      listen(A, 'backButton', () => {
+        if (runBack()) return;
+        if (leaveRoomIfIn()) return;
+        const t = mr.current.tab; if (t && t !== 'album') { act.setTab('album'); return; }
+        if (A.exitApp) A.exitApp();
+      });
+    }
+    // 키보드(앱): 플러그인이 주는 정확한 높이로. 안드로이드는 웹뷰가 안 줄고 창이 밀리니 앱 높이를 보이는 영역으로 고정(kb-android)
+    if (native && P && P.Keyboard && P.Keyboard.addListener) {
+      const KB = P.Keyboard, android = !!(Cap.getPlatform && Cap.getPlatform() === 'android');
+      listen(KB, 'keyboardWillShow', info => {
+        root.style.setProperty('--kb', ((info && info.keyboardHeight) || 0) + 'px');
+        body.classList.add('kb-open'); body.classList.remove('kb-sub'); body.classList.toggle('kb-android', android);
+        setTimeout(() => { setAppH(); act.scrollChatInRoom(); cmtFit(); }, 60);
+        setTimeout(setAppH, 260);
+      });
+      listen(KB, 'keyboardDidShow', () => { act.scrollChatInRoom(); cmtFit(); });
+      listen(KB, 'keyboardWillHide', () => { root.style.setProperty('--kb', '0px'); body.classList.remove('kb-open', 'kb-sub', 'kb-android'); setTimeout(cmtFit, 60); });
+    }
+    return () => { off.forEach(f => f()); handles.forEach(h => Promise.resolve(h).then(x => x && x.remove && x.remove()).catch(() => {})); };
   }, []);
   return null;
 }
