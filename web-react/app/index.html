@@ -1628,13 +1628,16 @@ const chonOpts = sel => CHON_ASSIGN.map(c => `<option value="${c}" ${c === sel ?
 const SIDE = { P: '아빠쪽', M: '엄마쪽', B: '양쪽(아빠·엄마쪽)' };
 const sideShort = s => s === 'P' ? '아빠쪽' : s === 'M' ? '엄마쪽' : '양쪽';
 // 공개 범위 = 촌수 범위 × 아빠쪽/엄마쪽 (두 개의 선택)
-const visRangeOpts = sel => [
+const VIS_RANGE = [
   { v: '0', t: '🔒 엄마·아빠만' },
   { v: '1', t: '👨‍👩‍👧 가족까지' },
   { v: '2', t: '👪 친척까지' },
   { v: '99', t: '🌏 친구까지 (모두 공개)' },
-].map(o => `<option value="${o.v}" ${o.v === String(sel) ? 'selected' : ''}>${o.t}</option>`).join('');
-const visSideOpts = sel => [['', '👪 양쪽 (아빠·엄마쪽)'], ['P', '👨 아빠쪽만'], ['M', '👩 엄마쪽만']]
+];
+const VIS_SIDE = [['', '👪 양쪽 (아빠·엄마쪽)'], ['P', '👨 아빠쪽만'], ['M', '👩 엄마쪽만']];
+const VIS_ENV = { range: VIS_RANGE, side: VIS_SIDE };   // React VisPicker용
+const visRangeOpts = sel => VIS_RANGE.map(o => `<option value="${o.v}" ${o.v === String(sel) ? 'selected' : ''}>${o.t}</option>`).join('');
+const visSideOpts = sel => VIS_SIDE
   .map(([v, t]) => `<option value="${v}" ${v === (sel || '') ? 'selected' : ''}>${t}</option>`).join('');
 const inviteSideOpts = sel => [['P', '👨 아빠쪽'], ['M', '👩 엄마쪽']]
   .map(([v, t]) => `<option value="${v}" ${v === (sel === 'M' ? 'M' : 'P') ? 'selected' : ''}>${t}</option>`).join('');
@@ -2885,7 +2888,23 @@ function renderTextStory(text, grad) {
   lines.forEach((ln, i) => x.fillText(ln, W / 2, startY + i * lh));
   return new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.9));
 }
+// React TagEditor용 해시태그 도우미
+const reactTagEnv = () => ({ babyName: babyTagName(), popular: popularTags, norm: normTag, isBaby: isBabyTag, capTags: captionTags });
+const pickOneMedia = () => new Promise(ok => { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*,video/*';
+  inp.onchange = () => ok((inp.files && inp.files[0]) || null); inp.click(); });
 function storyCompose(initFile) {
+  if (window.GiaReact) {
+    openReactSheet('story', { key: 'st' + Date.now(), file: initFile || null, lastVis: LS.get('jia_story_vis', { max_chon: 99, vis_side: null }), bgs: STORY_BGS, visEnv: VIS_ENV, tagEnv: reactTagEnv() }, {
+      toast, who: whoCanSee, pickMedia: pickOneMedia,
+      editPhoto: f => new Promise(ok => openPhotoEditor(f, blob => ok(editedFile(blob)))),
+      trimVideo: f => new Promise(ok => openVideoTrimmer(f, nf => ok(nf || null))),
+      submit: async ({ file, cap, text, bg, vis, keep, category, tags }) => {
+        const ko = { keep, category, tags };
+        if (file) { closeModal(); uploadStory(file, vis, cap, ko); return; }
+        const blob = await renderTextStory(text, STORY_BGS[bg]); closeModal(); uploadStory(new File([blob], 'text.jpg', { type: 'image/jpeg' }), vis, '', ko); },
+    });
+    return;
+  }
   const st = { file: initFile || null, bg: 0 };
   draw();
   function draw() {
@@ -3105,6 +3124,18 @@ async function storyReact(s, emoji, ov) {
 }
 // 스토리를 영구 게시물로 남기기 (태그 포함)
 function openStoryToPost(s) {
+  if (window.GiaReact) {
+    openReactSheet('storyToPost', { key: s.id, story: s, src: urlOf(s.media_path), visEnv: VIS_ENV, tagEnv: reactTagEnv() }, {
+      toast, who: whoCanSee,
+      submit: async ({ cap, category, tags, vis }) => {
+        const { data: post, error } = await sb.from('posts').insert({ caption: cap || null, taken_on: dkey(s.created_at), category, tags, max_chon: vis.max_chon, vis_side: vis.vis_side }).select().single();
+        if (error) { toast('저장 실패: ' + error.message); return false; }
+        const { error: pe } = await sb.from('post_photos').insert({ post_id: post.id, path: s.media_path, poster: s.media_poster || null, kind: s.kind, width: s.width, height: s.height, sort: 0 });
+        if (pe) { toast('사진 저장 실패: ' + pe.message); return false; }
+        closeModal(); toast('게시물로 남겼어요 📌'); S.albumFilter = 'all'; await loadPosts(); svClose(); return true; },
+    });
+    return;
+  }
   openModal(`<div class="sheet-h"><h3>📌 게시물로 남기기</h3><button data-close>✕</button></div>
     <div class="st-prev">${s.kind === 'video' ? `<video src="${urlOf(s.media_path)}" muted autoplay loop playsinline></video>` : `<img src="${urlOf(s.media_path)}" alt="">`}</div>
     <input id="spCap" placeholder="문구 (선택)" maxlength="300" style="margin-top:10px" value="${esc(s.caption || '')}">
@@ -4249,10 +4280,19 @@ const PED_FILTERS = [['원본','none'],['밝게','brightness(1.15)'],['따뜻','
 function openPhotoEditor(src, onSave) {
   const img = new Image(); img.crossOrigin = 'anonymous';
   const objUrl = typeof src === 'string' ? null : URL.createObjectURL(src);
-  img.onload = () => build();
+  img.onload = () => (window.GiaReact ? buildReact() : build());
   img.onerror = () => { toast('사진을 불러오지 못했어요'); if (objUrl) URL.revokeObjectURL(objUrl); };
   img.src = typeof src === 'string' ? src : objUrl;
 
+  // React 편집기 (web-react/src/PhotoEditor.jsx)
+  function buildReact() {
+    const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img, 0, 0);
+    if (objUrl) URL.revokeObjectURL(objUrl);
+    const root = document.createElement('div'); root.className = 'ped'; document.body.appendChild(root);
+    const stickers = Array.from({ length: STK_N }, (_, i) => 'stickers/' + String(i + 1).padStart(2, '0') + '.webp');
+    GiaReact.openSheet(root, 'photoEditor', { key: 'pe', base: c, emoji: PED_EMOJI, colors: PED_COLORS, filters: PED_FILTERS, stickers },
+      { toast, save: onSave, close: () => { GiaReact.unmountSheet(root); root.remove(); } });
+  }
   function build() {
     let baseC = document.createElement('canvas');
     baseC.width = img.naturalWidth; baseC.height = img.naturalHeight;
@@ -4540,6 +4580,11 @@ const editedFile = blob => new File([blob], 'edit_' + Date.now() + '.jpg', { typ
  *  onSave(file|null): null이면 원본 그대로 사용
  * ========================================================= */
 function openVideoTrimmer(source, onSave) {
+  if (window.GiaReact) {   // React 편집기 (web-react/src/VideoTrimmer.jsx)
+    const root = document.createElement('div'); root.className = 'ped'; document.body.appendChild(root);
+    GiaReact.openSheet(root, 'videoTrimmer', { key: 'vt', source }, { toast, save: onSave, close: () => { GiaReact.unmountSheet(root); root.remove(); } });
+    return;
+  }
   // source: File | () => Promise<File>  (함수면 편집기를 먼저 띄우고 안에서 로딩)
   let url = null;
   const fmt = s => { s = Math.max(0, s || 0); return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); };
