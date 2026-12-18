@@ -2026,7 +2026,7 @@ $('#babyForm').addEventListener('submit', async e => {
   const uploadBabyPhoto = async (file, apply) => { try {
     const blob = await cropSquare(file, 400);
     const path = `${(await sb.auth.getSession()).data.session.user.id}/baby/${crypto.randomUUID()}.jpg`;
-    const { error: ue } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' });
+    const { error: ue } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
     if (!ue) await apply(path);
   } catch (_) {} };
   try {
@@ -2140,7 +2140,7 @@ async function uploadOnbAvatar(f) {
   try {
     const blob = await cropSquare(f, 400);
     const path = `${S.me.user_id}/avatar/${crypto.randomUUID()}.jpg`;
-    const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' }); if (error) throw error;
+    const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' }); if (error) throw error;
     await sb.rpc('set_profile', { p_avatar_path: path, p_bio: null });
   } catch (err) { console.warn('onb avatar', err); }
 }
@@ -2766,14 +2766,16 @@ const loadMorePosts = () => loadPosts(true);
 const reloadPosts = debounce(() => loadPosts(false), 700);
 const secSyncRT = debounce(() => { if (S.me) refreshSections(); }, 3500);   // 실시간 수신 후 서버 섹션 미확인 재조회(알림 bump 반영 대기)
 
+// 사진 링크를 7일짜리로 만들고 6일간 같은 링크 재사용 → 폰 캐시가 계속 맞음(아이폰 앱은 서비스워커가 없어 특히 중요)
+const URL_TTL = 7 * 24 * 3600, URL_REUSE = 6 * 864e5;
 async function signUrls(paths) {
   const now = Date.now();
   const need = [...new Set(paths.filter(p => !S.urls[p] || S.urls[p].exp < now))];
   const batches = [];
   for (let i = 0; i < need.length; i += 100) batches.push(need.slice(i, i + 100));
   await Promise.all(batches.map(async b => {   // 순차 → 병렬로 서명 요청(로딩 속도 개선)
-    const { data } = await sb.storage.from('photos').createSignedUrls(b, 60 * 60 * 6);
-    (data || []).forEach(d => { if (d.signedUrl) S.urls[d.path] = { url: d.signedUrl, exp: now + 5.5 * 3600e3 }; });
+    const { data } = await sb.storage.from('photos').createSignedUrls(b, URL_TTL);
+    (data || []).forEach(d => { if (d.signedUrl) S.urls[d.path] = { url: d.signedUrl, exp: now + URL_REUSE }; });
   }));
 }
 const urlOf = p => S.urls[p]?.url || '';
@@ -2783,8 +2785,8 @@ async function signThumbs(paths, w) {
   const q = 72;   // 화질 우선(체감 속도 이득보다 화질 저하가 더 크게 느껴짐)
   const need = (paths || []).filter(p => p && (!S.urls[key(p)] || S.urls[key(p)].exp < now));
   await Promise.all(need.map(async p => {
-    try { const { data } = await sb.storage.from('photos').createSignedUrl(p, 60 * 60 * 6, { transform: { width: w, quality: q, resize: 'contain' } });
-      if (data && data.signedUrl) S.urls[key(p)] = { url: data.signedUrl, exp: now + 5.5 * 3600e3 }; } catch (_) {}
+    try { const { data } = await sb.storage.from('photos').createSignedUrl(p, URL_TTL, { transform: { width: w, quality: q, resize: 'contain' } });
+      if (data && data.signedUrl) S.urls[key(p)] = { url: data.signedUrl, exp: now + URL_REUSE }; } catch (_) {}
   }));
 }
 const dispUrl = (p, w) => S.urls[`t${w}:${p}`]?.url || urlOf(p);   // 썸네일 아직/실패면 원본
@@ -2922,12 +2924,12 @@ async function uploadStory(file, vis, caption, keepOpts) {
       const ext = (file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
       const path = `${dir}/${id}.${ext}`;
       await uploadResumable(path, file, file.type || 'video/mp4', (a, t) => pb.set(`스토리 올리는 중 · ${Math.floor(a / t * 100)}%`, a / t * 100));
-      let poster = null; if (meta.blob) { poster = `${dir}/${id}-p.jpg`; const { error: pe } = await sb.storage.from('photos').upload(poster, meta.blob, { contentType: 'image/jpeg' }); if (pe) poster = null; }
+      let poster = null; if (meta.blob) { poster = `${dir}/${id}-p.jpg`; const { error: pe } = await sb.storage.from('photos').upload(poster, meta.blob, { contentType: 'image/jpeg', cacheControl: '31536000' }); if (pe) poster = null; }
       row = { media_path: path, media_poster: poster, kind: 'video', width: meta.w, height: meta.h, caption: caption || null, ...vis, ...keep };
     } else {
       const { blob, w, h } = await compress(file, 1440, 0.85);
       const path = `${dir}/${id}.jpg`;
-      const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' }); if (error) throw error;
+      const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' }); if (error) throw error;
       row = { media_path: path, kind: 'image', width: w, height: h, caption: caption || null, ...vis, ...keep };
     }
     const { error } = await sb.from('stories').insert(row); if (error) throw error;
@@ -4020,13 +4022,13 @@ function openPostEdit(id) {
               const vid = crypto.randomUUID(), path = `${dir}/${vid}.${ext}`;
               await uploadResumable(path, f, f.type || 'video/mp4', (a, t) => { btn.textContent = `영상 ${i + 1}/${addFiles.length} · ${Math.floor(a / t * 100)}%`; });
               let poster = null;
-              if (meta.blob) { poster = `${dir}/${vid}-poster.jpg`; const { error: pe } = await sb.storage.from('photos').upload(poster, meta.blob, { contentType: 'image/jpeg' }); if (pe) poster = null; }
+              if (meta.blob) { poster = `${dir}/${vid}-poster.jpg`; const { error: pe } = await sb.storage.from('photos').upload(poster, meta.blob, { contentType: 'image/jpeg', cacheControl: '31536000' }); if (pe) poster = null; }
               newRows.push({ post_id: id, path, poster, kind: 'video', width: meta.w, height: meta.h, duration: meta.duration, sort: sort++ });
             } else {
               btn.textContent = `사진 올리는 중... ${i + 1}/${addFiles.length}`;
               const { blob, w, h } = await compress(f);
               const path = `${dir}/${crypto.randomUUID()}.jpg`;
-              const { error: ue } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' });
+              const { error: ue } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
               if (ue) throw ue;
               newRows.push({ post_id: id, path, kind: 'image', width: w, height: h, sort: sort++ });
             }
@@ -4465,7 +4467,7 @@ const MAX_VIDEO_MB = Infinity; // 앱 쪽 제한 없음 (실제 한도는 Supaba
 const fmtMB = b => b >= 1073741824 ? (b / 1073741824).toFixed(2) + 'GB' : (b / 1048576).toFixed(1) + 'MB';
 /* 큰 파일: 이어 올리기(TUS). 끊겨도 같은 파일을 다시 고르면 이어서 올라감 */
 async function uploadResumable(path, file, contentType, onProgress) {
-  if (!window.tus) { const { error } = await sb.storage.from('photos').upload(path, file, { contentType }); if (error) throw error; return; }
+  if (!window.tus) { const { error } = await sb.storage.from('photos').upload(path, file, { contentType, cacheControl: '31536000' }); if (error) throw error; return; }
   const { data: { session } } = await sb.auth.getSession();
   await new Promise((resolve, reject) => {
     const up = new tus.Upload(file, {
@@ -4473,7 +4475,7 @@ async function uploadResumable(path, file, contentType, onProgress) {
       retryDelays: [0, 2000, 5000, 10000, 20000, 30000],
       headers: { authorization: `Bearer ${session.access_token}`, apikey: SUPABASE_ANON_KEY },
       uploadDataDuringCreation: true, removeFingerprintOnSuccess: true,
-      metadata: { bucketName: 'photos', objectName: path, contentType, cacheControl: '3600' },
+      metadata: { bucketName: 'photos', objectName: path, contentType, cacheControl: '31536000' },
       chunkSize: 6 * 1024 * 1024,
       onError: err => { const st = err?.originalResponse?.getStatus?.(); const body = err?.originalResponse?.getBody?.() || '';
         reject(new Error(st === 413 || /size|exceed|too large/i.test(body) ? 'TOO_LARGE' : (body || err.message || String(err)))); },
@@ -4575,13 +4577,13 @@ $('#fab').onclick = () => {
               btn.textContent = `영상 올리는 중 ${i + 1}/${files.length} · ${Math.floor(a / t * 100)}% (${fmtMB(a)} / ${fmtMB(t)})`; });
             let poster = null;
             if (meta.blob) { poster = `${dir}/${id}-poster.jpg`;
-              const { error: pe } = await sb.storage.from('photos').upload(poster, meta.blob, { contentType: 'image/jpeg' }); if (pe) poster = null; }
+              const { error: pe } = await sb.storage.from('photos').upload(poster, meta.blob, { contentType: 'image/jpeg', cacheControl: '31536000' }); if (pe) poster = null; }
             uploaded.push({ path, poster, kind: 'video', width: meta.w, height: meta.h, duration: meta.duration, sort: i });
           } else {
             btn.textContent = `사진 올리는 중... ${i + 1}/${files.length}`;
             const { blob, w, h } = await compress(f);
             const path = `${dir}/${crypto.randomUUID()}.jpg`;
-            const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' });
+            const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
             if (error) throw error;
             uploaded.push({ path, kind: 'image', width: w, height: h, sort: i });
           }
@@ -5639,7 +5641,7 @@ function openAvatarChooser() {   // 카메라/사진변경 → 선택 모달 (�
       try {
         const blob = await cropSquare(f, 400);
         const path = `${S.me.user_id}/avatar/${crypto.randomUUID()}.jpg`;
-        const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' }); if (error) throw error;
+        const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' }); if (error) throw error;
         const { error: e2 } = await sb.rpc('set_profile', { p_avatar_path: path, p_bio: null }); if (e2) throw e2;
         await loadMembers(); refreshPeopleUI(); renderHeader(); openProfile(S.me.user_id); toast('프로필 사진을 바꿨어요');
       } catch (err) { toast('실패: ' + (err.message || err)); }
@@ -6078,7 +6080,7 @@ async function uploadHealthFiles(pend, onStep) {
     } else {
       const { blob } = await compress(p.file, 2048, 0.9);
       const path = `${S.me.user_id}/health/${crypto.randomUUID()}.jpg`;
-      const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' });
+      const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
       if (error) throw error;
       out.push({ path, name: p.name, type: 'image' });
     }
@@ -6762,7 +6764,7 @@ async function setAvatarFromUrl(src) {
     const blob = await (await fetch(src)).blob();
     const sq = await cropSquare(blob, 400);
     const path = `${S.me.user_id}/avatar/${crypto.randomUUID()}.jpg`;
-    const { error } = await sb.storage.from('photos').upload(path, sq, { contentType: 'image/jpeg' });
+    const { error } = await sb.storage.from('photos').upload(path, sq, { contentType: 'image/jpeg', cacheControl: '31536000' });
     if (error) throw error;
     const { error: e2 } = await sb.rpc('set_profile', { p_avatar_path: path, p_bio: null });
     if (e2) throw e2;
@@ -7319,12 +7321,12 @@ async function sendChatFiles(files, rfOverride) {
         const ext = (f.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
         const path = `${dir}/${id}.${ext}`;
         await uploadResumable(path, f, f.type || 'video/mp4', (a, t) => pb.set(`영상 보내는 중${files.length > 1 ? ` ${i + 1}/${files.length}` : ''} · ${Math.floor(a / t * 100)}% (${fmtMB(a)} / ${fmtMB(t)})`, a / t * 100));
-        let poster = null; if (meta.blob) { poster = `${dir}/${id}-p.jpg`; const { error: pe } = await sb.storage.from('photos').upload(poster, meta.blob, { contentType: 'image/jpeg' }); if (pe) poster = null; }
+        let poster = null; if (meta.blob) { poster = `${dir}/${id}-p.jpg`; const { error: pe } = await sb.storage.from('photos').upload(poster, meta.blob, { contentType: 'image/jpeg', cacheControl: '31536000' }); if (pe) poster = null; }
         row = { room, kind: 'video', body: '', media_path: path, media_poster: poster, width: meta.w, height: meta.h, ...(i === 0 ? rf : {}) };
       } else if (f.type.startsWith('image/')) {
         const { blob, w, h } = await compress(f, 1600, 0.85);
         const path = `${dir}/${id}.jpg`;
-        const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' }); if (error) throw error;
+        const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' }); if (error) throw error;
         row = { room, kind: 'image', body: '', media_path: path, width: w, height: h, grp: grpId, ...(i === 0 ? rf : {}) };
       } else {
         const ext = (f.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin';
@@ -7561,7 +7563,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v348';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v349';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
@@ -7942,7 +7944,7 @@ async function settingsNav(page, arg) {
         $('#bpFile') && ($('#bpFile').onchange = async e => {
           const f = e.target.files[0]; if (!f) return; toast('사진 올리는 중...');
           try { const blob = await cropSquare(f, 400); const path = `${S.me.user_id}/baby/${crypto.randomUUID()}.jpg`;
-            const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' }); if (error) throw error;
+            const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' }); if (error) throw error;
             const { error: e2 } = await sb.rpc('update_baby', { p_id: bid, p_photo: path }); if (e2) throw e2;
             await loadBabies(); renderHeader(); settingsNav('baby', bid); toast('사진을 바꿨어요');
           } catch (err) { toast('실패: ' + (err.message || err)); } });
@@ -7953,7 +7955,7 @@ async function settingsNav(page, arg) {
         const a = { p_first: first, p_surname: $('#fSur').value.trim(), p_gender: fGenderSel, p_birth: $('#fBirth').value || null, p_feed_interval_min: +$('#fInt').value };
         if (isNew) { const { data, error } = await sb.rpc('add_baby', a); if (error) return toast(error.message);
           if (newBabyPhoto && data) { try { const blob = await cropSquare(newBabyPhoto, 400); const path = `${S.me.user_id}/baby/${crypto.randomUUID()}.jpg`;
-            const { error: ue } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' }); if (!ue) await sb.rpc('update_baby', { p_id: data, p_photo: path }); } catch (_) {} }
+            const { error: ue } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' }); if (!ue) await sb.rpc('update_baby', { p_id: data, p_photo: path }); } catch (_) {} }
           await loadBabies(); loadAllBabies(); if (data) selectBaby(data); toast('아기를 추가했어요'); settingsNav('babies'); }
         else { const { error } = await sb.rpc('update_baby', { p_id: bid, ...a }); if (error) return toast(error.message); await loadBabies(); loadAllBabies(); applyBabyTheme(); renderHeader(); renderAlbum(); renderDay(); renderFeedStatus(); renderGuide(); scheduleNotify(); toast('저장했어요'); settingsNav('babies'); }
       };
