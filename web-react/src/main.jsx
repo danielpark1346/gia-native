@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import { Feed } from './Feed.jsx';
 import { ChatRoom, Inbox } from './Chat.jsx';
 import { Profile } from './Profile.jsx';
+import { Settings } from './Settings.jsx';
 import { ActionsCtx } from './actions.js';
 
 // 기존 앱에서 호출: GiaReact.renderFeed / renderChat / renderInbox / openSheet
@@ -17,7 +18,7 @@ export const renderChat = (c, model, actions) => mount(c, <ChatRoom model={model
 export const renderInbox = (c, model, actions) => mount(c, <Inbox model={model} />, actions);
 
 // 바텀시트: React 시트를 #sheet에 그림. 기존 문자열 시트를 열 때는 unmountSheet로 React를 먼저 내려놓음
-const SHEETS = { profile: Profile };
+const SHEETS = { profile: Profile, settings: Settings };
 export function openSheet(container, kind, model, actions) {
   const C = SHEETS[kind]; if (!C) throw new Error('unknown sheet ' + kind);
   mount(container, <C key={kind + ':' + (model.key || '')} m={model} />, actions);

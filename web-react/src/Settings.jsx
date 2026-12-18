@@ -1,0 +1,279 @@
+import { useState, useEffect, useRef } from 'react';
+import { useActions } from './actions.js';
+
+// 설정 바텀시트 (기존 settingsNav의 모든 화면). 서버 저장·공유 같은 실제 동작은 기존 앱 함수(actions)로 호출.
+
+const Close = () => { const act = useActions(); return <button data-close="" onClick={() => act.close()}>✕</button>; };
+const BackHead = ({ title }) => {
+  const act = useActions();
+  return <div className="sheet-h"><button className="smback" id="smBack" aria-label="뒤로" onClick={() => act.back()}>‹</button><h3 style={{ flex: 1 }}>{title}</h3><Close /></div>;
+};
+const Row = ({ id, ic, label, sub, onClick }) => (
+  <button className="smrow" id={id} onClick={onClick}><span className="smic">{ic}</span><span className="smtx"><b>{label}</b>{sub ? <small>{sub}</small> : null}</span><span className="smar">›</span></button>
+);
+const Opt = ({ v, t }) => <option value={v}>{t}</option>;
+
+/* ----- 메인 메뉴 ----- */
+function Menu({ m }) {
+  const act = useActions();
+  const [ver, setVer] = useState(null);
+  const loadVer = () => act.version().then(setVer).catch(() => setVer({ text: '알 수 없음' }));
+  useEffect(() => { loadVer(); }, []);
+  return (
+    <>
+      <div className="sheet-h"><h3>⚙️ 설정</h3><Close /></div>
+      <div className="sec" style={{ paddingBottom: 6 }}><div className="inv" style={{ border: 0, padding: '4px 2px' }}><div className="grow">{m.nickname}<small>{m.phoneText} · {m.chonName} · {m.roleText}</small></div></div></div>
+      <div className="smlist">
+        <Row id="mProfile" ic="👤" label="내 프로필" onClick={() => act.profile()} />
+        {m.parent ? <Row id="mBaby" ic="👶" label="아기 프로필" sub={m.babySub} onClick={() => act.nav('babies')} /> : null}
+        {m.parent ? <Row id="mInvite" ic="💌" label="가족 초대" sub="번호로 초대" onClick={() => act.nav('invite')} /> : null}
+        {m.parent ? <Row id="mCode" ic="🔗" label="초대코드" sub="코드로 바로 참여" onClick={() => act.nav('invitecode')} /> : null}
+        <Row id="mNoti" ic="🔔" label="알림 설정" onClick={() => act.noti()} />
+        <Row id="mBlocks" ic="🚫" label="차단 목록" onClick={() => act.nav('blocks')} />
+        {m.admin ? <Row id="mBroadcast" ic="📢" label="공지 보내기" sub="전체 알림 (관리자)" onClick={() => act.nav('broadcast')} /> : null}
+        {m.standalone ? null : <Row id="mInstall" ic="📲" label="앱으로 설치하기" onClick={() => act.nav('install')} />}
+      </div>
+      <div className="sec" style={{ marginTop: 12, textAlign: 'center' }}>
+        <p className="muted" id="sVer">{ver ? <>앱 버전 <b>{ver.text}</b>{ver.native ? <> <span className="muted">(네이티브)</span></> : null}</> : '버전 확인 중…'}</p>
+        <button className="ghost" id="sUpd" style={{ width: '100%', marginTop: 6 }} onClick={async () => { await act.checkUpdate(); loadVer(); }}>지금 업데이트 확인</button>
+      </div>
+      <div className="sec"><button className="danger" id="sOut" style={{ width: '100%', padding: 8 }} onClick={() => act.logout()}>이 기기에서 나가기</button>
+        <p className="muted" style={{ textAlign: 'center', margin: '6px 0 0' }}>다시 들어오려면 전화번호 인증이 필요해요.</p></div>
+      <div className="sec" style={{ marginTop: 6 }}><button className="ghost" id="sDelAcc" style={{ width: '100%', padding: 8, color: '#d33' }} onClick={() => act.deleteAccount()}>회원탈퇴</button>
+        <p className="muted" style={{ textAlign: 'center', margin: '6px 0 0', fontSize: 12 }}>내 계정과 내가 만든 가족·사진·기록·대화가 모두 삭제돼요. 되돌릴 수 없어요.</p></div>
+    </>
+  );
+}
+
+/* ----- 아기 목록 ----- */
+function Babies({ m }) {
+  const act = useActions();
+  return (
+    <>
+      <BackHead title="👶 아기" />
+      <div className="sec">
+        <div className="smlist">
+          {m.babies.map(b => (
+            <button key={b.id} type="button" className="smrow" data-bid={b.id} onClick={() => act.nav('baby', b.id)}>
+              <img src={b.avatar} style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover', flex: 'none' }} />
+              <span className="smtx"><b>{b.first}{b.viewing ? <> <span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>· 보는 중</span></> : null}</b><small>{b.sub}</small></span>
+              <span className="smar">›</span>
+            </button>))}
+        </div>
+        {m.parent ? <button className="ghost" id="addBaby" style={{ width: '100%', marginTop: 10 }} onClick={() => act.nav('baby', 'new')}>＋ 내 가족에 아기 추가</button> : null}
+        {m.canNewSpace ? <button className="ghost" id="newSpace" style={{ width: '100%', marginTop: 8 }} onClick={() => act.newSpace()}>✨ 내 아기 등록 (새 스페이스 만들기)</button> : null}
+        <p className="muted" style={{ marginTop: 8, fontSize: 12 }}>아기를 추가하면 상단에서 전환할 수 있어요.{m.canNewSpace ? <><br />초대받은 가족과 별개로, 내 아기 공간을 새로 만들 수 있어요.</> : null}</p>
+      </div>
+    </>
+  );
+}
+
+/* ----- 아기 추가·수정 ----- */
+function Baby({ m }) {
+  const act = useActions(), b = m.baby, fileRef = useRef(null);
+  const [gender, setGender] = useState(b.gender || null);
+  const [sur, setSur] = useState(b.surname || ''), [first, setFirst] = useState(b.first || '');
+  const [birth, setBirth] = useState(b.birth || ''), [intv, setIntv] = useState(String(b.interval || 180));
+  const [newFile, setNewFile] = useState(null);   // 새 아기: 추가 후 올릴 사진
+  const [avatar, setAvatar] = useState(m.isNew ? m.defaultAvatar[b.gender || 'none'] : b.avatar);
+  const pickGender = g => { setGender(g); act.previewTheme(g); if (!newFile) setAvatar(m.defaultAvatar[g]); };   // 기존과 같이: 사진을 새로 고르지 않았으면 성별 기본 이미지로 미리보기
+  return (
+    <>
+      <BackHead title={m.isNew ? '👶 아기 추가' : '👶 ' + (b.first || '아기')} />
+      <div className="sec">
+        <label>성별 <span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>· 선택 시 앱 테마색</span></label>
+        <div className="segpick" id="fGender">
+          <button type="button" data-g="M" className={'spk boy' + (gender === 'M' ? ' on' : '')} onClick={() => pickGender('M')}>👦 남아</button>
+          <button type="button" data-g="F" className={'spk girl' + (gender === 'F' ? ' on' : '')} onClick={() => pickGender('F')}>👧 여아</button>
+        </div>
+        <div className="crow" style={{ marginTop: 4 }}>
+          <div style={{ flex: 1 }}><label>아기 성</label><input id="fSur" value={sur} onChange={e => setSur(e.target.value)} placeholder="박" maxLength={10} /></div>
+          <div style={{ flex: 2 }}><label>아기 이름</label><input id="fFirst" value={first} onChange={e => setFirst(e.target.value)} placeholder="지아" maxLength={20} /></div>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, margin: '10px 0 2px' }}>
+          <img id="bpAv" className="bp-av" src={avatar} alt="" />
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button type="button" className="ghost" id="bpPick" style={{ padding: '7px 14px' }} onClick={() => fileRef.current?.click()}>📷 사진 {m.isNew ? '선택' : '변경'}</button>
+            {!m.isNew && b.photo ? <button type="button" className="ghost" id="bpReset" style={{ padding: '7px 14px' }} onClick={() => act.resetBabyPhoto(b.id)}>기본 이미지</button> : null}
+          </div>
+          <input type="file" id="bpFile" accept="image/*" hidden ref={fileRef} onChange={e => { const f = e.target.files[0]; if (!f) return;
+            if (m.isNew) { setNewFile(f); try { setAvatar(URL.createObjectURL(f)); } catch (_) {} } else act.uploadBabyPhoto(b.id, f); }} />
+        </div>
+        <label>생일 <span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>(선택)</span></label>
+        <input id="fBirth" type="date" value={birth} onChange={e => setBirth(e.target.value)} />
+        <label>수유 알림 간격</label>
+        <select id="fInt" value={intv} onChange={e => setIntv(e.target.value)}>{m.intervals.map(o => <Opt key={o.v} v={o.v} t={o.t} />)}</select>
+        <button className="primary" id="fSave" style={{ marginTop: 12 }} onClick={() => act.saveBaby({ id: b.id, isNew: m.isNew, first: first.trim(), surname: sur.trim(), gender, birth: birth || null, interval: +intv, newFile })}>{m.isNew ? '추가' : '저장'}</button>
+        {!m.isNew && m.canDelete ? <button className="danger" id="bDel" style={{ width: '100%', marginTop: 8, padding: 8 }} onClick={() => act.deleteBaby(b.id, b.first)}>이 아기 삭제</button> : null}
+      </div>
+    </>
+  );
+}
+
+/* ----- 가족 초대 (번호) ----- */
+function InviteRow({ i, chonOpts, sideOpts, reload }) {
+  const act = useActions();
+  const [label, setLabel] = useState(i.label || ''), [chon, setChon] = useState(String(i.chon)), [side, setSide] = useState(i.side === 'M' ? 'M' : 'P');
+  return (
+    <div className="inv" data-p={i.phone}>
+      <div className="grow">
+        {i.self ? i.title : <input data-a="label" value={label} placeholder="관계·호칭 (예: 외할머니)" maxLength={20}
+          style={{ fontWeight: 700, fontSize: 15, width: '100%', padding: '4px 6px', background: 'var(--s2)', border: '1px solid var(--line)', borderRadius: 7 }}
+          onChange={e => setLabel(e.target.value)} onBlur={() => { if (label !== (i.label || '')) act.inviteLabel(i.phone, label.trim() || null); }} />}
+        {' '}{i.parent ? '👑' : ''}<small>{i.phoneText} · {i.joined ? `✅ ${i.joined}` : '⏳ 아직 안 들어옴'}</small>
+        {i.self ? <small>{i.chonName}</small> : (
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
+            <select data-a="chon" style={{ padding: '5px 30px 5px 8px', fontSize: 16, width: 'auto', maxWidth: '100%' }} value={chon}
+              onChange={e => { setChon(e.target.value); act.inviteScope(i.phone, +e.target.value, side); }}>{chonOpts.map(o => <Opt key={o.v} v={o.v} t={o.t} />)}</select>
+            {chon !== '0' ? <select data-a="side" style={{ padding: '5px 30px 5px 8px', fontSize: 16, width: 'auto', maxWidth: '100%' }} value={side}
+              onChange={e => { setSide(e.target.value); act.inviteScope(i.phone, +chon, e.target.value); }}>{sideOpts.map(o => <Opt key={o.v} v={o.v} t={o.t} />)}</select> : null}
+          </div>)}
+      </div>
+      <button data-a="share" onClick={() => act.shareInvite(i.phone)}>초대 보내기</button>
+      {i.self ? null : <button data-a="del" className="danger" onClick={async () => { if (await act.deleteInvite(i.phone)) reload(); }}>{i.joined ? '내보내기' : '삭제'}</button>}
+    </div>
+  );
+}
+function Invite({ m }) {
+  const act = useActions();
+  const [phone, setPhone] = useState(''), [label, setLabel] = useState(''), [chon, setChon] = useState('2'), [side, setSide] = useState('P');
+  const [list, setList] = useState(null);
+  const reload = () => act.loadInvites().then(setList);
+  useEffect(() => { reload(); }, []);
+  const ex = m.chonInfo.find(c => String(c.v) === chon);
+  return (
+    <>
+      <BackHead title="💌 가족 초대" />
+      <div className="sec">
+        <p className="muted">전화번호를 등록한 사람만 들어올 수 있어요. 초대받은 가족은 본인 번호 인증으로 입장해요.</p>
+        <div className="row"><input id="iPhone" type="tel" inputMode="numeric" placeholder="010-0000-0000" value={phone} onChange={e => setPhone(e.target.value)} />
+          {m.canPick ? <button type="button" className="ghost" id="iPick" title="연락처에서 불러오기" style={{ flex: '0 0 auto', padding: '0 14px', fontSize: 20 }}
+            onClick={async () => { const r = await act.pickContact(); if (r) { if (r.phone) setPhone(r.phone); if (r.name) setLabel(r.name); } }}>📇</button> : null}</div>
+        <div className="row" style={{ marginTop: 6 }}><input id="iLabel" placeholder="관계·호칭 (예: 외할머니)" value={label} onChange={e => setLabel(e.target.value)} /></div>
+        <label>공개 단계 (볼 수 있는 사진이 달라져요)</label>
+        <select id="iChon" value={chon} onChange={e => setChon(e.target.value)}>{m.chonOpts.map(o => <Opt key={o.v} v={o.v} t={o.t} />)}</select>
+        <p className="muted" id="iChonEx" style={{ margin: '6px 2px 0' }}>{ex ? `예) ${ex.ex}` : ''}</p>
+        <div id="iSideBox" style={chon === '0' ? { display: 'none' } : undefined}>
+          <label>아빠쪽 / 엄마쪽</label>
+          <select id="iSide" value={side} onChange={e => setSide(e.target.value)}>{m.sideOpts.map(o => <Opt key={o.v} v={o.v} t={o.t} />)}</select>
+          <p className="muted" style={{ margin: '6px 2px 0', fontSize: 12 }}>아빠쪽·엄마쪽으로 나누면, 공개 범위에서 "아빠쪽만/엄마쪽만"을 고를 수 있고 친가·외가 대화방도 자동으로 생겨요.</p>
+        </div>
+        <details style={{ marginTop: 8 }}><summary className="muted" style={{ cursor: 'pointer' }}>공개 단계 설명 보기</summary>
+          <div style={{ fontSize: 13, lineHeight: 1.6, marginTop: 6 }}>
+            {m.chonInfo.map(c => <div key={c.v}><b>{c.t}</b> {c.who} <span className="muted">— {c.ex}</span></div>)}
+            <p className="muted">가까울수록(엄마·아빠 → 가족 → 친척 → 친구) 더 많은 사진을 봐요. 엄마·아빠는 관리자예요.</p>
+          </div></details>
+        <button className="ghost" id="iAdd" style={{ width: '100%', marginTop: 8 }} onClick={async () => {
+          const ok = await act.addInvite(phone, label.trim() || null, +chon, +chon === 0 ? 'B' : (side || 'B'));
+          if (ok) { setPhone(''); setLabel(''); reload(); } }}>초대 명단에 추가</button>
+        <div id="invList" style={{ marginTop: 6 }}>
+          {(list || []).map(i => <InviteRow key={i.phone + ':' + i.chon + ':' + i.side} i={i} chonOpts={m.chonOpts} sideOpts={m.sideOpts} reload={reload} />)}
+        </div>
+      </div>
+    </>
+  );
+}
+
+/* ----- 초대코드 ----- */
+function InviteCode({ m }) {
+  const act = useActions();
+  const [chon, setChon] = useState('2'), [side, setSide] = useState('P'), [label, setLabel] = useState(''), [busy, setBusy] = useState(false);
+  const [codes, setCodes] = useState(null);
+  const reload = () => act.loadCodes().then(setCodes);
+  useEffect(() => { reload(); }, []);
+  return (
+    <>
+      <BackHead title="🔗 초대코드" />
+      <div className="sec">
+        <p className="muted" style={{ fontSize: 13, lineHeight: 1.6 }}>번호를 하나하나 넣지 않아도 돼요. 아래에서 <b>사이·쪽</b>을 고르고 코드를 발급해 전해주면, 받은 사람은 번호 인증 후 <b>코드만 입력</b>하면 바로 그 권한으로 들어와요.</p>
+        <label>공개 단계 <span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>(볼 수 있는 사진 범위)</span></label>
+        <select id="cdChon" value={chon} onChange={e => setChon(e.target.value)}><option value="1">가족 (가장 가까운 가족)</option><option value="2">친척 (할머니·삼촌 등)</option><option value="99">친구 (모두 공개)</option></select>
+        <label style={{ marginTop: 6 }}>아빠쪽 / 엄마쪽</label>
+        <select id="cdSide" value={side} onChange={e => setSide(e.target.value)}>{m.sideOpts.map(o => <Opt key={o.v} v={o.v} t={o.t} />)}</select>
+        <label style={{ marginTop: 6 }}>이름·호칭 <span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>(받는 분의 처음 표시 이름이 돼요)</span></label>
+        <input id="cdLabel" maxLength={30} placeholder="예: 외할머니, 큰삼촌" value={label} onChange={e => setLabel(e.target.value)} />
+        <button className="primary" id="cdMake" style={{ marginTop: 12 }} disabled={busy} onClick={async () => {
+          setBusy(true); const ok = await act.issueCode(+chon, side || 'P', label.trim() || null); setBusy(false); if (ok) { setLabel(''); reload(); } }}>초대코드 발급</button>
+        <div id="cdList" style={{ marginTop: 14 }}>
+          {codes && !codes.length ? <p className="muted" style={{ textAlign: 'center', fontSize: 13, padding: '8px 0' }}>아직 발급한 코드가 없어요.</p> : null}
+          {codes && codes.length ? <>
+            <label>발급한 코드</label>
+            {codes.map(c => (
+              <div key={c.code} className="inv" data-code={c.code} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div className="grow"><b style={{ fontSize: 20, letterSpacing: 2 }}>{c.code}</b><small>{c.sub}</small></div>
+                <button type="button" className="ghost ic-copy" style={{ padding: '6px 10px' }} onClick={() => act.copyCode(c.code)}>복사</button>
+                <button type="button" className="ghost ic-share" style={{ padding: '6px 10px' }} onClick={() => act.shareCode(c.code)}>공유</button>
+                <button type="button" className="ghost ic-del" style={{ padding: '6px 9px', color: '#d33' }} onClick={async () => { if (await act.revokeCode(c.code)) reload(); }}>✕</button>
+              </div>))}
+          </> : null}
+        </div>
+      </div>
+    </>
+  );
+}
+
+/* ----- 공지 보내기 (관리자) ----- */
+function Broadcast() {
+  const act = useActions();
+  const [title, setTitle] = useState(''), [body, setBody] = useState(''), [url, setUrl] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  return (
+    <>
+      <BackHead title="📢 공지 보내기" />
+      <div className="sec">
+        <p className="muted" style={{ fontSize: 13, lineHeight: 1.6 }}>알림을 켠(소식·이벤트 수신 동의) <b>모든 사용자</b>에게 푸시 공지를 보내요. 공동구매·이벤트 안내에 사용하세요.</p>
+        <label>제목</label>
+        <input id="bcTitle" maxLength={40} placeholder="예: 🧦 겨울 아기 양말 공동구매 오픈!" value={title} onChange={e => setTitle(e.target.value)} />
+        <label style={{ marginTop: 8 }}>내용</label>
+        <textarea id="bcBody" maxLength={200} rows={3} placeholder="예: 오늘 밤 10시까지, 앱에서 확인하세요!" style={{ width: '100%', resize: 'vertical' }} value={body} onChange={e => setBody(e.target.value)} />
+        <label style={{ marginTop: 8 }}>연결 링크 <span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>(선택)</span></label>
+        <input id="bcUrl" placeholder="눌렀을 때 열 주소 (비우면 앱 홈)" value={url} onChange={e => setUrl(e.target.value)} />
+        <div className="err" id="bcErr">{err}</div>
+        <button className="primary" id="bcSend" style={{ marginTop: 12 }} disabled={busy} onClick={async () => {
+          const t = title.trim(); if (!t) { setErr('제목을 입력해주세요.'); return; }
+          setErr(''); setBusy(true); const r = await act.sendBroadcast(t, body.trim(), url.trim()); if (r && r.error) { setErr(r.error); setBusy(false); } else if (!r) setBusy(false); }}>전체에게 보내기</button>
+        <p className="muted" style={{ fontSize: 11, marginTop: 8 }}>※ 수신 거부한 사용자에게는 가지 않아요. 발송 후 취소할 수 없어요.</p>
+      </div>
+    </>
+  );
+}
+
+/* ----- 차단 목록 ----- */
+function Blocks() {
+  const act = useActions();
+  const [list, setList] = useState(null);
+  const reload = () => act.loadBlocks().then(setList);
+  useEffect(() => { reload(); }, []);
+  return (
+    <>
+      <BackHead title="🚫 차단 목록" />
+      <div className="sec"><div id="blkList">
+        {list === null ? <p className="muted" style={{ textAlign: 'center', padding: '16px 0' }}>불러오는 중…</p>
+          : !list.length ? <p className="muted" style={{ textAlign: 'center', padding: '16px 0', fontSize: 13 }}>차단한 사람이 없어요.</p>
+          : list.map(b => (
+            <div key={b.phone} className="inv" data-ph={b.phone} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div className="grow"><b>{b.name}</b><small>{b.phoneText}</small></div>
+              <button type="button" className="ghost blk-un" style={{ padding: '6px 12px' }} onClick={async () => { await act.unblock(b.phone); reload(); }}>차단 해제</button>
+            </div>))}
+      </div></div>
+    </>
+  );
+}
+
+/* ----- 앱으로 설치 ----- */
+function Install({ m }) {
+  const act = useActions();
+  return (
+    <>
+      <BackHead title="📲 앱으로 설치하기" />
+      <div className="sec">
+        <p className="muted" style={{ lineHeight: 1.6 }}>{m.ios
+          ? <>Safari 아래쪽 <b>공유 버튼(□↑)</b> → <b>홈 화면에 추가</b>를 누르세요.<br />홈 화면 앱에서만 수유 알림을 받을 수 있어요.</>
+          : <>브라우저 메뉴(⋮) → <b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 누르세요.</>}</p>
+        {m.canPrompt ? <button className="ghost" id="sInstall" onClick={() => act.installNow()}>지금 설치하기</button> : null}
+      </div>
+    </>
+  );
+}
+
+const PAGES = { menu: Menu, babies: Babies, baby: Baby, invite: Invite, invitecode: InviteCode, broadcast: Broadcast, blocks: Blocks, install: Install };
+export function Settings({ m }) { const P = PAGES[m.page] || Menu; return <P m={m} />; }
