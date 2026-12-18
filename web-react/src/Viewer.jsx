@@ -1,0 +1,65 @@
+import { useState, useRef, useEffect, useLayoutEffect } from 'react';
+import { useActions } from './actions.js';
+
+// 사진·영상 크게 보기 (전체 화면). 좌우 넘기기, 두 손가락 확대, 두 번 눌러 확대, 확대 중 끌어서 이동.
+// #viewer 안에 그려지고, 손가락 동작은 #viewer 전체에서 받는다 (기존과 같은 범위).
+export function Viewer({ m }) {
+  const act = useActions();
+  const [idx, setIdx] = useState(m.idx);
+  const items = m.items, it = items[idx], multi = items.length > 1;
+  const box = useRef(null), vz = useRef({ scale: 1, tx: 0, ty: 0 }).current;
+  const img = () => box.current && box.current.querySelector('img');
+  const apply = () => { const im = img(); if (im) im.style.transform = `translate(${vz.tx}px,${vz.ty}px) scale(${vz.scale})`; };
+  const reset = () => { vz.scale = 1; vz.tx = 0; vz.ty = 0; const im = img(); if (im) im.style.transform = ''; };
+  const go = d => setIdx(i => { const n = i + d; return n < 0 || n >= items.length ? i : n; });
+  const goRef = useRef(go); goRef.current = go;
+  useLayoutEffect(() => { vz.scale = 1; vz.tx = 0; vz.ty = 0; act.shown(idx); }, [idx]);   // 사진 바뀌면 줌 초기화 + 앱에 알림(저장·공유용)
+
+  // 손가락 동작: #viewer(이 화면의 바깥 틀) 전체에서
+  useEffect(() => {
+    const vw = box.current && box.current.parentNode; if (!vw) return;
+    let sx = 0, sy = 0, stx = 0, sty = 0, sdist = 0, sscale = 1, mode = null, lastTap = 0, moved = false;
+    const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    const ts = e => {
+      if (e.touches.length === 2) { mode = 'pinch'; sdist = dist(e.touches) || 1; sscale = vz.scale; stx = vz.tx; sty = vz.ty; }
+      else if (e.touches.length === 1) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; stx = vz.tx; sty = vz.ty; moved = false; mode = vz.scale > 1 ? 'pan' : 'swipe'; }
+    };
+    const tm = e => {
+      if (mode === 'pinch' && e.touches.length >= 2) { vz.scale = Math.max(1, Math.min(5, sscale * dist(e.touches) / sdist)); apply(); moved = true; }
+      else if (mode === 'pan' && e.touches.length === 1) { e.preventDefault(); vz.tx = stx + (e.touches[0].clientX - sx); vz.ty = sty + (e.touches[0].clientY - sy); apply(); moved = true; }
+      else if (mode === 'swipe' && Math.abs(e.touches[0].clientX - sx) > 6) moved = true;
+    };
+    const te = e => {
+      if (mode === 'pinch') { if (vz.scale <= 1.05) reset(); mode = e.touches.length === 1 ? (vz.scale > 1 ? 'pan' : 'swipe') : null; return; }
+      if (mode === 'swipe') { const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+        if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) { goRef.current(dx < 0 ? 1 : -1); mode = null; return; } }
+      if (!moved && e.changedTouches.length === 1) {   // 두 번 눌러 확대
+        const now = Date.now();
+        if (now - lastTap < 300) { if (vz.scale > 1) reset(); else { vz.scale = 2.5; apply(); } lastTap = 0; } else lastTap = now;
+      }
+      mode = null;
+    };
+    const click = e => { if (e.target === vw || e.target === box.current) act.close(); };   // 사진 바깥 누르면 닫기
+    vw.addEventListener('touchstart', ts, { passive: true }); vw.addEventListener('touchmove', tm, { passive: false });
+    vw.addEventListener('touchend', te, { passive: false }); vw.addEventListener('click', click);
+    return () => { vw.removeEventListener('touchstart', ts); vw.removeEventListener('touchmove', tm); vw.removeEventListener('touchend', te); vw.removeEventListener('click', click); };
+  }, []);
+
+  return (
+    <>
+      <div className="viewer-box" id="viewerBox" ref={box}>
+        {it.video ? <video key={it.src} src={it.src} poster={it.poster || undefined} controls autoPlay playsInline /> : <img key={it.src} src={it.src} alt="" />}
+        {it.date ? <div className="viewer-date">{it.dateText}</div> : null}
+      </div>
+      <div id="viewerNav">{multi ? <>
+        <button className="vnav prev" id="vPrev" disabled={idx === 0} onClick={e => { e.stopPropagation(); go(-1); }}>‹</button>
+        <button className="vnav next" id="vNext" disabled={idx === items.length - 1} onClick={e => { e.stopPropagation(); go(1); }}>›</button>
+        <span className="vcount">{idx + 1} / {items.length}</span></> : null}</div>
+      <div className="viewer-bar">
+        <button id="viewerSave" onClick={() => act.save()}>⬇ 저장</button>
+        <button id="viewerShare" onClick={() => act.share()}><svg className="i" viewBox="0 0 24 24" style={{ display: 'inline-block', verticalAlign: '-4px', width: 18, height: 18, marginRight: 5 }}><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4" /></svg>공유</button>
+      </div>
+      <button id="viewerX" className="viewer-x" onClick={() => act.close()}>✕</button>
+    </>
+  );
+}
