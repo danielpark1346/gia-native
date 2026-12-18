@@ -40,7 +40,7 @@ const SHEETS = { profile: Profile, settings: Settings, postMenu: PostMenu, liker
   newPost: NewPost, postEdit: PostEdit, mediaSheet: MediaSheet, chatAttach: ChatAttach, pendBar: PendBar, onbBaby: OnbBaby,
   babyNav: Album.BabyNav, myAv: Album.MyAv, stories: Album.Stories, filter: Album.Filter, albumCal: Album.AlbumCal, postShare: Album.PostShare, upProg: Album.UpProg, devBar: Album.DevBar,
   chatHead: ChatBits.ChatHead, replyBar: ChatBits.ReplyBar, typing: ChatBits.Typing, stickers: ChatBits.StickerPanel, viewer: Viewer, storyViewer: StoryViewer,
-  text: Shell.Text, chatBadge: Shell.ChatBadge, addBtn: Shell.AddBtn };
+  text: Shell.Text, chatBadge: Shell.ChatBadge, addBtn: Shell.AddBtn, wordmark: Shell.Wordmark };
 export function openSheet(container, kind, model, actions) {
   const C = SHEETS[kind]; if (!C) throw new Error('unknown sheet ' + kind);
   mount(container, <C key={kind + ':' + (model.key || '')} m={model} />, actions);

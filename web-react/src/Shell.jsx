@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { useActions } from './actions.js';
 import { Icon } from './Icon.jsx';
 
@@ -14,4 +15,15 @@ export function AddBtn({ m }) {
       <Icon svg={m.svg} />
     </button>
   );
+}
+
+/* 상단 로고 "Gia": 개발자 번호면 1.5초 안에 5번 누르면 개발자 모드 켜기/끄기 */
+export function Wordmark({ m }) {
+  const act = useActions(), t = useRef({ n: 0, tm: 0 }).current;
+  const tap = () => {
+    if (!m.dev) return;
+    clearTimeout(t.tm); t.tm = setTimeout(() => { t.n = 0; }, 1500);
+    if (++t.n < 5) return; t.n = 0; act.devToggle();
+  };
+  return <b id="babyName" className="wordmark" title={m.title} onClick={tap}>{m.text}</b>;
 }

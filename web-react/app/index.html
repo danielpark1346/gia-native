@@ -1432,7 +1432,7 @@ span.av-s{display:inline-grid}
 <!-- ===== 메인 앱 ===== -->
 <div id="s-app" class="app hidden">
   <header class="top">
-    <div class="baby"><b id="babyName" class="wordmark">지아</b></div>
+    <div class="baby" id="babyWrap"><b id="babyName" class="wordmark">지아</b></div>
     <span id="babyNav" style="display:contents"><button class="babychip hidden" id="babyChip" title="아기 선택"></button><small id="babyAge" class="bage"></small><div class="babymenu hidden" id="babyMenu"></div></span>
     <nav class="tabs" id="tabs">
       <button data-tab="today"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg><span class="js-today">지아의 하루</span></button>
@@ -2210,7 +2210,7 @@ function openDevPicker() {
     <p class="muted" style="margin:0 0 10px">다른 촌수·쪽 가족에게 앱이 어떻게 보이는지 확인해요. 내 화면에서만 바뀌고 실제 권한·데이터는 그대로예요.<br>고른 뒤 ✕로 닫으면 그 화면으로 둘러볼 수 있어요. 로고를 5번 누르면 원래대로 돌아와요.</p>
     <div id="devBody">${devPickerBody()}</div>`, bindDevPicker);
 }
-{ let taps = 0, tm = 0;
+if (!window.GiaReact) { let taps = 0, tm = 0;   // React는 Shell.jsx Wordmark가 처리
   $('#babyName').addEventListener('click', () => {
     if (S.me?.phone !== DEV_PHONE) return;
     clearTimeout(tm); tm = setTimeout(() => taps = 0, 1500);
@@ -2583,8 +2583,9 @@ async function toggleBlock(phone, nick) {
 function setText(el, text) { if (!el) return; if (window.GiaReact) GiaReact.openSheet(el, 'text', { key: 't', text: String(text ?? '') }, {}); else el.textContent = text; }
 function renderHeader() { applyRoleUI();
   const n = ageDays(dkey(new Date()));
-  setText($('#babyName'), 'Gia');
-  $('#babyName').title = S.fam.baby_name;
+  if (window.GiaReact) GiaReact.openSheet($('#babyWrap'), 'wordmark', { key: 'w', text: 'Gia', title: S.fam.baby_name, dev: S.me?.phone === DEV_PHONE },
+    { devToggle: () => { if (S.dev) setDev(null); else openDevPicker(); } });
+  else { $('#babyName').textContent = 'Gia'; $('#babyName').title = S.fam.baby_name; }
   if (!window.GiaReact) $('#babyAge').textContent = n != null && n >= 0 ? ageLabel(n) : '';   // React는 BabyNav가 그림
   setText($('#myName'), S.me.nickname);
   $$('.js-today').forEach(el => setText(el, `${shortName()}의 하루`));
