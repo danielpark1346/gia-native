@@ -4,6 +4,8 @@ import { useBack, BACK } from './backstack.js';
 
 // 사진·영상 크게 보기 (전체 화면). 좌우 넘기기, 두 손가락 확대, 두 번 눌러 확대, 확대 중 끌어서 이동.
 // #viewer 안에 그려지고, 손가락 동작은 #viewer 전체에서 받는다 (기존과 같은 범위).
+// 영상은 위 ✕와 아래 저장·공유 줄을 피해서 그 사이에 맞춤 → 영상 재생 막대(컨트롤)와 저장·공유 버튼이 겹치지 않게
+const VID_FIT = { maxHeight: 'calc(100dvh - 140px - var(--safe-t, 0px) - var(--safe-b, 0px))', marginTop: 'calc(56px + var(--safe-t, 0px))', marginBottom: 'calc(84px + var(--safe-b, 0px))' };
 export function Viewer({ m }) {
   const act = useActions();
   useBack(true, BACK.viewer, () => act.close());
@@ -50,7 +52,7 @@ export function Viewer({ m }) {
   return (
     <>
       <div className="viewer-box" id="viewerBox" ref={box}>
-        {it.video ? <video key={it.src} src={it.src} poster={it.poster || undefined} controls autoPlay playsInline /> : <img key={it.src} src={it.src} alt="" />}
+        {it.video ? <video key={it.src} src={it.src} poster={it.poster || undefined} controls autoPlay playsInline style={VID_FIT} /> : <img key={it.src} src={it.src} alt="" />}
         {it.date ? <div className="viewer-date">{it.dateText}</div> : null}
       </div>
       <div id="viewerNav">{multi ? <>

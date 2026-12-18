@@ -67,6 +67,12 @@ export function AppEnv({ m }) {
     if (app) { app.classList.toggle('chat-mode', m.chatMode); app.classList.toggle('room-mode', m.roomMode); }
     if (aside && m.inboxMode != null) aside.classList.toggle('inbox-mode', m.inboxMode);
   }, [m.chatMode, m.roomMode, m.inboxMode]);
+  // 화면 전체 표시: 부모(is-parent) · 읽기 전용(god-view) · 개발자 모드(dev-on) · 남자아기 테마(boy)
+  const bodyKey = JSON.stringify(m.body || {});
+  useLayoutEffect(() => {
+    const bd = m.body || {};
+    [['parent', 'is-parent'], ['god', 'god-view'], ['dev', 'dev-on'], ['boy', 'boy']].forEach(([k, c]) => { if (bd[k] != null) document.body.classList.toggle(c, !!bd[k]); });
+  }, [bodyKey]);
   useEffect(() => {
     const off = [], handles = [];
     const on = (t, ev, fn, o) => { t.addEventListener(ev, fn, o); off.push(() => t.removeEventListener(ev, fn, o)); };

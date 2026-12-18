@@ -1,4 +1,4 @@
-import { memo, Fragment, useRef } from 'react';
+import { memo, Fragment, useRef, useState, useEffect, useLayoutEffect, createContext, useContext } from 'react';
 import { useActions } from './actions.js';
 import { profProps } from './profile.js';
 import { LinkCard } from './LinkCard.jsx';
@@ -39,6 +39,45 @@ function LinkText({ text, env }) {
 const imgLoaded = e => e.currentTarget.parentElement.classList.add('imgld');
 const fallbackTo = url => e => { const im = e.currentTarget; if (url && im.src !== url) im.src = url; };
 
+/* ----- 썸네일 없는 영상: 첫 장면을 직접 떠서 씀 (안드로이드는 썸네일이 없으면 회색 재생 그림을 보여줌) -----
+   한 번 뜬 장면은 기억(메모리 + 기기 저장 40개)해서 다시 그릴 때 바로 보임 */
+const FRAMES = new Map(), FKEY = 'gia_vframes';
+const pathOf = src => String(src || '').split('?')[0];
+function frameStore() { try { return JSON.parse(localStorage.getItem(FKEY) || '{}'); } catch (_) { return {}; } }
+function frameSave(k, d) { try { const st = frameStore(); st[k] = { d, t: Date.now() };
+  const ks = Object.keys(st).sort((a, b) => st[b].t - st[a].t); ks.slice(40).forEach(x => delete st[x]);
+  localStorage.setItem(FKEY, JSON.stringify(st)); } catch (_) {} }
+export function firstFrame(src) {
+  const k = pathOf(src); if (!k) return Promise.resolve(null);
+  if (FRAMES.has(k)) return FRAMES.get(k);
+  const p = new Promise(res => {
+    const saved = frameStore()[k]; if (saved && saved.d) return res(saved.d);
+    const v = document.createElement('video'); let done = false;
+    const fin = d => { if (done) return; done = true; try { v.removeAttribute('src'); v.load(); } catch (_) {} if (d) frameSave(k, d); else FRAMES.delete(k); res(d); };
+    const draw = () => { try { if (!v.videoWidth) return fin(null); const r = Math.min(1, 480 / Math.max(v.videoWidth, v.videoHeight));
+      const c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * r); c.height = Math.round(v.videoHeight * r);
+      c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); fin(c.toDataURL('image/jpeg', 0.72)); } catch (_) { fin(null); } };
+    v.crossOrigin = 'anonymous'; v.muted = true; v.playsInline = true; v.preload = 'auto';
+    v.onloadeddata = () => { try { v.currentTime = Math.min(0.1, (v.duration || 1) / 4); } catch (_) { draw(); } setTimeout(() => { if (!done) draw(); }, 2500); };
+    v.onseeked = draw; v.onerror = () => fin(null); setTimeout(() => fin(null), 12000);
+    v.src = src;
+  });
+  FRAMES.set(k, p); return p;
+}
+function ChatVideo({ b }) {
+  const [frame, setFrame] = useState(() => b.poster ? null : (frameStore()[pathOf(b.src)] || {}).d || null);
+  const ref = useRef(null);
+  useEffect(() => {   // 화면 가까이 왔을 때만 떠옴
+    if (b.poster || frame) return; const el = ref.current; if (!el) return; let dead = false;
+    const go = () => firstFrame(b.src).then(d => { if (!dead && d) setFrame(d); });
+    if (!('IntersectionObserver' in window)) { go(); return () => { dead = true; }; }
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); go(); } }, { rootMargin: '400px' });
+    io.observe(el); return () => { dead = true; io.disconnect(); };
+  }, [b.src, b.poster]);
+  // 장면을 아직 못 떴으면 0.1초 지점을 가리켜 첫 장면이라도 보이게
+  return <video ref={ref} src={b.poster || frame ? b.src : b.src + '#t=0.1'} poster={b.poster || frame || undefined} style={{ aspectRatio: b.ar }} controls playsInline preload="metadata" />;
+}
+
 /* ----- 말풍선 ----- */
 function Bubble({ b, env, pp }) {
   const act = useActions();
@@ -49,7 +88,7 @@ function Bubble({ b, env, pp }) {
       </div>);
     case 'video': return (
       <div className="b media" data-mid={b.mid} {...pp}>
-        <video src={b.src} poster={b.poster || undefined} style={{ aspectRatio: b.ar }} controls playsInline preload="metadata" />
+        <ChatVideo b={b} />
         <button type="button" className="vx" data-vexp={b.src} title="크게 보기 · 저장">⤢</button>
       </div>);
     case 'post': return (
@@ -106,9 +145,13 @@ function Bubble({ b, env, pp }) {
   }
 }
 
+// 채팅 맨 아래로 (그림이 늦게 그려져도 따라가게 몇 번 더)
+export function chatBottom() { const c = document.getElementById('chat'); if (!c) return; const go = () => { c.scrollTop = c.scrollHeight; }; requestAnimationFrame(go); setTimeout(go, 60); setTimeout(go, 180); }
+const JumpCtx = createContext(null);   // 답장 인용 누르기 → 원본 메시지로 이동 + 반짝
+
 /* ----- 메시지 한 줄 ----- */
-function MsgRowView({ r, env }) {
-  const act = useActions(), tap = useRef({ t: 0, to: 0 });
+function MsgRowView({ r, env, flash }) {
+  const act = useActions(), tap = useRef({ t: 0, to: 0 }), jump = useContext(JumpCtx);
   const onTap = (b, e) => {   // 글자=메뉴 / 사진=크게 보기 / 두 번 탭=❤️ (기존과 같은 320·330ms 기준)
     if (b.classList.contains('filechip')) return;            // 파일은 다운로드 링크 그대로
     if (e.target.closest('a')) return;                        // 링크는 그대로 열기
@@ -125,18 +168,20 @@ function MsgRowView({ r, env }) {
   const press = usePress(b => act.msgMenu(+b.dataset.mid), onTap);
   const pp = { ...press, onContextMenu: e => { if (e.currentTarget.classList.contains('media')) e.preventDefault(); } };
   const swipe = useSwipeReply(() => act.reply(r.id));
+  // 사진·영상 한 장: 시간은 아래에 → 시간 글자가 옆 자리를 차지해 마지막 영상만 좁아지던 문제 없앰 (영상 너비 항상 같게)
+  const media = r.bubble && (r.bubble.kind === 'video' || r.bubble.kind === 'image');
   return (
     <>
-      <div className={r.cls} data-id={r.id} {...swipe}>
+      <div className={r.cls + (flash ? ' flash' : '')} data-id={r.id} {...swipe}>
         {r.mine ? null : <div className="mav">{r.avatar ? <Avatar uid={r.avatar.uid} url={r.avatar.url} name={r.avatar.name} cls="av-s" /> : null}</div>}
         <div className="mcol">
           {r.name ? <span className="n" {...profProps(r.name.uid)}>{r.name.text}</span> : null}
-          {r.reply ? <button type="button" className="qr" data-qr={r.reply.id} onClick={() => act.jumpTo(r.reply.id)}><b>{r.reply.name}</b><span>{r.reply.text}</span></button> : null}
-          <div className="brow">
+          {r.reply ? <button type="button" className="qr" data-qr={r.reply.id} onClick={() => jump(r.reply.id)}><b>{r.reply.name}</b><span>{r.reply.text}</span></button> : null}
+          <div className="brow" style={media ? { flexDirection: 'column', alignItems: r.mine ? 'flex-end' : 'flex-start', gap: 2 } : undefined}>
             <span className="bwrap"><Bubble b={r.bubble} env={env} pp={pp} />
               {r.rx ? <button className={'rx ' + (r.rx.me ? 'me' : '')} data-rx={r.id} onClick={() => act.msgMenu(r.id, 'rx')}>{r.rx.emojis}{r.rx.n > 1 ? <small>{r.rx.n}</small> : null}</button> : null}
             </span>
-            {r.info ? <span className="minfo">{r.info.edited ? <span className="edited">수정됨</span> : null}{r.info.time ? <span className="mtime">{r.info.time}</span> : null}</span> : null}
+            {r.info ? <span className="minfo" style={media ? { flexDirection: 'row', alignItems: 'center', gap: 4, margin: '1px 8px 0' } : undefined}>{r.info.edited ? <span className="edited">수정됨</span> : null}{r.info.time ? <span className="mtime">{r.info.time}</span> : null}</span> : null}
           </div>
         </div>
       </div>
@@ -145,10 +190,33 @@ function MsgRowView({ r, env }) {
   );
 }
 // 내용이 같은 메시지는 다시 그리지 않음 → 새 메시지가 와도 기존 말풍선·사진은 그대로
-const MsgRow = memo(MsgRowView, (a, b) => a.r.sig === b.r.sig && a.env === b.env);
+const MsgRow = memo(MsgRowView, (a, b) => a.r.sig === b.r.sig && a.env === b.env && a.flash === b.flash);
 
 export function ChatRoom({ model }) {
   const act = useActions();
+  // 그리기 직전 스크롤 상태 (바닥 근처였는지 / 위치 / 바닥까지 거리)
+  const box = typeof document !== 'undefined' ? document.getElementById('chat') : null;
+  const pre = useRef(null), seen = useRef({ rev: null, force: 0, keep: 0 });
+  if (box) pre.current = { top: box.scrollTop, atBottom: box.scrollHeight - box.scrollTop - box.clientHeight < 140, fromBottom: box.scrollHeight - box.scrollTop };
+  useLayoutEffect(() => {
+    if (model.loading || model.empty) return;
+    const c = document.getElementById('chat'); if (!c) return;
+    const s = seen.current, p = pre.current || {}, changed = s.rev !== model.rev, force = !!model.force && model.force !== s.force, keep = !!model.keep && model.keep !== s.keep;
+    s.rev = model.rev; s.force = model.force; s.keep = model.keep;
+    const onImgs = fn => c.querySelectorAll('img').forEach(img => img.addEventListener('load', fn, { once: true }));
+    if (keep) { c.scrollTop = c.scrollHeight - p.fromBottom; return; }   // 이전 메시지 더 보기: 보던 자리 유지
+    if (force) { c.scrollTop = c.scrollHeight; chatBottom(); if (changed) onImgs(() => chatBottom()); }
+    else if (p.atBottom) { if (changed) { c.scrollTop = c.scrollHeight; chatBottom(); onImgs(() => (c.scrollHeight - c.scrollTop - c.clientHeight < 200) && chatBottom()); } }
+    else if (changed && c.scrollTop !== p.top) c.scrollTop = p.top;   // 과거 메시지 보는 중엔 위치 유지
+  });
+  const [flash, setFlash] = useState(null);
+  const jump = id => {
+    const row = document.querySelector(`#chat .mrow[data-id="${id}"]`);
+    if (!row) { act.toast('원본 메시지는 더 위에 있어요'); return; }
+    row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setFlash(null); requestAnimationFrame(() => setFlash(id));   // 같은 메시지를 또 눌러도 다시 반짝
+    setTimeout(() => setFlash(f => f === id ? null : f), 1000);   // 반짝(0.9초) 끝나면 표시도 뗌
+  };
   if (model.loading) return <div className="empty" style={{ padding: '50px 10px' }}><p className="muted">불러오는 중…</p></div>;
   if (model.empty) {
     const e = model.empty;
@@ -160,12 +228,12 @@ export function ChatRoom({ model }) {
     );
   }
   return (
-    <>
+    <JumpCtx.Provider value={jump}>
       {model.hasOlder ? <button type="button" className="load-older" onClick={() => act.loadOlder()}>이전 메시지 보기</button> : null}
       {model.items.map(it => it.sep
         ? <div key={it.key} className="dsep">{it.sep}</div>
-        : <MsgRow key={it.key} r={it} env={model.env} />)}
-    </>
+        : <MsgRow key={it.key} r={it} env={model.env} flash={flash != null && String(flash) === String(it.id)} />)}
+    </JumpCtx.Provider>
   );
 }
 

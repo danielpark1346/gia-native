@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, useLayoutEffect } from 'react';
 import { useActions } from './actions.js';
 import { Icon } from './Icon.jsx';
 
@@ -86,6 +86,12 @@ export function Panes({ m }) {
       const t = e.changedTouches[0], dx = t.clientX - sw.x0, dy = t.clientY - sw.y0; sw.x0 = null;
       if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 2) act.swipe(dx < 0 ? 'grid' : 'feed'); },
   };
+  // 화면 스크롤: 맨 위로 / 특정 칸(날짜 머리 등)으로
+  useLayoutEffect(() => {
+    const s = m.scroll; if (!s || !s.n) return;
+    if (s.top) { const main = document.getElementById('main'); if (main) main.scrollTop = 0; return; }
+    const el = document.querySelector(s.sel); if (el) el.scrollIntoView({ behavior: 'smooth', ...(s.block ? { block: s.block } : {}) });
+  }, [m.scroll && m.scroll.n]);
   return <>{m.panes.map(p => (
     <div key={p.id} className={'pane' + (p.id === m.tab ? '' : ' hidden')} id={'p-' + p.id} dangerouslySetInnerHTML={p.html} {...(p.id === 'album' ? swipe : {})} />
   ))}</>;
@@ -96,6 +102,7 @@ export function ChatInput({ m }) {
   const act = useActions();
   const [text, setText] = useState('');
   const ta = useRef(null);
+  useLayoutEffect(() => { if (m.focusN && ta.current) ta.current.focus(); }, [m.focusN]);   // 답장 시작·사진 붙여넣기 뒤 입력칸에 커서
   const fit = () => { const el = ta.current; if (!el) return; el.style.height = 'auto'; el.style.height = Math.min(120, el.scrollHeight) + 'px'; };
   const submit = async e => {
     e && e.preventDefault();
@@ -109,7 +116,7 @@ export function ChatInput({ m }) {
   const show = !!text.trim() || m.pend > 0;
   return (
     <form className="chat-f" id="chatForm" onSubmit={submit}>
-      <button type="button" className="cmedia plus" id="chatPlus" title="첨부" onClick={() => act.plus()}><Icon svg={m.icons.plus} /></button>
+      <button type="button" className="cmedia plus" id="chatPlus" title="첨부" onClick={() => { try { document.activeElement && document.activeElement.blur(); } catch (_) {} document.body.classList.remove('kb-open'); act.plus(); }}><Icon svg={m.icons.plus} /></button>
       <input type="file" id="chatFile" accept="image/*,video/*" multiple hidden onChange={files} />
       <input type="file" id="chatCam" accept="image/*" capture="environment" hidden onChange={files} />
       <input type="file" id="chatDoc" multiple hidden onChange={files} />

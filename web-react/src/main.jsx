@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
+import { useState, useEffect } from 'react';
 import { Feed } from './Feed.jsx';
 import { ChatRoom, Inbox } from './Chat.jsx';
 import { Profile } from './Profile.jsx';
@@ -15,6 +16,7 @@ import * as Album from './Album.jsx';
 import * as Shell from './Shell.jsx';
 import * as Frame from './Frame.jsx';
 import * as Cal from './Calendar.jsx';
+import { Screens, Legal } from './Onboarding.jsx';
 import * as ChatBits from './ChatBits.jsx';
 import { Viewer } from './Viewer.jsx';
 import { StoryViewer } from './StoryViewer.jsx';
@@ -45,7 +47,25 @@ const SHEETS = { profile: Profile, settings: Settings, postMenu: PostMenu, liker
   text: Shell.Text, chatBadge: Shell.ChatBadge, addBtn: Shell.AddBtn, wordmark: Shell.Wordmark,
   tabs: Shell.Tabs, topRight: Shell.TopRight, albumBar: Shell.AlbumBar, fab: Shell.Fab, panes: Shell.Panes, chatInput: Shell.ChatInput,
   modalFrame: Frame.ModalFrame, viewerFrame: Frame.ViewerFrame, chatBars: Frame.ChatBars, toasts: Frame.Toasts, appEnv: Frame.AppEnv,
-  calTab: Cal.CalTab, calTodo: Cal.TodoForm, calDetail: Cal.EventDetail, calEvent: Cal.EventForm, healthAdd: Cal.HealthAdd, healthDetail: Cal.HealthDetail };
+  screens: Screens, legal: Legal, calTab: Cal.CalTab, calTodo: Cal.TodoForm, calDetail: Cal.EventDetail, calEvent: Cal.EventForm, healthAdd: Cal.HealthAdd, healthDetail: Cal.HealthDetail };
+// 화면 위에 뜨는 층들: 개발자 바 · 올리기 진행 바 · 스토리 보기 · 댓글 시트 · 사진/영상 편집기.
+// 앱은 무엇이 떠 있는지(목록)만 넘기고, 그릇(바깥 div)과 안쪽은 여기서 그림.
+function LayerBody({ it }) { const C = SHEETS[it.kind]; return <ActionsCtx.Provider value={it.act}><C key={it.kind + ':' + (it.m.key || '')} m={it.m} /></ActionsCtx.Provider>; }
+function CmtLayer({ it }) {   // 아래에서 올라오는 효과: 처음엔 닫힌 상태로 그리고 다음 프레임에 open
+  const [shown, setShown] = useState(false);
+  useEffect(() => { const r = requestAnimationFrame(() => setShown(true)); return () => cancelAnimationFrame(r); }, []);
+  return <div id={it.closing ? undefined : 'cmtSheet'} className={'cs-ov' + (shown && !it.closing ? ' open' : '')}><LayerBody it={it} /></div>;
+}
+function Layers({ m }) {
+  return <>
+    {m.dev ? <button id="devBar" onClick={() => m.dev.act.pick()}><LayerBody it={m.dev} /></button> : null}
+    {m.prog ? <div id="upProg" className={'upprog' + (m.prog.hidden ? ' hidden' : '')}><LayerBody it={m.prog} /></div> : null}
+    {m.sv.map(it => <div key={it.key} className="sv-ov"><LayerBody it={it} /></div>)}
+    {m.cmt.map(it => <CmtLayer key={it.key} it={it} />)}
+    {m.ped.map(it => <div key={it.key} className="ped"><LayerBody it={it} /></div>)}
+  </>;
+}
+SHEETS.layers = Layers;
 export function openSheet(container, kind, model, actions) {
   const C = SHEETS[kind]; if (!C) throw new Error('unknown sheet ' + kind);
   mount(container, <C key={kind + ':' + (model.key || '')} m={model} />, actions);
@@ -58,4 +78,5 @@ export { setLinkFetcher } from './LinkCard.jsx';
 export { setProfileOpener } from './profile.js';
 export { parseHash } from './Frame.jsx';
 export { runBack } from './backstack.js';
-export const version = 'react-20';
+export { chatBottom } from './Chat.jsx';
+export const version = 'react-21';

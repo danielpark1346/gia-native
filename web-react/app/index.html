@@ -1292,142 +1292,8 @@ span.av-s{display:inline-grid}
 <body>
 
 <!-- ===== 설정 필요 ===== -->
-<section id="s-setup" class="screen hidden">
-  <div class="gate"><div class="hero">🔧</div><h1>설정이 필요해요</h1>
-    <p>index.html 상단의 <b>SUPABASE_ANON_KEY</b> 에<br>Supabase 대시보드 → Project Settings → API 의<br><b>anon / publishable key</b> 를 붙여넣어 주세요.</p></div>
-</section>
-
-<!-- ===== 초대 입장 ===== -->
-<section id="s-gate" class="screen hidden">
-  <div class="gate">
-    <img src="icons/gia-192.png" alt="Gia" style="width:96px;height:96px;border-radius:24px;margin-bottom:18px;box-shadow:0 12px 44px rgba(255,79,139,.38)">
-    <p style="margin-top:0"><b style="font-family:'Nanum Pen Script',cursive;font-size:30px;line-height:1.15;color:var(--ink);font-weight:400;display:inline-block;margin-bottom:2px">지아 아빠가 만든<br>우리 가족 첫 육아 SNS</b><br><span style="color:var(--sub)">아기의 오늘을 남기고,<br>사진은 믿는 가족끼리만 함께 봐요.</span></p>
-    <form id="gateForm" autocomplete="off">
-      <label>가족 초대코드 <span class="muted" style="font-weight:400">(받았다면 입력)</span></label>
-      <input id="gCode" type="text" placeholder="예: 835CF6" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="6" style="text-transform:uppercase">
-      <label>전화번호 <span class="muted" style="font-weight:400">(인증 필요)</span></label>
-      <div class="pwbox"><input id="gPhone" type="tel" inputmode="numeric" placeholder="010-1234-5678" required><button type="button" class="pweye" id="gSend">인증받기</button></div>
-      <div id="gCodeWrap" class="hidden" style="margin-top:8px">
-        <label>인증번호</label>
-        <div class="pwbox"><input id="gCodeNum" inputmode="numeric" placeholder="6자리 숫자" maxlength="6"><button type="button" class="pweye" id="gVerify">확인</button></div>
-        <small class="muted" id="gCodeHint"></small>
-      </div>
-      <div class="err" id="gErr"></div>
-      <button class="primary" style="margin-top:10px">들어가기</button>
-    </form>
-    <div class="gate-or"><span>또는</span></div>
-    <button type="button" class="ghost gate-create" id="goCreate">✨ 새 가족 시작하기</button>
-    <div style="margin-top:20px;text-align:center;font-size:11px;color:var(--sub);opacity:.5;line-height:1.6">
-      © BONDI · <span id="lgPriv" style="text-decoration:underline;cursor:pointer">개인정보처리방침</span> <span style="opacity:.5">|</span> <span id="lgTerms" style="text-decoration:underline;cursor:pointer">이용약관</span>
-    </div>
-  </div>
-</section>
-
-<!-- ===== 새 가족: 1단계 본인 정보 ===== -->
-<section id="s-create" class="screen hidden">
-  <div class="gate">
-    <img src="icons/gia-192.png" alt="Gia" style="width:84px;height:84px;border-radius:21px;margin-bottom:14px;box-shadow:0 10px 36px rgba(255,79,139,.34)">
-    <p style="margin-top:0"><b style="font-family:'Nanum Pen Script',cursive;font-size:28px;line-height:1.15;color:var(--ink);font-weight:400;display:inline-block;margin-bottom:2px">우리 가족 SNS를 시작해요</b><br><span style="color:var(--sub)">먼저 본인 정보를 입력해주세요.</span></p>
-    <form id="createForm" autocomplete="off">
-      <label>본인 실명</label>
-      <input id="cReal" maxlength="20" placeholder="홍길동" required>
-      <label>나는</label>
-      <div class="segpick" id="cRole">
-        <button type="button" data-r="mom" class="spk">🤱 엄마</button>
-        <button type="button" data-r="dad" class="spk">🧑 아빠</button>
-      </div>
-      <label>내 전화번호 <span class="muted" style="font-weight:400">(인증 필요)</span></label>
-      <div class="pwbox"><input id="cPhone" type="tel" inputmode="numeric" placeholder="010-1234-5678" required><button type="button" class="pweye" id="cSend">인증받기</button></div>
-      <div id="cCodeWrap" class="hidden" style="margin-top:8px">
-        <label>인증번호</label>
-        <div class="pwbox"><input id="cCode" inputmode="numeric" placeholder="6자리 숫자" maxlength="6"><button type="button" class="pweye" id="cVerify">확인</button></div>
-        <small class="muted" id="cCodeHint"></small>
-      </div>
-      <div style="margin-top:14px;display:flex;flex-direction:column;gap:8px">
-        <label style="display:flex;align-items:center;gap:8px;font-weight:400;font-size:13px;cursor:pointer;margin:0"><input type="checkbox" id="agPriv" style="width:18px;height:18px;flex:none;accent-color:var(--accent)"><span><span id="agPrivLink" style="text-decoration:underline">개인정보처리방침</span>에 동의합니다</span></label>
-        <label style="display:flex;align-items:center;gap:8px;font-weight:400;font-size:13px;cursor:pointer;margin:0"><input type="checkbox" id="agTerms" style="width:18px;height:18px;flex:none;accent-color:var(--accent)"><span><span id="agTermsLink" style="text-decoration:underline">이용약관</span>에 동의합니다</span></label>
-      </div>
-      <div class="err" id="cErr"></div>
-      <button class="primary" id="cNext1" style="margin-top:12px">다음</button>
-      <button type="button" class="ghost" id="cBack" style="margin-top:8px">← 이미 초대받았어요 (참여하기)</button>
-    </form>
-  </div>
-</section>
-
-<!-- ===== 새 가족: 2단계 닉네임·프로필 ===== -->
-<section id="s-welcome" class="screen hidden">
-  <div class="gate">
-    <div class="hero">🎉</div>
-    <h1>본인 프로필을 설정해요</h1>
-    <p>가족들이 알아볼 수 있게<br>닉네임과 프로필 사진을 정해주세요.</p>
-    <form id="welcomeForm">
-      <div class="ob-avwrap"><button type="button" class="ob-av" id="wcAvBtn"><span id="wcAvPrev">＋</span></button><small>프로필 사진 (선택)</small><input type="file" id="wcAvFile" accept="image/*" hidden></div>
-      <label>내 닉네임 <span class="muted" style="font-weight:400">(가족에게 보이는 호칭)</span></label>
-      <input id="wcNick" maxlength="20" required>
-      <div class="chips" id="wcChips"></div>
-      <div class="err" id="wcErr"></div>
-      <button class="primary" style="margin-top:10px">다음</button>
-    </form>
-  </div>
-</section>
-
-<!-- ===== 새 가족: 3단계 아기 프로필 ===== -->
-<section id="s-baby" class="screen hidden">
-  <div class="gate">
-    <div class="hero">👶</div>
-    <h1>아기 프로필</h1>
-    <p>우리 아기를 등록해주세요.<br>아래 ＋ 아기 추가를 누르면 입력창이 떠요.</p>
-    <form id="babyForm" autocomplete="off">
-      <div id="obBabyList"></div>
-      <button type="button" class="ghost" id="obAddBaby" style="width:100%;margin-top:4px">＋ 아기 추가 <span class="muted" style="font-weight:400;font-size:12px">(쌍둥이·형제자매는 더 추가)</span></button>
-      <div class="err" id="cErr2"></div>
-      <button class="primary" id="cGo" style="margin-top:12px" disabled>가족 만들기</button>
-      <button type="button" class="ghost" id="cBabyBack" style="margin-top:8px">← 이전</button>
-    </form>
-  </div>
-</section>
-
-<!-- ===== 새 가족: 가족 초대 ===== -->
-<section id="s-invite" class="screen hidden">
-  <div class="gate">
-    <div class="hero">👨‍👩‍👧</div>
-    <h1>가족을 초대해요</h1>
-    <p>초대할 가족의 전화번호를 등록해주세요.<br>초대받은 가족은 <b>본인 번호 인증</b>으로 입장해요.<br><span class="muted">나중에 설정에서도 할 수 있어요.</span></p>
-    <form id="inviteForm" autocomplete="off">
-      <label>가족 초대 <span class="muted" style="font-weight:400">(선택)</span></label>
-      <div class="row"><input id="obPhone" type="tel" inputmode="numeric" placeholder="010-0000-0000"><button type="button" class="ghost" id="obPick" title="연락처에서 불러오기" style="flex:0 0 auto;padding:0 14px;font-size:20px">📇</button></div>
-      <div class="row" style="margin-top:6px"><input id="obLabel" placeholder="관계·호칭 (예: 외할머니)"></div>
-      <label style="margin-top:8px">공개 단계 <span class="muted" style="font-weight:400;font-size:12px">(볼 수 있는 사진 범위)</span></label>
-      <select id="obChon"><option value="0">💑 엄마·아빠 (배우자 · 관리자)</option><option value="1">가족 (가장 가까운 가족)</option><option value="2" selected>친척 (할머니·삼촌 등)</option><option value="99">친구 (모두 공개)</option></select>
-      <div id="obSideBox" style="margin-top:6px"><label>아빠쪽 / 엄마쪽</label>
-        <select id="obSide"><option value="P" selected>👨 아빠쪽</option><option value="M">👩 엄마쪽</option></select></div>
-      <button type="button" class="ghost" id="obAdd" style="width:100%;margin-top:8px">＋ 초대 명단에 추가</button>
-      <div id="obList" class="ob-list"></div>
-      <div class="err" id="obErr"></div>
-      <button type="button" class="primary" id="obDone" style="margin-top:12px">시작하기</button>
-      <button type="button" class="ghost" id="obSkip" style="margin-top:8px">나중에 하기</button>
-    </form>
-  </div>
-</section>
-
-<!-- ===== 닉네임 ===== -->
-<section id="s-nick" class="screen hidden">
-  <div class="gate">
-    <div class="hero">🙌</div>
-    <h1>환영해요!</h1>
-    <p>가족들이 알아볼 수 있게<br>닉네임을 입력해주세요.<br><b style="color:var(--accent)" id="nickChon"></b></p>
-    <form id="nickForm">
-      <div class="ob-avwrap"><button type="button" class="ob-av" id="nckAvBtn"><span id="nckAvPrev">＋</span></button><small>프로필 사진 (선택)</small><input type="file" id="nckAvFile" accept="image/*" hidden></div>
-      <label>본인 실명</label>
-      <input id="nickReal" maxlength="20" placeholder="홍길동" required>
-      <label style="margin-top:12px">닉네임 <span class="muted" style="font-weight:400">(가족에게 보이는 호칭)</span></label>
-      <input id="nickIn" maxlength="20" placeholder="예: 외할머니, 큰삼촌" required>
-      <div class="chips" id="nickChips"></div>
-      <div class="err" id="nErr"></div>
-      <button class="primary" style="margin-top:10px">시작하기</button>
-    </form>
-  </div>
-</section>
+<!-- 로그인·가입·첫 설정 화면은 React (web-react/src/Onboarding.jsx) -->
+<span id="screensSlot" style="display:contents"></span>
 
 <!-- ===== 메인 앱 ===== -->
 <div id="s-app" class="app hidden">
@@ -1556,24 +1422,39 @@ span.av-s{display:inline-grid}
 <span id="modalSlot" style="display:contents"><div id="modal" class="modal hidden"><div class="sheet" id="sheet"></div></div></span>
 <span id="viewerSlot" style="display:contents"><div id="viewer" class="viewer hidden"><div class="viewer-box" id="viewerBox"></div><div id="viewerNav"></div><div class="viewer-bar"><button id="viewerSave">⬇ 저장</button><button id="viewerShare"><svg class="i" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-4px;width:18px;height:18px;margin-right:5px"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4"/></svg>공유</button></div><button id="viewerX" class="viewer-x">✕</button></div></span>
 
-<span id="toastSlot" style="display:contents"></span><span id="appEnvSlot" hidden></span>
+<span id="toastSlot" style="display:contents"></span><span id="appEnvSlot" hidden></span><span id="layerSlot" style="display:contents"></span>
 <script src="react/gia-react.js"></script>
 <script>
 // React 탭 화면 틀 (web-react/src/Shell.jsx Panes): 다른 코드가 화면 안 요소를 찾기 전에 먼저 그림.
 // 안쪽 내용은 처음 HTML 그대로 한 번만 넣고, 보이기·숨기기와 앨범 좌우 밀기만 React가 맡음.
 const PANE_HTML = window.GiaReact ? ['album', 'today', 'cal', 'feed'].map(id => ({ id, html: { __html: id === 'cal' ? '<span id="calSlot" style="display:contents"></span>' : document.getElementById('p-' + id).innerHTML } })) : null;   // 캘린더 탭 안쪽은 React(Calendar.jsx)
+let PANE_SCROLL = null;   // React 화면 스크롤 명령 { n, top | sel, block }
 function renderPanes() {
   let tab = 'album'; try { tab = S.tab || 'album'; } catch (_) {}
-  GiaReact.openSheet(document.getElementById('main'), 'panes', { key: 'pn', tab, panes: PANE_HTML },
-    { swipe: v => { if (S.albumView !== v) { S.albumView = v; LS.set('jia_albumview', v); renderAlbum(); reloadPosts(); $('#main').scrollTop = 0; } } });
+  GiaReact.openSheet(document.getElementById('main'), 'panes', { key: 'pn', tab, panes: PANE_HTML, scroll: PANE_SCROLL },
+    { swipe: v => { if (S.albumView !== v) { S.albumView = v; LS.set('jia_albumview', v); renderAlbum(); reloadPosts(); mainTop(); } } });
 }
 if (window.GiaReact) renderPanes();
+// 화면 스크롤: React는 Shell.jsx Panes가, 기존은 직접
+function mainScroll(o) { if (!window.GiaReact) { if (o.top) $('#main').scrollTop = 0; else document.querySelector(o.sel)?.scrollIntoView({ behavior: 'smooth', ...(o.block ? { block: o.block } : {}) }); return; }
+  PANE_SCROLL = { ...o, n: (PANE_SCROLL ? PANE_SCROLL.n : 0) + 1 }; renderPanes(); }
+const mainTop = () => mainScroll({ top: true });
+// 게시물 카드로 이동 + 테두리 강조(hl ms). React는 Feed.jsx가
+let FEED_FOCUS = null;
+function focusCard(pid, block, hl) {
+  if (window.GiaReact) { FEED_FOCUS = { pid, block, hl, n: (FEED_FOCUS ? FEED_FOCUS.n : 0) + 1 }; renderAlbum(); return; }
+  const el = $(`.card[data-id="${pid}"]`); if (!el) return; el.scrollIntoView({ behavior: 'smooth', block });
+  if (hl) { el.style.transition = 'box-shadow .3s'; el.style.boxShadow = '0 0 0 3px var(--accent2)'; setTimeout(() => el.style.boxShadow = '', hl); }
+}
+// 화면 위에 뜨는 층 (main.jsx Layers): 개발자 바 · 진행 바 · 스토리 · 댓글 시트 · 편집기
+const LY = { dev: null, prog: null, sv: [], cmt: [], ped: [] }; let _lyN = 0;
+function renderLayers() { GiaReact.openSheet(document.getElementById('layerSlot'), 'layers', { key: 'ly', dev: LY.dev, prog: LY.prog && { ...LY.prog }, sv: LY.sv.slice(), cmt: LY.cmt.slice(), ped: LY.ped.slice() }, {}); }
 // React 앱 틀 상태 (web-react/src/Frame.jsx): 바텀시트 틀, 사진 뷰어 틀, 채팅 아래 줄들, 토스트
-const RF = { modal: { open: false, tall: false }, viewer: { open: false }, viewerAct: {}, toasts: [], tid: 0, stkOpen: false, stkReady: false, typing: [] };
+const RF = { body: {}, modal: { open: false, tall: false }, viewer: { open: false }, viewerAct: {}, toasts: [], tid: 0, stkOpen: false, stkReady: false, typing: [] };
 function renderModalFrame() { GiaReact.openSheet(document.getElementById('modalSlot'), 'modalFrame', { key: 'mf', ...RF.modal }, { backdrop: () => closeModal() }); }
 function renderViewerFrame() { GiaReact.openSheet(document.getElementById('viewerSlot'), 'viewerFrame', { key: 'vf', ...RF.viewer }, RF.viewerAct); }
 function renderToasts() { GiaReact.openSheet(document.getElementById('toastSlot'), 'toasts', { key: 'ts', list: RF.toasts.slice() }, {}); }
-function sheetTall() { if (window.GiaReact) { RF.modal.tall = true; renderModalFrame(); } else sheetTall(); }   // 키 큰 바텀시트
+function sheetTall() { if (window.GiaReact) { RF.modal.tall = true; renderModalFrame(); } else $('#sheet').classList.add('tall'); }   // 키 큰 바텀시트
 if (window.GiaReact) { renderModalFrame(); renderViewerFrame(); }
 /* @capgo OTA 롤백 방지: 실행 '즉시'(10초 타임아웃 전) 준비됨 신호. 다른 로직·네트워크보다 최우선. */
 try { var _C0 = window.Capacitor; if (_C0 && _C0.isNativePlatform && _C0.isNativePlatform()) { var _CU0 = (_C0.Plugins && _C0.Plugins.CapacitorUpdater) || window.CapacitorUpdater; if (_CU0 && _CU0.notifyAppReady) _CU0.notifyAppReady(); } } catch (e) {}
@@ -1767,14 +1648,52 @@ const devFilter = (rows) => S.dev ? (rows || []).filter(r => devVis(r.max_chon, 
 const devCommentVis = c => !isBlockedUid(c.created_by) && (!S.dev || isGod() || devVis(c.max_chon, c.vis_side));
 const nameOf = uid => { const ph = S.members[uid]?.phone || (S.phoneOf && S.phoneOf[uid]); return (S.members[uid] || (ph && S.memByPhone && S.memByPhone[ph]))?.nickname || '가족'; };
 const shortName = () => (S.fam.baby_first || (S.fam.baby_name || '아기').replace(/^박/, '')) ;
-function applyBabyTheme() { document.body.classList.toggle('boy', S.fam.baby_gender === 'M'); }
+function applyBabyTheme() { setBoy(S.fam.baby_gender === 'M'); }
+function setBoy(on) { if (window.GiaReact) { RF.body.boy = !!on; renderAppEnv(); } else document.body.classList.toggle('boy', !!on); }   // 남자아기 파란 테마 (React는 AppEnv)
 // 태어난 날 = 생후 0일
 const ageDays = k => S.fam.baby_birth ? Math.round((Date.parse(String(k).slice(0,10)+'T00:00:00Z') - Date.parse(String(S.fam.baby_birth).slice(0,10)+'T00:00:00Z')) / 864e5) : null;
 const ageLabel = n => n === 0 ? '태어난 날 🎉' : `생후 ${n}일`;
 
 function show(id) {
+  if (window.GiaReact) { SCR.cur = id; renderScreens(); return; }   // React 로그인·가입 화면 (Onboarding.jsx)
   ['setup','gate','create','welcome','baby','invite','nick','app'].forEach(s => $('#s-' + s).classList.toggle('hidden', s !== id));
 }
+// React 로그인·가입·첫 설정 화면: 지금 화면 · 초대받은 사람 닉네임 기본값 · 새 가족 처음부터(reset) · 초대 명단 비우기(inviteN)
+const SCR = { cur: null, nick: null, reset: 0, inviteN: 0 };
+function renderScreens() { GiaReact.openSheet(document.getElementById('screensSlot'), 'screens', { key: 'scr', ...SCR }, SCREEN_ACT); }
+const SCREEN_ACT = {
+  show: id => show(id),
+  otpSend: async phone => { try { await otpSend(phone); return {}; } catch (e) { return { error: String(e.message || e) }; } },
+  otpVerify: async (phone, code, kind) => {
+    try { const r = await otpVerify(phone, code); if (!r.verified) throw new Error('wrong_code');
+      let note = null;
+      if (kind === 'create') { try { const { data: reg } = await sb.rpc('phone_registered', { p_phone: phone }); note = reg && reg.has_space ? 'space' : reg && reg.registered ? 'reg' : null; } catch (_) {} }
+      return { note };
+    } catch (err) { return { error: String(err.message || err) }; } },
+  join: async ({ phone, code }) => {
+    try {
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) return { noSession: true, error: '' };   // verifyOtp로 폰 고정 세션이 생겼어야 함
+      let joined = false;
+      if (code) { const { error: ce } = await sb.rpc('join_by_code', { p_phone: phone, p_code: code }); if (!ce) joined = true; else if (!String(ce.message || ce).includes('bad_code')) throw ce; }
+      if (!joined && !code) { try { const { data: sp } = await sb.rpc('my_spaces'); if (Array.isArray(sp) && sp.length) { await afterAuth(); return null; } } catch (_) {} }
+      if (!joined) { const { error } = await sb.rpc('join_family', { p_phone: phone, p_code: code }); if (error) throw error; }
+      await afterAuth(); return null;
+    } catch (err) { return { error: String(err.message || err) }; } },
+  legal: w => openLegal(w),
+  addBaby: cb => openOnbBabyModal(cb),
+  createFamily: async f => { try { await createFamilyFlow(f); SCR.inviteN++; show('invite'); return null; } catch (err) { return { error: String(err.message || err) }; } },
+  addInvite: async v => { const { error } = await sb.from('invites').upsert({ phone: v.phone, label: v.label, chon: v.chon, side: v.side, role: v.chon === 0 ? 'parent' : 'family' }); return error ? error.message : null; },
+  rmInvite: async phone => { try { await sb.from('invites').delete().eq('phone', phone).eq('family_id', S.me.family_id); } catch (e) {} },
+  pickContact: () => pickContactData(),
+  fmtPhone: p => fmtPhone(p), chonName: c => CHON[c] ? CHON[c].n : '친척',
+  finish: () => { S.tab = 'album'; startApp(); setTab('album'); },
+  saveNick: async ({ nick, real, av }, uploading) => {
+    const { error } = await sb.rpc('set_nickname', { p_nickname: nick, p_real_name: real }); if (error) return error.message;
+    S.me.nickname = nick;
+    if (av) { uploading(); await uploadOnbAvatar(av); }
+    startApp(); return null; },
+};
 
 /* =========================================================
  *  부팅 / 입장
@@ -1829,16 +1748,18 @@ async function afterAuth() {
       S.me = { ...me, family_id: godFam };
     }
   } catch (_) {}
-  if (!me.nickname) { renderNickChips();
+  if (!me.nickname) { if (!window.GiaReact) renderNickChips();
     let invLabel = '';
     try { const { data: inv } = await sb.from('invites').select('label').eq('phone', me.phone).eq('family_id', me.family_id).maybeSingle(); invLabel = (inv?.label || '').trim(); } catch (e) {}
+    const chonText = `${CHON[me.chon ?? 99].n} (${CHON[me.chon ?? 99].who})로 초대되었어요`;
+    if (window.GiaReact) { SCR.nick = { label: invLabel, chonText, n: (SCR.nick ? SCR.nick.n : 0) + 1 }; return show('nick'); }
     $('#nickIn').value = invLabel;
     $('#nickIn').placeholder = invLabel || '예: 외할머니, 큰삼촌';
-    $('#nickChon').textContent = `${CHON[me.chon ?? 99].n} (${CHON[me.chon ?? 99].who})로 초대되었어요`; return show('nick'); }
+    $('#nickChon').textContent = chonText; return show('nick'); }
   startApp();
 }
 
-document.addEventListener('click', e => { const b = e.target.closest('.pweye'); if (!b || !b.dataset.for) return;
+window.GiaReact || document.addEventListener('click', e => { const b = e.target.closest('.pweye'); if (!b || !b.dataset.for) return;
   const i = document.getElementById(b.dataset.for); if (!i) return; i.classList.toggle('show'); b.textContent = i.classList.contains('show') ? '숨기기' : '보기'; });
 
 /* 휴대폰 인증 (Vonage Verify 엣지함수) */
@@ -1874,7 +1795,7 @@ function onSendResult(r, { wrap, hint, focus, btn, err }) {
 
 /* 초대 입장: 폰 인증 */
 const GV = { verified: false };
-$('#gSend') && ($('#gSend').onclick = async () => {
+window.GiaReact || $('#gSend') && ($('#gSend').onclick = async () => {
   const phone = digits($('#gPhone').value); $('#gErr').textContent = '';
   if (phone.length < 10) { $('#gErr').textContent = '전화번호를 정확히 입력해주세요.'; return; }
   $('#gSend').disabled = true;
@@ -1887,7 +1808,7 @@ $('#gSend') && ($('#gSend').onclick = async () => {
     $('#gSend').disabled = false;
   }
 });
-$('#gVerify') && ($('#gVerify').onclick = async () => {
+window.GiaReact || $('#gVerify') && ($('#gVerify').onclick = async () => {
   const phone = digits($('#gPhone').value), code = ($('#gCodeNum').value || '').trim(); $('#gErr').textContent = '';
   $('#gVerify').disabled = true;
   try {
@@ -1900,8 +1821,8 @@ $('#gVerify') && ($('#gVerify').onclick = async () => {
     $('#gErr').textContent = m.includes('expired') ? '인증번호가 만료됐어요. 다시 받아주세요.' : (m.includes('invalid') || m.includes('token') || m.includes('wrong')) ? '인증번호가 맞지 않아요.' : '인증 실패: ' + (err.message || err);
   } finally { $('#gVerify').disabled = false; }
 });
-$('#gCodeNum') && $('#gCodeNum').addEventListener('input', () => { if (($('#gCodeNum').value || '').replace(/\D/g, '').length >= 6 && !$('#gVerify').disabled) $('#gVerify').click(); });
-$('#gateForm').addEventListener('submit', async e => {
+window.GiaReact || $('#gCodeNum') && $('#gCodeNum').addEventListener('input', () => { if (($('#gCodeNum').value || '').replace(/\D/g, '').length >= 6 && !$('#gVerify').disabled) $('#gVerify').click(); });
+window.GiaReact || $('#gateForm').addEventListener('submit', async e => {
   e.preventDefault();
   const btn = e.target.querySelector('button.primary'); $('#gErr').textContent = '';
   if (!GV.verified) { $('#gErr').textContent = '전화번호 인증을 먼저 해주세요.'; return; }
@@ -1961,26 +1882,26 @@ function legalHTML(which) {
       <p class="muted" style="margin-top:10px">시행일: ${LEGAL_DATE} · © BONDI</p>
     </div>`;
 }
-function openLegal(which) { openModal(legalHTML(which)); }
-$('#lgPriv') && ($('#lgPriv').onclick = () => openLegal('privacy'));
-$('#lgTerms') && ($('#lgTerms').onclick = () => openLegal('terms'));
-$('#agPrivLink') && ($('#agPrivLink').onclick = e => { e.preventDefault(); e.stopPropagation(); openLegal('privacy'); });
-$('#agTermsLink') && ($('#agTermsLink').onclick = e => { e.preventDefault(); e.stopPropagation(); openLegal('terms'); });
+function openLegal(which) { if (window.GiaReact) return openReactSheet('legal', { key: 'lg' + which, which, date: LEGAL_DATE }, {}); openModal(legalHTML(which)); }
+window.GiaReact || $('#lgPriv') && ($('#lgPriv').onclick = () => openLegal('privacy'));
+window.GiaReact || $('#lgTerms') && ($('#lgTerms').onclick = () => openLegal('terms'));
+window.GiaReact || $('#agPrivLink') && ($('#agPrivLink').onclick = e => { e.preventDefault(); e.stopPropagation(); openLegal('privacy'); });
+window.GiaReact || $('#agTermsLink') && ($('#agTermsLink').onclick = e => { e.preventDefault(); e.stopPropagation(); openLegal('terms'); });
 
 /* ----- 새 가족 만들기 (온보딩) ----- */
-$('#goCreate').addEventListener('click', () => { $('#cErr').textContent = ''; CF.real = null; CF.nick = null; CF.gender = null; CF.babyPhoto = null; CF.babies = []; OBAV.wc = null; show('create'); });
-$('#cBack').addEventListener('click', () => show('gate'));
+window.GiaReact || $('#goCreate').addEventListener('click', () => { $('#cErr').textContent = ''; CF.real = null; CF.nick = null; CF.gender = null; CF.babyPhoto = null; CF.babies = []; OBAV.wc = null; show('create'); });
+window.GiaReact || $('#cBack').addEventListener('click', () => show('gate'));
 const CF = { gender: null, role: null, verified: false, babies: [] };
 function cUpdateBtn() {
   $('#cGo').disabled = !(CF.role && CF.verified && (CF.babies && CF.babies.length));
 }
-document.addEventListener('click', e => {
+window.GiaReact || document.addEventListener('click', e => {
   const sp = e.target.closest('#cRole .spk'); if (!sp) return;   // 1단계 역할 선택
   const wrap = sp.parentElement; wrap.querySelectorAll('.spk').forEach(x => x.classList.remove('on')); sp.classList.add('on');
   CF.role = sp.dataset.r; cUpdateBtn();
 });
-$('#obAddBaby') && ($('#obAddBaby').onclick = () => openOnbBabyModal());
-$('#cSend').addEventListener('click', async () => {
+window.GiaReact || $('#obAddBaby') && ($('#obAddBaby').onclick = () => openOnbBabyModal());
+window.GiaReact || $('#cSend').addEventListener('click', async () => {
   const phone = digits($('#cPhone').value); $('#cErr').textContent = '';
   if (phone.length < 10) { $('#cErr').textContent = '전화번호를 정확히 입력해주세요.'; return; }
   $('#cSend').disabled = true;
@@ -1993,7 +1914,7 @@ $('#cSend').addEventListener('click', async () => {
     $('#cSend').disabled = false;
   }
 });
-$('#cVerify').addEventListener('click', async () => {
+window.GiaReact || $('#cVerify').addEventListener('click', async () => {
   const phone = digits($('#cPhone').value), code = ($('#cCode').value || '').trim(); $('#cErr').textContent = '';
   $('#cVerify').disabled = true;
   try {
@@ -2010,9 +1931,9 @@ $('#cVerify').addEventListener('click', async () => {
     $('#cErr').textContent = m.includes('expired') ? '인증번호가 만료됐어요. 다시 받아주세요.' : (m.includes('invalid') || m.includes('token') || m.includes('wrong')) ? '인증번호가 맞지 않아요.' : '인증 실패: ' + (err.message || err);
   } finally { $('#cVerify').disabled = false; }
 });
-$('#cCode') && $('#cCode').addEventListener('input', () => { if (($('#cCode').value || '').replace(/\D/g, '').length >= 6 && !$('#cVerify').disabled) $('#cVerify').click(); });
+window.GiaReact || $('#cCode') && $('#cCode').addEventListener('input', () => { if (($('#cCode').value || '').replace(/\D/g, '').length >= 6 && !$('#cVerify').disabled) $('#cVerify').click(); });
 /* 1단계: 본인 실명·역할·전화 인증 → 다음(닉네임/프로필 단계로) */
-$('#createForm').addEventListener('submit', e => {
+window.GiaReact || $('#createForm').addEventListener('submit', e => {
   e.preventDefault(); $('#cErr').textContent = '';
   const real = $('#cReal').value.trim();
   if (!real) { $('#cErr').textContent = '본인 실명을 입력해주세요.'; return; }
@@ -2028,55 +1949,23 @@ $('#createForm').addEventListener('submit', e => {
 });
 
 /* 2단계: 닉네임·프로필 저장(보류) → 아기 프로필 단계로 */
-$('#welcomeForm').addEventListener('submit', e => {
+window.GiaReact || $('#welcomeForm').addEventListener('submit', e => {
   e.preventDefault();
   const nick = $('#wcNick').value.trim(); if (!nick) { $('#wcErr').textContent = '닉네임을 입력해주세요.'; return; }
   $('#wcErr').textContent = ''; CF.nick = nick;
   renderObBabyList();
   show('baby');
 });
-$('#cBabyBack') && ($('#cBabyBack').onclick = () => show('welcome'));
+window.GiaReact || $('#cBabyBack') && ($('#cBabyBack').onclick = () => show('welcome'));
 
 /* 3단계: 아기 프로필 입력 → 가족 생성 + 닉네임/프로필 저장 */
-$('#babyForm').addEventListener('submit', async e => {
+window.GiaReact || $('#babyForm').addEventListener('submit', async e => {
   e.preventDefault();
   if (!CF.verified) { $('#cErr2').textContent = '전화번호 인증을 먼저 해주세요.'; return; }
   const list = [...(CF.babies || [])];
   if (!list.length) { $('#cErr2').textContent = '＋ 아기 추가를 눌러 한 명 이상 등록해주세요.'; return; }
   const btn = $('#cGo'); btn.disabled = true; $('#cErr2').textContent = '';
-  const uploadBabyPhoto = async (file, apply) => { try {
-    const blob = await cropSquare(file, 400);
-    const path = `${(await sb.auth.getSession()).data.session.user.id}/baby/${crypto.randomUUID()}.jpg`;
-    const { error: ue } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
-    if (!ue) await apply(path);
-  } catch (_) {} };
-  try {
-    const first = list[0];
-    const { data: cf, error } = await sb.rpc('create_family', {
-      p_baby_surname: first.sur, p_baby_first: first.first,
-      p_gender: first.gender, p_birth: first.birth,
-      p_role: CF.role, p_phone: digits($('#cPhone').value), p_real_name: CF.real || null });
-    if (error) throw error;
-    const { data: { session } } = await sb.auth.getSession();
-    if (cf && cf.family_id) setActiveFam(cf.family_id);
-    const { data: me } = await sb.from('members').select('*').eq('user_id', session.user.id).eq('family_id', cf && cf.family_id).maybeSingle();
-    S.me = me; await loadFamily(); await loadBabies();
-    // 2단계에서 정한 닉네임·실명 저장
-    try { const nick = CF.nick || (first.first + ' ' + (CF.role === 'dad' ? '아빠' : '엄마'));
-      await sb.rpc('set_nickname', { p_nickname: nick, p_real_name: CF.real || null }); if (S.me) S.me.nickname = nick; } catch (_) {}
-    // 2단계에서 고른 본인 프로필 사진
-    if (OBAV.wc) { try { await uploadOnbAvatar(OBAV.wc); } catch (_) {} }
-    // 첫 아기 사진
-    if (first.photo) { await uploadBabyPhoto(first.photo, async path => {
-      await sb.rpc('update_family', { p_baby_name: S.fam.baby_name, p_baby_birth: S.fam.baby_birth || null, p_feed_interval_min: intervalMin(), p_baby_gender: S.fam.baby_gender, p_baby_photo: path });
-      if (S.babies[0]) await sb.rpc('update_baby', { p_id: S.babies[0].id, p_photo: path }); await loadFamily(); await loadBabies(); }); }
-    // 추가 아기들
-    for (const ex of list.slice(1)) { try {
-      const { data: nid } = await sb.rpc('add_baby', { p_first: ex.first, p_surname: ex.sur || null, p_gender: ex.gender, p_birth: ex.birth, p_feed_interval_min: ex.feed || 180 });
-      if (ex.photo && nid) await uploadBabyPhoto(ex.photo, path => sb.rpc('update_baby', { p_id: nid, p_photo: path }));
-    } catch (_) {} }
-    if (list.length > 1) await loadBabies();
-    try { loadAllBabies(); } catch (_) {}
+  try { await createFamilyFlow({ phone: digits($('#cPhone').value), role: CF.role, real: CF.real || null, nick: CF.nick, av: OBAV.wc, babies: list });
     $('#obList') && ($('#obList').innerHTML = ''); _obInv = [];
     show('invite');
   } catch (err) {
@@ -2091,9 +1980,58 @@ $('#babyForm').addEventListener('submit', async e => {
     btn.disabled = false;
   }
 });
+// 가족 만들기 (서버): 첫 아기로 가족 생성 → 닉네임·실명 → 본인 프로필 사진 → 아기 사진 → 추가 아기들. 실패하면 throw
+async function createFamilyFlow({ phone, role, real, nick, av, babies: list }) {
+  const uploadBabyPhoto = async (file, apply) => { try {
+    const blob = await cropSquare(file, 400);
+    const path = `${(await sb.auth.getSession()).data.session.user.id}/baby/${crypto.randomUUID()}.jpg`;
+    const { error: ue } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
+    if (!ue) await apply(path);
+  } catch (_) {} };
+  {
+    const first = list[0];
+    const { data: cf, error } = await sb.rpc('create_family', {
+      p_baby_surname: first.sur, p_baby_first: first.first,
+      p_gender: first.gender, p_birth: first.birth,
+      p_role: role, p_phone: phone, p_real_name: real || null });
+    if (error) throw error;
+    const { data: { session } } = await sb.auth.getSession();
+    if (cf && cf.family_id) setActiveFam(cf.family_id);
+    const { data: me } = await sb.from('members').select('*').eq('user_id', session.user.id).eq('family_id', cf && cf.family_id).maybeSingle();
+    S.me = me; await loadFamily(); await loadBabies();
+    // 2단계에서 정한 닉네임·실명 저장
+    try { const nk = nick || (first.first + ' ' + (role === 'dad' ? '아빠' : '엄마'));
+      await sb.rpc('set_nickname', { p_nickname: nk, p_real_name: real || null }); if (S.me) S.me.nickname = nk; } catch (_) {}
+    // 2단계에서 고른 본인 프로필 사진
+    if (av) { try { await uploadOnbAvatar(av); } catch (_) {} }
+    // 첫 아기 사진
+    if (first.photo) { await uploadBabyPhoto(first.photo, async path => {
+      await sb.rpc('update_family', { p_baby_name: S.fam.baby_name, p_baby_birth: S.fam.baby_birth || null, p_feed_interval_min: intervalMin(), p_baby_gender: S.fam.baby_gender, p_baby_photo: path });
+      if (S.babies[0]) await sb.rpc('update_baby', { p_id: S.babies[0].id, p_photo: path }); await loadFamily(); await loadBabies(); }); }
+    // 추가 아기들
+    for (const ex of list.slice(1)) { try {
+      const { data: nid } = await sb.rpc('add_baby', { p_first: ex.first, p_surname: ex.sur || null, p_gender: ex.gender, p_birth: ex.birth, p_feed_interval_min: ex.feed || 180 });
+      if (ex.photo && nid) await uploadBabyPhoto(ex.photo, path => sb.rpc('update_baby', { p_id: nid, p_photo: path }));
+    } catch (_) {} }
+    if (list.length > 1) await loadBabies();
+    try { loadAllBabies(); } catch (_) {}
+  }
+}
 
 /* 새 가족 3단계: 가족 초대 (비밀번호 + 명단) */
 let _obInv = [];
+// 연락처에서 한 명 고르기 → { phone, name } (없으면 null)
+async function pickContactData() {
+  if (isNative()) { const r = await nativePickContact(); if (!r) return null; let dn = r.phone; if (dn.startsWith('82')) dn = '0' + dn.slice(2); return { phone: dn, name: r.name || '' }; }
+  if (navigator.contacts && navigator.contacts.select) {
+    try { const sel = await navigator.contacts.select(['name', 'tel'], { multiple: false });
+      const c = (sel && sel[0]) || {}; const tels = [].concat(c.tel || []); const nm = [].concat(c.name || []);
+      let dn = digits(tels.find(t => digits(t).length >= 9) || tels[0] || ''); if (dn.startsWith('82')) dn = '0' + dn.slice(2);
+      const cn = nm.find(x => x && String(x).trim()); return { phone: dn, name: cn ? String(cn).trim() : '' };
+    } catch (e) { return null; }
+  }
+  toast('연락처 불러오기는 앱에서만 돼요'); return null;
+}
 async function obPickContact() {
   if (isNative()) {
     const r = await nativePickContact(); if (!r) return;
@@ -2129,16 +2067,16 @@ async function obAddInvite() {
 async function obFinish() {
   S.tab = 'album'; startApp(); setTab('album');
 }
-$('#obPick').addEventListener('click', obPickContact);
-$('#obChon') && $('#obChon').addEventListener('change', () => { const s = $('#obSideBox'); if (s) s.style.display = +$('#obChon').value === 0 ? 'none' : ''; });
-$('#obAdd').addEventListener('click', obAddInvite);
-$('#obDone').addEventListener('click', obFinish);
-$('#obSkip').addEventListener('click', () => { S.tab = 'album'; startApp(); setTab('album'); });
+window.GiaReact || $('#obPick').addEventListener('click', obPickContact);
+window.GiaReact || $('#obChon') && $('#obChon').addEventListener('change', () => { const s = $('#obSideBox'); if (s) s.style.display = +$('#obChon').value === 0 ? 'none' : ''; });
+window.GiaReact || $('#obAdd').addEventListener('click', obAddInvite);
+window.GiaReact || $('#obDone').addEventListener('click', obFinish);
+window.GiaReact || $('#obSkip').addEventListener('click', () => { S.tab = 'album'; startApp(); setTab('album'); });
 
 function renderNickChips() {
   const el = $('#nickChips'); if (el) el.innerHTML = '';   // 닉네임 추천 칩(엄마·아빠 등) 숨김
 }
-$('#nickForm').addEventListener('submit', async e => {
+window.GiaReact || $('#nickForm').addEventListener('submit', async e => {
   e.preventDefault();
   const nick = $('#nickIn').value.trim(); if (!nick) return;
   const real = $('#nickReal').value.trim(); if (!real) { $('#nErr').textContent = '본인 실명을 입력해주세요.'; return; }
@@ -2165,15 +2103,16 @@ async function uploadOnbAvatar(f) {
     await sb.rpc('set_profile', { p_avatar_path: path, p_bio: null });
   } catch (err) { console.warn('onb avatar', err); }
 }
-wireOnbAv('wc', 'wcAvBtn', 'wcAvFile', 'wcAvPrev');
-wireOnbAv('nick', 'nckAvBtn', 'nckAvFile', 'nckAvPrev');
+window.GiaReact || wireOnbAv('wc', 'wcAvBtn', 'wcAvFile', 'wcAvPrev');
+window.GiaReact || wireOnbAv('nick', 'nckAvBtn', 'nckAvFile', 'nckAvPrev');
 
 /* =========================================================
  *  메인
  * ========================================================= */
 function applyRoleUI() {
-  document.body.classList.toggle('is-parent', isParent());
-  document.body.classList.toggle('god-view', isGod());   // 읽기 전용 UI(쓰기 요소 숨김)
+  if (window.GiaReact) { RF.body.parent = isParent(); RF.body.god = isGod(); renderAppEnv(); }   // 화면 표시는 Frame.jsx AppEnv
+  else { document.body.classList.toggle('is-parent', isParent());
+  document.body.classList.toggle('god-view', isGod()); }   // 읽기 전용 UI(쓰기 요소 숨김)
   $$('.parent-only').forEach(el => el.classList.toggle('hidden', !isParent()));
   $$('.fam-only').forEach(el => el.classList.toggle('hidden', isParent()));
   const cf = canFeed();
@@ -2182,6 +2121,10 @@ function applyRoleUI() {
   $$('.js-baby').forEach(el => { const t = typeof shortName === 'function' && S.fam ? shortName() : '지아'; setText(el, t); });
 }
 function renderDevBar() {
+  if (window.GiaReact) {   // 개발자 바는 main.jsx Layers, 화면 표시(dev-on)는 Frame.jsx AppEnv
+    RF.body.dev = !!S.dev;
+    LY.dev = S.dev ? { kind: 'devBar', m: { key: 'd', god: isGod(), label: `${CHON[S.dev.chon]?.n || '가족'}${S.dev.chon !== 0 && S.dev.side && S.dev.side !== 'B' ? ' · ' + (S.dev.side === 'P' ? '아빠쪽' : '엄마쪽') : ''}` }, act: { pick: () => openDevPicker() } } : null;
+    renderLayers(); renderAppEnv(); return; }
   let bar = $('#devBar');
   if (!S.dev) { if (bar && window.GiaReact) GiaReact.unmountSheet(bar); bar && bar.remove(); document.body.classList.remove('dev-on'); return; }
   if (!bar) { bar = document.createElement('button'); bar.id = 'devBar'; document.body.appendChild(bar); bar.onclick = openDevPicker; }
@@ -2375,22 +2318,22 @@ function babyFieldsHTML(b, isNew) {
     <select id="fInt">${[120,150,180,210,240,270,300].map(v => `<option value="${v}" ${v === (b.feed_interval_min || 180) ? 'selected' : ''}>${hm(v)}</option>`).join('')}</select>`;
 }
 // 온보딩 전용: 아기 입력 모달(메모리에만 저장 → 가족 생성 시 일괄 반영)
-function openOnbBabyModal() {
+function openOnbBabyModal(onAdd) {
   if (window.GiaReact) {
     openReactSheet('onbBaby', { key: 'obb' + Date.now(), isNew: true, baby: {}, defaultAvatar: { M: babyAvatarURI('M'), F: babyAvatarURI('F'), none: babyAvatarURI(null) },
       intervals: [120, 150, 180, 210, 240, 270, 300].map(v => ({ v: String(v), t: hm(v) })) }, {
-      previewTheme: g => document.body.classList.toggle('boy', g === 'M'),
+      previewTheme: g => setBoy(g === 'M'),
       save: v => { if (!v.first) return toast('아기 이름을 입력해주세요');
-        CF.babies.push({ first: v.first, sur: v.surname, gender: v.gender, birth: v.birth, photo: v.newFile, feed: v.interval || 180 });
-        closeModal(); renderObBabyList(); cUpdateBtn(); } });
-    _modalThemeRestore = () => document.body.classList.remove('boy');   // 닫으면 테마 원복
+        const b = { first: v.first, sur: v.surname, gender: v.gender, birth: v.birth, photo: v.newFile, feed: v.interval || 180, img: v.newFile ? URL.createObjectURL(v.newFile) : babyAvatarURI(v.gender) };
+        closeModal(); if (onAdd) onAdd(b); else { CF.babies.push(b); renderObBabyList(); cUpdateBtn(); } } });
+    _modalThemeRestore = () => setBoy(false);   // 닫으면 테마 원복
     return;
   }
   openModal(`<div class="sheet-h"><h3 style="flex:1">👶 아기 추가</h3><button data-close>✕</button></div><div class="sec">${babyFieldsHTML({}, true)}
     <button class="primary" id="obbSave" style="margin-top:12px">추가</button></div>`, () => {
     let gsel = null, photoFile = null;
-    _modalThemeRestore = () => document.body.classList.remove('boy');   // 닫으면 테마 원복
-    $$('#fGender .spk').forEach(x => x.onclick = () => { gsel = x.dataset.g; $$('#fGender .spk').forEach(y => y.classList.toggle('on', y === x)); document.body.classList.toggle('boy', gsel === 'M'); const a = $('#bpAv'); if (a && !photoFile) a.src = babyAvatarURI(gsel); });
+    _modalThemeRestore = () => setBoy(false);   // 닫으면 테마 원복
+    $$('#fGender .spk').forEach(x => x.onclick = () => { gsel = x.dataset.g; $$('#fGender .spk').forEach(y => y.classList.toggle('on', y === x)); setBoy(gsel === 'M'); const a = $('#bpAv'); if (a && !photoFile) a.src = babyAvatarURI(gsel); });
     $('#bpPick') && ($('#bpPick').onclick = () => $('#bpFile').click());
     $('#bpFile') && ($('#bpFile').onchange = e => { const f = e.target.files[0]; if (!f) return; photoFile = f; try { $('#bpAv').src = URL.createObjectURL(f); } catch (_) {} });
     $('#obbSave').onclick = () => {
@@ -2420,7 +2363,8 @@ function selectBaby(id) {
   try { renderAlbum(); loadDay(); loadFeeds(); loadGrowth(); } catch (_) {}   // 선택 아기의 수유·하루·성장 리로드
   toast(`${shortName()} 보는 중`, 1400);
 }
-function startNewSpace() { CF.gender = null; CF.role = null; CF.verified = false; CF.babyPhoto = null; CF.real = null; CF.nick = null; CF.babies = []; OBAV.wc = null; show('create'); }
+function startNewSpace() { if (window.GiaReact) { SCR.reset++; return show('create'); }   // React 가입 화면은 처음부터
+  CF.gender = null; CF.role = null; CF.verified = false; CF.babyPhoto = null; CF.real = null; CF.nick = null; CF.babies = []; OBAV.wc = null; show('create'); }
 // React 아기 칩·전환 메뉴 (web-react/src/Album.jsx BabyNav) — renderBabyNav·buildBabyMenu와 같은 계산
 function babyNavModel() {
   const n = ageDays(dkey(new Date())), age = n != null && n >= 0 ? ageLabel(n) : '';
@@ -2625,11 +2569,13 @@ function renderTopRight() {   // 상단 오른쪽 (Shell.jsx TopRight)
 }
 function renderAlbumBar() {   // 앨범 위쪽 줄 (Shell.jsx AlbumBar)
   GiaReact.openSheet($('#albumBar'), 'albumBar', { key: 'ab', view: S.albumView === 'grid' ? 'grid' : 'feed', icons: SHELL_ICONS.bar },
-    { view: v => { S.albumView = v; LS.set('jia_albumview', v); renderAlbum(); reloadPosts(); $('#main').scrollTop = 0; }, cal: () => openAlbumCal() });
+    { view: v => { S.albumView = v; LS.set('jia_albumview', v); renderAlbum(); reloadPosts(); mainTop(); }, cal: () => openAlbumCal() });
 }
+let _chatFocusN = 0;
+function focusChatIn() { if (window.GiaReact) { _chatFocusN++; renderChatInput(); } else { const i = $('#chatIn'); if (i) i.focus(); } }   // 채팅 입력칸에 커서 (React는 ChatInput이 스스로)
 function renderChatInput() {   // 채팅 입력창 (Shell.jsx ChatInput)
   let pend = 0; try { pend = pendImgs.length + pendStk.length; } catch (_) { return; }
-  GiaReact.openSheet($('#chatFormSlot'), 'chatInput', { key: 'ci', icons: SHELL_ICONS.chat, placeholder: S._chatPh || '메시지 입력', pend, desktop: () => matchMedia('(min-width:901px)').matches },
+  GiaReact.openSheet($('#chatFormSlot'), 'chatInput', { key: 'ci', icons: SHELL_ICONS.chat, placeholder: S._chatPh || '메시지 입력', pend, focusN: _chatFocusN, desktop: () => matchMedia('(min-width:901px)').matches },
     { send: body => chatSend(body), files: e => addPendFiles(e), plus: () => openChatAttach(), stk: () => { renderStk(); stkSet('toggle'); },
       typing: () => sendTyping(), focused: () => { setTimeout(scrollChat, 100); setTimeout(scrollChat, 350); } });
 }
@@ -2684,7 +2630,7 @@ function setTab(t) {
   if (window.GiaReact) renderFab(true); else $('#fab').classList.add('hidden');
   if (t === 'chat') { renderChatAll(true); markRead?.(); }
   if (S.me) { clearSeenNotis(); const sec = sectionOfTab(t); if (sec) clearSection(sec); renderSectionDots(); }
-  $('#main').scrollTop = 0;
+  mainTop();
 }
 window.GiaReact || matchMedia('(min-width:901px)').addEventListener('change', () => { if (S.tab === 'chat') setTab('album'); });
 
@@ -2718,19 +2664,20 @@ function openRename() {
 let _modalThemeRestore = null;
 function openModal(html, onMount) {
   _modalThemeRestore = null;   // 새 모달마다 테마 미리보기 복원 훅 초기화
-  if (window.GiaReact) { RF.modal = { open: true, tall: false }; renderModalFrame(); }
-  $('#sheet').classList.remove('tall');   // 이전 모달의 '키 큰 시트' 설정이 남아 짧은 메뉴까지 길어지던 문제 방지
-  if (window.GiaReact) GiaReact.unmountSheet($('#sheet'));   // React 시트가 떠 있었으면 먼저 내림
+  if (window.GiaReact) { RF.modal = { open: true, tall: false }; renderModalFrame(); GiaReact.unmountSheet($('#sheet')); _strSheet = true; }   // React 시트가 떠 있었으면 먼저 내림
+  else $('#sheet').classList.remove('tall');   // 이전 모달의 '키 큰 시트' 설정이 남아 짧은 메뉴까지 길어지던 문제 방지
   $('#sheet').innerHTML = html; if (!window.GiaReact) $('#modal').classList.remove('hidden');
   $$('[data-close]', $('#sheet')).forEach(b => b.onclick = closeModal);
   onMount && onMount();
 }
 function closeModal() { if (_modalThemeRestore) { try { _modalThemeRestore(); } catch (_) {} _modalThemeRestore = null; }
-  if (window.GiaReact) { RF.modal = { open: false, tall: false }; renderModalFrame(); } else $('#modal').classList.add('hidden'); if (window.GiaReact) GiaReact.unmountSheet($('#sheet')); $('#sheet').innerHTML = ''; }
+  if (window.GiaReact) { RF.modal = { open: false, tall: false }; renderModalFrame(); GiaReact.unmountSheet($('#sheet')); if (_strSheet) { _strSheet = false; $('#sheet').innerHTML = ''; } return; }   // 글자로 만든 시트(아직 기존 방식인 탭)만 비움
+  $('#modal').classList.add('hidden'); $('#sheet').innerHTML = ''; }
+let _strSheet = false;
 // React 바텀시트 열기 (web-react/src/*.jsx). 닫기·바깥 누르기는 기존 모달과 동일
 function openReactSheet(kind, model, actions, tall) {
   _modalThemeRestore = null;
-  RF.modal = { open: true, tall: !!tall }; renderModalFrame(); $('#sheet').classList.toggle('tall', !!tall);
+  RF.modal = { open: true, tall: !!tall }; renderModalFrame();   // 키 큰 시트 표시는 ModalFrame이
   GiaReact.openSheet($('#sheet'), kind, model, { ...actions, close: closeModal });
 }
 window.GiaReact || $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });   // React는 Frame.jsx ModalFrame이 처리
@@ -3132,13 +3079,13 @@ function openStoryViewer(startPhone) {
   });
   let pi = phones.indexOf(startPhone); if (pi < 0) pi = 0;
   if (!phones.length) return;
-  const ov = document.createElement('div'); ov.className = 'sv-ov'; document.body.appendChild(ov);
-  if (window.GiaReact) {   // React 스토리 보기 (web-react/src/StoryViewer.jsx)
+  if (window.GiaReact) {   // React 스토리 보기 (web-react/src/StoryViewer.jsx), 그릇은 main.jsx Layers
     const first = map[phones[pi]], u0 = first.findIndex(s => !S.storySeen.has(s.id));
-    svState = { ov, react: true };
+    svState = { react: true };
     const groupsOf = mp => phones.filter(ph => mp[ph]).map(ph => ({ phone: ph, list: mp[ph].map(storyModel) }));
     const find = id => S.stories.find(x => x.id === id);
-    GiaReact.openSheet(ov, 'storyViewer', { key: 'sv' + Date.now(), groups: groupsOf(map), pi, si: u0 < 0 ? 0 : u0, rx: STORY_RX, sendSvg: SVG.send, defVis: defaultCmtVis(), visEnv: VIS_ENV }, {
+    const svModel = { key: 'sv' + Date.now(), groups: groupsOf(map), pi, si: u0 < 0 ? 0 : u0, rx: STORY_RX, sendSvg: SVG.send, defVis: defaultCmtVis(), visEnv: VIS_ENV };
+    const svAct = {
       close: () => svClose(), seen: id => { const s = find(id); if (s) markStorySeen(s); }, profile: u => openProfile(u),
       info: id => ({ liked: S.storyLikes.has(id), likeN: S.storyLikeCnt[id] || 0, cmtN: S.storyCmtCnt[id] || 0 }),
       like: id => { const s = find(id); if (s) storyLike(s, null); }, react: (id, e) => { const s = find(id); if (s) storyReact(s, e, null); },
@@ -3152,9 +3099,11 @@ function openStoryViewer(startPhone) {
           badge: (c.max_chon ?? 99) !== 99 || c.vis_side ? (c.max_chon === -1 ? { cls: 'vb-all', text: '🔐 나만' } : { cls: vbClass(c.vis_side), text: '🔒 ' + visShort(c.max_chon) }) : null })); },
       addComment: async (id, t, r) => { try { const { error } = await sb.from('story_comments').insert({ story_id: id, body: t, max_chon: r.max_chon, vis_side: r.vis_side }); if (error) throw error; saveCmtVisDefault(r.max_chon, r.vis_side); return true; }
         catch (err) { toast('댓글 실패: ' + (err.message || err)); return false; } },
-      delComment: async cid => { if (!confirm('댓글을 삭제할까요?')) return false; await sb.from('story_comments').delete().eq('id', cid); return true; } });
+      delComment: async cid => { if (!confirm('댓글을 삭제할까요?')) return false; await sb.from('story_comments').delete().eq('id', cid); return true; } };
+    LY.sv = [{ key: 's' + (++_lyN), kind: 'storyViewer', m: svModel, act: svAct }]; renderLayers();
     return;
   }
+  const ov = document.createElement('div'); ov.className = 'sv-ov'; document.body.appendChild(ov);
   svState = { ov, phones, map, pi, si: 0, timer: null, raf: null };
   // 시작 지점: 안 본 첫 스토리로
   const first = map[phones[pi]]; const u0 = first.findIndex(s => !S.storySeen.has(s.id)); svState.si = u0 < 0 ? 0 : u0;
@@ -3165,7 +3114,7 @@ function svClear() { if (!svState) return; clearTimeout(svState.timer); cancelAn
 const storyModel = s => { const uid = s.created_by, vid = s.kind === 'video';
   return { id: s.id, uid, mine: S.members[uid]?.phone === S.me.phone, vid, src: urlOf(s.media_path), poster: s.media_poster ? urlOf(s.media_poster) : '', imgSrc: vid ? '' : dispUrl(s.media_path, 1080),
     caption: s.caption || '', ago: shortAgo(s.created_at), name: nameOf(uid), av: avModel(uid) }; };
-function svClose() { svClear(); if (svState) { if (svState.react) GiaReact.unmountSheet(svState.ov); svState.ov.remove(); svState = null; } if (S.tab !== 'album') setTab('album'); renderStories(); }
+function svClose() { svClear(); if (svState) { if (svState.react) { LY.sv = []; renderLayers(); } else svState.ov.remove(); svState = null; } if (S.tab !== 'album') setTab('album'); renderStories(); }
 function svGo(dp, ds) {   // dp:사람이동, ds:스토리이동
   if (!svState) return; svClear();
   let { pi, si, phones, map } = svState;
@@ -3395,7 +3344,7 @@ function renderFilter() {
     const raw = [['all', '#전체'], ['baby', '#' + babyTagName()], ...popularTags().map(t => ['t:' + t, '#' + t])];
     const its = raw.map(([k, t]) => { S.albumFilter = k; const n = S.posts.filter(matchFilter).length; S.albumFilter = save; return { k, t, n, on: save === k }; });
     S.albumFilter = items.some(i => i[0] === save) ? save : 'all';
-    GiaReact.openSheet($('#albumFilter'), 'filter', { key: 'f', items: its }, { pick: k => { S.albumFilter = k; renderAlbum(); $('#main').scrollTop = 0; } });
+    GiaReact.openSheet($('#albumFilter'), 'filter', { key: 'f', items: its }, { pick: k => { S.albumFilter = k; renderAlbum(); mainTop(); } });
     return;
   }
   $('#albumFilter').innerHTML = items.map(([k, t]) => { S.albumFilter = k; const n = S.posts.filter(matchFilter).length; S.albumFilter = save;
@@ -3511,11 +3460,11 @@ function renderAlbum() {
   list = feedView
     ? [...list].sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))                                   // 피드=게시순
     : [...list].sort((a, b) => (b.taken_on || '').localeCompare(a.taken_on || '') || (b.created_at || '').localeCompare(a.created_at || ''));  // 앨범=날짜순
-  box.classList.toggle('gridmode', S.albumView === 'grid');
+  if (!window.GiaReact) box.classList.toggle('gridmode', S.albumView === 'grid');   // React는 Feed.jsx가
   if (!list.length && !S.postsHasMore) {
     const emptyHtml = `<div class="big">📷</div>
       ${S.albumFilter === 'daily' ? '아직 #일상 게시물이 없어요.' : S.albumFilter === 'baby' ? `아직 ${esc(CAT.baby.tag())} 게시물이 없어요.` : '아직 게시물이 없어요.'}<br>오른쪽 아래 ＋ 버튼으로 사진이나 영상을 올려보세요!`;
-    if (window.GiaReact) { GiaReact.renderFeed(box, { empty: S.albumFilter === 'daily' ? '아직 #일상 게시물이 없어요.' : S.albumFilter === 'baby' ? `아직 ${CAT.baby.tag()} 게시물이 없어요.` : '아직 게시물이 없어요.', groups: [] }, feedActions); return; }
+    if (window.GiaReact) { GiaReact.renderFeed(box, { view: S.albumView === 'grid' ? 'grid' : 'feed', empty: S.albumFilter === 'daily' ? '아직 #일상 게시물이 없어요.' : S.albumFilter === 'baby' ? `아직 ${CAT.baby.tag()} 게시물이 없어요.` : '아직 게시물이 없어요.', groups: [] }, feedActions); return; }
     box.innerHTML = `<div class="empty">${emptyHtml}</div>`;
     return;
   }
@@ -3528,9 +3477,7 @@ function renderAlbum() {
     if (g && g.k === k) g.items.push(p); else groups.push({ k, items: [p] });
   }
   if (window.GiaReact) {
-    GiaReact.renderFeed(box, feedModel(groups, S.albumView === 'grid' ? 'grid' : 'feed'), feedActions);
-    if (S.postsHasMore) observeFeedMore();
-    hydrateLinkPreviews(); observeFeedVideos();
+    GiaReact.renderFeed(box, feedModel(groups, S.albumView === 'grid' ? 'grid' : 'feed'), feedActions);   // 더 불러오기·영상 재생·링크 미리보기는 Feed.jsx가
     return;
   }
   const head = g => { const n = ageDays(g.k); return `<h3 class="dayhead">${fmtDate(g.k)}${n != null && n >= 0 ? `<span>${ageLabel(n)}</span>` : ''}</h3>`; };
@@ -3578,13 +3525,13 @@ function openDateGallery(date, idx) {
   if (items.length) openViewer(items, { idx: Math.max(0, Math.min(items.length - 1, offset + (idx || 0))) });
 }
 window.GiaReact || $('#albumView').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return;
-  S.albumView = b.dataset.v; LS.set('jia_albumview', S.albumView); renderAlbum(); reloadPosts(); $('#main').scrollTop = 0; });
+  S.albumView = b.dataset.v; LS.set('jia_albumview', S.albumView); renderAlbum(); reloadPosts(); mainTop(); });
 // 메인(앨범) 좌우 스와이프로 피드↔앨범 전환
 (function () { const el = $('#p-album'); if (!el || window.GiaReact) return; let x0 = null, y0 = null, ok = false;   // React는 Shell.jsx Panes가 처리
   el.addEventListener('touchstart', e => { if (e.touches.length !== 1) { x0 = null; return; } const t = e.target;
     ok = !t.closest('.car,.stories,.story,input,textarea,video'); x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
   el.addEventListener('touchend', e => { if (x0 == null || !ok) { x0 = null; return; } const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
-    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 2) { const v = dx < 0 ? 'grid' : 'feed'; if (S.albumView !== v) { S.albumView = v; LS.set('jia_albumview', v); renderAlbum(); reloadPosts(); $('#main').scrollTop = 0; } } }, { passive: true });
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 2) { const v = dx < 0 ? 'grid' : 'feed'; if (S.albumView !== v) { S.albumView = v; LS.set('jia_albumview', v); renderAlbum(); reloadPosts(); mainTop(); } } }, { passive: true });
 })();
 window.GiaReact || $('#stories').addEventListener('click', e => { const b = e.target.closest('.story'); if (!b) return;
   if (b.dataset.gg) return openGonggu(0);
@@ -3642,7 +3589,7 @@ function openFeedPicker() {
       S.logDate = dkey(new Date()); setTimeout(() => logModal({ kind: f }), 60); });
   });
 }
-window.GiaReact || $('#albumFilter').addEventListener('click', e => { const b = e.target.closest('button[data-f]'); if (!b) return; S.albumFilter = b.dataset.f; renderAlbum(); $('#main').scrollTop = 0; });
+window.GiaReact || $('#albumFilter').addEventListener('click', e => { const b = e.target.closest('button[data-f]'); if (!b) return; S.albumFilter = b.dataset.f; renderAlbum(); mainTop(); });
 
 function mediaHTML(ph) {
   if (isVid(ph)) return `<div class="vid"><video class="feedvid" src="${urlOf(ph.path)}" ${ph.poster ? `poster="${urlOf(ph.poster)}"` : ''} controls muted loop playsinline webkit-playsinline preload="metadata"></video>
@@ -3687,16 +3634,17 @@ function postCeilOf(form) {   // 게시물 공개범위를 댓글 상한으로
   const card = form.closest && form.closest('.card'); const post = card && S.posts.find(p => p.id === card.dataset.id);
   return (post && (post.max_chon ?? 99) >= 0) ? { max: post.max_chon ?? 99, side: post.vis_side || '' } : null;
 }
+// React 댓글 공개범위 시트: 상한(원댓글·게시물)보다 넓은 선택지는 빼고 보여줌. 확인하면 ok(r)
+function openCommentVisR({ max, side, isReply, ceil }, ok) {
+  let range = VIS_RANGE, sideL = VIS_SIDE, mx = max, sd = side;
+  if (ceil) { range = VIS_RANGE.filter(o => !(+o.v > ceil.max)); if (mx > ceil.max) mx = ceil.max; if (ceil.side) { sideL = VIS_SIDE.filter(([v]) => v === ceil.side); sd = ceil.side; } }
+  return openReactSheet('commentVis', { key: 'cv' + Date.now(), isReply, max: mx, side: sd, visEnv: { range, side: sideL } }, { who: whoCanSee, ok: r => { ok(r); closeModal(); } });
+}
 function openCommentVis(form) {
   const max = +(form.dataset.vmax ?? 99), side = form.dataset.vside || null;
   const isReply = !!form.dataset.replyceil;
   const ceil = isReply ? { max: +(form.dataset.ceilmax ?? 99), side: form.dataset.ceilside || '' } : postCeilOf(form);
-  if (window.GiaReact) {   // 상한(원댓글·게시물)보다 넓은 선택지는 빼고 보여줌
-    let range = VIS_RANGE, sideL = VIS_SIDE, mx = max, sd = side;
-    if (ceil) { range = VIS_RANGE.filter(o => !(+o.v > ceil.max)); if (mx > ceil.max) mx = ceil.max; if (ceil.side) { sideL = VIS_SIDE.filter(([v]) => v === ceil.side); sd = ceil.side; } }
-    return openReactSheet('commentVis', { key: 'cv' + Date.now(), isReply, max: mx, side: sd, visEnv: { range, side: sideL } }, { who: whoCanSee,
-      ok: r => { form.dataset.vmax = r.max_chon; form.dataset.vside = r.vis_side || ''; const chip = form.querySelector('.cvis'); if (chip) chip.textContent = cvisText(r.max_chon, r.vis_side); closeModal(); } });
-  }
+  if (window.GiaReact) return openCommentVisR({ max, side, isReply, ceil }, r => { form.dataset.vmax = r.max_chon; form.dataset.vside = r.vis_side || ''; const chip = form.querySelector('.cvis'); if (chip) chip.textContent = cvisText(r.max_chon, r.vis_side); });
   openModal(`<div class="sheet-h"><h3>${isReply ? '답글' : '댓글'} 공개 범위</h3><button data-close>✕</button></div>
     <p class="muted" style="margin:0 2px 8px">${isReply ? '답글은 원댓글보다 넓게는 공개할 수 없어요. 더 좁게만 정할 수 있어요.' : '이 댓글(과 답글)을 누가 볼 수 있을지 정해요. 게시물보다 넓게는 공개할 수 없어요.'}</p>
     ${visPicker('cv', max, side)}
@@ -3921,12 +3869,11 @@ const feedActions = {
   likers: id => openLikers(id),
   vote: (id, opt) => toggleVote(id, opt),
   pollVoters: id => openPollVoters(id),
-  tag: c => { S.albumFilter = c; renderAlbum(); $('#main').scrollTop = 0; toast(c === 'baby' ? `#${babyTagName()} 게시물만 보는 중` : `#${c.slice(2)} 게시물만 보는 중`); },
+  tag: c => { S.albumFilter = c; renderAlbum(); mainTop(); toast(c === 'baby' ? `#${babyTagName()} 게시물만 보는 중` : `#${c.slice(2)} 게시물만 보는 중`); },
   openViewer: (id, idx) => { const p = S.posts.find(x => x.id === id); if (p) openViewer(postGallery(p), { idx: Math.max(0, idx || 0) }); },
   gridOpen: (date, i) => openDateGallery(date, +i),
-  gridText: pid => { S.albumView = 'feed'; LS.set('jia_albumview', 'feed'); renderAlbum();
-    const el = $(`.card[data-id="${pid}"]`); el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    if (el) { el.style.transition = 'box-shadow .3s'; el.style.boxShadow = '0 0 0 3px var(--accent2)'; setTimeout(() => el.style.boxShadow = '', 1600); } },
+  gridText: pid => { S.albumView = 'feed'; LS.set('jia_albumview', 'feed'); renderAlbum(); focusCard(pid, 'start', 1600); },
+  loadMore: () => loadMorePosts(),
 };
 function feedSlotModel(i) {   // feedSlotHTML과 같은 규칙(공구 우선 → 쿠팡), 노출 집계·첫 자리 1회 고정도 동일
   const L = S.gg || [];
@@ -3941,7 +3888,7 @@ function feedSlotModel(i) {   // feedSlotHTML과 같은 규칙(공구 우선 →
     image: g.image_url || '', notice: CP_NOTICE };
 }
 function feedModel(groups, view) {
-  const out = { view, hasMore: !!S.postsHasMore, groups: [], env: reactEnv() };
+  const out = { view, hasMore: !!S.postsHasMore, groups: [], env: reactEnv(), focus: FEED_FOCUS };
   let cc = 0;
   for (const g of groups) {
     const n = ageDays(g.k), G = { k: g.k, label: fmtDate(g.k), age: n != null && n >= 0 ? ageLabel(n) : '' };
@@ -4098,8 +4045,7 @@ window.GiaReact || $('#feed').addEventListener('click', e => {   // 공구 카�
   const cp = e.target.closest('.cp-row'); if (cp) { e.stopImmediatePropagation(); return ggOpenLink((S.cp || [])[+cp.dataset.cpi], 'feed'); }
   const card = e.target.closest('.gg-card'); if (card) { e.stopImmediatePropagation(); return openGonggu(+card.dataset.ggi || 0); }
 }, true);
-$('#feed').addEventListener('click', async e => {
-  if (window.GiaReact && e.target.closest('.card, .acell, .gg-card, .cp-row')) return;   // React 피드: 카드·그리드 클릭은 React가 처리
+window.GiaReact || $('#feed').addEventListener('click', async e => {   // React 피드는 Feed.jsx가 모든 누르기를 처리   // React 피드: 카드·그리드 클릭은 React가 처리
   const tcell = e.target.closest('.acell.textcell'); if (tcell) { S.albumView = 'feed'; LS.set('jia_albumview', 'feed'); $$('#albumView button').forEach(x => x.classList.toggle('on', x.dataset.v === 'feed')); renderAlbum();
     const el = $(`.card[data-id="${tcell.dataset.pid}"]`); el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     if (el) { el.style.transition = 'box-shadow .3s'; el.style.boxShadow = '0 0 0 3px var(--accent2)'; setTimeout(() => el.style.boxShadow = '', 1600); } return; }
@@ -4126,7 +4072,7 @@ $('#feed').addEventListener('click', async e => {
     }
     return;
   }
-  if (act === 'tag') { S.albumFilter = e.target.closest('[data-c]').dataset.c; renderAlbum(); $('#main').scrollTop = 0; toast(S.albumFilter === 'baby' ? `#${babyTagName()} 게시물만 보는 중` : `#${S.albumFilter.slice(2)} 게시물만 보는 중`); return; }
+  if (act === 'tag') { S.albumFilter = e.target.closest('[data-c]').dataset.c; renderAlbum(); mainTop(); toast(S.albumFilter === 'baby' ? `#${babyTagName()} 게시물만 보는 중` : `#${S.albumFilter.slice(2)} 게시물만 보는 중`); return; }
   if (act === 'vote') { const ob = e.target.closest('[data-opt]'); if (ob) toggleVote(id, ob.dataset.opt); return; }
   if (act === 'pollvoters') { openPollVoters(id); return; }
   if (act === 'like') toggleLike(id);
@@ -4170,7 +4116,7 @@ async function submitComment(e) {
   }
   rerenderCard(pid);
 }
-$('#feed').addEventListener('submit', submitComment);
+window.GiaReact || $('#feed').addEventListener('submit', submitComment);
 
 /* ===== 댓글 바텀시트 (인스타식: 올라와서 댓글 보고 맨 아래서 입력) ===== */
 let _cmtSheetPid = null;
@@ -4210,11 +4156,11 @@ function cmtActions(pid) {
   return {
     close: () => closeCmtSheet(),
     visText: (max, side) => cvisText(max, side || null),
-    pickVis: o => new Promise(res => {   // 기존 공개범위 시트를 그대로 사용(분리된 폼에 값 주고받기)
-      const form = document.createElement('form'); form.dataset.vmax = o.max; form.dataset.vside = o.side || '';
-      if (o.reply) { form.dataset.replyceil = '1'; form.dataset.ceilmax = o.reply.max; form.dataset.ceilside = o.reply.side || ''; }
-      form.innerHTML = '<button class="cvis"></button>';
-      openCommentVis(form); _modalThemeRestore = () => res({ max: +form.dataset.vmax, side: form.dataset.vside || null }); }),
+    pickVis: o => new Promise(res => {   // 공개범위 시트: 확인하면 새 값, 그냥 닫으면 원래 값
+      const cur = { max: o.max, side: o.side || null };
+      openCommentVisR({ max: +(o.max ?? 99), side: o.side || null, isReply: !!o.reply, ceil: o.reply ? { max: +(o.reply.max ?? 99), side: o.reply.side || '' } : null },
+        r => { cur.max = r.max_chon; cur.side = r.vis_side || null; });
+      _modalThemeRestore = () => res({ max: +cur.max, side: cur.side || null }); }),
     replyInfo: cid => { const p = P(); const c = p && p.post_comments.find(x => x.id === cid); if (!c) return null;
       const top = c.parent_id && p.post_comments.some(x => x.id === c.parent_id) ? c.parent_id : c.id, nm = nameOf(c.created_by);
       const topC = p.post_comments.find(x => x.id === top) || c; S.openReplies.add(top);
@@ -4252,12 +4198,9 @@ function openPostComments(pid) {
   const p = S.posts.find(x => x.id === pid); if (!p) return;
   closeCmtSheet();
   _cmtSheetPid = pid;
-  if (window.GiaReact) {
-    const ov = document.createElement('div'); ov.id = 'cmtSheet'; ov.className = 'cs-ov';
-    document.body.appendChild(ov);
-    GiaReact.openSheet(ov, 'comments', cmtModel(pid), cmtActions(pid));   // 키보드 맞추기 리스너는 시트(Comments.jsx)가 직접 붙임
-    requestAnimationFrame(() => ov.classList.add('open'));
-    loadPostComments(pid).then(() => renderCmtSheet());   // 맞춤은 React 시트가 불러온 뒤 스스로
+  if (window.GiaReact) {   // 그릇·올라오는 효과는 main.jsx Layers가, 키보드 맞추기는 Comments.jsx가
+    LY.cmt.push({ key: 'c' + (++_lyN), pid, kind: 'comments', m: cmtModel(pid), act: cmtActions(pid) }); renderLayers();
+    loadPostComments(pid).then(() => renderCmtSheet());
     return;
   }
   const dcv = defaultCmtVis();
@@ -4283,8 +4226,8 @@ function openPostComments(pid) {
   loadPostComments(pid).then(() => { renderCmtSheet(); requestAnimationFrame(fitCmtSheet); });
 }
 function renderCmtSheet() {
+  if (window.GiaReact) { const it = LY.cmt.find(x => !x.closing); if (!it || !_cmtSheetPid) return; const mdl = cmtModel(_cmtSheetPid); if (mdl) { it.m = mdl; renderLayers(); } return; }
   const ov = $('#cmtSheet'); if (!ov || !_cmtSheetPid) return;
-  if (window.GiaReact) { const mdl = cmtModel(_cmtSheetPid); if (mdl) GiaReact.openSheet(ov, 'comments', mdl, cmtActions(_cmtSheetPid)); return; }
   const p = S.posts.find(x => x.id === _cmtSheetPid); if (!p) return;
   const list = ov.querySelector('#csList'); if (!list) return;
   const atBottom = (list.scrollHeight - list.scrollTop - list.clientHeight) < 40;   // 바닥 근처면 새 댓글 와도 최신 유지(채팅식)
@@ -4292,6 +4235,8 @@ function renderCmtSheet() {
   if (atBottom) list.scrollTop = list.scrollHeight;
 }
 function closeCmtSheet() {
+  if (window.GiaReact) { _cmtSheetPid = null; const it = LY.cmt.find(x => !x.closing); if (!it) return;   // 내려가는 효과 뒤 없앰
+    it.closing = true; renderLayers(); setTimeout(() => { LY.cmt = LY.cmt.filter(x => x !== it); renderLayers(); }, 220); return; }
   const ov = $('#cmtSheet'); _cmtSheetPid = null;
   if (window.visualViewport && _cmtVVfit) { window.visualViewport.removeEventListener('resize', _cmtVVfit); window.visualViewport.removeEventListener('scroll', _cmtVVfit); }
   _cmtVVfit = null;
@@ -4404,7 +4349,7 @@ function openPostEdit(id) {
       closeModal(); toast('게시물을 수정했어요');
       if (addFiles.length) await loadPosts();
       else { S.posts.sort((a, b) => b.taken_on.localeCompare(a.taken_on) || b.created_at.localeCompare(a.created_at)); renderAlbum(); }
-      setTimeout(() => document.querySelector(`.card[data-id="${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 100);
+      setTimeout(() => focusCard(id, 'center', 0), 100);
       return null; } });
   openModal(`<div class="sheet-h"><h3>게시물 수정</h3><button data-close>✕</button></div>
     ${photos.length ? `<div class="pe-strip">${photos.map(ph => `<div class="pe-th" data-pid="${ph.id}" style="background-image:url('${thumbOf(ph)}')">${isVid(ph) ? '<i>▶</i>' : ''}<button type="button" class="pe-edit" title="꾸미기">${isVid(ph) ? '✂️' : '✏️'}</button><button type="button" class="pe-x" title="이 사진 빼기">✕</button></div>`).join('')}</div>
@@ -4534,7 +4479,7 @@ function openPostEdit(id) {
       closeModal(); toast('게시물을 수정했어요');
       if (addFiles.length) await loadPosts();   // 새 사진은 서명 URL·id 반영 위해 새로고침
       else { S.posts.sort((a, b) => b.taken_on.localeCompare(a.taken_on) || b.created_at.localeCompare(a.created_at)); renderAlbum(); }
-      setTimeout(() => document.querySelector(`.card[data-id="${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 100);
+      setTimeout(() => focusCard(id, 'center', 0), 100);
     };
   });
 }
@@ -4556,10 +4501,10 @@ function openPhotoEditor(src, onSave) {
   function buildReact() {
     const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img, 0, 0);
     if (objUrl) URL.revokeObjectURL(objUrl);
-    const root = document.createElement('div'); root.className = 'ped'; document.body.appendChild(root);
     const stickers = Array.from({ length: STK_N }, (_, i) => 'stickers/' + String(i + 1).padStart(2, '0') + '.webp');
-    GiaReact.openSheet(root, 'photoEditor', { key: 'pe', base: c, emoji: PED_EMOJI, colors: PED_COLORS, filters: PED_FILTERS, stickers },
-      { toast, save: onSave, close: () => { GiaReact.unmountSheet(root); root.remove(); } });
+    const it = { key: 'p' + (++_lyN), kind: 'photoEditor', m: { key: 'pe', base: c, emoji: PED_EMOJI, colors: PED_COLORS, filters: PED_FILTERS, stickers },
+      act: { toast, save: onSave, close: () => { LY.ped = LY.ped.filter(x => x !== it); renderLayers(); } } };
+    LY.ped.push(it); renderLayers();   // 그릇(.ped)은 main.jsx Layers
   }
   function build() {
     let baseC = document.createElement('canvas');
@@ -4849,8 +4794,8 @@ const editedFile = blob => new File([blob], 'edit_' + Date.now() + '.jpg', { typ
  * ========================================================= */
 function openVideoTrimmer(source, onSave) {
   if (window.GiaReact) {   // React 편집기 (web-react/src/VideoTrimmer.jsx)
-    const root = document.createElement('div'); root.className = 'ped'; document.body.appendChild(root);
-    GiaReact.openSheet(root, 'videoTrimmer', { key: 'vt', source }, { toast, save: onSave, close: () => { GiaReact.unmountSheet(root); root.remove(); } });
+    const it = { key: 'p' + (++_lyN), kind: 'videoTrimmer', m: { key: 'vt', source }, act: { toast, save: onSave, close: () => { LY.ped = LY.ped.filter(x => x !== it); renderLayers(); } } };
+    LY.ped.push(it); renderLayers();   // 그릇(.ped)은 main.jsx Layers
     return;
   }
   // source: File | () => Promise<File>  (함수면 편집기를 먼저 띄우고 안에서 로딩)
@@ -4946,7 +4891,7 @@ function openAlbumCal() {   // 📅 날짜로 보기
         days: Array.from({ length: days }, (_, i) => { const d = i + 1, k = `${y}-${pad(m)}-${pad(d)}`, ps = byDay[k];
           const ph = ps?.flatMap(p => p.post_photos).find(x => thumbOf(x)); const n = ps ? ps.reduce((a, p) => a + p.post_photos.length, 0) : 0;
           return { k, d, has: !!ps, today: k === today, n, thumb: ph ? thumbOf(ph) : '' }; }) }; },
-    go: k => { closeModal(); setTab('album'); S.albumFilter = 'all'; renderAlbum(); document.getElementById('d-' + k)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
+    go: k => { closeModal(); setTab('album'); S.albumFilter = 'all'; renderAlbum(); mainScroll({ sel: '#d-' + k, block: 'start' }); } });
   openModal('<div id="calBox"></div>', renderCal);
 }
 window.GiaReact || ($('#btnCal').onclick = openAlbumCal);
@@ -5001,11 +4946,11 @@ async function uploadResumable(path, file, contentType, onProgress) {
 const tooLargeMsg = '파일이 저장소 한도보다 커요. Supabase Storage 설정의 파일 크기 한도를 올려주세요.';
 // 화면 아래 진행률 표시
 function progressBar(label) {
-  let el = $('#upProg'); if (!el) { el = document.createElement('div'); el.id = 'upProg'; el.className = 'upprog'; document.body.appendChild(el); }
-  if (window.GiaReact) {   // React 진행 바 (Album.jsx UpProg)
-    el.classList.remove('hidden'); const st = { key: 'u', txt: label, pct: 0 }; const draw = () => GiaReact.openSheet(el, 'upProg', { ...st }, {}); draw();
-    return { set: (txt, pct) => { st.txt = txt; st.pct = pct || 0; draw(); }, done: () => setTimeout(() => el.classList.add('hidden'), 600) };
+  if (window.GiaReact) {   // React 진행 바 (Album.jsx UpProg, 그릇은 main.jsx Layers)
+    const st = { key: 'u', txt: label, pct: 0 }; const draw = hidden => { LY.prog = { hidden: !!hidden, kind: 'upProg', m: { ...st }, act: {} }; renderLayers(); }; draw();
+    return { set: (txt, pct) => { st.txt = txt; st.pct = pct || 0; draw(); }, done: () => setTimeout(() => draw(true), 600) };
   }
+  let el = $('#upProg'); if (!el) { el = document.createElement('div'); el.id = 'upProg'; el.className = 'upprog'; document.body.appendChild(el); }
   el.innerHTML = `<span></span><i><b></b></i>`; el.classList.remove('hidden');
   const set = (txt, pct) => { el.querySelector('span').textContent = txt; el.querySelector('b').style.width = (pct || 0) + '%'; };
   set(label, 0);
@@ -5118,7 +5063,7 @@ function openNewPost() {   // 새 게시물 시트
           if (e2) throw e2; }
         LS.set('jia_vis', rv.people ? 99 : maxc); LS.set('jia_vis_side', rv.people ? null : vside);
         closeModal(); toast(uploaded.length ? '올렸어요 📷' : '올렸어요 ✍️'); S.albumFilter = 'all'; await loadPosts();
-        document.getElementById('d-' + date)?.scrollIntoView({ behavior: 'smooth' });
+        mainScroll({ sel: '#d-' + date });
       } catch (err) {
         const m = String(err.message || err);
         $('#upErr').textContent = '업로드 실패: ' + (/TOO_LARGE|size|large|413/i.test(m) ? tooLargeMsg : /mime|type/i.test(m) ? '지원하지 않는 형식이에요 (mp4·mov·webm, jpg·png)' : m);
@@ -5161,7 +5106,7 @@ async function reactNewPost(d, setBtn) {
     if (uploaded.length) { const { error: e2 } = await sb.from('post_photos').insert(uploaded.map(u => ({ ...u, post_id: post.id }))); if (e2) throw e2; }
     LS.set('jia_vis', rv.people ? 99 : maxc); LS.set('jia_vis_side', rv.people ? null : vside);
     closeModal(); toast(uploaded.length ? '올렸어요 📷' : '올렸어요 ✍️'); S.albumFilter = 'all'; await loadPosts();
-    document.getElementById('d-' + date)?.scrollIntoView({ behavior: 'smooth' });
+    mainScroll({ sel: '#d-' + date });
     return null;
   } catch (err) {
     const m = String(err.message || err);
@@ -5176,6 +5121,7 @@ function videoPoster(file) {
     v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
     setTimeout(() => finish({ w: v.videoWidth || 720, h: v.videoHeight || 1280, duration: v.duration || null }), 8000);
     v.onloadedmetadata = () => { v.currentTime = Math.min(0.5, (v.duration || 1) / 3); };
+    v.onloadeddata = () => setTimeout(() => { if (!done && v.videoWidth) v.onseeked(); }, 2500);   // 일부 안드로이드: 장면 이동(seeked)이 안 와서 썸네일이 빠지던 문제 → 지금 장면으로라도
     v.onseeked = () => {
       try {
         const r = Math.min(1, 1080 / Math.max(v.videoWidth, v.videoHeight));
@@ -6298,9 +6244,7 @@ function openProfile(uid) {
       rename: () => openRename(),
       saveBio: async bio => { const { error } = await sb.rpc('set_profile', { p_avatar_path: null, p_bio: bio }); if (error) return toast(error.message);
         await loadMembers(); openProfile(S.me.user_id); toast('소개를 저장했어요'); },
-      goPost: pid => { closeModal(); setTab('album'); S.albumFilter = 'all'; renderAlbum();
-        const el = $(`.card[data-id="${pid}"]`); el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        if (el) { el.style.transition = 'box-shadow .3s'; el.style.boxShadow = '0 0 0 3px var(--accent2)'; setTimeout(() => el.style.boxShadow = '', 1600); } },
+      goPost: pid => { closeModal(); setTab('album'); S.albumFilter = 'all'; renderAlbum(); focusCard(pid, 'start', 1600); },
     }, true);
     return;
   }
@@ -6836,7 +6780,7 @@ function calModel() {
 }
 const evById = id => (S.events || []).find(x => String(x.id) === String(id));
 const CAL_ACT = {
-  setView: (v, top) => { S.calView = v; renderCalTab(); updateAddBtn(); if (top) $('#main').scrollTop = 0; },
+  setView: (v, top) => { S.calView = v; renderCalTab(); updateAddBtn(); if (top) mainTop(); },
   month: d => { S.calYM = addMonths(S.calYM + '-01', d).slice(0, 7); renderCalTab(); },
   today: () => { S.calSel = dkey(new Date()); S.calYM = S.calSel.slice(0, 7); renderCalTab(); },
   select: k => { S.calSel = k; renderCalTab(); },
@@ -7211,7 +7155,7 @@ $('#calView').addEventListener('click', e => { const b = e.target.closest('butto
     ok = !t.closest('.hr-card,input,textarea,select,video,.seg-scroll'); x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
   el.addEventListener('touchend', e => { if (x0 == null || !ok) { x0 = null; return; } const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 2) { const i = order.indexOf(S.calView || 'cal'), j = i + (dx < 0 ? 1 : -1);
-      if (j >= 0 && j < order.length) { S.calView = order[j]; renderCalTab(); updateAddBtn(); $('#main').scrollTop = 0; } } }, { passive: true });
+      if (j >= 0 && j < order.length) { S.calView = order[j]; renderCalTab(); updateAddBtn(); mainTop(); } } }, { passive: true });
 })();
 $('#cmGrid').addEventListener('click', e => { const b = e.target.closest('.cd[data-k]'); if (!b) return; S.calSel = b.dataset.k; renderCalTab(); });
 $('#cmPrev').onclick = () => { S.calYM = addMonths(S.calYM + '-01', -1).slice(0, 7); renderCalTab(); };
@@ -7544,7 +7488,7 @@ async function openXRoom(fam, room, space) {
   if (matchMedia('(max-width:900px)').matches) try { history.pushState({ gia: 'xroom' }, ''); } catch (e) {}   // 하드웨어 back 대응(openRoom은 chatView가 이미 room이라 push 건너뜀)
   S.room = room; S.chatView = 'room';   // 인박스 뒤집힘 방지: 바로 방 모드로
   setTab('chat');
-  const box = $('#chat'); if (box) { box._sig = null; if (window.GiaReact) GiaReact.renderChat(box, { loading: true }, chatActions); else box.innerHTML = '<div class="empty" style="padding:50px 10px"><p class="muted">불러오는 중…</p></div>'; }
+  const box = $('#chat'); if (box) { box._sig = null; _chatSig = null; if (window.GiaReact) GiaReact.renderChat(box, { loading: true }, chatActions); else box.innerHTML = '<div class="empty" style="padding:50px 10px"><p class="muted">불러오는 중…</p></div>'; }
   try {
     S.cleared = {};
     await loadMembers();      // S.members, S.me 를 그 가족 것으로
@@ -7625,8 +7569,7 @@ function goToPost(pid) {
   const p = S.posts.find(x => x.id === pid);
   if (!p) return toast('볼 수 없거나 삭제된 게시물이에요');
   setTab('album'); S.albumFilter = 'all'; renderAlbum();
-  setTimeout(() => { const el = $(`.card[data-id="${pid}"]`); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    el.style.transition = 'box-shadow .3s'; el.style.boxShadow = '0 0 0 3px var(--accent2)'; setTimeout(() => el.style.boxShadow = '', 1600); } }, 120);
+  setTimeout(() => focusCard(pid, 'center', 1600), 120);
 }
 function openMediaSheet(p, ph) {
   const mine = isMyUid(p.created_by), img = !isVid(ph), src = urlOf(ph.path);
@@ -7940,6 +7883,7 @@ function emojiOnly(str) {
   } catch (e) { return 0; }
 }
 function loadOlderChat() {   // '이전 메시지 보기' → 더 렌더하면서 보던 위치 유지(바닥 기준 거리 보존)
+  if (window.GiaReact) { S.chatLimit = (S.chatLimit || 60) + 60; _chatKeep++; renderChat(); return; }   // React는 Chat.jsx가 위치 유지
   const box = $('#chat'); if (!box) return;
   const fromBottom = box.scrollHeight - box.scrollTop;
   S.chatLimit = (S.chatLimit || 60) + 60;
@@ -8022,31 +7966,24 @@ const chatActions = { loadOlder: () => loadOlderChat(),
   openImage: (mid, src) => { const m = S.msgs.find(x => x.id === mid) || S.allMsgs.find(x => x.id === mid); openViewer(m && m.media_path ? urlOf(m.media_path) : src, { name: 'gia' }); },   // 확대는 원본 고화질
   vote: (mid, opt) => toggleChatVote(mid, opt),
   voters: mid => openChatPollVoters(mid),
-  jumpTo: id => { const row = $(`#chat .mrow[data-id="${id}"]`);
-    if (row) { row.scrollIntoView({ behavior: 'smooth', block: 'center' }); row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash'); } else toast('원본 메시지는 더 위에 있어요'); },
+  toast: t => toast(t),   // 답장 원본으로 이동·반짝은 Chat.jsx가
   // 대화방 목록
   openRoom: room => openRoom(room),
   openXRoom: (fam, room, space) => openXRoom(fam, room, space),
   roomInfo: room => openRoomInfo(room),
   famRejoin: async () => { if (!confirm('가족 대화방에 다시 참여할까요?')) return; const { error } = await sb.rpc('family_room_rejoin'); if (error) return toast(error.message); await loadMessages(); toast('가족 대화방에 다시 참여했어요'); } };
+let _chatSig = null, _chatRev = 0, _chatForce = 0, _chatKeep = 0, _chatKeepDone = 0;
 function renderChat(forceBottom) {
   if (S.chatView !== 'room') { renderInbox(); renderBadge(); return; }
   const box = $('#chat');
-  if (window.GiaReact) {
-    const prevTop = box.scrollTop, atBottom = box.scrollHeight - prevTop - box.clientHeight < 140;
+  if (window.GiaReact) {   // 스크롤(바닥 유지·위치 보존·이전 메시지)은 Chat.jsx ChatRoom이
     const model = chatRoomModel();
     const sig = model.empty ? 'empty:' + JSON.stringify(model.empty) : (model.hasOlder ? 'o' : '') + model.items.map(x => x.sig || x.key + x.sep).join('|');
-    const changed = box._sig !== sig;
-    if (changed) { box._sig = sig; GiaReact.renderChat(box, model, chatActions); }
+    const changed = _chatSig !== sig; if (changed) { _chatSig = sig; _chatRev++; }
+    if (forceBottom) _chatForce++;
+    if (changed || forceBottom || _chatKeep !== _chatKeepDone) { _chatKeepDone = _chatKeep; GiaReact.renderChat(box, { ...model, rev: _chatRev, force: _chatForce, keep: _chatKeep }, chatActions); }
     if (model.empty) { renderBadge(); return; }
-    if (forceBottom) {
-      box.scrollTop = box.scrollHeight; scrollChat();
-      if (changed) box.querySelectorAll('img').forEach(img => img.addEventListener('load', () => scrollChat(), { once: true }));
-    } else if (atBottom) {
-      if (changed) { box.scrollTop = box.scrollHeight; scrollChat();
-        box.querySelectorAll('img').forEach(img => img.addEventListener('load', () => (box.scrollHeight - box.scrollTop - box.clientHeight < 200) && scrollChat(), { once: true })); }
-    } else if (changed && box.scrollTop !== prevTop) box.scrollTop = prevTop;
-    markRead(); renderBadge(); hydrateLinkPreviews();
+    markRead(); renderBadge();
     return;
   }
   const prevTop = box.scrollTop;   // 재렌더 시 innerHTML 교체로 스크롤이 초기화되므로 보존용
@@ -8109,7 +8046,7 @@ function renderChat(forceBottom) {
   }
   markRead(); renderBadge(); hydrateLinkPreviews();
 }
-function scrollChat() { const c = $('#chat'); if (!c) return; const go = () => c.scrollTop = c.scrollHeight; requestAnimationFrame(go); setTimeout(go, 60); setTimeout(go, 180); }
+function scrollChat() { if (window.GiaReact) return GiaReact.chatBottom(); const c = $('#chat'); if (!c) return; const go = () => c.scrollTop = c.scrollHeight; requestAnimationFrame(go); setTimeout(go, 60); setTimeout(go, 180); }
 function renderBadge() { const n = S.me ? totalUnread() : 0;
   if (window.GiaReact) return renderTabsR();   // React 배지는 탭 바(Shell.jsx Tabs)가 그림
   const b = $('#chatBadge'); b.textContent = n > 99 ? '99+' : n; b.classList.toggle('hidden', !n); }
@@ -8273,7 +8210,7 @@ const msgSnip = m => (m.kind === 'poll' || m.poll) ? ('📊 ' + (m.poll?.q || '�
 function startReply(id) {
   const m = S.msgs.find(x => x.id === id) || S.allMsgs.find(x => x.id === id); if (!m) return;
   replyTo = { reply_to: m.id, reply_text: msgSnip(m), reply_uid: m.created_by };
-  renderReplyBar(); const inp = $('#chatIn'); if (inp) inp.focus();
+  renderReplyBar(); focusChatIn();
 }
 function clearReply() { replyTo = null; renderReplyBar(); }
 let pendImgs = [];
@@ -8326,13 +8263,13 @@ function renderReplyBar() {
 })();
 
 /* ----- 사진·영상 보내기 ----- */
-function addPendFiles(e) { const files = [...e.target.files].slice(0, 10); e.target.value = ''; if (!files.length) return; files.forEach(f => pendImgs.push(f)); renderPendBar(); $('#chatIn') && $('#chatIn').focus(); }
+function addPendFiles(e) { const files = [...e.target.files].slice(0, 10); e.target.value = ''; if (!files.length) return; files.forEach(f => pendImgs.push(f)); renderPendBar(); focusChatIn(); }
 if (!window.GiaReact) {   // React는 Shell.jsx ChatInput이 처리
 $('#chatFile').addEventListener('change', addPendFiles);
 $('#chatCam').addEventListener('change', addPendFiles);
 $('#chatDoc').addEventListener('change', addPendFiles);
 }
-function openChatAttach() { try { document.activeElement && document.activeElement.blur(); } catch (_) {} document.body.classList.remove('kb-open');
+function openChatAttach() { if (!window.GiaReact) { try { document.activeElement && document.activeElement.blur(); } catch (_) {} document.body.classList.remove('kb-open'); }   // React는 ＋ 버튼(Shell.jsx)이 키보드를 먼저 내림
   if (window.GiaReact) return openReactSheet('chatAttach', { key: 'ca' }, { pick: a => { closeModal();
     if (a === 'gallery') $('#chatFile').click(); else if (a === 'camera') $('#chatCam').click(); else if (a === 'poll') openChatPollCompose(); else $('#chatDoc').click(); } });
   openModal(`<div class="sheet-h"><h3>첨부</h3><button data-close>✕</button></div>
@@ -8442,7 +8379,7 @@ async function sendChatFiles(files, rfOverride) {
   ['dragleave', 'dragend'].forEach(ev => zone.addEventListener(ev, e => { if (e.target === zone) zone.classList.remove('aside-drop'); }));
   zone.addEventListener('drop', e => { zone.classList.remove('aside-drop'); if (!inRoom()) return;
     const fs = [...(e.dataTransfer?.files || [])]; if (!fs.length) return; e.preventDefault();
-    fs.slice(0, 10).forEach(f => pendImgs.push(f)); renderPendBar(); $('#chatIn') && $('#chatIn').focus(); });
+    fs.slice(0, 10).forEach(f => pendImgs.push(f)); renderPendBar(); focusChatIn(); });
 })();
 
 // 클립보드 이미지 붙여넣기 (Ctrl+V)
@@ -8454,13 +8391,13 @@ window.GiaReact || document.addEventListener('paste', e => {   // React는 Frame
   if (!imgs.length) return;
   e.preventDefault();
   imgs.forEach(f => pendImgs.push(f));
-  renderPendBar(); $('#chatIn') && $('#chatIn').focus();
+  renderPendBar(); focusChatIn();
 });
 
 function openDM(uid) {
   const m = S.members[uid]; if (!m || m.phone === S.me.phone) return;
   closeModal(); setTab('chat'); openRoom(dmRoom(m.phone));
-  if (matchMedia('(min-width:901px)').matches) $('#chatIn').focus();
+  if (matchMedia('(min-width:901px)').matches) focusChatIn();
 }
 
 /* =========================================================
@@ -8754,6 +8691,9 @@ function clearNativeBadge() {
 function goToPost(pid, openCmt) {
   if (!pid) return; setTab('album'); S.albumFilter = 'all'; S.albumView = 'feed'; LS.set('jia_albumview', 'feed'); renderAlbum();
   let n = 0; const tryScroll = () => {
+    if (window.GiaReact) {   // React: 게시물이 불러와져 있으면 Feed.jsx가 이동·강조 (입력칸은 React 카드에 없음)
+      if (S.posts.some(p => p.id === pid)) return focusCard(pid, 'start', 1800);
+      if (n++ < 12) { if (S.postsHasMore) loadMorePosts(); setTimeout(tryScroll, 400); } return; }
     const el = $(`.card[data-id="${pid}"]`);
     if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' });
       el.style.transition = 'box-shadow .3s'; el.style.boxShadow = '0 0 0 3px var(--accent2)'; setTimeout(() => el.style.boxShadow = '', 1800);
@@ -9080,7 +9020,7 @@ async function reactSettings(page, arg) {
       intervals: [120, 150, 180, 210, 240, 270, 300].map(v => ({ v: String(v), t: hm(v) })) });
     const bid = isNew ? null : b.id;
     A.back = () => { applyBabyTheme(); nav('babies'); };
-    A.previewTheme = g => document.body.classList.toggle('boy', g === 'M');
+    A.previewTheme = g => setBoy(g === 'M');
     A.uploadBabyPhoto = async (id, f) => { toast('사진 올리는 중...');
       try { const blob = await cropSquare(f, 400); const path = `${S.me.user_id}/baby/${crypto.randomUUID()}.jpg`;
         const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' }); if (error) throw error;
@@ -9236,7 +9176,7 @@ async function settingsNav(page, arg) {
       let fGenderSel = b.baby_gender || null;
       let newBabyPhoto = null;   // 신규 아기: 추가 후 업로드할 사진 파일
       _modalThemeRestore = () => applyBabyTheme();   // 저장 안 하고 닫으면 실제 아기 테마로 원복
-      $$('#fGender .spk').forEach(x => x.onclick = () => { fGenderSel = x.dataset.g; $$('#fGender .spk').forEach(y => y.classList.toggle('on', y === x)); document.body.classList.toggle('boy', fGenderSel === 'M'); const a = $('#bpAv'); if (a && !newBabyPhoto) a.src = babyAvatarURI(fGenderSel); });
+      $$('#fGender .spk').forEach(x => x.onclick = () => { fGenderSel = x.dataset.g; $$('#fGender .spk').forEach(y => y.classList.toggle('on', y === x)); setBoy(fGenderSel === 'M'); const a = $('#bpAv'); if (a && !newBabyPhoto) a.src = babyAvatarURI(fGenderSel); });
       $('#bpPick') && ($('#bpPick').onclick = () => $('#bpFile').click());
       if (isNew) {
         $('#bpFile') && ($('#bpFile').onchange = e => { const f = e.target.files[0]; if (!f) return; newBabyPhoto = f; try { $('#bpAv').src = URL.createObjectURL(f); } catch (_) {} });
@@ -9640,17 +9580,18 @@ if ('serviceWorker' in navigator) {
 boot().catch(err => { console.error(err); toast('연결에 실패했어요: ' + err.message, 5000); show('gate'); });
 // React 앱 장치 (Frame.jsx AppEnv): 채팅 모드 표시 + 키보드·뒤로가기·붙여넣기·영상 하나만·전화번호 하이픈
 function renderAppEnv() {
-  GiaReact.openSheet(document.getElementById('appEnvSlot'), 'appEnv', { key: 'env', native: IS_NATIVE, tab: S.tab, inRoom: S.chatView === 'room', chatMode: S.tab === 'chat',
+  try { void IS_NATIVE; } catch (_) { return; }   // 스크립트 다 읽기 전 호출이면 끝에서 한 번에 그림
+  GiaReact.openSheet(document.getElementById('appEnvSlot'), 'appEnv', { key: 'env', native: IS_NATIVE, tab: S.tab, inRoom: S.chatView === 'room', body: { ...RF.body }, chatMode: S.tab === 'chat',
     roomMode: S.tab === 'chat' && S.chatView === 'room' && RF.inbox !== true, inboxMode: RF.inbox == null ? null : RF.inbox }, {
     fmtPhone: fmtPhoneLive, inRoom: () => !!(S.me && S.chatView === 'room'),
-    addFiles: fs => { fs.forEach(f => pendImgs.push(f)); renderPendBar(); $('#chatIn') && $('#chatIn').focus(); },
+    addFiles: fs => { fs.forEach(f => pendImgs.push(f)); renderPendBar(); focusChatIn(); },
     scrollChatInRoom: anyTab => { if (S.chatView === 'room' && (anyTab || S.tab === 'chat')) scrollChat(); },
     setTab: t => setTab(t), route: r => routeTo(r), appActive: on => { if (on) refreshSections(); else setNativeBadge(); },
     leaveRoom: () => { S.chatView = 'inbox'; stkSet(false); if (typeof VFAM !== 'undefined' && VFAM) { restoreVFAM(); renderChatAll(); loadOverview().catch(() => {}); } renderChatAll(); } });
 }
 if (window.GiaReact && GiaReact.setProfileOpener) GiaReact.setProfileOpener(u => openProfile(u));   // React 화면의 사람 사진·이름 누르기
 // React 고정 틀: 스크립트를 다 읽은 직후 한 번 그려서, 시작 전에 눌러도 동작하게
-if (window.GiaReact) { try { renderTabsR(); renderAlbumBar(); renderFab($('#fab')?.classList.contains('hidden')); renderChatInput(); renderChatBars(); renderAppEnv(); } catch (e) { console.warn('shell', e); } }
+if (window.GiaReact) { try { renderScreens(); renderTabsR(); renderAlbumBar(); renderFab($('#fab')?.classList.contains('hidden')); renderChatInput(); renderChatBars(); renderAppEnv(); } catch (e) { console.warn('shell', e); } }
 </script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-import { Fragment, memo, useEffect, useRef, useState } from 'react';
+import { Fragment, memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useActions } from './actions.js';
 import { profProps } from './profile.js';
 import { LinkCard } from './LinkCard.jsx';
@@ -100,7 +100,7 @@ function Slide({ s, id, idx }) {
 }
 
 /* ----- 카드 ----- */
-function CardView({ v, env }) {
+function CardView({ v, env, hl }) {
   const act = useActions();
   const tap = useRef({ last: 0, t: 0 }), popRef = useRef(null);
   const [cur, setCur] = useState(0);   // 지금 보고 있는 사진 번호 (넘기면 바뀜)
@@ -124,7 +124,7 @@ function CardView({ v, env }) {
     }
   };
   return (
-    <article className="card" data-id={v.id} {...press}>
+    <article className="card" data-id={v.id} {...press} style={hl ? (hl === 'on' ? { transition: 'box-shadow .3s', boxShadow: '0 0 0 3px var(--accent2)' } : { transition: 'box-shadow .3s' }) : undefined}>
       <div className="card-h">
         <Avatar uid={v.createdBy} url={v.avUrl} name={v.name} />
         <div {...profProps(v.createdBy)} style={{ cursor: 'pointer' }}>
@@ -176,7 +176,7 @@ function CardView({ v, env }) {
   );
 }
 // 카드 내용 서명(sig)이 같으면 다시 그리지 않음
-const Card = memo(CardView, (a, b) => a.v.sig === b.v.sig && a.env === b.env);
+const Card = memo(CardView, (a, b) => a.v.sig === b.v.sig && a.env === b.env && a.hl === b.hl);
 
 
 function GridCell({ c }) {
@@ -199,6 +199,25 @@ function GridCell({ c }) {
 
 export function Feed({ model }) {
   const act = useActions();
+  // 피드 그릇(#feed)의 앨범(격자) 모드 표시
+  useLayoutEffect(() => { const box = document.getElementById('feed'); if (box) box.classList.toggle('gridmode', model.view === 'grid'); }, [model.view]);
+  // 특정 게시물로 이동 + 잠깐 테두리 강조 (알림·프로필·날짜 보기 등에서)
+  const [hl, setHl] = useState(null);   // { pid, on }
+  useLayoutEffect(() => {
+    const f = model.focus; if (!f || !f.n) return;
+    const el = document.querySelector(`.card[data-id="${f.pid}"]`); if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: f.block || 'start' });
+    if (!f.hl) return;
+    setHl({ pid: f.pid, on: true }); const t = setTimeout(() => setHl({ pid: f.pid, on: false }), f.hl);
+    return () => clearTimeout(t);
+  }, [model.focus && model.focus.n]);
+  // 맨 아래 '더 불러오는 중'이 보이면 다음 페이지
+  const moreRef = useRef(null);
+  useEffect(() => {
+    const el = moreRef.current; if (!el || !('IntersectionObserver' in window)) return;
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) act.loadMore(); }, { root: document.getElementById('main'), rootMargin: '800px' });
+    io.observe(el); return () => io.disconnect();
+  }, [model.hasMore, model.empty]);
   if (model.empty) return <div className="empty"><div className="big">📷</div>{model.empty}<br />오른쪽 아래 ＋ 버튼으로 사진이나 영상을 올려보세요!</div>;
   // 캡션 속 #태그(.hl) 클릭 → 태그 필터 (카드마다 핸들러를 달지 않고 한 곳에서)
   const onClick = e => { const t = e.target.closest('.card .hl[data-act="tag"]'); if (t) act.tag(t.dataset.c); };
@@ -211,10 +230,10 @@ export function Feed({ model }) {
             ? <div className="agrid">{g.cells.map(c => <GridCell key={c.key} c={c} />)}</div>
             : g.items.map(it => it.slot != null
               ? <AdSlot key={'slot-' + it.slot} a={it.ad} />
-              : <Card key={it.v.id} v={it.v} env={model.env} />)}
+              : <Card key={it.v.id} v={it.v} env={model.env} hl={hl && hl.pid === it.v.id ? (hl.on ? 'on' : 'off') : undefined} />)}
         </section>
       ))}
-      {model.hasMore ? <div id="feedMore" className="feed-more">사진 더 불러오는 중…</div> : null}
+      {model.hasMore ? <div id="feedMore" className="feed-more" ref={moreRef}>사진 더 불러오는 중…</div> : null}
     </div>
   );
 }
