@@ -6440,14 +6440,21 @@ async function loadRooms() {
 async function loadMessages() {
   const { data } = await sb.from('messages').select('*').order('id', { ascending: false }).limit(3000);
   S.allMsgs = (data || []).reverse();
-  await Promise.all([loadReads(), loadReactions(), loadRooms(), loadMsgVotes(), signMsgMedia(S.allMsgs), loadOverview()]);
+  // ① 글자부터 바로: 읽음·방 정보만 받고 즉시 그림 (사진 링크·반응·투표는 뒤에서 채움)
+  await Promise.all([loadReads(), loadRooms()]);
   if (!isVirtualRoom(S.room) && !S.room.startsWith('dm:') && !S.rooms[S.room]) { S.room = 'family'; S.chatView = 'inbox'; }
   pickRoomMsgs(); renderChatAll();   // 새로고침은 강제 바닥 스크롤 안 함 → 열어둔 방의 스크롤 위치 유지(말려올라감 방지)
-  cacheSave();
+  // ② 최근 300개 메시지의 사진·반응·투표·다른 스페이스 요약
+  const RECENT = 300, recent = S.allMsgs.slice(-RECENT);
+  await Promise.all([loadReactions(), loadMsgVotes(), signMsgMedia(recent), loadOverview()]);
+  pickRoomMsgs(); renderChatAll(); cacheSave();
+  // ③ 오래된 메시지 사진 링크는 한가할 때
+  const older = S.allMsgs.slice(0, -RECENT).flatMap(m => [m.media_path, m.media_poster].filter(Boolean));
+  if (older.length) setTimeout(() => signUrls(older).then(() => { pickRoomMsgs(); renderChatAll(); cacheSave(); }).catch(() => {}), 1500);
 }
 const signMsgMedia = async list => {   // 원본(배치 서명) + 채팅용 480px 썸네일. 썸네일은 개별 요청이라 비싸므로 '최근 이미지 메시지'만 서명(나머지는 원본 폴백)
   const paths = list.flatMap(m => [m.media_path, m.media_poster].filter(Boolean));
-  const imgPaths = list.filter(m => m.kind === 'image' && m.media_path).map(m => m.media_path).slice(-80);
+  const imgPaths = list.filter(m => m.kind === 'image' && m.media_path).map(m => m.media_path).slice(-40);   // 썸네일은 1장씩 요청이라 최근 40장만
   await Promise.all([signUrls(paths), imgPaths.length ? signThumbs(imgPaths, 480) : Promise.resolve()]);
 };
 function pickRoomMsgs() { S.msgs = S.allMsgs.filter(m => (m.room || 'family') === S.room && visibleMsg(m) && !isBlockedUid(m.created_by)); }
@@ -7504,7 +7511,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v346';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v347';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
