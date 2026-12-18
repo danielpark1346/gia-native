@@ -3079,7 +3079,7 @@ function svRender() {
   ov.querySelector('[data-nav="next"]').onclick = () => svGo(0, 1);
   const del = ov.querySelector('.sv-del'); if (del) del.onclick = async () => {
     if (!confirm('이 스토리를 삭제할까요?')) return; svClear();
-    try { await sb.from('stories').delete().eq('id', s.id); sb.storage.from('photos').remove([s.media_path, s.media_poster].filter(Boolean)); } catch (_) {}
+    try { await sb.from('stories').delete().eq('id', s.id); removeUnshared([s.media_path, s.media_poster]); } catch (_) {}
     S.stories = S.stories.filter(x => x.id !== s.id); toast('스토리를 삭제했어요');
     const nm = activeStoriesByPhone(); if (!nm[phone]) return svClose();
     svState.map = nm; if (svState.si >= (nm[phone] || []).length) svState.si = 0; svRender();
@@ -4185,12 +4185,23 @@ function openPostMenu(id) {
     }
   });
 }
+// 파일 지우기: 다른 게시물·메시지·스토리가 같이 쓰는 파일은 남김
+// (게시물 공유·스토리 답장 메시지는 원본 사진 파일을 그대로 가리켜서, 무조건 지우면 원본이 깨짐)
+async function removeUnshared(paths) {
+  paths = [...new Set((paths || []).filter(Boolean))]; if (!paths.length) return;
+  try {
+    const q = (t, c) => sb.from(t).select(c).in(c, paths).then(r => { if (r.error) throw r.error; return (r.data || []).map(x => x[c]); });
+    const used = new Set((await Promise.all([q('post_photos', 'path'), q('post_photos', 'poster'), q('messages', 'media_path'), q('messages', 'media_poster'), q('stories', 'media_path'), q('stories', 'media_poster')])).flat());
+    const gone = paths.filter(p => !used.has(p));
+    if (gone.length) await sb.storage.from('photos').remove(gone);
+  } catch (e) { console.warn('removeUnshared', e); }   // 확인이 안 되면 지우지 않음(안전 쪽)
+}
 async function deletePost(id) {
   const p0 = S.posts.find(x => x.id === id); if (!p0) return;
   if (!confirm(`이 게시물을 삭제할까요?\n사진·영상 ${p0.post_photos.length}개와 댓글·하트도 함께 삭제되고 되돌릴 수 없어요.`)) return;
   const { error } = await sb.from('posts').delete().eq('id', id);
   if (error) return toast('삭제 실패: ' + error.message);
-  sb.storage.from('photos').remove(p0.post_photos.flatMap(ph => [ph.path, ph.poster].filter(Boolean)));
+  removeUnshared(p0.post_photos.flatMap(ph => [ph.path, ph.poster]));
   S.posts = S.posts.filter(x => x.id !== id); renderAlbum(); closeModal(); toast('게시물을 삭제했어요');
 }
 const postPeopleHTML = (idp, sel) => `<div class="picks hidden" id="${idp}People" style="margin-top:8px;max-height:28dvh">${otherPhones().map(ph => { const m = personByPhone(ph); return `<label class="pick"><input type="checkbox" value="${ph}" ${(sel || []).includes(ph) ? 'checked' : ''}>${avHTML(m.user_id, 'av-m')}<span><b>${esc(m.nickname || '가족')}</b><small>${CHON[m.chon ?? 99]?.n || ''}</small></span><i class="ck"></i></label>`; }).join('')}</div>`;
@@ -4219,7 +4230,7 @@ function openPostEdit(id) {
           const gone = photos.filter(ph => removed.has(ph.id));
           const { error: e2 } = await sb.from('post_photos').delete().in('id', [...removed]);
           if (e2) toast('사진 빼기 실패: ' + e2.message);
-          else { sb.storage.from('photos').remove(gone.flatMap(ph => [ph.path, ph.poster].filter(Boolean))); p0.post_photos = p0.post_photos.filter(ph => !removed.has(ph.id)); }
+          else { removeUnshared(gone.flatMap(ph => [ph.path, ph.poster])); p0.post_photos = p0.post_photos.filter(ph => !removed.has(ph.id)); }
         }
         if (addFiles.length) {
           const dir = `${S.me.user_id}/${taken_on}`;
@@ -4343,7 +4354,7 @@ function openPostEdit(id) {
           const gone = photos.filter(ph => removed.has(ph.id));
           const { error: e2 } = await sb.from('post_photos').delete().in('id', [...removed]);
           if (e2) toast('사진 빼기 실패: ' + e2.message);
-          else { sb.storage.from('photos').remove(gone.flatMap(ph => [ph.path, ph.poster].filter(Boolean)));
+          else { removeUnshared(gone.flatMap(ph => [ph.path, ph.poster]));
             p0.post_photos = p0.post_photos.filter(ph => !removed.has(ph.id)); }
         }
         if (addFiles.length) {   // 새로 추가한 파일만 업로드해서 기존 뒤에 붙임
@@ -7813,7 +7824,7 @@ function openMsgSheet(mid, focus) {
         Object.assign(m, { body, edited_at }); renderChat(); closeModal(); toast('수정했어요'); } }),
       del: async () => { if (!confirm('이 메시지를 삭제할까요?\n모든 사람의 대화방에서 사라져요.')) return;
         const { error } = await sb.from('messages').delete().eq('id', mid); if (error) return toast('삭제 실패: ' + error.message);
-        const files = [m.media_path, m.media_poster].filter(Boolean); if (files.length) sb.storage.from('photos').remove(files);
+        removeUnshared([m.media_path, m.media_poster]);
         S.allMsgs = S.allMsgs.filter(x => x.id !== mid); pickRoomMsgs(); renderChat(); closeModal(); toast('삭제했어요'); },
     });
   }
@@ -7842,7 +7853,7 @@ function openMsgSheet(mid, focus) {
       if (!confirm('이 메시지를 삭제할까요?\n모든 사람의 대화방에서 사라져요.')) return;
       const { error } = await sb.from('messages').delete().eq('id', mid);
       if (error) return toast('삭제 실패: ' + error.message);
-      const files = [m.media_path, m.media_poster].filter(Boolean); if (files.length) sb.storage.from('photos').remove(files);
+      removeUnshared([m.media_path, m.media_poster]);
       S.allMsgs = S.allMsgs.filter(x => x.id !== mid); pickRoomMsgs(); renderChat(); closeModal(); toast('삭제했어요'); });
   });
 }
