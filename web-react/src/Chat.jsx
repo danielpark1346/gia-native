@@ -1,5 +1,6 @@
 import { memo, Fragment, useRef } from 'react';
 import { useActions } from './actions.js';
+import { LinkCard } from './LinkCard.jsx';
 import { Avatar } from './Feed.jsx';
 import { usePress, useSwipeReply } from './press.js';
 
@@ -99,7 +100,7 @@ function Bubble({ b, env, pp }) {
     default: return (
       <>
         <div className="b" data-mid={b.mid} {...pp}><LinkText text={b.body} env={env} /></div>
-        {b.linkUrl ? <a className="lp-card" data-lp={b.linkUrl} href={b.linkUrl} target="_blank" rel="noopener"><div className="lp-body"><div className="lp-load">🔗 링크 미리보기…</div></div></a> : null}
+        {b.linkUrl ? <LinkCard url={b.linkUrl} loading={<div className="lp-load">🔗 링크 미리보기…</div>} /> : null}
       </>);
   }
 }

@@ -7496,6 +7496,7 @@ function linkifyText(raw) {
 }
 const firstUrlOf = raw => { const m = (raw || '').match(URL_RE); return m ? toHref(m[0].replace(/[.,!?)\]}]+$/, '')) : null; };
 const S_ogCache = {};
+if (window.GiaReact && GiaReact.setLinkFetcher) GiaReact.setLinkFetcher(u => getLinkPreview(u));   // React 링크 카드가 쓰는 불러오기 (캐시 공유)
 async function getLinkPreview(url) {
   if (url in S_ogCache) return S_ogCache[url];
   try { const { data, error } = await sb.functions.invoke('link-preview', { body: { url } }); S_ogCache[url] = error ? null : data; }
@@ -7503,7 +7504,7 @@ async function getLinkPreview(url) {
   return S_ogCache[url];
 }
 async function hydrateLinkPreviews() {
-  for (const card of $$('.lp-card[data-lp]')) {
+  for (const card of $$('.lp-card[data-lp]:not([data-r])')) {   // data-r = React 카드(스스로 불러옴) → 건드리지 않음
     if (card.dataset.done) continue; card.dataset.done = '1';
     const url = card.dataset.lp, d = await getLinkPreview(url);
     if (!d || (!d.title && !d.image)) { card.remove(); continue; }

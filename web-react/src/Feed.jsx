@@ -1,5 +1,6 @@
 import { memo, Fragment, useRef } from 'react';
 import { useActions } from './actions.js';
+import { LinkCard } from './LinkCard.jsx';
 import { Icon } from './Icon.jsx';
 import { AdSlot } from './Ads.jsx';
 
@@ -40,11 +41,8 @@ export function Caption({ text, env }) {
   return <>{out}</>;
 }
 
-/* ----- 링크 미리보기 카드 (내용은 기존 hydrateLinkPreviews가 채움) ----- */
-const LinkCard = ({ url }) => url ? (
-  <a className="lp-card lp-post" data-lp={url} href={url} target="_blank" rel="noopener" onClick={stop}>
-    <div className="lp-body"><span className="lp-load">링크 미리보기…</span></div>
-  </a>) : null;
+/* ----- 링크 미리보기 카드 (LinkCard.jsx가 직접 불러와 그림) ----- */
+const PostLink = ({ url }) => <LinkCard url={url} cls="lp-card lp-post" onClick={stop} loading={<span className="lp-load">링크 미리보기…</span>} />;
 
 /* ----- 투표 ----- */
 function Poll({ id, poll }) {
@@ -122,7 +120,7 @@ function CardView({ v, env }) {
       ) : (
         <>
           <div className="textpost"><Caption text={v.caption} env={env} /></div>
-          <LinkCard url={v.linkUrl} />
+          <PostLink url={v.linkUrl} />
         </>
       )}
       <Poll id={v.id} poll={v.poll} />
@@ -136,7 +134,7 @@ function CardView({ v, env }) {
       {v.caption && v.slides.length ? (
         <>
           <p className="cap"><b>{v.name}</b> <Caption text={v.caption} env={env} /></p>
-          <LinkCard url={v.linkUrl} />
+          <PostLink url={v.linkUrl} />
         </>
       ) : null}
       {v.extraTags.length ? (

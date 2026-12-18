@@ -41,4 +41,5 @@ export function unmountSheet(container) {
   const root = roots.get(container); if (!root) return;
   flushSync(() => root.unmount()); roots.delete(container);
 }
-export const version = 'react-11';
+export { setLinkFetcher } from './LinkCard.jsx';
+export const version = 'react-12';
