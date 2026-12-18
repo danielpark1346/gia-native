@@ -17,6 +17,8 @@ import * as Shell from './Shell.jsx';
 import * as Frame from './Frame.jsx';
 import * as Cal from './Calendar.jsx';
 import { Screens, Legal } from './Onboarding.jsx';
+import * as Today from './Today.jsx';
+import * as FeedT from './FeedTab.jsx';
 import * as ChatBits from './ChatBits.jsx';
 import { Viewer } from './Viewer.jsx';
 import { StoryViewer } from './StoryViewer.jsx';
@@ -47,7 +49,9 @@ const SHEETS = { profile: Profile, settings: Settings, postMenu: PostMenu, liker
   text: Shell.Text, chatBadge: Shell.ChatBadge, addBtn: Shell.AddBtn, wordmark: Shell.Wordmark,
   tabs: Shell.Tabs, topRight: Shell.TopRight, albumBar: Shell.AlbumBar, fab: Shell.Fab, panes: Shell.Panes, chatInput: Shell.ChatInput,
   modalFrame: Frame.ModalFrame, viewerFrame: Frame.ViewerFrame, chatBars: Frame.ChatBars, toasts: Frame.Toasts, appEnv: Frame.AppEnv,
-  screens: Screens, legal: Legal, calTab: Cal.CalTab, calTodo: Cal.TodoForm, calDetail: Cal.EventDetail, calEvent: Cal.EventForm, healthAdd: Cal.HealthAdd, healthDetail: Cal.HealthDetail };
+  screens: Screens, legal: Legal,
+  todayTab: Today.TodayTab, todayCal: Today.TodayCal, growthHistory: Today.GrowthHistory, growthForm: Today.GrowthForm, weekPattern: Today.WeekPattern, logForm: Today.LogForm, logPicker: Today.LogPicker,
+  feedTab: FeedT.FeedTab, feedPicker: FeedT.FeedPicker, bottle: FeedT.Bottle, calTab: Cal.CalTab, calTodo: Cal.TodoForm, calDetail: Cal.EventDetail, calEvent: Cal.EventForm, healthAdd: Cal.HealthAdd, healthDetail: Cal.HealthDetail };
 // 화면 위에 뜨는 층들: 개발자 바 · 올리기 진행 바 · 스토리 보기 · 댓글 시트 · 사진/영상 편집기.
 // 앱은 무엇이 떠 있는지(목록)만 넘기고, 그릇(바깥 div)과 안쪽은 여기서 그림.
 function LayerBody({ it }) { const C = SHEETS[it.kind]; return <ActionsCtx.Provider value={it.act}><C key={it.kind + ':' + (it.m.key || '')} m={it.m} /></ActionsCtx.Provider>; }
@@ -79,4 +83,4 @@ export { setProfileOpener } from './profile.js';
 export { parseHash } from './Frame.jsx';
 export { runBack } from './backstack.js';
 export { chatBottom } from './Chat.jsx';
-export const version = 'react-21';
+export const version = 'react-22';

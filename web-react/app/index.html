@@ -1427,7 +1427,7 @@ span.av-s{display:inline-grid}
 <script>
 // React 탭 화면 틀 (web-react/src/Shell.jsx Panes): 다른 코드가 화면 안 요소를 찾기 전에 먼저 그림.
 // 안쪽 내용은 처음 HTML 그대로 한 번만 넣고, 보이기·숨기기와 앨범 좌우 밀기만 React가 맡음.
-const PANE_HTML = window.GiaReact ? ['album', 'today', 'cal', 'feed'].map(id => ({ id, html: { __html: id === 'cal' ? '<span id="calSlot" style="display:contents"></span>' : document.getElementById('p-' + id).innerHTML } })) : null;   // 캘린더 탭 안쪽은 React(Calendar.jsx)
+const PANE_HTML = window.GiaReact ? ['album', 'today', 'cal', 'feed'].map(id => ({ id, html: { __html: id === 'album' ? document.getElementById('p-' + id).innerHTML : `<span id="${id}Slot" style="display:contents"></span>` } })) : null;   // 캘린더·오늘·수유 탭 안쪽은 React(Calendar.jsx, Today.jsx, FeedTab.jsx)
 let PANE_SCROLL = null;   // React 화면 스크롤 명령 { n, top | sel, block }
 function renderPanes() {
   let tab = 'album'; try { tab = S.tab || 'album'; } catch (_) {}
@@ -2113,6 +2113,7 @@ function applyRoleUI() {
   if (window.GiaReact) { RF.body.parent = isParent(); RF.body.god = isGod(); renderAppEnv(); }   // 화면 표시는 Frame.jsx AppEnv
   else { document.body.classList.toggle('is-parent', isParent());
   document.body.classList.toggle('god-view', isGod()); }   // 읽기 전용 UI(쓰기 요소 숨김)
+  if (window.GiaReact) { renderTodayR(); renderFeedR(); return; }   // 오늘·수유 탭의 부모 전용·수유 가능 칸은 React가 (Today.jsx, FeedTab.jsx)
   $$('.parent-only').forEach(el => el.classList.toggle('hidden', !isParent()));
   $$('.fam-only').forEach(el => el.classList.toggle('hidden', isParent()));
   const cf = canFeed();
@@ -2608,7 +2609,7 @@ function renderHeader() { applyRoleUI();
   applyBabyTheme();
   if (window.GiaReact) { renderTopRight(); renderTabsR(); }
   else $('#myAv').innerHTML = (avUrl(S.me.user_id) ? `<img class="av-s" src="${avUrl(S.me.user_id)}" alt="">` : `<span class="av-s">${esc((S.me.nickname || '나').slice(0, 1))}</span>`) + `<i class="pen-badge"><svg viewBox="0 0 24 24"><path d="M4 20h4L18.5 9.5l-4-4L4 16z"/><path d="M14 6l4 4"/></svg></i>`;
-  $$('.js-baby').forEach(el => setText(el, shortName()));
+  if (window.GiaReact) renderFeedR(); else $$('.js-baby').forEach(el => setText(el, shortName()));   // React 수유 탭은 이름을 스스로 그림
   document.title = 'Gia';
   renderBabyNav();
   renderPeople();
@@ -2625,6 +2626,8 @@ function setTab(t) {
   if (window.GiaReact) renderPanes(); else ['album','today','feed','cal'].forEach(p => $('#p-' + p).classList.toggle('hidden', p !== t));
   updateAddBtn();
   if (t === 'cal' && S.me) renderCalTab();
+  if (window.GiaReact && t === 'today') renderTodayR();
+  if (window.GiaReact && t === 'feed') renderFeedR();
   if (window.GiaReact) renderAppEnv(); else { $('#s-app').classList.toggle('chat-mode', t === 'chat');
   $('#s-app').classList.toggle('room-mode', t === 'chat' && S.chatView === 'room'); }
   if (window.GiaReact) renderFab(true); else $('#fab').classList.add('hidden');
@@ -3570,6 +3573,7 @@ function updateAddBtn() {
 window.GiaReact || ($('#btnAdd').onclick = () => { const a = addAction(); if (a) a.run(); });
 // 기록 추가: 종류 고르기
 function openLogPicker() {
+  if (window.GiaReact) return openReactSheet('logPicker', { key: 'lp', kinds: kindsM() }, { pick: k => { closeModal(); setTimeout(() => logModal({ kind: k }), 60); } });
   openModal(`<div class="sheet-h"><h3>무엇을 기록할까요?</h3><button data-close>✕</button></div>
     <div class="quick" id="lpGrid" style="margin:8px 0 4px">${Object.entries(KINDS).map(([k, v]) => `<button data-k="${k}"><span>${v.icon}</span>${v.name.replace('·일기', '')}</button>`).join('')}</div>`, () => {
     $('#lpGrid').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; closeModal(); setTimeout(() => logModal({ kind: b.dataset.k }), 60); };
@@ -3577,6 +3581,9 @@ function openLogPicker() {
 }
 // 수유 기록: 모유는 타이머로, 나머지는 바로 입력
 function openFeedPicker() {
+  if (window.GiaReact) return openReactSheet('feedPicker', { key: 'fp' }, { pick: f => { closeModal();
+    if (f === 'timer') { setTab('feed'); mainScroll({ sel: '#sideL', block: 'center' }); toast('왼쪽/오른쪽을 눌러 시작하세요'); return; }
+    S.logDate = dkey(new Date()); setTimeout(() => logModal({ kind: f }), 60); } });
   openModal(`<div class="sheet-h"><h3>🍼 수유 기록하기</h3><button data-close>✕</button></div>
     <div class="amenu" style="margin:0 -18px">
       <button data-f="timer">🤱 모유수유 — 타이머로 재기</button>
@@ -3585,7 +3592,7 @@ function openFeedPicker() {
       <button data-f="pumped">🥛 유축 모유 (젖병)</button>
       <button data-f="pump">💧 유축하기</button></div>`, () => {
     $$('#sheet [data-f]').forEach(b => b.onclick = () => { const f = b.dataset.f; closeModal();
-      if (f === 'timer') { setTab('feed'); $('#sideL')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); toast('왼쪽/오른쪽을 눌러 시작하세요'); return; }
+      if (f === 'timer') { setTab('feed'); mainScroll({ sel: '#sideL', block: 'center' }); toast('왼쪽/오른쪽을 눌러 시작하세요'); return; }
       S.logDate = dkey(new Date()); setTimeout(() => logModal({ kind: f }), 60); });
   });
 }
@@ -5158,10 +5165,19 @@ async function loadDay() {
 }
 const reloadLogs = debounce(() => { loadDay(); loadFeeds(); }, 400);
 
-$('#dPrev').onclick = () => { S.logDate = addDays(S.logDate, -1); loadDay(); };
-$('#dNext').onclick = () => { S.logDate = addDays(S.logDate, 1); loadDay(); };
-$('#dToday').onclick = () => { S.logDate = dkey(new Date()); loadDay(); };
-$('#dCal').onclick = () => { S.tcMonth = (S.logDate || dkey(new Date())).slice(0, 7); openModal('<div id="tcBox"></div>', renderTodayCal); };
+window.GiaReact || ($('#dPrev').onclick = () => { S.logDate = addDays(S.logDate, -1); loadDay(); });
+window.GiaReact || ($('#dNext').onclick = () => { S.logDate = addDays(S.logDate, 1); loadDay(); });
+window.GiaReact || ($('#dToday').onclick = () => { S.logDate = dkey(new Date()); loadDay(); });
+window.GiaReact || ($('#dCal').onclick = () => openTodayCal());
+function openTodayCal() {   // 날짜별 보기 (기록 있는 날)
+  S.tcMonth = (S.logDate || dkey(new Date())).slice(0, 7);
+  if (window.GiaReact) return openReactSheet('todayCal', { key: 'tc' + Date.now(), month: S.tcMonth, today: dkey(new Date()), sel: S.logDate, wd: WD.split('') }, {
+    load: async ym => { const [y, m] = ym.split('-').map(Number);
+      const { data } = await byBaby(sb.from('baby_logs').select('started_at').gte('started_at', parseKey(`${y}-${pad(m)}-01`).toISOString()).lt('started_at', new Date(y, m, 1).toISOString()));
+      const byDay = {}; (data || []).forEach(l => { const k = dkey(l.started_at); byDay[k] = (byDay[k] || 0) + 1; }); return byDay; },
+    pick: k => { S.logDate = k; loadDay(); closeModal(); } });
+  openModal('<div id="tcBox"></div>', renderTodayCal);
+}
 async function renderTodayCal() {
   const [y, m] = S.tcMonth.split('-').map(Number);
   const first = new Date(y, m - 1, 1), days = new Date(y, m, 0).getDate();
@@ -5214,6 +5230,7 @@ async function loadGrowth() {
   S.growth = data || []; renderGrowth();
 }
 function renderGrowth() {
+  if (window.GiaReact) { TD.growth = true; return renderTodayR(); }
   const el = $('#growthTop'); if (!el) return;
   const canRec = isParent() || isGod(), day = S.logDate;
   const g = (S.growth || []).find(x => String(x.measured_on).slice(0, 10) === day);
@@ -5290,6 +5307,11 @@ function growthChartSVG(list, birth) {
 function openGrowthHistory() {
   const list = S.growth || [], canRec = isParent() || isGod();
   const birth = S.fam.baby_birth;
+  if (window.GiaReact) return openReactSheet('growthHistory', { key: 'gh' + Date.now(), canRec, chart: growthChartModel(list, birth), rows: list.map(g => { const d = String(g.measured_on).slice(0, 10);
+      const age = birth ? Math.round((Date.parse(d + 'T00:00:00Z') - Date.parse(String(birth).slice(0, 10) + 'T00:00:00Z')) / 864e5) : null;
+      return { id: g.id, date: fmtDate(d), age: age != null && age >= 0 ? age : null,
+        v: `${g.height_cm != null ? `📏 ${g.height_cm}cm` : ''}${g.weight_kg != null && g.height_cm != null ? ' · ' : ''}${g.weight_kg != null ? `⚖️ ${g.weight_kg}kg` : ''}` }; }) },
+    { add: () => { closeModal(); openGrowthModal(); }, edit: id => { const g = (S.growth || []).find(x => x.id === id); closeModal(); openGrowthModal(g); } }, true);
   const rows = list.map(g => {
     const d = String(g.measured_on).slice(0, 10);
     const age = birth ? Math.round((Date.parse(d + 'T00:00:00Z') - Date.parse(String(birth).slice(0, 10) + 'T00:00:00Z')) / 864e5) : null;
@@ -5309,6 +5331,15 @@ function openGrowthHistory() {
 }
 function openGrowthModal(g) {
   g = g || {}; const today = S.logDate || dkey(new Date());
+  if (window.GiaReact) return openReactSheet('growthForm', { key: 'gf' + Date.now(), edit: !!g.id, date: g.measured_on ? String(g.measured_on).slice(0, 10) : today, h: String(g.height_cm ?? ''), w: String(g.weight_kg ?? '') }, {
+    save: async f => { const w = f.w ? +f.w : null, h = f.h ? +f.h : null;
+      if (w == null && h == null) return toast('몸무게나 키를 입력해주세요');
+      const row = { measured_on: f.date || today, weight_kg: w, height_cm: h };
+      if (!g.id && S.babyId) row.baby_id = S.babyId;
+      const { error } = g.id ? await sb.from('baby_growth').update(row).eq('id', g.id) : await sb.from('baby_growth').insert(row);
+      if (error) return toast('저장 실패: ' + error.message);
+      closeModal(); toast('키·몸무게를 기록했어요 📏'); loadGrowth(); },
+    del: async () => { if (!confirm('이 기록을 삭제할까요?')) return; await sb.from('baby_growth').delete().eq('id', g.id); closeModal(); toast('삭제했어요'); loadGrowth(); } });
   openModal(`<div class="sheet-h"><h3>📏 키·몸무게 기록</h3><button data-close>✕</button></div>
     <label>측정일</label><input type="date" id="gDate" value="${g.measured_on ? String(g.measured_on).slice(0, 10) : today}">
     <label>키 (cm)</label><input type="number" id="gH" step="0.1" inputmode="decimal" placeholder="예: 52" value="${g.height_cm ?? ''}">
@@ -5332,6 +5363,15 @@ function openGrowthModal(g) {
 let pwEnd = null;   // 보고 있는 주의 마지막 날
 function openWeekPattern(endK) {
   pwEnd = endK || dkey(new Date());
+  if (window.GiaReact) return openReactSheet('weekPattern', { key: 'pw' + Date.now(), end: pwEnd, strip: STRIP, today: dkey(new Date()) }, {
+    shift: (e, n) => { const d = parseKey(e); d.setDate(d.getDate() + n); let nk = dkey(d); const t = dkey(new Date()); return nk > t ? t : nk; },
+    load: async end => { const e = parseKey(end), st = new Date(e); st.setDate(st.getDate() - 6);
+      const days = []; for (let i = 0; i < 7; i++) { const dd = new Date(st); dd.setDate(dd.getDate() + i); days.push(dkey(dd)); }
+      const { data } = await byBaby(sb.from('baby_logs').select('*').gte('started_at', parseKey(days[0]).toISOString()).lt('started_at', new Date(parseKey(days[6]).getTime() + 864e5).toISOString()).order('started_at', { ascending: true }));
+      const logs = devFilter(data), d0 = new Date(days[0] + 'T00:00:00+09:00'), d6 = new Date(days[6] + 'T00:00:00+09:00');
+      return { range: `${d0.getMonth() + 1}/${d0.getDate()} ~ ${d6.getMonth() + 1}/${d6.getDate()}`, atToday: end >= dkey(new Date()),
+        days: days.map(k => ({ k, t0: parseKey(k).getTime(), day: new Date(k + 'T00:00:00+09:00').getDate() })),
+        logs: logs.map(l => { const en = logEnd(l); return { dk: dkey(l.started_at), s: new Date(l.started_at).getTime(), e: en ? en.getTime() : null, kind: l.kind, detail: l.detail }; }) }; } }, true);
   openModal(`<div class="sheet-h"><h3>📊 주간 생활 패턴</h3><button data-close>✕</button></div>
     <p class="muted" style="margin:0 2px 8px">하루를 24시간으로 비교해요. 세로축이 시간(0~24시)이에요.</p>
     <div class="fw-nav"><button id="pwPrev" aria-label="이전 주">‹</button><b id="pwRange"></b><button id="pwNext" aria-label="다음 주">›</button></div>
@@ -5383,6 +5423,7 @@ function patternHTML(days, logs) {
   return logs.length ? svg + legend : '<p class="muted" style="text-align:center;padding:24px">이 주엔 기록이 없어요.</p>';
 }
 function renderDay() {
+  if (window.GiaReact) { TD.day = true; TD.growth = true; return renderTodayR(); }   // React 오늘 탭 (Today.jsx)
   renderGrowth();
   const k = S.logDate, n = ageDays(k);
   $('#dLabel').innerHTML = `${fmtDate(k)}${n != null && n >= 0 ? `<br><small style="color:var(--accent);font-size:12px">${ageLabel(n)}</small>` : ''}`;
@@ -5429,18 +5470,18 @@ function renderDay() {
 function renderShortcuts() { const el = $('#todayShort'); if (!el) return;
   el.innerHTML = Object.entries(KINDS).map(([k, v]) => `<button data-k="${k}"><span>${v.icon}</span>${v.name.replace('·일기', '')}</button>`).join('');
 }
-$('#todayShort')?.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k;
+window.GiaReact || $('#todayShort')?.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k;
   if (k === 'breast' && S.logDate === dkey(new Date()) && confirm('모유수유 타이머로 기록할까요?\n(취소를 누르면 직접 입력)')) return setTab('feed');
   logModal({ kind: k }); });
 function renderQuick() { if (!$('#quick')) return;
   $('#quick').innerHTML = Object.entries(KINDS).map(([k, v]) => `<button data-k="${k}"><span>${v.icon}</span>${v.name.replace('·일기', '')}</button>`).join('');
 }
-$('#quick')?.addEventListener('click', e => {
+window.GiaReact || $('#quick')?.addEventListener('click', e => {
   const b = e.target.closest('button[data-k]'); if (!b) return;
   if (b.dataset.k === 'breast' && S.logDate === dkey(new Date()) && confirm('모유수유 타이머로 기록할까요?\n(취소를 누르면 직접 입력)')) return setTab('feed');
   logModal({ kind: b.dataset.k });
 });
-$('#dayTl').addEventListener('click', e => {
+window.GiaReact || $('#dayTl').addEventListener('click', e => {
   if (!isParent()) return; const it = e.target.closest('.it'); if (!it) return;
   const lg = S.logs.find(l => l.id === it.dataset.id);
   if (lg?.kind === 'note' && !isMyUid(lg.created_by) && !isGod()) return toast(`메모·일기는 쓴 사람(${nameOf(lg.created_by)})만 고칠 수 있어요`);
@@ -5454,6 +5495,7 @@ $('#feedList') && $('#feedList').addEventListener('click', e => {
 function logModal(l) {
   const edit = !!l.id, k = l.kind, K = KINDS[k];
   const defStart = l.started_at || (S.logDate === dkey(new Date()) ? new Date() : new Date(parseKey(S.logDate).getTime() + 12 * 3600e3));
+  if (window.GiaReact) return logModalR(l, edit, k, K, defStart);
   const f = [];
   f.push(`<label>${['sleep','bath','pump','formula','pumped'].includes(k) ? '시작 시간' : '시간'}</label><input type="datetime-local" id="lStart" value="${toLocalInput(defStart)}">`);
   if (['sleep','bath','pump'].includes(k)) f.push(`<label>끝난 시간 ${k === 'sleep' ? '(비워두면 자는 중)' : ''}</label><input type="datetime-local" id="lEnd" value="${l.ended_at ? toLocalInput(l.ended_at) : ''}">`);
@@ -5517,6 +5559,106 @@ function logModal(l) {
   });
 }
 
+/* ===== React 오늘 탭 (web-react/src/Today.jsx) ===== */
+const TD = { day: false, growth: false };
+const kindsM = () => Object.entries(KINDS).map(([k, v]) => ({ k, icon: v.icon, name: v.name, short: v.name.replace('·일기', '') }));
+function todayModel() {
+  let parent = null; try { parent = S.me ? isParent() : null; } catch (_) {}
+  const m = { key: 'today', parent, kinds: kindsM(), day: null, growth: null, sum: null, strip: null, tl: null, hl: TD.hl || null };
+  if (!S.me) return m;
+  const k = S.logDate, par = isParent() || isGod();
+  if (TD.growth) { const canRec = par, g = (S.growth || []).find(x => String(x.measured_on).slice(0, 10) === k);
+    m.growth = { canRec, h: g && g.height_cm != null ? `${g.height_cm}cm` : '—', w: g && g.weight_kg != null ? `${g.weight_kg}kg` : '—', tap: canRec ? (g ? '탭하면 수정' : '탭하면 기록') : '' }; }
+  if (!TD.day) return m;
+  const n = ageDays(k), L = S.logs || [];
+  m.day = { label: fmtDate(k), age: n != null && n >= 0 ? ageLabel(n) : null, isToday: k >= dkey(new Date()) };
+  const feeds = L.filter(l => FEED.includes(l.kind));
+  const ml = L.filter(l => ['formula', 'pumped'].includes(l.kind)).reduce((a, l) => a + (l.amount_ml || 0), 0);
+  const bfMin = L.filter(l => l.kind === 'breast').reduce((a, l) => a + ((l.left_sec || 0) + (l.right_sec || 0)) / 60, 0);
+  const botMin = L.filter(l => ['formula', 'pumped'].includes(l.kind) && l.ended_at).reduce((a, l) => a + (new Date(l.ended_at) - new Date(l.started_at)) / 6e4, 0);
+  const sleepMin = L.filter(l => l.kind === 'sleep' && l.ended_at).reduce((a, l) => a + (new Date(l.ended_at) - new Date(l.started_at)) / 6e4, 0);
+  const dp = L.filter(l => l.kind === 'diaper');
+  m.sum = { feeds: feeds.length, ml, extra: par && (bfMin || botMin) ? [bfMin ? `모유 ${Math.round(bfMin)}분` : '', botMin ? `젖병 ${Math.round(botMin)}분` : ''].filter(Boolean).join(' · ') : null,
+    sleep: sleepMin ? hm(sleepMin).replace('시간', 'h').replace('분', 'm') : '-',
+    diaper: par || dp.length ? { n: dp.length, pee: dp.filter(l => l.detail !== 'poo').length, poo: dp.filter(l => l.detail !== 'pee').length } : null,
+    notes: L.filter(l => l.kind === 'note').length || '-' };
+  const day0 = parseKey(k).getTime();
+  m.strip = L.map(l => { const s0 = (new Date(l.started_at) - day0) / 864e5 * 100;
+    const end = l.ended_at ? new Date(l.ended_at) : (l.kind === 'sleep' && k === dkey(new Date()) ? new Date() : null);
+    let w = end ? (end - new Date(l.started_at)) / 864e5 * 100 : 0;
+    if (l.kind === 'breast') w = ((l.left_sec || 0) + (l.right_sec || 0)) / 86400 * 100;
+    return { title: `${KINDS[l.kind].name} ${fmtTime(l.started_at)}`, left: s0, width: Math.max(0.5, Math.min(w, 100 - s0)), bg: STRIP[l.kind] }; });
+  m.tl = [...L].reverse().map(l => { const e = logEnd(l), ds = describe(l);
+    return { id: l.id, editable: (isParent() || isGod()) && (l.kind !== 'note' || isMyUid(l.created_by) || isGod()), note: l.kind === 'note', tm: fmtTime(l.started_at), tm2: e ? fmtTime(e) : null,
+      color: STRIP[l.kind], name: KINDS[l.kind].name, icon: KINDS[l.kind].icon, lines: ds ? ds.split(' · ') : [], memo: l.memo || '', by: nameOf(l.created_by),
+      badge: ((l.max_chon ?? 99) !== 99 || l.vis_side) && (isMyUid(l.created_by) || isGod()) ? cmtBadge(l.max_chon, l.vis_side) : null }; });
+  m.empty = { parent: isParent(), name: shortName() };
+  return m;
+}
+const TODAY_ACT = {
+  prev: () => { S.logDate = addDays(S.logDate, -1); loadDay(); }, next: () => { S.logDate = addDays(S.logDate, 1); loadDay(); }, today: () => { S.logDate = dkey(new Date()); loadDay(); },
+  cal: () => openTodayCal(), pattern: () => openWeekPattern(), growthLog: () => openGrowthHistory(),
+  growthTap: () => { const day = S.logDate, g = (S.growth || []).find(x => String(x.measured_on).slice(0, 10) === day); (isParent() || isGod()) ? openGrowthModal(g || { measured_on: day }) : openGrowthHistory(); },
+  shortcut: k => { if (k === 'breast' && S.logDate === dkey(new Date()) && confirm('모유수유 타이머로 기록할까요?\n(취소를 누르면 직접 입력)')) return setTab('feed'); logModal({ kind: k }); },
+  tlTap: id => { if (!isParent()) return; const lg = S.logs.find(l => l.id === id);
+    if (lg?.kind === 'note' && !isMyUid(lg.created_by) && !isGod()) return toast(`메모·일기는 쓴 사람(${nameOf(lg.created_by)})만 고칠 수 있어요`); logModal(lg); },
+};
+function renderTodayR() { const sl = document.getElementById('todaySlot'); if (sl) GiaReact.openSheet(sl, 'todayTab', todayModel(), TODAY_ACT); }
+// 성장 곡선 그리기 값 (growthChartSVG와 같은 계산)
+function growthChartModel(list, birth) {
+  const pts = (list || []).map(g => { const d = String(g.measured_on).slice(0, 10);
+      const m = birth ? (Date.parse(d + 'T00:00:00Z') - Date.parse(String(birth).slice(0, 10) + 'T00:00:00Z')) / 864e5 / 30.4375 : null;
+      return { m, h: g.height_cm, w: g.weight_kg }; }).filter(p => p.m != null && p.m >= 0 && (p.h != null || p.w != null)).sort((a, b) => a.m - b.m);
+  if (!pts.length || birth == null) return { empty: birth == null ? '아기 생일을 설정하면 성장곡선이 보여요.' : '키·몸무게를 기록하면 성장곡선이 그려져요.' };
+  const W = 340, H = 268, PL = 32, PR = 32, PT = 14, PB = 30, pw = W - PL - PR, ph = H - PT - PB;
+  const maxM = Math.max(3, Math.ceil(Math.max(...pts.map(p => p.m)) + 0.5));
+  const hVals = pts.filter(p => p.h != null).map(p => p.h), wVals = pts.filter(p => p.w != null).map(p => p.w);
+  const hMin = Math.max(40, Math.floor((Math.min(...(hVals.length ? hVals : [50]), whoAt(0, 0)) - 4) / 5) * 5);
+  const hMax = Math.ceil((Math.max(...(hVals.length ? hVals : [60]), whoAt(maxM, 0)) + 4) / 5) * 5;
+  const wMax = Math.ceil((Math.max(...(wVals.length ? wVals : [6]), whoAt(maxM, 1)) + 1) / 2) * 2;
+  const xF = m => PL + (m / maxM) * pw, yH = cm => PT + ph - ((cm - hMin) / (hMax - hMin)) * ph, yW = kg => PT + ph - (kg / wMax) * ph;
+  const path = (yf, key) => pts.filter(p => p[key] != null).map((p, i) => (i ? 'L' : 'M') + xF(p.m).toFixed(1) + ' ' + yf(p[key]).toFixed(1)).join(' ');
+  const whoH = [], whoW = []; for (let m = 0; m <= maxM; m += maxM / 24) { whoH.push(xF(m).toFixed(1) + ' ' + yH(whoAt(m, 0)).toFixed(1)); whoW.push(xF(m).toFixed(1) + ' ' + yW(whoAt(m, 1)).toFixed(1)); }
+  const step = maxM <= 6 ? 1 : maxM <= 12 ? 2 : maxM <= 24 ? 3 : maxM <= 48 ? 6 : maxM <= 120 ? 12 : 24, ticks = [];
+  for (let m = 0; m <= maxM; m += step) ticks.push({ x: xF(m).toFixed(1), label: step >= 12 ? (m / 12) + '세' : String(m) });
+  const dots = (yf, key) => pts.filter(p => p[key] != null).map(p => [xF(p.m).toFixed(1), yf(p[key]).toFixed(1)]);
+  return { W, H, PL, PR, PT, ph, ticks, whoH: 'M' + whoH.join(' L'), whoW: 'M' + whoW.join(' L'), pathH: path(yH, 'h'), pathW: path(yW, 'w'), dotsH: dots(yH, 'h'), dotsW: dots(yW, 'w'),
+    hMax, hMin, wMax, unit: step >= 12 ? '나이' : '개월', gender: S.fam.baby_gender === 'M' ? '남아' : S.fam.baby_gender === 'F' ? '여아' : '남녀' };
+}
+// 기록 입력 시트 (Today.jsx LogForm) — logModal과 같은 칸·저장 규칙
+function logModalR(l, edit, k, K, defStart) {
+  const feedAll = FEED_ALL.includes(k);
+  let vis = null;
+  if (!feedAll) { const vKey = logVisKey(k), def = PARENT_ONLY_KINDS.includes(k) ? 0 : 99; vis = { max: l.max_chon ?? LS.get(vKey, def), side: l.vis_side ?? LS.get(vKey + '_side', null) }; }
+  const endInit = ['sleep', 'bath', 'pump'].includes(k) ? (l.ended_at ? toLocalInput(l.ended_at) : '') : ['breast', 'formula', 'pumped'].includes(k) ? (l.ended_at ? toLocalInput(l.ended_at) : (logEnd(l) ? toLocalInput(logEnd(l)) : '')) : '';
+  return openReactSheet('logForm', { key: 'lf' + Date.now(), edit, kind: k, icon: K.icon, name: K.name, babyName: shortName(), feedAll, vis, visEnv: VIS_ENV, diaper: Object.entries(DIAPER),
+    start: toLocalInput(defStart), end: endInit, L: l.left_sec ? String(Math.round(l.left_sec / 60)) : '', R: l.right_sec ? String(Math.round(l.right_sec / 60)) : '',
+    ml: String(l.amount_ml ?? ''), dur: l.started_at && l.ended_at ? String(Math.round((new Date(l.ended_at) - new Date(l.started_at)) / 6e4)) : '',
+    dia: l.detail || 'pee', val: String(l.value ?? '36.8'), det: l.detail || '', memo: l.memo || '' }, {
+    who: (mx, sd) => mx === -1 ? '나만 볼 수 있어요. 다른 가족에게는 보이지 않아요.' : `볼 수 있는 가족: ${whoCanSee(mx, sd).join(', ')}`,
+    save: async f => {
+      const st = fromLocalInput(f.start);
+      const row = { kind: k, started_at: st.toISOString(), memo: (f.memo || '').trim() || null };
+      if (feedAll) { row.max_chon = 99; row.vis_side = null; }
+      else { row.max_chon = f.vis.max_chon; row.vis_side = f.vis.vis_side; const vKey = logVisKey(k); LS.set(vKey, row.max_chon); LS.set(vKey + '_side', f.vis.vis_side); }
+      const hasEnd = ['sleep', 'bath', 'pump', 'breast', 'formula', 'pumped'].includes(k);
+      let endISO = hasEnd && f.end ? fromLocalInput(f.end).toISOString() : null;
+      if (k === 'breast') { row.left_sec = (+f.L || 0) * 60; row.right_sec = (+f.R || 0) * 60; const sec = row.left_sec + row.right_sec; if (!endISO && sec) endISO = new Date(st.getTime() + sec * 1000).toISOString(); }
+      if (['formula', 'pumped'].includes(k) && !endISO && f.dur) endISO = new Date(st.getTime() + (+f.dur) * 6e4).toISOString();
+      row.ended_at = endISO;
+      if (['formula', 'pumped', 'pump'].includes(k)) row.amount_ml = f.ml ? +f.ml : null;
+      if (k === 'diaper') row.detail = f.dia || 'pee';
+      if (k === 'temp') row.value = +f.val;
+      if (k === 'med') row.detail = (f.det || '').trim() || null;
+      if (row.ended_at && row.ended_at < row.started_at) return '끝난 시간이 시작 시간보다 빨라요.';
+      if (!edit && S.babyId) row.baby_id = S.babyId;
+      const { error } = await (edit ? sb.from('baby_logs').update(row).eq('id', l.id) : sb.from('baby_logs').insert(row));
+      if (error) return error.message;
+      closeModal(); toast(edit ? '수정했어요' : `${K.name} 기록 완료`);
+      S.logDate = dkey(row.started_at); loadDay(); loadFeeds(); return null; },
+    del: async () => { if (!confirm('이 기록을 삭제할까요?')) return; await sb.from('baby_logs').delete().eq('id', l.id); closeModal(); loadDay(); loadFeeds(); } });
+}
+
 /* =========================================================
  *  수유
  * ========================================================= */
@@ -5543,8 +5685,9 @@ async function loadFwWeek() {
   const days = []; for (let i = 0; i < 7; i++) { const dd = new Date(start); dd.setDate(dd.getDate() + i); days.push(dkey(dd)); }
   const startISO = parseKey(days[0]).toISOString(), endISO = new Date(parseKey(days[6]).getTime() + 864e5).toISOString();
   const { data } = await byBaby(sb.from('baby_logs').select('*').in('kind', FEED).gte('started_at', startISO).lt('started_at', endISO).order('started_at', { ascending: false }));
-  if (fwEnd !== myEnd || !$('#fwBody')) return;   // 그새 다른 주로 이동했으면 무시
+  if (fwEnd !== myEnd || (!window.GiaReact && !$('#fwBody'))) return;   // 그새 다른 주로 이동했으면 무시
   const feeds = devFilter(data);
+  if (window.GiaReact) { FW = { days, feeds }; return renderFeedR(); }   // React 수유 탭 정리표
   const d0 = new Date(days[0] + 'T00:00:00+09:00'), d6 = new Date(days[6] + 'T00:00:00+09:00');
   if ($('#fwRange')) $('#fwRange').textContent = `${d0.getMonth() + 1}/${d0.getDate()} ~ ${d6.getMonth() + 1}/${d6.getDate()}`;
   if ($('#fwNext')) $('#fwNext').disabled = fwEnd >= dkey(new Date());
@@ -5623,6 +5766,7 @@ const intervalMin = () => S.fam.feed_interval_min || 180;
 const nextFeedAt = () => S.feeds[0] ? new Date(new Date(S.feeds[0].started_at).getTime() + intervalMin() * 6e4) : null;
 
 function renderFeedStatus() {
+  if (window.GiaReact) { FT.status = FT.pet = true; return renderFeedR(); }   // React 수유 탭 (FeedTab.jsx)
   renderPet();
   const lastB = S.feeds.find(f => f.kind === 'breast');
   if ((isParent() || isGod()) && lastB?.detail) { const nx = lastB.detail === 'L' ? '오른쪽' : '왼쪽';
@@ -5632,12 +5776,13 @@ function renderFeedStatus() {
 
 // 수유 탭 메인 = 일주일 정리표 (인라인). 수유 기록이 바뀌면 현재 보는 주를 다시 불러옴
 function renderFeedList() {
-  if (!$('#fwBody')) return;
+  if (!window.GiaReact && !$('#fwBody')) return;
   if (!fwEnd) fwEnd = dkey(new Date());
   loadFwWeek();
 }
 
 function renderGuide() {
+  if (window.GiaReact) { FT.guide = true; return renderFeedR(); }
   const n = Math.max(0, ageDays(dkey(new Date())) ?? 0);
   const g = n <= 28 ? ['신생아 (0~4주)', '8~12회', '2~3시간'] : n <= 60 ? ['1~2개월', '8~10회', '2~3시간'] : n <= 90 ? ['2~3개월', '7~9회', '2.5~3.5시간'] : ['3개월 이후', '6~8회', '3~4시간'];
   const today = S.feeds.filter(f => dkey(f.started_at) === dkey(new Date())).length;
@@ -5667,12 +5812,13 @@ function tapSide(s) {
   if (s === 'B') BT.botOn = true;
   LS.set('jia_bf', BT); renderTimers(); renderBottleUI();
 }
-$('#sideL').onclick = () => tapSide('L');
-$('#sideR').onclick = () => tapSide('R');
-$('#sideB').onclick = () => { if (BT.side === 'B' || BT.botOn) tapSide('B'); else openBottleModal(); };
-$('#feedStart').onclick = () => { if (!BT.start) { BT.start = Date.now(); BT.lastAt = Date.now(); LS.set('jia_bf', BT); renderTimers(); renderBottleUI(); } };
-$('#bfReset').onclick = () => { if (BT.start && !confirm('진행 중인 수유를 취소할까요?')) return; BT = T0(); LS.set('jia_bf', BT); renderTimers(); renderBottleUI(); };
-$('#bfSave').onclick = async () => {
+window.GiaReact || ($('#sideL').onclick = () => tapSide('L'));
+window.GiaReact || ($('#sideR').onclick = () => tapSide('R'));
+window.GiaReact || ($('#sideB').onclick = () => { if (BT.side === 'B' || BT.botOn) tapSide('B'); else openBottleModal(); });
+function feedStartFn() { if (!BT.start) { BT.start = Date.now(); BT.lastAt = Date.now(); LS.set('jia_bf', BT); renderTimers(); renderBottleUI(); } }
+function feedResetFn() { if (BT.start && !confirm('진행 중인 수유를 취소할까요?')) return; BT = T0(); LS.set('jia_bf', BT); renderTimers(); renderBottleUI(); }
+window.GiaReact || ($('#feedStart').onclick = feedStartFn, $('#bfReset').onclick = feedResetFn, $('#bfSave').onclick = () => feedSaveFn());
+async function feedSaveFn() {
   commitSide();
   const hasBreast = BT.L + BT.R >= 5, hasBottle = BT.botOn || BT.B >= 5;
   if (!hasBreast && !hasBottle) { BT = T0(); LS.set('jia_bf', BT); renderTimers(); renderBottleUI(); openFeedPicker(); return; }
@@ -5686,9 +5832,10 @@ $('#bfSave').onclick = async () => {
   if (error) return toast('저장 실패: ' + error.message);
   const parts = []; if (hasBreast) parts.push(`모유 ${hm((BT.L + BT.R) / 60)}`); if (hasBottle) parts.push(`${KINDS[BT.botKind || 'formula'].name}${BT.botMl ? ' ' + BT.botMl + 'ml' : ''}`);
   toast(`수유 완료 · ${parts.join(' + ')} 🍼`); BT = T0(); LS.set('jia_bf', BT); renderTimers(); renderBottleUI(); loadFeeds(); loadDay();
-};
+}
 function renderTimers() {
   if (!S.me) return;
+  if (window.GiaReact) { const first = !FT.timers; FT.timers = true; if (S.tab === 'feed') FT.pet = true; if (first || S.tab === 'feed') renderFeedR(); return; }   // 1초마다: 수유 탭 볼 때만 다시 그림
   if (S.tab === 'feed') renderPet();
   for (const s of ['L', 'R', 'B']) {
     const el = $('#side' + s); if (!el) continue; el.classList.toggle('run', BT.side === s);
@@ -5707,15 +5854,16 @@ function renderTimers() {
   if (SL.start) { $('#sleepT').textContent = clock((Date.now() - SL.start) / 1000); $('#sleepSub').textContent = `${fmtTime(SL.start)}에 잠들었어요`; $('#sleepBtn').textContent = '깼어요 · 저장'; }
   else { $('#sleepT').textContent = '—'; $('#sleepSub').textContent = '아기가 잠들면 눌러주세요'; $('#sleepBtn').textContent = '잠들었어요'; }
 }
-$('#sleepBtn').onclick = async () => {
+window.GiaReact || ($('#sleepBtn').onclick = () => sleepBtnFn());
+async function sleepBtnFn() {
   if (!SL.start) { SL = { start: Date.now() }; LS.set('jia_sleep', SL);
     if (Lullaby.current && Lullaby.isMelody(Lullaby.current)) Lullaby.stop();   // 멜로디 자장가는 잠들면 서서히 끄기(백색소음류는 유지)
     renderTimers(); return; }
   const { error } = await sb.from('baby_logs').insert({ max_chon: LS.get('jia_log_vis', 99), kind: 'sleep', started_at: new Date(SL.start).toISOString(), ended_at: new Date().toISOString(), baby_id: S.babyId || null });
   if (error) return toast('저장 실패: ' + error.message);
   toast(`수면 ${hm((Date.now() - SL.start) / 6e4)} 기록 완료 😴`); SL = { start: null }; LS.set('jia_sleep', SL); renderTimers(); loadDay();
-};
-$('#sleepManual') && ($('#sleepManual').onclick = () => logModal({ kind: 'sleep' }));
+}
+window.GiaReact || $('#sleepManual') && ($('#sleepManual').onclick = () => logModal({ kind: 'sleep' }));
 
 /* ===== 자장가 (저작권 없는 합성음 · 오프라인 재생) ===== */
 const LULLABIES = [
@@ -5775,10 +5923,11 @@ const Lullaby = (() => {
   };
 })();
 function renderLullaby() {
+  if (window.GiaReact) { try { renderFeedR(); } catch (_) {} return; }   // 스크립트 읽는 중이면 끝에서 그림
   const box = $('#lullaGrid'); if (!box) return;
   box.innerHTML = LULLABIES.map(([id, em, nm]) => `<button type="button" data-l="${id}" class="${Lullaby.current === id ? 'on' : ''}"><span class="em">${Lullaby.current === id ? '⏸' : em}</span>${esc(nm)}</button>`).join('');
 }
-$('#lullaGrid') && ($('#lullaGrid').onclick = e => { const b = e.target.closest('[data-l]'); if (!b) return; Lullaby.toggle(b.dataset.l); renderLullaby(); });
+window.GiaReact || $('#lullaGrid') && ($('#lullaGrid').onclick = e => { const b = e.target.closest('[data-l]'); if (!b) return; Lullaby.toggle(b.dataset.l); renderLullaby(); });
 renderLullaby();
 
 /* ===== 라디오 (인터넷 스트리밍) ===== */
@@ -5806,11 +5955,13 @@ const Radio = (() => {
   }
   return { play, stop, get current() { return cur; } };
 })();
+let RADIO_LOADING = false; const RADIO_LIVE = new Set();   // React: 라디오 버튼(FeedTab.jsx)·라디오 시트의 재생 중 줄(Misc.jsx Radio)
 function renderRadioState(loading) {
+  if (window.GiaReact) { RADIO_LOADING = !!loading; const t = Radio.current ? (loading ? '여는 중…' : '▶ ' + Radio.current.name) : ''; RADIO_LIVE.forEach(fn => fn(t)); try { renderFeedR(); } catch (_) {} return; }
   const btn = $('#radioBtn'); if (btn) btn.innerHTML = Radio.current ? `📻 <b>${esc(Radio.current.name)}</b> ${loading ? '여는 중…' : '재생 중 · 끄기'}` : '📻 라디오 켜기 <small class="muted" style="font-weight:400">(수면·클래식·BBC·한국 방송 검색)</small>';
   const live = $('#rdLive'); if (live) live.textContent = Radio.current ? (loading ? '여는 중…' : '▶ ' + Radio.current.name) : '';
 }
-$('#radioBtn') && ($('#radioBtn').onclick = () => { if (Radio.current) { Radio.stop(); } else openRadio(); });
+window.GiaReact || $('#radioBtn') && ($('#radioBtn').onclick = () => { if (Radio.current) { Radio.stop(); } else openRadio(); });
 const RADIO_BASE = 'https://de1.api.radio-browser.info';
 // 재생 가능한 방송만 선별: https + 비-HLS + mp3/aac 계열, 최근 체크 통과
 const rdPlayable = s => s.https && !s.hls && (s.codec === 'MP3' || s.codec === 'AAC' || s.codec === 'AAC+' || s.codec === 'OGG');
@@ -5876,7 +6027,7 @@ function openRadio() {
   if (window.GiaReact) {
     const msg = { fav: 'FAV', list: '목록이 비었어요.' };
     return openReactSheet('radio', { key: 'rd', cats: RADIO_CATS.map(c => ({ k: c.k, label: c.label })), initial: (radioFavs().length ? RADIO_CATS[0] : RADIO_CATS[1]).k }, {
-      mounted: () => renderRadioState(),
+      mounted: () => renderRadioState(RADIO_LOADING), onLive: fn => { RADIO_LIVE.add(fn); return () => RADIO_LIVE.delete(fn); },
       load: k => { const cat = RADIO_CATS.find(c => c.k === k); if (!cat) return { items: [], empty: msg.list };
         if (cat.fav) return { items: radioFavs(), empty: msg.fav };
         if (cat.curated) return { items: RADIO_CURATED[cat.curated].filter(s => !isRadioHidden(s.url)), empty: msg.list };
@@ -5949,6 +6100,7 @@ function openRadio() {
 
 /* 젖병 (수유 타이머에 통합 — 젖병 버튼으로 먹은 시간 카운트, 종류·ml은 시작 시 선택) */
 function renderBottleUI() {
+  if (window.GiaReact) { FT.bot = true; return renderFeedR(); }
   const bi = $('#botInfo'); if (!bi) return;
   bi.innerHTML = BT.botOn ? `젖병: <b style="color:var(--ink)">${KINDS[BT.botKind || 'formula'].name}${BT.botMl ? ' ' + BT.botMl + 'ml' : ''}</b> <button type="button" id="botEdit" class="lnk">수정</button>` : '';
   const be = $('#botEdit'); if (be) be.onclick = openBottleModal;
@@ -5956,6 +6108,8 @@ function renderBottleUI() {
 function openBottleModal() {
   let kind = BT.botKind || 'formula', ml = BT.botMl || 60;
   const running = BT.botOn;
+  if (window.GiaReact) return openReactSheet('bottle', { key: 'bm' + Date.now(), kind, ml, running }, { go: (k2, m2) => { BT.botKind = k2; BT.botMl = m2; BT.botOn = true; LS.set('jia_bf', BT); closeModal();
+    if (!running && BT.side !== 'B') tapSide('B'); else { renderBottleUI(); renderTimers(); } } });
   openModal(`<div class="sheet-h"><h3>🍼 젖병 먹이기</h3><button data-close>✕</button></div>
     <label>종류</label><div class="seg" id="bmKind"><button type="button" data-k="formula">분유</button><button type="button" data-k="pumped">유축 모유</button></div>
     <label style="margin-top:10px">양 (ml)</label><div class="stepper"><button id="bmMinus">−</button><b id="bmVal">60ml</b><button id="bmPlus">+</button></div>
@@ -5971,10 +6125,53 @@ function openBottleModal() {
     draw();
   });
 }
-$('#feedManual').onclick = () => openFeedPicker();
-$('#fwPrev') && ($('#fwPrev').onclick = () => shiftFwWeek(-7));
-$('#fwNext') && ($('#fwNext').onclick = () => shiftFwWeek(7));
-$('#dPattern') && ($('#dPattern').onclick = () => openWeekPattern());
+window.GiaReact || ($('#feedManual').onclick = () => openFeedPicker());
+/* ===== React 수유 탭 (web-react/src/FeedTab.jsx) ===== */
+const FT = { status: false, pet: false, timers: false, bot: false, guide: false };
+let FW = null, _petKey = '', _petSay = '';
+function feedTabModel() {
+  let parent = null, cf = null, name = '지아'; try { if (S.me) { parent = isParent(); cf = canFeed(); } name = shortName(); } catch (_) {}
+  const m = { key: 'feedtab', parent, canFeed: cf, babyName: name, wd: WD.split(''), lullaby: Lullaby.current, radio: Radio.current ? { name: Radio.current.name, loading: RADIO_LOADING } : null,
+    pet: null, hint: null, sides: null, timer: null, sleep: null, bot: null, week: null, guide: null };
+  if (!S.me) return m;
+  if (FT.pet) { const st = petState(), P = PET[st], full = fullness();
+    if (st !== _petKey) { _petKey = st; _petSay = P.say[Math.floor(Math.random() * P.say.length)].replace('지아', shortName()); }
+    const nx = nextFeedAt(), rem = nx ? (nx - Date.now()) / 6e4 : null;
+    m.pet = { st, face: P.face, fx: P.fx, mood: P.mood, say: _petSay, full, name: shortName(), meName: nameOf(S.me.user_id),
+      last: S.feeds[0] ? `마지막 맘마 ${ago(S.feeds[0].started_at)}` : '아직 맘마 기록이 없어요', next: nx ? `다음 예정 ${fmtTime(nx)} · ${rem >= 0 ? hm(rem) + ' 후' : hm(-rem) + ' 지남'}` : '' }; }
+  if (FT.status) { const lastB = S.feeds.find(f => f.kind === 'breast');
+    if ((isParent() || isGod()) && lastB?.detail) m.hint = `지난번 ${lastB.detail === 'L' ? '왼쪽' : '오른쪽'}으로 끝 → 이번엔 ${lastB.detail === 'L' ? '오른쪽' : '왼쪽'}부터 시작해요`; }
+  if (FT.timers) {
+    m.sides = {}; for (const s of ['L', 'R', 'B']) m.sides[s] = { run: BT.side === s, t: clock(sideSec(s)), sub: BT.side === s ? (s === 'B' ? '먹는 중 · 탭하면 정지' : '수유 중 · 탭하면 일시정지') : (BT.start ? '탭해서 계속' : '탭해서 시작') };
+    const tot = sideSec('L') + sideSec('R');
+    m.timer = { start: !!BT.start };
+    if (BT.start) { const el = clock((Date.now() - BT.start) / 1000), remain = 60 - (Date.now() - BT.start) / 6e4;
+      Object.assign(m.timer, { startAt: fmtTime(BT.start), el, bf: tot > 0 ? clock(tot) : null, f1: { over: remain <= 0, el, remain: hm(remain) } }); }
+    m.sleep = SL.start ? { t: clock((Date.now() - SL.start) / 1000), sub: `${fmtTime(SL.start)}에 잠들었어요`, btn: '깼어요 · 저장' } : { t: '—', sub: '아기가 잠들면 눌러주세요', btn: '잠들었어요' }; }
+  if (FT.bot && BT.botOn) m.bot = `${KINDS[BT.botKind || 'formula'].name}${BT.botMl ? ' ' + BT.botMl + 'ml' : ''}`;
+  if (FW) { const { days, feeds } = FW, d0 = new Date(days[0] + 'T00:00:00+09:00'), d6 = new Date(days[6] + 'T00:00:00+09:00');
+    m.week = { range: `${d0.getMonth() + 1}/${d0.getDate()} ~ ${d6.getMonth() + 1}/${d6.getDate()}`, atToday: fwEnd >= dkey(new Date()), feedsN: (feeds || []).length, parent: isParent() || isGod(),
+      data: days.map(dk => { const fs = (feeds || []).filter(f => dkey(f.started_at) === dk), br = fs.filter(f => f.kind === 'breast');
+        const fMl = fs.filter(f => f.kind === 'formula').reduce((a, f) => a + (f.amount_ml || 0), 0), pMl = fs.filter(f => f.kind === 'pumped').reduce((a, f) => a + (f.amount_ml || 0), 0);
+        const lMin = Math.round(br.reduce((a, f) => a + (f.left_sec || 0) / 60, 0)), rMin = Math.round(br.reduce((a, f) => a + (f.right_sec || 0) / 60, 0));
+        const dd = new Date(dk + 'T00:00:00+09:00');
+        return { dk, cnt: fs.filter(f => f.kind !== 'pump').length, fMl, pMl, brN: br.length, brMin: lMin + rMin, lMin, rMin, lbl: (dd.getMonth() + 1) + '/' + dd.getDate(), date: dd.getDate(), dow: dd.getDay() }; }) }; }
+  if (FT.guide) { const n = Math.max(0, ageDays(dkey(new Date())) ?? 0);
+    m.guide = { name: shortName(), n, g: n <= 28 ? ['신생아 (0~4주)', '8~12회', '2~3시간'] : n <= 60 ? ['1~2개월', '8~10회', '2~3시간'] : n <= 90 ? ['2~3개월', '7~9회', '2.5~3.5시간'] : ['3개월 이후', '6~8회', '3~4시간'],
+      today: S.feeds.filter(f => dkey(f.started_at) === dkey(new Date())).length, interval: hm(intervalMin()) }; }
+  return m;
+}
+const FEED_ACT = {
+  side: s => { if (s === 'B') { if (BT.side === 'B' || BT.botOn) tapSide('B'); else openBottleModal(); } else tapSide(s); },
+  start: () => feedStartFn(), reset: () => feedResetFn(), save: () => feedSaveFn(), manual: () => openFeedPicker(), bottle: () => openBottleModal(),
+  sleep: () => sleepBtnFn(), sleepManual: () => logModal({ kind: 'sleep' }),
+  lullaby: id => { Lullaby.toggle(id); renderLullaby(); }, radio: () => { if (Radio.current) Radio.stop(); else openRadio(); },
+  week: d => shiftFwWeek(d),
+};
+function renderFeedR() { const sl = document.getElementById('feedSlot'); if (sl) GiaReact.openSheet(sl, 'feedTab', feedTabModel(), FEED_ACT); }
+window.GiaReact || $('#fwPrev') && ($('#fwPrev').onclick = () => shiftFwWeek(-7));
+window.GiaReact || $('#fwNext') && ($('#fwNext').onclick = () => shiftFwWeek(7));
+window.GiaReact || $('#dPattern') && ($('#dPattern').onclick = () => openWeekPattern());
 
 /* 다음 수유 알림 (앱이 열려 있거나 백그라운드에 살아있을 때) */
 let notiTimer;
@@ -6391,6 +6588,7 @@ function petSVG(face) {
 }
 let petKey = '';
 function renderPet(force) {
+  if (window.GiaReact) { if (!S.me) return; if (force) _petKey = ''; FT.pet = true; return renderFeedR(); }
   const box = $('#pet'); if (!box || !S.me) return;
   const st = petState(), P = PET[st], full = fullness();
   const lastTxt = S.feeds[0] ? `마지막 맘마 ${ago(S.feeds[0].started_at)}` : '아직 맘마 기록이 없어요';
@@ -8707,6 +8905,7 @@ function hilite(el) { if (!el) return; el.scrollIntoView({ behavior: 'smooth', b
 // 지아의 하루 기록 알림 → 오늘 탭 열고 해당 기록으로
 function goToLog(id) {
   setTab('today'); S.logDate = dkey(new Date());
+  if (window.GiaReact) { TD.hl = { id, n: (TD.hl ? TD.hl.n : 0) + 1 }; loadDay(); return; }   // 강조는 React(Today.jsx)가
   loadDay().then(() => setTimeout(() => hilite($(`#dayTl .it[data-id="${id}"]`)), 150));
 }
 // 캘린더 일정 알림 → 캘린더 탭 열고 그 날짜·일정으로
@@ -9591,7 +9790,7 @@ function renderAppEnv() {
 }
 if (window.GiaReact && GiaReact.setProfileOpener) GiaReact.setProfileOpener(u => openProfile(u));   // React 화면의 사람 사진·이름 누르기
 // React 고정 틀: 스크립트를 다 읽은 직후 한 번 그려서, 시작 전에 눌러도 동작하게
-if (window.GiaReact) { try { renderScreens(); renderTabsR(); renderAlbumBar(); renderFab($('#fab')?.classList.contains('hidden')); renderChatInput(); renderChatBars(); renderAppEnv(); } catch (e) { console.warn('shell', e); } }
+if (window.GiaReact) { try { renderScreens(); renderTodayR(); renderFeedR(); renderTabsR(); renderAlbumBar(); renderFab($('#fab')?.classList.contains('hidden')); renderChatInput(); renderChatBars(); renderAppEnv(); } catch (e) { console.warn('shell', e); } }
 </script>
 </body>
 </html>

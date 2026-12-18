@@ -330,14 +330,15 @@ export function Radio({ m }) {
     const t = q.trim(); if (!t) return; const n = ++seq.current; setCat('search'); setList({ loading: '검색 중…' });
     const v = await act.search(t); if (n === seq.current) setList(v);
   };
-  useEffect(() => { act.mounted(); load(m.initial); }, []);
+  const [liveText, setLiveText] = useState('');   // 지금 재생 중인 방송 (앱이 알려줌)
+  useEffect(() => { const off = act.onLive ? act.onLive(setLiveText) : null; act.mounted(); load(m.initial); return () => { if (off) off(); }; }, []);
   const isFavTab = cat === 'fav';
   const items = list && list.items;
   return (
     <>
       <H flex>📻 라디오</H>
       <div className="sec">
-        <p className="muted" id="rdLive" ref={live} style={{ fontSize: 12, minHeight: 16, color: 'var(--accent)' }} />
+        <p className="muted" id="rdLive" ref={live} style={{ fontSize: 12, minHeight: 16, color: 'var(--accent)' }}>{liveText}</p>
         <div id="rdChips" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
           {m.cats.map(c => <button key={c.k} type="button" className={'ghost rd-cat' + (cat === c.k ? ' on' : '')} data-k={c.k} style={{ padding: '7px 12px', fontSize: 13 }}
             onClick={() => { setShowSearch(false); load(c.k); }}>{c.label}</button>)}
