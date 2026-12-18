@@ -1,5 +1,6 @@
 import { Fragment, memo, useEffect, useRef, useState } from 'react';
 import { useActions } from './actions.js';
+import { profProps } from './profile.js';
 import { LinkCard } from './LinkCard.jsx';
 import { usePress } from './press.js';
 import { Icon } from './Icon.jsx';
@@ -7,12 +8,12 @@ import { AdSlot } from './Ads.jsx';
 
 const stop = e => e.stopPropagation();
 
-/* ----- 아바타 (누르면 프로필: 앱 전체 공용 data-act="prof" 처리기가 받음) ----- */
+/* ----- 아바타 (누르면 프로필) ----- */
 export function Avatar({ uid, url, name, cls = 'av', imgProps, noAct }) {
-  const act = noAct ? undefined : 'prof';
+  const pp = noAct ? { 'data-u': uid } : profProps(uid);
   return url
-    ? <img className={cls} src={url} alt="" data-act={act} data-u={uid} {...imgProps} />
-    : <span className={cls} data-act={act} data-u={uid}>{(name || '').slice(0, 1)}</span>;
+    ? <img className={cls} src={url} alt="" {...pp} {...imgProps} />
+    : <span className={cls} {...pp}>{(name || '').slice(0, 1)}</span>;
 }
 
 /* ----- 캡션: 링크는 링크로, #태그는 태그 필터 버튼으로 ----- */
@@ -126,7 +127,7 @@ function CardView({ v, env }) {
     <article className="card" data-id={v.id} {...press}>
       <div className="card-h">
         <Avatar uid={v.createdBy} url={v.avUrl} name={v.name} />
-        <div data-act="prof" data-u={v.createdBy} style={{ cursor: 'pointer' }}>
+        <div {...profProps(v.createdBy)} style={{ cursor: 'pointer' }}>
           <b>{v.name}</b>
           <small>{v.time}{v.badge ? <> · <span className={'vbadge ' + v.badge.cls}>{v.badge.text}</span></> : null}</small>
         </div>

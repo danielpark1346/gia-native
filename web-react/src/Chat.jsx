@@ -1,5 +1,6 @@
 import { memo, Fragment, useRef } from 'react';
 import { useActions } from './actions.js';
+import { profProps } from './profile.js';
 import { LinkCard } from './LinkCard.jsx';
 import { Avatar } from './Feed.jsx';
 import { usePress, useSwipeReply } from './press.js';
@@ -129,7 +130,7 @@ function MsgRowView({ r, env }) {
       <div className={r.cls} data-id={r.id} {...swipe}>
         {r.mine ? null : <div className="mav">{r.avatar ? <Avatar uid={r.avatar.uid} url={r.avatar.url} name={r.avatar.name} cls="av-s" /> : null}</div>}
         <div className="mcol">
-          {r.name ? <span className="n" data-act="prof" data-u={r.name.uid}>{r.name.text}</span> : null}
+          {r.name ? <span className="n" {...profProps(r.name.uid)}>{r.name.text}</span> : null}
           {r.reply ? <button type="button" className="qr" data-qr={r.reply.id} onClick={() => act.jumpTo(r.reply.id)}><b>{r.reply.name}</b><span>{r.reply.text}</span></button> : null}
           <div className="brow">
             <span className="bwrap"><Bubble b={r.bubble} env={env} pp={pp} />

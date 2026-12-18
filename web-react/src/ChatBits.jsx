@@ -1,4 +1,5 @@
 import { useActions } from './actions.js';
+import { profProps } from './profile.js';
 import { RoomAvatar } from './Chat.jsx';
 import { Icon } from './Icon.jsx';
 
@@ -17,10 +18,10 @@ export function ChatHead({ m }) {
         </span>
         <button className="icon ch-new desk-only" id="chNew" title="새 대화" onClick={() => act.newChat()}><Icon svg={m.newSvg} /></button></div>
       <div className="ppl" id="ppl">{m.ppl.map(p => (
-        <span key={p.uid} className={p.on ? 'on' : ''} title={p.chon} data-act="prof" data-u={p.uid} style={{ cursor: 'pointer' }}>{p.url ? <img className="av-xs" src={p.url} alt="" /> : null}{p.nick}</span>))}</div>
+        <span key={p.uid} className={p.on ? 'on' : ''} title={p.chon} {...profProps(p.uid)} style={{ cursor: 'pointer' }}>{p.url ? <img className="av-xs" src={p.url} alt="" /> : null}{p.nick}</span>))}</div>
     </>
   );
-  const r = m.room, prof = r.peerUid ? { 'data-act': 'prof', 'data-u': r.peerUid } : null;
+  const r = m.room, prof = r.peerUid ? profProps(r.peerUid) : null;
   const info = () => act.info();
   return (
     <div className="ch-top"><button className="ch-back" id="chBack" onClick={() => act.back()}>‹</button>

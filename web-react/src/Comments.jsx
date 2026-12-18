@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, Fragment } from 'react';
 import { useActions } from './actions.js';
+import { profProps } from './profile.js';
 import { Avatar } from './Feed.jsx';
 
 // 댓글 바텀시트 (인스타식: 아래서 올라와 댓글 보고 맨 아래 입력). 답글·수정·삭제·공개범위까지.
@@ -32,7 +33,7 @@ function OneComment({ c, reply, env, editing, setEditing, onReply }) {
     <div className={'cm ' + (reply ? 'reply' : '')} data-cid={c.id}>
       <Avatar uid={c.author.uid} url={c.author.url} name={c.author.name} cls="av-s" />
       <div className="cmb">
-        <p><b data-act="prof" data-u={c.author.uid}>{c.author.name}</b> <span className="ctx">
+        <p><b {...profProps(c.author.uid)}>{c.author.name}</b> <span className="ctx">
           {ed ? (
             <span className="cedit" data-vmax={ed.max} data-vside={ed.side || ''}>
               <input ref={inRef} value={ed.text} maxLength={500} onChange={e => setEditing({ ...ed, text: e.target.value })}
@@ -64,6 +65,12 @@ export function CommentSheet({ m }) {
   const inRef = useRef(null), listRef = useRef(null), stick = useRef(true);
   // 바닥 근처를 보고 있었으면 새 댓글이 와도 최신(맨 아래) 유지
   useEffect(() => { const l = listRef.current; if (l && stick.current) l.scrollTop = l.scrollHeight; }, [m.rev]);
+  useEffect(() => {   // 키보드가 올라오면 시트를 실제 보이는 영역에 맞춤 (앱 키보드 이벤트는 'gia:cmtfit'로 전달됨)
+    const vv = window.visualViewport, f = () => act.fitNow();
+    if (vv) { vv.addEventListener('resize', f); vv.addEventListener('scroll', f); }
+    window.addEventListener('gia:cmtfit', f);
+    return () => { if (vv) { vv.removeEventListener('resize', f); vv.removeEventListener('scroll', f); } window.removeEventListener('gia:cmtfit', f); };
+  }, []);
   const resetForm = () => { setReply(null); setVis({ max: m.defVis.max, side: m.defVis.side }); };
   const onReply = c => {
     const r = act.replyInfo(c.id); if (!r) return;
