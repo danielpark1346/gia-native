@@ -24,13 +24,16 @@ import { Viewer } from './Viewer.jsx';
 import { StoryViewer } from './StoryViewer.jsx';
 import { NewPost, PostEdit, MediaSheet, ChatAttach, PendBar, OnbBaby } from './Upload.jsx';
 import { ActionsCtx } from './actions.js';
+import { Boundary, reportError } from './Boundary.jsx';
 
 // 기존 앱에서 호출: GiaReact.renderFeed / renderChat / renderInbox / openSheet
 const roots = new WeakMap();
+let rev = 0;
 function mount(container, el, actions) {
   let root = roots.get(container);
   if (!root) { container.textContent = ''; root = createRoot(container); roots.set(container, root); }
-  flushSync(() => root.render(<ActionsCtx.Provider value={actions}>{el}</ActionsCtx.Provider>));
+  const where = container.id || (container.className && String(container.className).split(' ')[0]) || 'root';
+  flushSync(() => root.render(<Boundary where={where} rev={++rev}><ActionsCtx.Provider value={actions}>{el}</ActionsCtx.Provider></Boundary>));
 }
 export const renderFeed = (c, model, actions) => mount(c, <Feed model={model} />, actions);
 export const renderChat = (c, model, actions) => mount(c, <ChatRoom model={model} />, actions);
@@ -83,4 +86,4 @@ export { setProfileOpener } from './profile.js';
 export { parseHash } from './Frame.jsx';
 export { runBack } from './backstack.js';
 export { chatBottom } from './Chat.jsx';
-export const version = 'react-22';
+export const version = 'react-23';
