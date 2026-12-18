@@ -9,6 +9,8 @@ import { CommentSheet } from './Comments.jsx';
 import { StoryCompose, StoryToPost } from './Story.jsx';
 import { PhotoEditor } from './PhotoEditor.jsx';
 import { VideoTrimmer } from './VideoTrimmer.jsx';
+import { NewChat, RoomInvite, PollCompose, PollVoters } from './ChatSheets.jsx';
+import * as Misc from './Misc.jsx';
 import { ActionsCtx } from './actions.js';
 
 // 기존 앱에서 호출: GiaReact.renderFeed / renderChat / renderInbox / openSheet
@@ -24,7 +26,11 @@ export const renderInbox = (c, model, actions) => mount(c, <Inbox model={model} 
 
 // 바텀시트: React 시트를 #sheet에 그림. 기존 문자열 시트를 열 때는 unmountSheet로 React를 먼저 내려놓음
 const SHEETS = { profile: Profile, settings: Settings, postMenu: PostMenu, likers: Likers, msgSheet: MsgSheet, msgEdit: MsgEdit, roomInfo: RoomInfo, comments: CommentSheet,
-  story: StoryCompose, storyToPost: StoryToPost, photoEditor: PhotoEditor, videoTrimmer: VideoTrimmer };
+  story: StoryCompose, storyToPost: StoryToPost, photoEditor: PhotoEditor, videoTrimmer: VideoTrimmer,
+  newChat: NewChat, roomInvite: RoomInvite, pollCompose: PollCompose, pollVoters: PollVoters,
+  notiSettings: Misc.NotiSettings, notiInbox: Misc.NotiInbox, userActions: Misc.UserActions, report: Misc.Report, rename: Misc.Rename,
+  avatarChooser: Misc.AvatarChooser, commentVis: Misc.CommentVis, gonggu: Misc.Gonggu, joinByCode: Misc.JoinByCode, iosGuide: Misc.IosGuide,
+  pushAsk: Misc.PushAsk, pendingInvite: Misc.PendingInvite, visitHistory: Misc.VisitHistory, godFamilies: Misc.GodFamilies, devPicker: Misc.DevPicker, radio: Misc.Radio };
 export function openSheet(container, kind, model, actions) {
   const C = SHEETS[kind]; if (!C) throw new Error('unknown sheet ' + kind);
   mount(container, <C key={kind + ':' + (model.key || '')} m={model} />, actions);
@@ -33,4 +39,4 @@ export function unmountSheet(container) {
   const root = roots.get(container); if (!root) return;
   flushSync(() => root.unmount()); roots.delete(container);
 }
-export const version = 'react-9';
+export const version = 'react-10';

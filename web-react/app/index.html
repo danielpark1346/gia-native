@@ -2200,7 +2200,13 @@ function bindDevPicker() {
   $('#devOff') && ($('#devOff').onclick = async () => { await setDev(null); closeModal(); });
 }
 function refreshDevPicker() { const el = $('#devBody'); if (el) { el.innerHTML = devPickerBody(); bindDevPicker(); } }
+const devModel = () => ({ key: 'dev', god: isGod(), chon: S.dev?.chon, side: S.dev?.side || 'B', sideRow: !!(S.dev && !isGod() && S.dev.chon !== 0), dev: !!S.dev,
+  opts: [0, 1, 2, 99].map(c => ({ c, n: CHON[c].n, who: CHON[c].who })) });
 function openDevPicker() {
+  if (window.GiaReact) return openReactSheet('devPicker', devModel(), {
+    pick: async dc => { await setDev(dc === 'god' ? 'god' : { chon: +dc }); return devModel(); },
+    side: async v => { await setDev({ side: v }); return devModel(); },
+    off: async () => { await setDev(null); closeModal(); } });
   openModal(`<div class="sheet-h"><h3>🛠 개발자 모드</h3><button data-close>✕</button></div>
     <p class="muted" style="margin:0 0 10px">다른 촌수·쪽 가족에게 앱이 어떻게 보이는지 확인해요. 내 화면에서만 바뀌고 실제 권한·데이터는 그대로예요.<br>고른 뒤 ✕로 닫으면 그 화면으로 둘러볼 수 있어요. 로고를 5번 누르면 원래대로 돌아와요.</p>
     <div id="devBody">${devPickerBody()}</div>`, bindDevPicker);
@@ -2255,6 +2261,12 @@ async function checkPendingInvites() {   // 내 번호로 온, 아직 수락 안
     const inv = list[0];
     const fname = String(inv.baby_name || '가족').replace(/^박/, '');
     const roleTxt = (inv.label || '').trim() || (inv.role === 'parent' ? '부모' : ((CHON[inv.chon ?? 99] && CHON[inv.chon ?? 99].n) || '가족'));
+    if (window.GiaReact) return openReactSheet('pendingInvite', { key: inv.family_id, fname, role: roleTxt, count: list.length }, {
+      accept: async () => { const { error } = await sb.rpc('accept_invite', { p_family_id: inv.family_id });
+        if (error) return toast(error.message.includes('not_invited') ? '초대가 만료됐어요' : error.message);
+        closeModal(); setActiveFam(inv.family_id); LS.set('jia_familyId', inv.family_id); toast(`${fname}네 가족에 들어왔어요 ✨`); setTimeout(() => location.reload(), 600); },
+      decline: async () => { if (!confirm(`${fname}네 가족 초대를 거절할까요?`)) return;
+        await sb.rpc('decline_invite', { p_family_id: inv.family_id }); closeModal(); toast('초대를 거절했어요'); setTimeout(checkPendingInvites, 500); } });
     openModal(`<div class="sheet-h"><h3>💌 가족 초대</h3><button data-close>✕</button></div>
       <div class="sec" style="text-align:center">
         <p style="font-size:16px;margin:10px 0 4px"><b>${esc(fname)}네 가족 앨범</b>에서<br>당신을 <b style="color:var(--accent)">${esc(roleTxt)}</b>(으)로 초대했어요.</p>
@@ -2425,6 +2437,11 @@ async function openGodFamilies() {
   if (!S.me || S.me.phone !== DEV_PHONE) return;
   // god 모드 켜기(서버 RLS 읽기 허용) — 아직 꺼져있으면
   if (!isGod()) { S.dev = { chon: 'god' }; LS.set('jia_dev', S.dev); try { await sb.rpc('set_god', { p_on: true }); } catch (_) {} applyRoleUI(); renderDevBar(); }
+  if (window.GiaReact) return openReactSheet('godFamilies', { key: 'gf' }, {
+    load: async () => { const { data } = await sb.rpc('all_spaces'); const fams = Array.isArray(data) ? data : [];
+      return fams.map(f => ({ id: f.family_id, name: f.baby_name || '가족', sub: `멤버 ${f.member_cnt || 0}명 · ${f.family_id === (VFAM || ACTIVE_FAM) ? '보는 중' : '코드 ' + (f.invite_code || '')}` })); },
+    pick: fid => { try { localStorage.setItem('jia_godfam', fid); localStorage.removeItem('jia_babyId'); localStorage.removeItem(CKEY); } catch (_) {}
+      toast('가족으로 이동 중…', 1200); setTimeout(() => location.reload(), 500); } });
   openModal(`<div class="sheet-h"><h3 style="flex:1">👑 모든 가족 보기</h3><button data-close>✕</button></div>
     <p class="muted" style="font-size:12.5px;line-height:1.6">읽기 전용으로 다른 가족을 둘러볼 수 있어요. 작성·수정·삭제는 불가합니다.</p>
     <div id="godFamList" class="smlist"><div class="empty" style="padding:24px 10px">불러오는 중…</div></div>`, async () => {
@@ -2443,6 +2460,14 @@ async function openGodFamilies() {
   });
 }
 function openJoinByCode() {
+  if (window.GiaReact) return openReactSheet('joinByCode', { key: 'jc' }, {
+    join: async code => {
+      try { const { data, error } = await sb.rpc('join_by_code', { p_phone: S.me.phone, p_code: code }); if (error) throw error;
+        const fid = data && data.family_id; toast('가족에 참여했어요! 이동 중…', 1500);
+        if (fid) { try { localStorage.removeItem('jia_babyId'); } catch (_) {} setActiveFam(fid); }
+        setTimeout(() => location.reload(), 700); return null;
+      } catch (err) { const m = String(err.message || err);
+        return m.includes('bad_code') ? '초대코드가 맞지 않아요. 다시 확인해주세요.' : m.includes('phone_not_verified') ? '전화번호 인증이 필요해요.' : '참여 실패: ' + m; } } });
   openModal(`<div class="sheet-h"><h3 style="flex:1">🔗 초대코드로 참여</h3><button data-close>✕</button></div>
     <div class="sec">
       <p class="muted" style="font-size:13px;line-height:1.6">가족에게 받은 <b>초대코드</b>를 입력하면 그 가족 공간에 바로 들어가요.</p>
@@ -2487,6 +2512,7 @@ const isBlockedUid = uid => { const m = S.members[uid]; return !!(m && isBlocked
 function reportUser(phone, nick) { reportContent('user', phone, phone, nick); }
 function openUserActions(phone, nick) {
   if (!phone) return;
+  if (window.GiaReact) return openReactSheet('userActions', { key: phone, blocked: isBlockedPhone(phone) }, { report: () => reportUser(phone, nick), block: () => toggleBlock(phone, nick) });
   openModal(`<div class="amenu">
       <button id="uaReport">🚩 신고</button>
       <button id="uaBlock" class="danger">${isBlockedPhone(phone) ? '🚫 차단 해제' : '🚫 차단'}</button>
@@ -2496,6 +2522,9 @@ function openUserActions(phone, nick) {
   });
 }
 function reportContent(type, id, targetPhone, label) {
+  if (window.GiaReact) return openReactSheet('report', { key: type + ':' + id, label }, {
+    pick: async r => { try { await sb.rpc('report_content', { p_type: type, p_id: String(id), p_target_phone: targetPhone || null, p_reason: r, p_family_id: ACTIVE_FAM || null }); } catch (_) {}
+      closeModal(); toast('신고가 접수됐어요. 24시간 내 검토할게요.', 3500); } });
   openModal(`<div class="sheet-h"><h3 style="flex:1">🚩 신고</h3><button data-close>✕</button></div>
     <div class="sec">
       <p class="muted" style="font-size:13px;line-height:1.6">${esc(label || '이 콘텐츠')}에 대한 신고 사유를 선택해주세요. 접수된 신고는 <b>24시간 이내</b> 검토돼요.</p>
@@ -2561,7 +2590,12 @@ matchMedia('(min-width:901px)').addEventListener('change', () => { if (S.tab ===
 
 /* 내 프로필 · 이름 변경 */
 $('#btnName').onclick = () => openProfile(S.me.user_id);
-function openRename() { openModal(`
+function openRename() {
+  if (window.GiaReact) return openReactSheet('rename', { key: 'ren', nick: S.me.nickname }, {
+    save: async v => { const { error } = await sb.rpc('set_nickname', { p_nickname: v }); if (error) return error.message;
+      S.me.nickname = v; await loadMembers(); renderHeader(); renderAlbum(); renderChat(); renderDay();
+      channel?.track({ nickname: v, at: Date.now() }); closeModal(); toast('이름을 바꿨어요'); return null; } });
+  openModal(`
   <div class="sheet-h"><h3>이름 변경</h3><button data-close>✕</button></div>
   <p class="muted">가족들에게 보이는 내 닉네임이에요.</p>
   <input id="renIn" maxlength="20" value="${esc(S.me.nickname)}">
@@ -3295,6 +3329,11 @@ function openGonggu(start = 0) {
   const L = S.gg || []; if (!L.length) return;
   try { localStorage.setItem(ggSeenKey(), ggNewest()); } catch (_) {}
   try { sb.rpc('gonggu_track', { p_item: null, p_kind: 'open', p_place: 'story', p_family: ggFam() }); } catch (_) {}
+  if (window.GiaReact) {
+    const items = L.map(g => { const off = g.orig_price && g.price != null && g.orig_price > g.price ? Math.round((1 - g.price / g.orig_price) * 100) : 0;
+      return { img: g.image_url || '', dday: ggDday(g), brand: g.brand || '', title: g.title, descr: g.descr || '', price: g.price == null ? null : { off, now: ggWon(g.price), orig: ggWon(g.orig_price) } }; });
+    return openReactSheet('gonggu', { key: 'gg' + Date.now(), items, start }, { view: i => ggTrackLater(L[i].id, 'view', 'story'), buy: i => ggOpenLink(L[i], 'story'), opened: () => renderStories() });
+  }
   openModal(`<div class="sheet-h"><h3>🛍️ 지아아빠 공구 <span class="gg-ad" style="vertical-align:middle">광고</span></h3><button data-close>✕</button></div>
     <div class="gg-rail" id="ggRail">${L.map((g, i) => `<div class="gg-slide" data-i="${i}">
       ${g.image_url ? `<div class="gg-img"><img src="${esc(g.image_url)}" alt=""></div>` : ''}
@@ -3502,6 +3541,12 @@ function openCommentVis(form) {
   const max = +(form.dataset.vmax ?? 99), side = form.dataset.vside || null;
   const isReply = !!form.dataset.replyceil;
   const ceil = isReply ? { max: +(form.dataset.ceilmax ?? 99), side: form.dataset.ceilside || '' } : postCeilOf(form);
+  if (window.GiaReact) {   // 상한(원댓글·게시물)보다 넓은 선택지는 빼고 보여줌
+    let range = VIS_RANGE, sideL = VIS_SIDE, mx = max, sd = side;
+    if (ceil) { range = VIS_RANGE.filter(o => !(+o.v > ceil.max)); if (mx > ceil.max) mx = ceil.max; if (ceil.side) { sideL = VIS_SIDE.filter(([v]) => v === ceil.side); sd = ceil.side; } }
+    return openReactSheet('commentVis', { key: 'cv' + Date.now(), isReply, max: mx, side: sd, visEnv: { range, side: sideL } }, { who: whoCanSee,
+      ok: r => { form.dataset.vmax = r.max_chon; form.dataset.vside = r.vis_side || ''; const chip = form.querySelector('.cvis'); if (chip) chip.textContent = cvisText(r.max_chon, r.vis_side); closeModal(); } });
+  }
   openModal(`<div class="sheet-h"><h3>${isReply ? '답글' : '댓글'} 공개 범위</h3><button data-close>✕</button></div>
     <p class="muted" style="margin:0 2px 8px">${isReply ? '답글은 원댓글보다 넓게는 공개할 수 없어요. 더 좁게만 정할 수 있어요.' : '이 댓글(과 답글)을 누가 볼 수 있을지 정해요. 게시물보다 넓게는 공개할 수 없어요.'}</p>
     ${visPicker('cv', max, side)}
@@ -3599,8 +3644,13 @@ function pollHTML(p) {
       return `<button class="poll-opt-b ${voted ? 'voted' : ''}" data-act="vote" data-opt="${o.id}"><span class="poll-fill" style="width:${seeRes ? pct : 0}%"></span><span class="poll-t">${voted ? '✓ ' : ''}${esc(o.text)}</span><span class="poll-pct">${seeRes ? (total ? pct + '%' : '') + (c ? ' · ' + c : '') : ''}</span></button>`; }).join('')}
     <div class="poll-total" ${seeRes && total ? 'data-act="pollvoters" style="cursor:pointer"' : ''}>${seeRes ? (total ? `${total}명 참여 · 누가 투표했는지 보기 ›` : '아직 투표가 없어요 · 먼저 참여해보세요') : '🔒 투표하면 결과를 볼 수 있어요'}</div></div>`;
 }
+function reactPollVoters(key, poll, votes) {
+  const opts = poll.options.map(o => ({ text: o.text, people: [...new Map(votes.filter(v => v.option_id === o.id).map(v => [personOf(v.user_id), v.user_id])).values()].filter(u => S.members[u]).map(personM) }));
+  openReactSheet('pollVoters', { key, q: poll.q, opts }, { profile: u => openProfile(u) }, true);
+}
 function openPollVoters(pid) {
   const p = S.posts.find(x => x.id === pid); if (!p || !p.poll) return;
+  if (window.GiaReact) return reactPollVoters('p' + pid, p.poll, p.post_votes || []);
   const votes = p.post_votes || [];
   const body = p.poll.options.map(o => {
     const uids = [...new Map(votes.filter(v => v.option_id === o.id).map(v => [personOf(v.user_id), v.user_id])).values()].filter(u => S.members[u]);
@@ -3626,6 +3676,7 @@ function chatPollHTML(m) {
 }
 function openChatPollVoters(mid) {
   const m = S.allMsgs.find(x => x.id === mid); if (!m || !m.poll) return;
+  if (window.GiaReact) return reactPollVoters('m' + mid, m.poll, m.msg_votes || []);
   const votes = m.msg_votes || [];
   const body = m.poll.options.map(o => {
     const uids = [...new Map(votes.filter(v => v.option_id === o.id).map(v => [personOf(v.user_id), v.user_id])).values()].filter(u => S.members[u]);
@@ -5601,6 +5652,21 @@ function rdBtns(list) { return list.map((s, i) => `<div class="rd-row" style="di
   <button type="button" class="ghost rd-fav" data-i="${i}" title="즐겨찾기" style="flex:0 0 auto;padding:7px 10px;font-size:16px;color:${isRadioFav(s.url) ? '#F5B301' : 'var(--sub)'}">${isRadioFav(s.url) ? '★' : '☆'}</button>
   <button type="button" class="ghost rd-del" data-i="${i}" title="목록에서 삭제" style="flex:0 0 auto;padding:7px 9px;font-size:13px;color:var(--sub)">✕</button></div>`).join(''); }
 function openRadio() {
+  if (window.GiaReact) {
+    const msg = { fav: 'FAV', list: '목록이 비었어요.' };
+    return openReactSheet('radio', { key: 'rd', cats: RADIO_CATS.map(c => ({ k: c.k, label: c.label })), initial: (radioFavs().length ? RADIO_CATS[0] : RADIO_CATS[1]).k }, {
+      mounted: () => renderRadioState(),
+      load: k => { const cat = RADIO_CATS.find(c => c.k === k); if (!cat) return { items: [], empty: msg.list };
+        if (cat.fav) return { items: radioFavs(), empty: msg.fav };
+        if (cat.curated) return { items: RADIO_CURATED[cat.curated].filter(s => !isRadioHidden(s.url)), empty: msg.list };
+        const pins = (cat.pin || []).filter(s => !isRadioHidden(s.url));
+        return rbPlayable(cat.q, 18).then(l => ({ items: [...pins, ...l.filter(s => !isRadioHidden(s.url) && !pins.some(p => p.url === s.url)).slice(0, 14)], empty: '지금 재생 가능한 방송이 없어요. 검색을 이용해보세요.' }),
+          () => ({ items: pins, empty: '목록을 불러오지 못했어요. 잠시 후 다시 시도해주세요.' })); },
+      search: q => rbPlayable(`search?limit=60&hidebroken=true&order=votes&reverse=true&name=${encodeURIComponent(q)}`, 25)
+        .then(l => ({ items: l.filter(s => !isRadioHidden(s.url)).slice(0, 15), empty: '재생 가능한 결과가 없어요.' }), () => ({ items: [], empty: '검색에 실패했어요.' })),
+      isFav: isRadioFav, toggleFav: toggleRadioFav, play: s => Radio.play(s),
+      hide: s => { hideRadio(s.url); toast('목록에서 삭제했어요'); } });
+  }
   openModal(`<div class="sheet-h"><h3 style="flex:1">📻 라디오</h3><button data-close>✕</button></div>
     <div class="sec">
       <p class="muted" id="rdLive" style="font-size:12px;min-height:16px;color:var(--accent)"></p>
@@ -5776,9 +5842,10 @@ function familyLeaders() {
   return { visitKing: top('v'), timeKing: top('a'), likeKing: top('likes'), storyKing: top('stories'), commentKing: top('comments'), postKing: top('posts') };
 }
 // 특정 전화번호가 보유한 "왕" 배지들 HTML
+const FAM_BADGES = [['visitKing', '👑', '방문왕', 'vk'], ['timeKing', '⏱️', '체류왕', 'tk'], ['likeKing', '❤️', '좋아요왕', 'lk'], ['storyKing', '✨', '스토리왕', 'sk'], ['commentKing', '💬', '댓글왕', 'ck'], ['postKing', '📷', '게시물왕', 'pk']];
 function famBadgesHTML(phone, L) {
   if (!phone) return ''; L = L || familyLeaders();
-  const defs = [['visitKing', '👑', '방문왕', 'vk'], ['timeKing', '⏱️', '체류왕', 'tk'], ['likeKing', '❤️', '좋아요왕', 'lk'], ['storyKing', '✨', '스토리왕', 'sk'], ['commentKing', '💬', '댓글왕', 'ck'], ['postKing', '📷', '게시물왕', 'pk']];
+  const defs = FAM_BADGES;
   return defs.filter(d => L[d[0]] === phone).map(d => ` <span class="king ${d[3]}">${d[1]} ${d[2]}</span>`).join('');
 }
 // 가족 전체의 관심온도 랭킹 (사람 기준 합산, 온도 높은 순)
@@ -5836,6 +5903,21 @@ async function openVisitHistory(uids, m) {
   const sc = (S.stories || []).filter(s => uids.includes(s.created_by)).length;
   const temp = giaTemp(visits, active, daysAway, pc, cc, lk, sc), band = tempBand(temp);
   const lead = familyLeaders(), vk = lead.visitKing === m.phone, tk = lead.timeKing === m.phone;
+  if (window.GiaReact) {
+    const badges = FAM_BADGES.filter(d => m.phone && lead[d[0]] === m.phone).map(d => ({ cls: d[3], i: d[1], t: d[2] }));
+    const rank = giaRanking().map(r => ({ uid: r.uid, url: avUrl(r.uid) || '', av: nameOf(r.uid), name: r.nick || '가족', mine: r.phone === m.phone, temp: r.temp, band: tempBand(r.temp) }));
+    return openReactSheet('visitHistory', { key: m.phone + ':' + Date.now(), nick: m.nickname || '가족', temp, band, badges, visits, dur: fmtDur(active), rank }, {
+      open: u => { const mm = S.members[u]; if (mm) openVisitHistory(samePerson(u), mm); },
+      load: async () => {
+        let rows = []; try { const { data } = await sb.from('visit_log').select('visited_at').in('user_id', uids).order('visited_at', { ascending: false }).limit(120); rows = data || []; } catch (_) {}
+        const now = Date.now();
+        const d7 = rows.filter(r => now - new Date(r.visited_at) < 7 * 864e5).length, d14 = rows.filter(r => { const g = now - new Date(r.visited_at); return g >= 7 * 864e5 && g < 14 * 864e5; }).length;
+        const note = daysAway != null && daysAway >= 7 ? { t: `🥀 ${daysAway}일째 안 왔어요 · 지아가 보고 싶대요`, c: '#E8893B' } : d7 >= 3 && d7 > d14 ? { t: '🔥 요즘 자주 와요!', c: '#FF5FA2' }
+          : d14 > 0 && d7 < d14 ? { t: '📉 요즘 좀 뜸해졌어요', c: '#E8893B' } : { t: '🙂 꾸준히 오고 있어요', c: '#49C17A' };
+        const byDay = {}; rows.forEach(r => { const k = dkey(r.visited_at); byDay[k] = (byDay[k] || 0) + 1; });
+        const days = Object.keys(byDay).sort().reverse().slice(0, 30).map(k => { const d = new Date(k + 'T00:00:00+09:00'); return { label: `${d.getMonth() + 1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]})`, n: byDay[k] }; });
+        return { note, days }; } }, true);
+  }
   openModal(`<div class="sheet-h"><h3>🌡️ ${esc(m.nickname || '가족')}님의 지아 관심온도</h3><button data-close>✕</button></div>
     <div class="vh-temp" style="--gc:${band.c}"><div class="vh-deg">${temp}°</div><div class="vh-band">${band.i} ${band.t}</div><div class="vh-bar"><span style="width:${temp}%"></span></div></div>
     ${(() => { const bb = famBadgesHTML(m.phone, lead); return bb ? `<div class="kings" style="justify-content:center">${bb}</div>` : ''; })()}
@@ -5865,6 +5947,17 @@ async function openVisitHistory(uids, m) {
 }
 function openAvatarChooser() {   // 카메라/사진변경 → 선택 모달 (갤러리 / 기본이미지로)
   const hasPhoto = !!avUrl(S.me.user_id);
+  if (window.GiaReact) return openReactSheet('avatarChooser', { key: 'ac', hasPhoto }, {
+    back: () => openProfile(S.me.user_id),
+    upload: async f => { toast('프로필 사진 올리는 중...');
+      try { const blob = await cropSquare(f, 400); const path = `${S.me.user_id}/avatar/${crypto.randomUUID()}.jpg`;
+        const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' }); if (error) throw error;
+        const { error: e2 } = await sb.rpc('set_profile', { p_avatar_path: path, p_bio: null }); if (e2) throw e2;
+        await loadMembers(); refreshPeopleUI(); renderHeader(); openProfile(S.me.user_id); toast('프로필 사진을 바꿨어요');
+      } catch (err) { toast('실패: ' + (err.message || err)); } },
+    reset: async () => { if (!confirm('프로필 사진을 기본 이미지로 바꿀까요?')) return;
+      const { error } = await sb.rpc('set_profile', { p_avatar_path: '', p_bio: null }); if (error) return toast(error.message);
+      await loadMembers(); refreshPeopleUI(); renderHeader(); openProfile(S.me.user_id); toast('기본 이미지로 바꿨어요'); } });
   openModal(`<div class="sheet-h"><h3>📷 프로필 사진</h3><button data-close>✕</button></div>
     <button class="ghost" id="acPick" style="width:100%">🖼️ 갤러리에서 선택</button>
     ${hasPhoto ? '<button class="ghost" id="acDel" style="width:100%;margin-top:8px">기본 이미지로</button>' : ''}
@@ -7142,6 +7235,9 @@ function renderChatAll(forceBottom) {
 }
 
 /* ----- 새 대화 / 단체방 만들기 ----- */
+// React 가족 고르기 목록 데이터 (peoplePicker와 같은 계산)
+const pickPerson = (p, online = true) => { const m = personByPhone(p); return m ? { phone: p, uid: m.user_id, url: avUrl(m.user_id) || '', av: nameOf(m.user_id), name: m.nickname || '가족', sub: CHON[m.chon ?? 99]?.n || '', online: online && isOnline(p) } : null; };
+const pickPeople = (exclude = []) => otherPhones().filter(p => !exclude.includes(p)).map(p => pickPerson(p)).filter(Boolean);
 function peoplePicker(exclude = []) {
   return otherPhones().filter(p => !exclude.includes(p)).map(p => { const m = personByPhone(p);
     return `<label class="pick"><input type="checkbox" value="${p}">${avHTML(m.user_id, 'av-m')}<span><b>${esc(m.nickname || '가족')}</b><small>${CHON[m.chon ?? 99]?.n || ''}${isOnline(p) ? ' · <span class="onl">접속 중</span>' : ''}</small></span><i class="ck"></i></label>`; }).join('')
@@ -7149,6 +7245,12 @@ function peoplePicker(exclude = []) {
 }
 function openNewChat(pre = []) {
   if (!Array.isArray(pre)) pre = [];
+  if (window.GiaReact) return openReactSheet('newChat', { key: 'nc' + Date.now(), pre, people: pickPeople() }, {
+    go: async (ps, name) => {
+      if (ps.length === 1) { closeModal(); openRoom(dmRoom(ps[0])); return true; }
+      const { data, error } = await sb.rpc('create_room', { p_name: name, p_phones: ps });
+      if (error) { toast('만들기 실패: ' + error.message); return false; }
+      await loadRooms(); closeModal(); openRoom(data); toast('단체방을 만들었어요'); return true; } });
   openModal(`<div class="sheet-h"><h3>${pre.length ? '단체방 만들기' : '새 메시지'}</h3><button data-close>✕</button></div>
     ${pre.length ? `<p class="muted" style="margin:0 0 6px">1:1 대화는 그대로 두고, 같이 대화할 사람을 더 골라 새 단체방을 만들어요.</p>` : ''}
     <input id="ncSearch" placeholder="이름 검색" style="margin:6px 0 10px">
@@ -7178,6 +7280,9 @@ function inviteToRoom(room) {
   if (room.startsWith('dm:')) { const p = roomPeer(room); return openNewChat(p ? [p.phone] : []); }
   if (room === 'family') {
     const out = [...famOut()];
+    if (window.GiaReact) return openReactSheet('roomInvite', { key: 'fam', mode: 'family', people: out.map(p => pickPerson(p, false)).filter(Boolean) }, {
+      go: async ps => { const { error } = await sb.rpc('family_room_add', { p_phones: ps }); if (error) { toast(error.message); return false; }
+        await loadRooms(); renderChatAll(); closeModal(); toast(`${ps.length}명을 초대했어요`); return true; } });
     return openModal(`<div class="sheet-h"><h3>가족 대화방 초대</h3><button data-close>✕</button></div>
       ${out.length ? `<p class="muted" style="margin:0 0 8px">내보냈던 가족을 다시 초대해요. 새로 가입한 가족은 자동으로 들어와요.</p>
       <div class="picks" id="raList">${out.map(p => { const m = personByPhone(p); return m ? `<label class="pick"><input type="checkbox" value="${p}">${avHTML(m.user_id, 'av-m')}<span><b>${esc(m.nickname || '가족')}</b><small>${CHON[m.chon ?? 99]?.n || ''}</small></span><i class="ck"></i></label>` : ''; }).join('')}</div>
@@ -7188,6 +7293,9 @@ function inviteToRoom(room) {
     });
   }
   if (!room.startsWith('r:')) return;
+  if (window.GiaReact) return openReactSheet('roomInvite', { key: room, mode: 'room', roomName: roomName(room), people: pickPeople(roomPhones(room)) }, {
+    go: async ps => { const { error } = await sb.rpc('add_room_members', { p_room: room, p_phones: ps }); if (error) { toast(error.message); return false; }
+      await loadRooms(); renderChatAll(); closeModal(); toast(`${ps.length}명을 초대했어요`); return true; } });
   openModal(`<div class="sheet-h"><h3>대화상대 초대</h3><button data-close>✕</button></div>
     <p class="muted" style="margin:0 0 8px">${esc(roomName(room))}에 초대할 가족을 골라주세요.</p>
     <div class="picks" id="raList">${peoplePicker(roomPhones(room))}</div><button class="primary" id="raGo" disabled style="margin-top:14px">초대할 사람을 골라주세요</button>`, () => {
@@ -7723,6 +7831,13 @@ $('#chatPlus').onclick = () => { try { document.activeElement && document.active
   </div>`, () => { $$('#sheet .amenu button[data-a]').forEach(b => b.onclick = () => { const a = b.dataset.a; closeModal();
     if (a === 'gallery') $('#chatFile').click(); else if (a === 'camera') $('#chatCam').click(); else if (a === 'poll') openChatPollCompose(); else $('#chatDoc').click(); }); }); };
 function openChatPollCompose() {
+  if (window.GiaReact) return openReactSheet('pollCompose', { key: 'cp' + Date.now() }, { toast,
+    send: async poll => {
+      const rf = replyTo ? { ...replyTo } : {}; clearReply();
+      const { data, error } = await sb.from('messages').insert({ kind: 'poll', body: '', room: S.room, poll, ...rf }).select().single();
+      if (error) { toast('전송 실패: ' + error.message); return false; }
+      data.msg_votes = []; if (!S.allMsgs.some(m => m.id === data.id)) { S.allMsgs.push(data); pickRoomMsgs(); renderChat(true); }
+      closeModal(); return true; } });
   openModal(`<div class="sheet-h"><h3>📊 투표 만들기</h3><button data-close>✕</button></div>
     <div class="pollbox">
       <input id="cpQ" maxlength="120" placeholder="질문 (예: 주말에 뭐 할까요?)" style="margin-bottom:6px">
@@ -7898,6 +8013,14 @@ async function openNotiSettings() {
   if (native) { try { const PN = Cap.Plugins && Cap.Plugins.PushNotifications; const perm = PN ? await PN.checkPermissions() : null; blocked = !!(perm && perm.receive === 'denied'); } catch {} }
   else { blocked = pushSupported() && Notification.permission === 'denied'; }
   const iosWeb = isIOS() && !isStandalone() && !native;
+  if (window.GiaReact) {
+    const rows = PREF_UI.filter(x => x[0] !== 'feed' || isParent()).map(([k, ic, t, d]) => ({ k, ic, t, d: d(), checked: !!(active && p[k]) }));
+    return openReactSheet('notiSettings', { key: 'ns' + Date.now(), msg: !supported ? (iosWeb ? 'iosWeb' : 'unsupported') : blocked ? 'blocked' : active ? 'active' : 'off', rows, disabled: !supported || blocked, active }, {
+      toggle: async (k, v) => { const ok = await setPref(k, v);
+        if (!ok) toast('알림이 허용되지 않았어요'); else { toast(`${PREF_UI.find(x => x[0] === k)[2]} ${v ? '켬' : '끔'}`); if (!active) openNotiSettings(); }
+        renderBell(); renderNoti(); return ok; },
+      allOff: async () => { await unsubscribePush(); closeModal(); toast('이 휴대폰 알림을 껐어요'); renderBell(); renderNoti(); } });
+  }
   openModal(`<div class="sheet-h"><h3>🔔 알림 설정</h3><button data-close>✕</button></div>
     <p class="muted" style="margin:0 0 10px;line-height:1.5">${!supported ? (iosWeb ? '아이폰은 <b>홈 화면에 추가한 앱</b>에서만 알림을 받을 수 있어요.' : '이 브라우저는 알림을 지원하지 않아요.')
       : blocked ? '알림이 차단돼 있어요. 휴대폰 <b>설정 → 앱 → 알림</b>에서 허용한 뒤 다시 열어주세요.'
@@ -7955,6 +8078,12 @@ async function openNotiInbox() {
   let notis = [...appNotis(), ...notiItems()].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
   const timeTxt = ts => { if (!ts) return ''; const m = (Date.now() - ts) / 6e4; return m < 1 ? '방금' : m < 60 ? `${Math.floor(m)}분 전` : m < 1440 ? `${Math.floor(m / 60)}시간 전` : `${Math.floor(m / 1440)}일 전`; };
   const clearOne = n => { if (n._app && n.data && n.data.room) markRoomRead(n.data.room); else if (n.nid != null) readOneNoti(n.nid); };
+  if (window.GiaReact) return openReactSheet('notiInbox', { key: 'ni' + Date.now(), items: notis.map(n => ({ title: n.title || '알림', body: n.body || '', time: n.timestamp ? timeTxt(n.timestamp) : '' })) }, {
+    settings: () => { closeModal(); openNotiSettings(); },
+    clearAll: () => { notis.forEach(n => { if (n._app && n.data && n.data.room) markRoomRead(n.data.room); }); clearAllSections(); renderBell(); closeModal(); },
+    clearOne: i => { const n = notis[i]; if (n) clearOne(n); renderBell(); },
+    open: i => { const n = notis[i]; if (!n) return; const dt = n.data || {}; clearOne(n); closeModal(); renderBell();
+      navTarget({ tab: (String(dt.url || '').split('#')[1] || ''), room: dt.room || '', target: dt.target || '' }); } });
   const body = notis.length
     ? `<div class="noti-list">${notis.map((n, i) => `<div class="noti-row" data-i="${i}"><div class="noti-tx"><b>${esc(n.title || '알림')}</b><span>${esc(n.body || '')}</span>${n.timestamp ? `<em>${timeTxt(n.timestamp)}</em>` : ''}</div><button type="button" class="noti-x" data-xi="${i}" aria-label="지우기">✕</button></div>`).join('')}</div>`
     : `<div class="empty" style="padding:34px 10px"><div class="big">🔔</div>새 알림이 없어요.<br><small class="muted">새 소식이 여기에 모여요.</small></div>`;
@@ -8059,6 +8188,11 @@ function maybeAskPush() {
   // 예전에 알림을 켰던 기기(재설치 등)는 '나중에'를 눌렀어도 다시 물어봄
   const later = LS.get('jia_push_later', 0); if (Date.now() - later < 3 * 864e5 && !LS.get('jia_push', false)) return;
   const iosWeb = isIOS() && !isStandalone();
+  if (window.GiaReact) return openReactSheet('pushAsk', { key: 'pa', iosWeb, supported: pushSupported() }, {
+    later: () => { LS.set('jia_push_later', Date.now()); closeModal(); },
+    on: async () => { let r; try { r = await subscribePush(true); } catch (err) { r = 'error'; toast('알림 켜기 실패: ' + (err.message || err), 5000); } closeModal();
+      toast(r === 'granted' ? '🔔 알림을 켰어요 · 종류별 설정은 위쪽 종 아이콘에서' : '알림이 허용되지 않았어요. 위쪽 종 아이콘에서 다시 켤 수 있어요');
+      renderBell(); renderNoti(); if (r !== 'granted') LS.set('jia_push_later', Date.now()); } });
   openModal(`<div class="npush">
       <div class="bell">🔔</div>
       <h3>알림을 켜주세요</h3>
@@ -8911,6 +9045,7 @@ function renderInstall() {
   $('#instArrow').classList.toggle('hidden', !arrow);
 }
 function openIosGuide() {
+  if (window.GiaReact) return openReactSheet('iosGuide', { key: 'ig' }, {});
   const share = '<svg viewBox="0 0 24 24" style="width:30px;height:30px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
   openModal(`<div class="ios-guide">
     <h3>아이폰 홈 화면에 추가하기</h3>

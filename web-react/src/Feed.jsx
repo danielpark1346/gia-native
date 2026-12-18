@@ -6,10 +6,11 @@ import { AdSlot } from './Ads.jsx';
 const stop = e => e.stopPropagation();
 
 /* ----- 아바타 (누르면 프로필: 앱 전체 공용 data-act="prof" 처리기가 받음) ----- */
-export function Avatar({ uid, url, name, cls = 'av', imgProps }) {
+export function Avatar({ uid, url, name, cls = 'av', imgProps, noAct }) {
+  const act = noAct ? undefined : 'prof';
   return url
-    ? <img className={cls} src={url} alt="" data-act="prof" data-u={uid} {...imgProps} />
-    : <span className={cls} data-act="prof" data-u={uid}>{(name || '').slice(0, 1)}</span>;
+    ? <img className={cls} src={url} alt="" data-act={act} data-u={uid} {...imgProps} />
+    : <span className={cls} data-act={act} data-u={uid}>{(name || '').slice(0, 1)}</span>;
 }
 
 /* ----- 캡션: 링크는 링크로, #태그는 태그 필터 버튼으로 ----- */
