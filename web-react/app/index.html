@@ -3997,11 +3997,14 @@ function closeCmtSheet() {
 
 
 /* ===== 게시물 수정·삭제 (인스타식: ⋯ → 수정 / 삭제) ===== */
+const personM = uid => ({ uid, url: avUrl(uid) || '', name: nameOf(uid) });   // React 시트의 사람 한 줄
 function openPostMenu(id) {
   const p0 = S.posts.find(x => x.id === id); if (!p0) return;
   // 메뉴는 "내 글이냐"로만 판단: 내 글=수정/삭제, 남의 글=신고/차단(+부모는 관리 삭제)
   const mine = p0.created_by === S.me.user_id || (S.members[p0.created_by]?.phone && S.members[p0.created_by].phone === S.me.phone);
   const mod = !mine && isParent();
+  if (window.GiaReact) { const ap = S.members[p0.created_by]; const ph = ap?.phone, nk = ap?.nickname || '작성자';
+    return openReactSheet('postMenu', { mine, mod }, { edit: () => openPostEdit(id), del: () => deletePost(id), report: () => reportContent('post', id, ph, '이 게시물'), block: () => toggleBlock(ph, nk) }); }
   openModal(`<div class="amenu">
       ${mine ? `<button id="pmEdit">✏️ 게시물 수정</button>
       <button id="pmDel" class="danger">🗑 게시물 삭제</button>` : `
@@ -5629,6 +5632,7 @@ const samePerson = uid => { const ph = S.members[uid]?.phone; return Object.valu
 function openLikers(pid) {
   const p = S.posts.find(x => x.id === pid); if (!p) return;
   const uids = likeUids(p.post_likes).filter(u => S.members[u]);
+  if (window.GiaReact) return openReactSheet('likers', { people: uids.map(personM) }, { profile: u => openProfile(u) });
   openModal(`<div class="sheet-h"><h3>❤️ 좋아요 ${uids.length}</h3><button data-close>✕</button></div>
     ${uids.length ? uids.map(u => personRow(u, '❤️')).join('') : '<p class="muted" style="padding:10px 2px">아직 좋아요가 없어요</p>'}`, () => {
     $$('#sheet .prow').forEach(r => r.onclick = () => openProfile(r.dataset.u));
@@ -7086,6 +7090,29 @@ function openRoomInfo(room) {
   const canName = grp || (preset && isParent());   // 단체방은 참여자, 기본방은 엄마·아빠
   const defNm = fam ? '가족 대화방' : room === 'paternal' ? '친가 대화방' : room === 'maternal' ? '외가 대화방' : roomName(room);
   const members = roomPhones(room).map(personByPhone).filter(Boolean);
+  if (window.GiaReact) {
+    const clear = async msg => { const { error } = await sb.rpc('clear_chat', { p_room: room }); if (error) return toast(error.message);
+      S.cleared[room] = new Date().toISOString(); S.chatView = 'inbox'; pickRoomMsgs(); renderChatAll(); closeModal(); toast(msg); };
+    return openReactSheet('roomInfo', { key: room + Date.now(), avatar: roomAvModel(room), title: roomName(room),
+      sub: fam ? '가족 모두' : room === 'paternal' ? `친가 · ${members.length}명` : room === 'maternal' ? `외가 · ${members.length}명` : dm ? '1:1 메시지' : `단체방 · ${members.length}명`,
+      canName, preset, roomName: S.rooms[room]?.name || '', defName: defNm,
+      members: members.map(mm => ({ ...personM(mm.user_id), phone: mm.phone, me: mm.phone === S.me.phone, online: isOnline(mm.phone), kick: (grp || fam) && kickable(room, mm) })),
+      canAdd: grp || dm || (fam && isParent()), canDelete: dm, canLeave: grp || (fam && !realParent()),
+      notes: { famOnlyParents: fam && !isParent(), kickRule: grp && !canKick(room), leaveRejoin: fam && !realParent(), parentManage: fam && realParent() } }, {
+      profile: u => openProfile(u),
+      kick: async ph => { const nm = personByPhone(ph)?.nickname || '가족'; if (!confirm(`${nm}님을 이 대화방에서 내보낼까요?`)) return;
+        const { error } = fam ? await sb.rpc('family_room_remove', { p_phone: ph }) : await sb.rpc('remove_room_member', { p_room: room, p_phone: ph }); if (error) return toast(error.message);
+        await loadRooms(); renderChatAll(); toast(`${nm}님을 내보냈어요`); openRoomInfo(room); },
+      rename: async name => { const { error } = await sb.rpc('rename_room', { p_room: room, p_name: name }); if (error) return toast(error.message); await loadRooms(); renderChatAll(); closeModal(); toast('방 이름을 바꿨어요'); },
+      add: () => inviteToRoom(room),
+      clear: () => { if (confirm('이 대화방의 지금까지 기록을 내 화면에서 지울까요?\n다른 사람에게는 그대로 보여요.')) clear('대화 기록을 지웠어요'); },
+      del: () => { if (confirm('이 대화를 삭제할까요?\n내 목록에서 사라지고, 상대방에게는 그대로 남아요.')) clear('대화를 삭제했어요'); },
+      leave: async () => { if (!confirm(fam ? '가족 대화방에서 나갈까요?\n메시지와 알림을 받지 않게 돼요.' : '이 단체방에서 나갈까요?')) return;
+        const { error } = fam ? await sb.rpc('family_room_leave') : await sb.rpc('leave_room', { p_room: room }); if (error) return toast(error.message);
+        if (fam) { await loadRooms(); S.allMsgs = S.allMsgs.filter(mm => (mm.room || 'family') !== 'family'); }
+        delete S.rooms[room]; S.room = 'family'; S.chatView = 'inbox'; renderChatAll(); closeModal(); toast('대화방에서 나왔어요'); },
+    });
+  }
   openModal(`<div class="sheet-h"><h3>대화방 정보</h3><button data-close>✕</button></div>
     <div class="rinfo">${roomAvatar(room)}<div><b>${esc(roomName(room))}</b><small>${fam ? '가족 모두' : room === 'paternal' ? `친가 · ${members.length}명` : room === 'maternal' ? `외가 · ${members.length}명` : dm ? '1:1 메시지' : `단체방 · ${members.length}명`}</small></div></div>
     ${canName ? `<label>방 이름</label><div class="row"><input id="riName" maxlength="30" value="${esc(S.rooms[room]?.name || '')}" placeholder="${esc(defNm)}"><button class="ghost" id="riNameOk" style="flex:0 0 auto">변경</button></div>${preset ? '<p class="muted" style="font-size:12px;margin:4px 2px 0">엄마·아빠만 바꿀 수 있고, 가족 모두에게 적용돼요. 비우면 기본 이름으로 돌아가요.</p>' : ''}` : ''}
@@ -7436,6 +7463,24 @@ function openMsgSheet(mid, focus) {
   const { seen, unseen } = readersOf(m);
   const rx = S.rx[mid] || [];
   const myRx = rx.find(r => r.user_id === S.me.user_id)?.emoji;
+  if (window.GiaReact) {
+    const preview = text ? { kind: 'text', body: m.body } : m.kind === 'sticker' ? { kind: 'sticker', src: `stickers/${String(m.body || '01').replace(/[^0-9]/g, '').padStart(2, '0')}.webp` }
+      : m.kind === 'file' ? { kind: 'file', name: m.file_name || '파일', size: m.file_size ? fmtMB(m.file_size) : '' } : { kind: 'media', src: m.kind === 'image' ? urlOf(m.media_path) : urlOf(m.media_poster) };
+    return openReactSheet('msgSheet', { key: mid, focus, mine, text, preview, meta: `${nameOf(m.created_by)} · ${fmtDate(dkey(m.created_at))} ${fmtTime(m.created_at)}${m.edited_at ? ' · 수정됨' : ''}`,
+      emojis: RX, myRx, rx: rx.map(r => ({ ...personM(r.user_id), emoji: r.emoji })), seen: seen.map(personM), unseen: unseen.map(personM) }, {
+      profile: u => openProfile(u),
+      react: e => { react(mid, e); closeModal(); },
+      reply: () => { startReply(mid); closeModal(); },
+      copy: async () => { try { await navigator.clipboard.writeText(m.body); toast('복사했어요'); } catch { toast('복사할 수 없어요'); } closeModal(); },
+      edit: () => openReactSheet('msgEdit', { key: mid, body: m.body }, { save: async body => { const edited_at = new Date().toISOString();
+        const { error } = await sb.from('messages').update({ body, edited_at }).eq('id', mid); if (error) return toast('수정 실패: ' + error.message);
+        Object.assign(m, { body, edited_at }); renderChat(); closeModal(); toast('수정했어요'); } }),
+      del: async () => { if (!confirm('이 메시지를 삭제할까요?\n모든 사람의 대화방에서 사라져요.')) return;
+        const { error } = await sb.from('messages').delete().eq('id', mid); if (error) return toast('삭제 실패: ' + error.message);
+        const files = [m.media_path, m.media_poster].filter(Boolean); if (files.length) sb.storage.from('photos').remove(files);
+        S.allMsgs = S.allMsgs.filter(x => x.id !== mid); pickRoomMsgs(); renderChat(); closeModal(); toast('삭제했어요'); },
+    });
+  }
   openModal(`<div class="sheet-h"><h3>${focus === 'rx' ? '반응' : '메시지'}</h3><button data-close>✕</button></div>
     <div class="mprev ${mine ? 'mine' : ''}">${text ? `<div class="b">${esc(m.body)}</div>` : m.kind === 'sticker' ? `<div class="b sticker"><img src="stickers/${String(m.body || '01').replace(/[^0-9]/g, '').padStart(2, '0')}.webp" alt=""></div>` : m.kind === 'file' ? `<div class="b filechip"><span class="fi">📄</span><span class="ft"><b>${esc(m.file_name || '파일')}</b><small>${m.file_size ? fmtMB(m.file_size) : ''}</small></span></div>` : `<div class="b media" style="max-width:160px">${m.kind === 'image' ? `<img src="${urlOf(m.media_path)}" alt="">` : `<img src="${urlOf(m.media_poster)}" alt="">`}</div>`}
       <small>${esc(nameOf(m.created_by))} · ${fmtDate(dkey(m.created_at))} ${fmtTime(m.created_at)}${m.edited_at ? ' · 수정됨' : ''}</small></div>
