@@ -1,6 +1,7 @@
 import { Fragment, memo, useEffect, useRef, useState } from 'react';
 import { useActions } from './actions.js';
 import { LinkCard } from './LinkCard.jsx';
+import { usePress } from './press.js';
 import { Icon } from './Icon.jsx';
 import { AdSlot } from './Ads.jsx';
 
@@ -102,6 +103,8 @@ function CardView({ v, env }) {
   const act = useActions();
   const tap = useRef({ last: 0, t: 0 }), popRef = useRef(null);
   const [cur, setCur] = useState(0);   // 지금 보고 있는 사진 번호 (넘기면 바뀜)
+  const curRef = useRef(0); curRef.current = cur;
+  const press = usePress(() => { if (v.slides.length) act.longPress(v.id, Math.min(curRef.current, v.slides.length - 1)); });   // 길게 누르면 지금 사진의 메뉴
   const onCarScroll = e => {   // 사진 넘기면 숫자 바꾸고, 지나간 영상은 멈춤
     const c = e.currentTarget, i = Math.round(c.scrollLeft / Math.max(1, c.clientWidth));
     if (i !== cur) setCur(i);
@@ -120,7 +123,7 @@ function CardView({ v, env }) {
     }
   };
   return (
-    <article className="card" data-id={v.id}>
+    <article className="card" data-id={v.id} {...press}>
       <div className="card-h">
         <Avatar uid={v.createdBy} url={v.avUrl} name={v.name} />
         <div data-act="prof" data-u={v.createdBy} style={{ cursor: 'pointer' }}>
