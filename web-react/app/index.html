@@ -3577,6 +3577,7 @@ function mediaHTML(ph) {
 // 인스타처럼: 피드 영상이 화면에 들어오면 음소거 자동재생, 벗어나면 정지. 🔇 탭하면 소리
 let _vidObs;
 function observeFeedVideos() {
+  if (window.GiaReact) return;   // React 피드는 Feed.jsx FeedVideo가 자동재생·소리 버튼을 처리
   if (!('IntersectionObserver' in window)) return;
   if (!_vidObs) _vidObs = new IntersectionObserver(ents => {
     ents.forEach(en => { const v = en.target;
@@ -3994,7 +3995,7 @@ async function toggleVote(pid, optId) {
 }
 
 // 캐러셀 카운터 + 넘기면 영상 멈춤
-document.addEventListener('scroll', e => {
+window.GiaReact || document.addEventListener('scroll', e => {   // React 피드는 Feed.jsx 카드가 숫자·영상 멈춤을 처리
   const c = e.target; if (!c.classList?.contains('car')) return;
   const i = Math.round(c.scrollLeft / c.clientWidth) + 1;
   const cnt = c.parentElement.querySelector('.cnt'); if (cnt) cnt.textContent = `${i}/${c.children.length}`;

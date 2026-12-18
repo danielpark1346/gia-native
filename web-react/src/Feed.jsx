@@ -1,4 +1,4 @@
-import { memo, Fragment, useRef } from 'react';
+import { Fragment, memo, useEffect, useRef, useState } from 'react';
 import { useActions } from './actions.js';
 import { LinkCard } from './LinkCard.jsx';
 import { Icon } from './Icon.jsx';
@@ -65,18 +65,35 @@ function Poll({ id, poll }) {
   );
 }
 
-/* ----- 사진·영상 슬라이드 ----- */
-function Slide({ s, id, idx }) {
+/* ----- 피드 영상: 화면에 60% 이상 보이면 자동재생, 벗어나면 멈춤. 🔇/🔊로 소리 켜고 끄기 ----- */
+let vidObs = null;
+const obsOf = () => vidObs || (vidObs = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(ents => ents.forEach(en => {
+  const v = en.target; if (en.isIntersecting && en.intersectionRatio >= 0.6) v.play().catch(() => {}); else v.pause(); }), { threshold: [0, 0.6, 1] }));
+function FeedVideo({ s, id, idx }) {
   const act = useActions();
-  if (s.video) return (
+  const ref = useRef(null);
+  const [muted, setMuted] = useState(true);
+  useEffect(() => {
+    const v = ref.current; if (!v) return;
+    v.muted = true; v.setAttribute('muted', ''); v.setAttribute('webkit-playsinline', '');
+    const o = obsOf(); if (o) o.observe(v);
+    const sync = () => setMuted(v.muted); v.addEventListener('volumechange', sync);
+    return () => { if (o) o.unobserve(v); v.removeEventListener('volumechange', sync); };
+  }, []);
+  const toggle = e => { e.stopPropagation(); const v = ref.current; v.muted = !v.muted; if (!v.muted) v.play().catch(() => {}); setMuted(v.muted); };
+  return (
     <div className="vid">
-      <video className="feedvid" src={s.src} poster={s.poster || undefined} controls muted loop playsInline preload="metadata"
-        ref={v => { if (v) { v.muted = true; v.setAttribute('muted', ''); v.setAttribute('webkit-playsinline', ''); } }} />
-      <span className="vmute" aria-hidden="true">🔇</span>
+      <video ref={ref} className="feedvid" src={s.src} poster={s.poster || undefined} controls muted loop playsInline preload="metadata" />
+      <span className="vmute" aria-hidden="true" onClick={toggle}>{muted ? '🔇' : '🔊'}</span>
       {s.dur ? <span className="dur">▶ {s.dur}</span> : null}
       <button type="button" className="vx" data-vexp={s.src} title="크게 보기 · 저장" onClick={e => { e.preventDefault(); e.stopPropagation(); act.openViewer(id, idx); }}>⤢</button>
     </div>
   );
+}
+
+/* ----- 사진·영상 슬라이드 ----- */
+function Slide({ s, id, idx }) {
+  if (s.video) return <FeedVideo s={s} id={id} idx={idx} />;
   return <img loading="lazy" alt="" src={s.src} onError={e => { const im = e.currentTarget; if (s.fallback && im.src !== s.fallback) im.src = s.fallback; }} />;
 }
 
@@ -84,6 +101,12 @@ function Slide({ s, id, idx }) {
 function CardView({ v, env }) {
   const act = useActions();
   const tap = useRef({ last: 0, t: 0 }), popRef = useRef(null);
+  const [cur, setCur] = useState(0);   // 지금 보고 있는 사진 번호 (넘기면 바뀜)
+  const onCarScroll = e => {   // 사진 넘기면 숫자 바꾸고, 지나간 영상은 멈춤
+    const c = e.currentTarget, i = Math.round(c.scrollLeft / Math.max(1, c.clientWidth));
+    if (i !== cur) setCur(i);
+    [...c.children].forEach((el, j) => { if (j !== i) { const vd = el.querySelector && el.querySelector('video'); if (vd) vd.pause(); } });
+  };
   const onCarClick = e => {   // 탭: 크게 보기 / 더블탭: 좋아요 (기존과 같은 320ms 기준)
     if (e.target.tagName !== 'IMG') return;
     const now = Date.now(), t = tap.current, img = e.target;
@@ -111,10 +134,10 @@ function CardView({ v, env }) {
       </div>
       {v.slides.length ? (
         <div className="car-w">
-          <div className="car" style={{ aspectRatio: String(v.ar) }} onClick={onCarClick}>
+          <div className="car" style={{ aspectRatio: String(v.ar) }} onClick={onCarClick} onScroll={onCarScroll}>
             {v.slides.map((s, i) => <Slide key={s.key} s={s} id={v.id} idx={i} />)}
           </div>
-          {v.slides.length > 1 ? <span className="cnt">1/{v.slides.length}</span> : null}
+          {v.slides.length > 1 ? <span className="cnt">{Math.min(cur + 1, v.slides.length)}/{v.slides.length}</span> : null}
           <div className="heart-pop" ref={popRef}><Icon svg={env.icons.heartFill} /></div>
         </div>
       ) : (
