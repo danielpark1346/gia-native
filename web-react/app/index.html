@@ -2582,11 +2582,19 @@ let _modalThemeRestore = null;
 function openModal(html, onMount) {
   _modalThemeRestore = null;   // 새 모달마다 테마 미리보기 복원 훅 초기화
   $('#sheet').classList.remove('tall');   // 이전 모달의 '키 큰 시트' 설정이 남아 짧은 메뉴까지 길어지던 문제 방지
+  if (window.GiaReact) GiaReact.unmountSheet($('#sheet'));   // React 시트가 떠 있었으면 먼저 내림
   $('#sheet').innerHTML = html; $('#modal').classList.remove('hidden');
   $$('[data-close]', $('#sheet')).forEach(b => b.onclick = closeModal);
   onMount && onMount();
 }
-function closeModal() { if (_modalThemeRestore) { try { _modalThemeRestore(); } catch (_) {} _modalThemeRestore = null; } $('#modal').classList.add('hidden'); $('#sheet').innerHTML = ''; }
+function closeModal() { if (_modalThemeRestore) { try { _modalThemeRestore(); } catch (_) {} _modalThemeRestore = null; } $('#modal').classList.add('hidden'); if (window.GiaReact) GiaReact.unmountSheet($('#sheet')); $('#sheet').innerHTML = ''; }
+// React 바텀시트 열기 (web-react/src/*.jsx). 닫기·바깥 누르기는 기존 모달과 동일
+function openReactSheet(kind, model, actions, tall) {
+  _modalThemeRestore = null;
+  $('#sheet').classList.toggle('tall', !!tall);
+  GiaReact.openSheet($('#sheet'), kind, model, { ...actions, close: closeModal });
+  $('#modal').classList.remove('hidden');
+}
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
 const postGallery = p => [...p.post_photos].sort((a, b) => a.sort - b.sort).map((ph, i) => ({ src: urlOf(ph.path), video: isVid(ph), poster: ph.poster ? urlOf(ph.poster) : '', name: 'gia_' + (p.taken_on || ''), date: p.taken_on, post: p.id, pidx: i }));
 // 앨범 전체 갤러리: 피드 순서대로 모든 게시물 사진을 이어서 → 다음 날짜까지 넘길 수 있게
@@ -5762,7 +5770,53 @@ function openAvatarChooser() {   // 카메라/사진변경 → 선택 모달 (�
     });
   });
 }
+function profileModel(uid) {   // openProfile과 같은 계산을 데이터로
+  const m = S.members[uid]; if (!m) return null;
+  const uids = samePerson(uid), mine = uids.includes(S.me.user_id);
+  const visits = uids.reduce((a, u) => a + (S.members[u]?.visit_count || 0), 0);
+  const active = uids.reduce((a, u) => a + (S.members[u]?.active_sec || 0), 0);
+  const leaders = familyLeaders();
+  const posts = S.posts.filter(p => uids.includes(p.created_by));
+  const online = uids.some(u => S.online.has(u));
+  const seenTs = uids.map(u => S.members[u]?.last_seen).filter(Boolean).sort().pop();
+  const seenD = seenTs ? new Date(seenTs) : null;
+  const daysAway = seenTs ? Math.floor((Date.now() - seenTs) / 864e5) : null;
+  const wilt = daysAway != null && daysAway >= 7;
+  const cmtCount = uids.reduce((a, u) => a + ((S.cmtByUid || {})[u] || 0), 0);
+  const likeGiven = S.posts.reduce((a, p) => a + (p.post_likes || []).filter(l => uids.includes(l.user_id)).length, 0);
+  const storyCnt = (S.stories || []).filter(s => uids.includes(s.created_by)).length;
+  const temp = giaTemp(visits, active, daysAway, posts.length, cmtCount, likeGiven, storyCnt), band = tempBand(temp);
+  const kingDefs = [['visitKing', '👑', '방문왕', 'vk'], ['timeKing', '⏱️', '체류왕', 'tk'], ['likeKing', '❤️', '좋아요왕', 'lk'], ['storyKing', '✨', '스토리왕', 'sk'], ['commentKing', '💬', '댓글왕', 'ck'], ['postKing', '📷', '게시물왕', 'pk']];
+  return { key: uid + ':' + Date.now(), uid, mine, name: m.nickname || '가족', parent: m.role === 'parent', chonName: CHON[m.chon ?? 99].n, online, wilt, bio: m.bio || '',
+    lastSeen: seenD ? `마지막 접속 ${seenD.getMonth() + 1}월 ${seenD.getDate()}일 ${seenD.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })} · ${shortAgo(seenTs)} 전` : (mine ? '' : '아직 접속 기록이 없어요'),
+    avUrl: avUrl(uid) || '',
+    stats: { posts: posts.length, media: posts.reduce((a, p) => a + p.post_photos.length, 0), hearts: posts.reduce((a, p) => a + likeUids(p.post_likes).length, 0) },
+    kings: m.phone ? kingDefs.filter(d => leaders[d[0]] === m.phone).map(d => ({ cls: d[3], icon: d[1], label: d[2] })) : [],
+    temp: { deg: temp, color: band.c, icon: band.i, text: band.t },
+    posts: posts.map(p => { const f = [...p.post_photos].sort((a, b) => a.sort - b.sort)[0];
+      return { id: p.id, bg: f ? (isVid(f) ? (f.poster ? urlOf(f.poster) : '') : dispUrl(f.path, 800)) : '', text: f ? null : (p.caption || '').slice(0, 70),
+        video: p.post_photos.some(isVid), multi: p.post_photos.length > 1, locked: p.max_chon === 0 }; }),
+    _uids: uids, _m: m };
+}
 function openProfile(uid) {
+  if (window.GiaReact) {
+    const pm = profileModel(uid); if (!pm) return;
+    const { _uids: uids, _m: m } = pm; delete pm._uids; delete pm._m;
+    openReactSheet('profile', pm, {
+      viewAvatar: () => { const u = avUrl(uid); if (u) openViewer(u, { name: 'profile' }); },
+      visitHistory: () => openVisitHistory(uids, m),
+      dm: () => openDM(uid),
+      more: () => openUserActions(m.phone, m.nickname || '가족'),
+      changePhoto: () => openAvatarChooser(),
+      rename: () => openRename(),
+      saveBio: async bio => { const { error } = await sb.rpc('set_profile', { p_avatar_path: null, p_bio: bio }); if (error) return toast(error.message);
+        await loadMembers(); openProfile(S.me.user_id); toast('소개를 저장했어요'); },
+      goPost: pid => { closeModal(); setTab('album'); S.albumFilter = 'all'; renderAlbum();
+        const el = $(`.card[data-id="${pid}"]`); el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (el) { el.style.transition = 'box-shadow .3s'; el.style.boxShadow = '0 0 0 3px var(--accent2)'; setTimeout(() => el.style.boxShadow = '', 1600); } },
+    }, true);
+    return;
+  }
   const m = S.members[uid]; if (!m) return;
   const uids = samePerson(uid), mine = uids.includes(S.me.user_id);
   const visits = uids.reduce((a, u) => a + (S.members[u]?.visit_count || 0), 0);

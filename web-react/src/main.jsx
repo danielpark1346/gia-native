@@ -2,10 +2,10 @@ import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { Feed } from './Feed.jsx';
 import { ChatRoom, Inbox } from './Chat.jsx';
+import { Profile } from './Profile.jsx';
 import { ActionsCtx } from './actions.js';
 
-// 기존 앱에서 호출: GiaReact.renderFeed / renderChat / renderInbox (요소, 화면 모델, 동작 함수들)
-// flushSync로 즉시 그려서, 바로 뒤의 기존 코드(스크롤 맞춤·영상 자동재생·링크 미리보기)가 새 DOM을 쓸 수 있게 함
+// 기존 앱에서 호출: GiaReact.renderFeed / renderChat / renderInbox / openSheet
 const roots = new WeakMap();
 function mount(container, el, actions) {
   let root = roots.get(container);
@@ -15,4 +15,15 @@ function mount(container, el, actions) {
 export const renderFeed = (c, model, actions) => mount(c, <Feed model={model} />, actions);
 export const renderChat = (c, model, actions) => mount(c, <ChatRoom model={model} />, actions);
 export const renderInbox = (c, model, actions) => mount(c, <Inbox model={model} />, actions);
-export const version = 'react-3';
+
+// 바텀시트: React 시트를 #sheet에 그림. 기존 문자열 시트를 열 때는 unmountSheet로 React를 먼저 내려놓음
+const SHEETS = { profile: Profile };
+export function openSheet(container, kind, model, actions) {
+  const C = SHEETS[kind]; if (!C) throw new Error('unknown sheet ' + kind);
+  mount(container, <C key={kind + ':' + (model.key || '')} m={model} />, actions);
+}
+export function unmountSheet(container) {
+  const root = roots.get(container); if (!root) return;
+  flushSync(() => root.unmount()); roots.delete(container);
+}
+export const version = 'react-5';

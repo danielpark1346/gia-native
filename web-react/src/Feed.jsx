@@ -6,9 +6,9 @@ import { AdSlot } from './Ads.jsx';
 const stop = e => e.stopPropagation();
 
 /* ----- 아바타 (누르면 프로필: 앱 전체 공용 data-act="prof" 처리기가 받음) ----- */
-export function Avatar({ uid, url, name, cls = 'av' }) {
+export function Avatar({ uid, url, name, cls = 'av', imgProps }) {
   return url
-    ? <img className={cls} src={url} alt="" data-act="prof" data-u={uid} />
+    ? <img className={cls} src={url} alt="" data-act="prof" data-u={uid} {...imgProps} />
     : <span className={cls} data-act="prof" data-u={uid}>{(name || '').slice(0, 1)}</span>;
 }
 
