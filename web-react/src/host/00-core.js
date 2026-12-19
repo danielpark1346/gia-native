@@ -150,7 +150,6 @@ const SHELL_ICONS = (() => {
     tabs: [...document.querySelectorAll('#tabs > button')].map(b => { const lab = b.querySelector(':scope > span:not(.home-ic):not(#chatBadgeSlot)');
       return { t: b.dataset.tab, cls: [...b.classList].filter(c => c !== 'on').join(' '), icon: b.firstElementChild.outerHTML, label: lab ? lab.textContent : null, labelCls: lab ? lab.className : '' }; }),
     top: { settings: q('#btnSettings svg'), bell: q('#btnBell svg'), grad: q('#meBox > svg') },
-    bar: { feed: q('#albumView [data-v="feed"] svg'), grid: q('#albumView [data-v="grid"] svg'), cal: q('#btnCal svg') },
     chat: { plus: q('#chatPlus svg'), stk: q('#stkBtn svg'), send: q('#sendBtn svg') },
   };
 })();

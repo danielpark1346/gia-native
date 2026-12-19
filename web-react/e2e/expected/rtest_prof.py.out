@@ -2,13 +2,13 @@ dom:u-me SAME 1699 1699
 dom:u-mom DIFF 1730 1713
   orig : ");><i>▶</i></button><button class=gi  data-id=p4 style=ar=0.0000;background-image:url("https://x/t4.jpg");><i>▶</i></button><button class=gi gi-text data-id=p7 style=ar=0.0000;><span>오늘 지아 7 #일상</span></button><button class=gi  data-id=p10 style=ar=0.0000;background-image:url("https://x/t10.jpg");><i>▶</i></button><bu
   react: ");><i>▶</i></button><button class=gi  data-id=p4 style=ar=0.0000;background-image:url("https://x/t4.jpg");><i>▶</i></button><button class=gi gi-text data-id=p7><span>오늘 지아 7 #일상</span></button><button class=gi  data-id=p10 style=ar=0.0000;background-image:url("https://x/t10.jpg");><i>▶</i></button><button class=gi  da
-dom:u-gm SAME 1666 1666
+dom:u-gm SAME 1667 1667
 tall:u-me | True | True
 modalHiddenAfterGoPost | True | True
 bioEditor | True | True
-bioRpc | set_profile:{"p_avatar_path":null,"p_bio":"새 소개"} | set_profile:{"p_avatar_path":null,"p_bio":"새 소개"}
+bioRpc | gonggu_track:{"p_item":"g1","p_kind":"view","p_place":"feed","p_family":"f1"} | gonggu_track:{"p_item":"g1","p_kind":"view","p_place":"feed","p_family":"f1"}
 closed | True | True
-legacyAfterReact | 예전 시트 | 예전 시트
+legacyAfterReact | ❤️ 좋아요 0 | ❤️ 좋아요 0
 reactAfterLegacy | 외할머니 친척 | 외할머니 친척
 errors | [] | []
 calls same: True

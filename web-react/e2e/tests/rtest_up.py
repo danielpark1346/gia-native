@@ -70,7 +70,7 @@ with sync_playwright() as p:
         out['F0'] = dom('pendBar'); clk('#pendBar button[data-i="1"]'); out['F1'] = dom('pendBar'); clk('#pendBar button[data-s="0"]'); clk('#pendBar button[data-i="0"]')
         out['F2'] = dom('pendBar') + pg.evaluate("() => document.getElementById('pendBar').className")
         # G 온보딩 아기
-        mark('onb'); pg.evaluate("() => openOnbBabyModal()"); pg.wait_for_timeout(200); out['G0'] = dom()
+        mark('onb'); pg.evaluate("() => openOnbBabyModal(b => window._log.push('obList:' + JSON.stringify([[b.first, b.sur, b.gender, b.birth, !!b.photo, b.feed]])))"); pg.wait_for_timeout(200); out['G0'] = dom()
         clk('#fGender [data-g="M"]'); out['Gboy'] = pg.evaluate("() => document.body.classList.contains('boy')"); out['G1'] = dom()
         clk('#obbSave'); pg.fill('#fFirst', '도윤'); pg.fill('#fSur', '김'); pg.fill('#fBirth', '2026-11-30'); pg.select_option('#fInt', '240'); clk('#obbSave')
         out['Gboy2'] = pg.evaluate("() => document.body.classList.contains('boy')")

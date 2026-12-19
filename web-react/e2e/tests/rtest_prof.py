@@ -31,9 +31,9 @@ with sync_playwright() as p:
         pg.fill('#bioIn', '새 소개'); 
         pg.evaluate("() => { window._rpc = null; sb = new Proxy(function(){}, { get: (t, k) => k === 'rpc' ? ((n, a) => { window._rpc = n + ':' + JSON.stringify(a); return Promise.resolve({ error: null }); }) : (() => ({ then: r => r({ data: [], error: null }) })) }); loadMembers = async () => {}; }")
         clk('#bioOk'); pg.wait_for_timeout(200); out['bioRpc'] = pg.evaluate("() => window._rpc")
-        # 닫기, 기존 문자열 시트와 번갈아 열기
+        # 닫기, 다른 시트와 번갈아 열기 (문자열 시트는 v360에서 없어짐)
         clk('#sheet [data-close]'); out['closed'] = pg.evaluate("() => document.getElementById('modal').classList.contains('hidden') && document.getElementById('sheet').innerHTML === ''")
-        pg.evaluate("() => openProfile('u-mom')"); pg.evaluate("() => openModal('<div class=sheet-h><h3>예전 시트</h3><button data-close>✕</button></div>')")
+        pg.evaluate("() => openProfile('u-mom')"); pg.evaluate("() => openLikers(S.posts[0].id)")
         out['legacyAfterReact'] = pg.evaluate("() => document.querySelector('#sheet h3').textContent")
         pg.evaluate("() => openProfile('u-gm')"); out['reactAfterLegacy'] = pg.evaluate("() => document.querySelector('#sheet h3').textContent.trim().slice(0, 10)")
         out['calls'] = pg.evaluate("() => window._c"); out['errors'] = errs[:3]; res[name] = out; pg.close()

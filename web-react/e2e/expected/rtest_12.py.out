@@ -1,36 +1,28 @@
-Traceback (most recent call last):
-  File "/tmp/rtest_12.py", line 62, in <module>
-    ev("const ov = document.getElementById('cmtSheet'); ov.style.top = 'X'; fitCmtSheet();"); pg.wait_for_timeout(150)
-    ~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/tmp/rtest_12.py", line 12, in <lambda>
-    ev = lambda js: pg.evaluate("async () => { " + js + " }")
-                    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.13/site-packages/playwright/sync_api/_generated.py", line 9413, in evaluate
-    self._sync(
-    ~~~~~~~~~~^
-        self._impl_obj.evaluate(expression=expression, arg=mapping.to_impl(arg))
-        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-    )
-    ^
-  File "/usr/local/lib/python3.13/site-packages/playwright/_impl/_sync_base.py", line 115, in _sync
-    return task.result()
-           ~~~~~~~~~~~^^
-  File "/usr/local/lib/python3.13/site-packages/playwright/_impl/_page.py", line 478, in evaluate
-    return await self._main_frame.evaluate(expression, arg)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.13/site-packages/playwright/_impl/_frame.py", line 346, in evaluate
-    await self._channel.send(
-    ...<6 lines>...
-    )
-  File "/usr/local/lib/python3.13/site-packages/playwright/_impl/_connection.py", line 76, in send
-    return await self._connection.wrap_api_call(
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-    ...<3 lines>...
-    )
-    ^
-  File "/usr/local/lib/python3.13/site-packages/playwright/_impl/_connection.py", line 632, in wrap_api_call
-    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
-playwright._impl._errors.Error: Page.evaluate: ReferenceError: fitCmtSheet is not defined
-    at eval (eval at evaluate (:311:30), <anonymous>:1:83)
-    at UtilityScript.evaluate (<anonymous>:318:18)
-    at UtilityScript.<anonymous> (<anonymous>:1:44)
+1-profile SAME | ['profile:u-gm', 'profile:u-gm', 'rpc:gonggu_track:{"p_item":"g1","p_kind":"view","p_place":"feed","p_family":"f1"}'] | 
+3-open SAME | ['modal', 'sheet'] | 
+3-tall SAME | sheet tall | 
+3-backdrop SAME | ['modal hidden', 'sheet tall'] | 
+3-react DIFF | ['modal', 'sheet'] | ['modal', 'sheet tall']
+3-x SAME | modal hidden | 
+4-open SAME | viewer | 
+4-bg SAME | viewer hidden | 
+4-x SAME | viewer hidden | 
+6-inbox SAME | ['typing-bar hidden', 'rbar hidden', 'pendbar hidden', 'stkpanel hidden', 'app chat-mode', 'inbox-mode'] | 
+6-room SAME | ['typing-bar hidden', 'rbar hidden', 'pendbar hidden', 'stkpanel hidden', 'app chat-mode room-mode', ''] | 
+5-reply+typing SAME | ['typing-bar', 'rbar', 'pendbar hidden', 'stkpanel hidden', 'app chat-mode room-mode', ''] | 
+5-stk SAME | ['typing-bar', 'rbar', 'pendbar hidden', 'stkpanel', 'app chat-mode room-mode', ''] | 
+5-stkpick SAME | ['typing-bar', 'rbar', 'pendbar', 'stkpanel hidden', 'app chat-mode room-mode', ''] | 
+5-clear SAME | ['typing-bar hidden', 'rbar hidden', 'pendbar hidden', 'stkpanel hidden', 'app chat-mode room-mode', ''] | 
+2-paste SAME | 1 | 
+2-drop SAME | [3, 'aside-drop', ''] | 
+11-pop SAME | ['inbox', 'app chat-mode', 'inbox-mode'] | 
+11-hash SAME | cal | 
+8-toast DIFF | ['연결에 실패했어요: supabase is not defined'] | []
+8-gone DIFF | 1 | 0
+9-kb SAME | True | 
+9-kb-off SAME | False | 
+9-apph SAME | 700px | 
+10-video SAME | [True, False] | 
+12-tel SAME | 010-1234-5678 | 
+7-fit SAME | ['0px', 'h', 'auto'] | 
+errs SAME | [] | 

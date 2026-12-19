@@ -58,15 +58,21 @@ export function TopRight({ m }) {
 }
 
 /* ----- 앨범 위쪽 줄: 피드/앨범 보기 전환 + 날짜로 보기 ----- */
+// 앨범 위쪽 줄 아이콘 (예전엔 index.html에 있던 그림을 시작할 때 복사해 왔음)
+const BarIc = {
+  feed: <svg className="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="7" rx="2" /><rect x="4" y="13" width="16" height="7" rx="2" /></svg>,
+  grid: <svg className="i" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" /></svg>,
+  cal: <svg className="i" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="3.5" /><path d="M3 9.5h18M8 2.5v4M16 2.5v4" /></svg>,
+};
 export function AlbumBar({ m }) {
   const act = useActions();
   return (
     <>
       <div className="seg albumseg" id="albumView">
-        <button type="button" data-v="feed" className={m.view === 'feed' ? 'on' : undefined} onClick={() => act.view('feed')}><Icon svg={m.icons.feed} />피드</button>
-        <button type="button" data-v="grid" className={m.view === 'grid' ? 'on' : undefined} onClick={() => act.view('grid')}><Icon svg={m.icons.grid} />앨범</button>
+        <button type="button" data-v="feed" className={m.view === 'feed' ? 'on' : undefined} onClick={() => act.view('feed')}>{BarIc.feed}피드</button>
+        <button type="button" data-v="grid" className={m.view === 'grid' ? 'on' : undefined} onClick={() => act.view('grid')}>{BarIc.grid}앨범</button>
       </div>
-      <button className="ghost" id="btnCal" title="날짜로 보기" onClick={() => act.cal()}><Icon svg={m.icons.cal} /></button>
+      <button className="ghost" id="btnCal" title="날짜로 보기" onClick={() => act.cal()}>{BarIc.cal}</button>
     </>
   );
 }

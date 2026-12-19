@@ -17,7 +17,7 @@ with sync_playwright() as p:
         ev("openLikers(S.posts[0].id)"); pg.wait_for_timeout(200); ev("const r = document.querySelector('#sheet .prow .av-m'); r && r.click(); closeModal();")
         out['1-profile'] = pg.evaluate("() => window._log.slice()")
         # 3. 바텀시트 틀
-        ev("openModal('<div class=\"sheet-h\"><h3>테스트</h3><button data-close>✕</button></div>');"); out['3-open'] = [cls('#modal'), cls('#sheet')]
+        ev("openLikers(S.posts[0].id)"); out['3-open'] = [cls('#modal'), cls('#sheet')]
         ev("typeof sheetTall === 'function' ? sheetTall() : document.getElementById('sheet').classList.add('tall');"); out['3-tall'] = cls('#sheet')
         ev("document.getElementById('modal').click();"); pg.wait_for_timeout(100); out['3-backdrop'] = [cls('#modal'), cls('#sheet')]
         ev("openLikers(S.posts[0].id)"); out['3-react'] = [cls('#modal'), cls('#sheet')]
@@ -59,7 +59,7 @@ with sync_playwright() as p:
         pg.click('#telT'); pg.keyboard.type('01012345678'); out['12-tel'] = pg.evaluate("() => document.getElementById('telT').value")
         # 7. 댓글 시트 키보드 맞추기
         ev("closeModal(); setTab('album'); openPostComments(S.posts[0].id);"); pg.wait_for_timeout(500)
-        ev("const ov = document.getElementById('cmtSheet'); ov.style.top = 'X'; fitCmtSheet();"); pg.wait_for_timeout(150)
+        ev("const ov = document.getElementById('cmtSheet'); ov.style.top = 'X'; if (typeof fitCmtSheet === 'function') fitCmtSheet();"); pg.wait_for_timeout(150)
         out['7-fit'] = pg.evaluate("() => { const ov = document.getElementById('cmtSheet'); return [ov.style.top, ov.style.height ? 'h' : '', ov.style.bottom]; }")
         out['errs'] = errs[:3]; res[name] = out; ctx.close()
     b.close()

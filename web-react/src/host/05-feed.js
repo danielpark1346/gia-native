@@ -47,7 +47,7 @@ function ageDays(k) {
 }
 
 function renderAlbumBar() {   // 앨범 위쪽 줄 (Shell.jsx AlbumBar)
-  GiaReact.openSheet($('#albumBar'), 'albumBar', { key: 'ab', view: S.albumView === 'grid' ? 'grid' : 'feed', icons: SHELL_ICONS.bar },
+  GiaReact.openSheet($('#albumBar'), 'albumBar', { key: 'ab', view: S.albumView === 'grid' ? 'grid' : 'feed' },
     { view: v => { S.albumView = v; LS.set('jia_albumview', v); renderAlbum(); reloadPosts(); mainTop(); }, cal: () => openAlbumCal() });
 }
 function focusChatIn() {
