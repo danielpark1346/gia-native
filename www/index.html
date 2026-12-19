@@ -1475,16 +1475,18 @@ span.av-s{display:inline-grid}
 <span id="viewerSlot" style="display:contents"><div id="viewer" class="viewer hidden"><div class="viewer-box" id="viewerBox"></div><div id="viewerNav"></div><div class="viewer-bar"><button id="viewerSave">⬇ 저장</button><button id="viewerShare"><svg class="i" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-4px;width:18px;height:18px;margin-right:5px"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4"/></svg>공유</button></div><button id="viewerX" class="viewer-x">✕</button></div></span>
 
 <span id="toastSlot" style="display:contents"></span><span id="appEnvSlot" hidden></span><span id="layerSlot" style="display:contents"></span>
-<script src="react/gia-react.js?v=gia-v357"></script>
+<script type="module" src="react/gia-react.js?v=gia-v358"></script>
 <script>
 // React 화면 파일을 못 불러왔으면 빈 화면 대신 안내 (앱 OTA는 '정상 실행' 신호를 안 보내서 이전 버전으로 자동 되돌아감)
-if (!window.GiaReact) document.addEventListener('DOMContentLoaded', () => {
+// 화면 파일(모듈)은 문서를 다 읽은 뒤 실행되므로, 확인도 그 뒤(DOMContentLoaded)에 함
+document.addEventListener('DOMContentLoaded', () => {
+  if (window.GiaReact) return;
   const d = document.createElement('div');
   d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#111;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font:15px sans-serif;text-align:center;padding:24px';
   d.innerHTML = '<div style="font-size:40px">👶</div><div>앱 화면을 불러오지 못했어요.<br>인터넷 연결을 확인하고 다시 열어주세요.</div><button style="padding:10px 22px;border-radius:999px;border:0;font-weight:700" onclick="location.reload()">다시 열기</button>';
   document.body.appendChild(d);
 });
 </script>
-<script src="host.js?v=gia-v357"></script>
+<script defer src="host.js?v=gia-v358"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
 </body>
 </html>
