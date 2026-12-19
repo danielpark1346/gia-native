@@ -2986,6 +2986,32 @@ async function signThumbs(paths, w) {
   }));
 }
 const dispUrl = (p, w) => S.urls[`t${w}:${p}`]?.url || urlOf(p);   // 썸네일 아직/실패면 원본
+/* 사진·영상 링크가 깨졌을 때(서명 만료·키 교체로 400) 한 번만 새로 서명해서 다시 붙임 — 화면 어디서든.
+   파일이 정말 없으면 다시 요청하지 않게 표시(같은 깨진 주소를 계속 부르는 것 방지) */
+const _resigned = new Set();
+document.addEventListener('error', async e => {
+  const el = e.target; if (!el || !(el.tagName === 'IMG' || el.tagName === 'VIDEO' || el.tagName === 'SOURCE')) return;
+  const src = el.currentSrc || el.getAttribute('src') || ''; const m = /\/storage\/v1\/(?:object|render\/image)\/sign\/photos\/([^?]+)/.exec(src);
+  if (!m || !sb) return;
+  const path = decodeURIComponent(m[1]), keys = Object.keys(S.urls).filter(k => S.urls[k] && S.urls[k].url === src);
+  const once = path + (src.includes('/render/image/') ? '|t' : '|o'); if (_resigned.has(once)) return; _resigned.add(once);   // 같은 파일·종류는 한 번만 (무한 반복 방지)
+  try {
+    const { data, error } = await sb.storage.from('photos').createSignedUrl(path, URL_TTL);
+    if (error || !data || !data.signedUrl) {   // 파일 없음: 빈 주소로 두어 다시 부르지 않음 (영상은 첫 장면으로 대체됨)
+      keys.forEach(k => { S.urls[k] = { url: '', exp: Date.now() + 864e5 }; });
+      window.giaLogError && giaLogError('media', '파일 없음: ' + path, '', el.tagName); return;
+    }
+    const now = Date.now(); let fresh = data.signedUrl;
+    for (const k of keys) {
+      const w = /^t(\d+):/.exec(k);
+      if (w) { try { const r = await sb.storage.from('photos').createSignedUrl(path, URL_TTL, { transform: { width: +w[1], quality: 72, resize: 'contain' } }); if (r.data && r.data.signedUrl) { S.urls[k] = { url: r.data.signedUrl, exp: now + URL_REUSE }; if (k === keys[0]) fresh = r.data.signedUrl; continue; } } catch (_) {} }
+      S.urls[k] = { url: data.signedUrl, exp: now + URL_REUSE };
+    }
+    if (!keys.length) S.urls[path] = { url: data.signedUrl, exp: now + URL_REUSE };
+    const all = new Set([el, ...document.querySelectorAll('img, video')].filter(x => x === el || x.getAttribute('src') === src));   // 같은 깨진 주소를 쓰는 화면 속 모든 사진·영상
+    all.forEach(x => { if (x.tagName === 'VIDEO') { const t = x.currentTime || 0; x.src = fresh; try { x.load(); if (t) x.currentTime = t; } catch (_) {} } else x.src = fresh; });
+  } catch (_) {}
+}, true);
 
 const canEdit = p => isParent() || p.created_by === S.me.user_id || (S.members[p.created_by]?.phone && S.members[p.created_by].phone === S.me.phone);
 const isVid = ph => ph.kind === 'video';
@@ -4373,8 +4399,9 @@ function openPostMenu(id) {
 async function removeUnshared(paths) {
   paths = [...new Set((paths || []).filter(Boolean))]; if (!paths.length) return;
   try {
-    const q = (t, c) => sb.from(t).select(c).in(c, paths).then(r => { if (r.error) throw r.error; return (r.data || []).map(x => x[c]); });
-    const used = new Set((await Promise.all([q('post_photos', 'path'), q('post_photos', 'poster'), q('messages', 'media_path'), q('messages', 'media_poster'), q('stories', 'media_path'), q('stories', 'media_poster')])).flat());
+    // 서버가 공개범위와 상관없이 전체에서 확인 (내가 못 보는 글이 쓰는 파일도 지키기)
+    const { data: inUse, error } = await sb.rpc('paths_in_use', { p_paths: paths }); if (error) throw error;
+    const used = new Set(inUse || []);
     const gone = paths.filter(p => !used.has(p));
     if (gone.length) await sb.storage.from('photos').remove(gone);
   } catch (e) { console.warn('removeUnshared', e); }   // 확인이 안 되면 지우지 않음(안전 쪽)
@@ -8775,8 +8802,8 @@ async function subscribePush(ask) {
   if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(VAPID_PUBLIC) });
   const j = sub.toJSON();
   const pf = prefs();
-  const { error } = await sb.from('push_subscriptions').upsert({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, user_id: S.me.user_id,
-    notify_feed: pf.feed, notify_log: pf.log, notify_msg: pf.msg, notify_cmt: pf.cmt, notify_post: pf.post, notify_cal: pf.cal, notify_story: pf.story, notify_news: pf.news }, { onConflict: 'endpoint' });
+  // 이 기기를 다른 계정·가족에서 쓰던 기록이 있어도 지금 로그인한 사람 것으로 넘겨받음 (예전엔 403으로 실패)
+  const { error } = await sb.rpc('save_push_sub', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_prefs: pf });
   if (error) throw new Error('서버 저장 실패 (' + error.message + ')');
   LS.set('jia_push', true); LS.set('jia_noti', true);
   return 'granted';
@@ -8935,10 +8962,8 @@ async function initNativePush() {
       _pushRegistered = true; if (_clearAfterReg) { _clearAfterReg = false; clearNativeBadge(); }
       try {
         const pf = prefs();
-        await sb.from('push_subscriptions').upsert({
-          endpoint: 'native:' + tok.value, native_token: tok.value, platform: nativePlatform(), user_id: S.me.user_id,
-          notify_feed: pf.feed, notify_log: pf.log, notify_msg: pf.msg, notify_cmt: pf.cmt, notify_post: pf.post, notify_cal: pf.cal, notify_story: pf.story, notify_news: pf.news
-        }, { onConflict: 'endpoint' });
+        const { error: se } = await sb.rpc('save_push_sub', { p_endpoint: 'native:' + tok.value, p_native_token: tok.value, p_platform: nativePlatform(), p_prefs: pf });
+        if (se) throw se;
         LS.set('jia_push', true); renderBell && renderBell();
       } catch (e) { console.warn('native token save', e); window.giaLogError && giaLogError('push', '푸시 토큰 저장 실패: ' + (e && e.message || e), e && e.stack, nativePlatform()); }
     });
