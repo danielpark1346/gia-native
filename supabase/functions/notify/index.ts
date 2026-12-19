@@ -1,4 +1,5 @@
 // 웹 푸시(VAPID) + 네이티브 FCM(안드로이드) + 네이티브 APNs(iOS). 가족 단위 발송.
+// v38: 메시지 알림 묶기(카톡처럼) — 같은 방은 하나로 교체(APNs collapse-id, FCM tag), 안 읽은 2개 이상이면 "새 메시지 N개"
 // v37: 회원 목록을 '해당 가족'만 불러옴(전체 회원 조회 제거), 스토리→피드 전환 시 게시 시간 = 전환 시각
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
@@ -36,7 +37,7 @@ async function fcmAccessToken(cfg: any): Promise<string | null> {
 }
 async function fcmSend(accessToken: string, projectId: string, token: string, m: any): Promise<number> {
   try {
-    const body = { message: { token, notification: { title: m.title, body: String(m.body ?? "").slice(0, 140) }, data: { url: m.url || "./", room: m.room || "", target: m.target || "", tag: m.tag || "" }, android: { priority: "high", notification: { sound: "default", tag: m.tag || undefined } }, apns: { headers: { "apns-priority": "10" }, payload: { aps: { sound: "default", "thread-id": m.tag || undefined } } } } };
+    const body = { message: { token, notification: { title: m.title, body: String(m.body ?? "").slice(0, 140) }, data: { url: m.url || "./", room: m.room || "", target: m.target || "", tag: m.tag || "" }, android: { priority: "high", notification: { sound: "default", tag: m.collapse || m.tag || undefined } }, apns: { headers: { "apns-priority": "10" }, payload: { aps: { sound: "default", "thread-id": m.tag || undefined } } } } };
     const res = await fetch(`https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`, { method: "POST", headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" }, body: JSON.stringify(body) });
     if (res.ok) return 1;
     const t = await res.text();
@@ -75,7 +76,7 @@ async function apnsSend(jwt: string, cfg: any, deviceToken: string, m: any, prod
   try {
     const res = await fetch(`https://${host}/3/device/${deviceToken}`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${jwt}`, "apns-topic": cfg.apns_bundle_id || "com.giafamily.gia", "apns-push-type": "alert", "apns-priority": "10", "Content-Type": "application/json" },
+      headers: { Authorization: `Bearer ${jwt}`, "apns-topic": cfg.apns_bundle_id || "com.giafamily.gia", "apns-push-type": "alert", "apns-priority": "10", "Content-Type": "application/json", ...(m.collapse ? { "apns-collapse-id": String(m.collapse).slice(0, 64) } : {}) },
       body: payload,
     });
     if (res.ok) return 1;
@@ -115,7 +116,8 @@ Deno.serve(async (req) => {
     const canSee = (m: any, post: any) => m.role === "parent" || m.user_id === post.created_by || (sideOK(m, post.vis_side) && m.chon <= post.max_chon);
 
     const results: any[] = [];
-    async function send(recipients: string[], pref: string, msg: { title: string; body: string; url: string; tag: string; room?: string; target?: string }, isMsg = false, section = "", famId = "") {
+    async function send(recipients: string[], pref: string, msg: { title: string; body: string; url: string; tag: string; room?: string; target?: string; collapse?: string }, isMsg = false, section = "", famId = "", perUser?: (uid: string) => any) {
+      const forUser = (uid: string) => (perUser ? { ...msg, ...(perUser(uid) || {}) } : msg);
       if (!recipients.length) return { sent: 0, recipients: 0 };
       if (section && famId) { try { await sb.rpc("add_notis", { p_uids: recipients, p_family: famId, p_section: section, p_title: msg.title, p_body: String(msg.body ?? "").slice(0, 140), p_url: msg.url || "./", p_target: msg.target || "", p_tag: msg.tag || "" }); } catch (_) {} }
       let sq = sb.from("push_subscriptions").select("*").in("user_id", recipients);
@@ -133,7 +135,7 @@ Deno.serve(async (req) => {
       if (natSubs.length) {
         const at = await fcmAccessToken(cfg);
         if (at) await Promise.all(natSubs.map(async (s: any) => {
-          const rr = await fcmSend(at, cfg.fcm_project_id || "gia-4733f", s.native_token, msg);
+          const rr = await fcmSend(at, cfg.fcm_project_id || "gia-4733f", s.native_token, forUser(s.user_id));
           if (rr === 1) sent++; else if (rr === -1) { await sb.from("push_subscriptions").delete().eq("native_token", s.native_token); removed++; }
         }));
       }
@@ -147,7 +149,7 @@ Deno.serve(async (req) => {
           const extraMap: Record<string, number> = {};
           try { const { data: ex } = await sb.rpc("users_noti_count", { p_uids: uids }); (ex || []).forEach((row: any) => { extraMap[row.uid] = row.total; }); } catch (_) {}
           await Promise.all(iosSubs.map(async (s: any) => {
-            const mb = { ...msg, badge: (badgeMap[s.user_id] ?? 0) + (extraMap[s.user_id] ?? 0) };
+            const mb = { ...forUser(s.user_id), badge: (badgeMap[s.user_id] ?? 0) + (extraMap[s.user_id] ?? 0) };
             let rr = await apnsSend(jwt, cfg, s.native_token, mb, prodFirst);
             if (rr === -2) rr = await apnsSend(jwt, cfg, s.native_token, mb, !prodFirst);
             if (rr === 1) sent++; else if (rr === -1) { await sb.from("push_subscriptions").delete().eq("native_token", s.native_token); removed++; }
@@ -254,7 +256,12 @@ Deno.serve(async (req) => {
         title = `💬 ${nick} · 가족 대화방`; tag = "chat";
       }
       const body = r.kind === "sticker" ? "😊 스티커를 보냈어요" : r.kind === "file" ? ("📄 " + (r.file_name || "파일")) : r.kind === "poll" ? ("📊 " + ((r.poll && r.poll.q) || "투표")) : r.kind === "storyreply" ? ("💬 스토리에 답장: " + (r.body || "")) : (r.body || (r.kind === "video" ? "🎬 영상을 보냈어요" : r.kind === "image" ? "📷 사진을 보냈어요" : r.kind === "post" ? "📷 게시물을 보냈어요" : ""));
-      return json(await send(recipients, "notify_msg", { title, body, url: "./#chat", tag, room }, true));
+      // 카톡처럼 묶기: 같은 방 알림은 하나로 교체되고(가족별 구분), 안 읽은 게 2개 이상이면 개수를 보여줌
+      const collapse = (String(r.family_id || "").slice(0, 8) + ":" + room).slice(0, 64);
+      const unread: Record<string, number> = {};
+      try { const { data: ur } = await sb.rpc("room_unread_for", { p_uids: recipients, p_room: room, p_family: r.family_id }); (ur || []).forEach((x: any) => { unread[x.uid] = x.cnt; }); } catch (_) {}
+      const perUser = (uid: string) => { const n = unread[uid] || 0; return n > 1 ? { body: `💬 새 메시지 ${n >= 999 ? "999+" : n}개 · ${body}` } : null; };
+      return json(await send(recipients, "notify_msg", { title, body, url: "./#chat", tag, room, collapse }, true, "", "", perUser));
     }
     if (table === "baby_logs") {
       const KN: Record<string, string> = { breast: "🤱 모유수유", formula: "🍼 분유", pumped: "🥛 유축 모유", pump: "💧 유축", diaper: "🧩 기저귀", sleep: "😴 수면", bath: "🛁 목욕", temp: "🌡️ 체온", med: "💊 투약", note: "📝 메모" };
@@ -321,3 +328,4 @@ Deno.serve(async (req) => {
     return json({ error: String(e) }, 500);
   }
 });
+

@@ -41,7 +41,10 @@
   window.addEventListener('error', function (e) {
     var t = e.target;
     if (t && t !== window && t.tagName) { if (t.tagName === 'SCRIPT' || t.tagName === 'LINK') log('resource', '불러오기 실패: ' + (t.src || t.href), '', t.tagName); return; }
-    log('error', e.message, e.error && e.error.stack, (e.filename || '').split('/').pop() + ':' + e.lineno + ':' + e.colno);
+    var st = (e.error && e.error.stack) || '';
+    // iOS WebKit 자체 영상 컨트롤 스크립트 에러(파일 이름 없음, 우리 코드 주소 없음)는 앱이 고칠 수 없어 기록 안 함
+    if (!e.filename && !/(https?|capacitor):\/\//.test(st)) return;
+    log('error', e.message, st, (e.filename || '').split('/').pop() + ':' + e.lineno + ':' + e.colno);
   }, true);
   window.addEventListener('unhandledrejection', function (e) { var r = e.reason; log('promise', r && r.message || r, r && r.stack, ''); });
   window.addEventListener('gia:error', function (e) { var d = e.detail || {}; log('react', d.msg, d.stack, d.where); });
@@ -1471,7 +1474,7 @@ span.av-s{display:inline-grid}
 <span id="viewerSlot" style="display:contents"><div id="viewer" class="viewer hidden"><div class="viewer-box" id="viewerBox"></div><div id="viewerNav"></div><div class="viewer-bar"><button id="viewerSave">⬇ 저장</button><button id="viewerShare"><svg class="i" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-4px;width:18px;height:18px;margin-right:5px"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4"/></svg>공유</button></div><button id="viewerX" class="viewer-x">✕</button></div></span>
 
 <span id="toastSlot" style="display:contents"></span><span id="appEnvSlot" hidden></span><span id="layerSlot" style="display:contents"></span>
-<script src="react/gia-react.js?v=gia-v355"></script>
+<script src="react/gia-react.js?v=gia-v356"></script>
 <script>
 // React 화면 파일을 못 불러왔으면 빈 화면 대신 안내 (앱 OTA는 '정상 실행' 신호를 안 보내서 이전 버전으로 자동 되돌아감)
 if (!window.GiaReact) document.addEventListener('DOMContentLoaded', () => {
@@ -1762,7 +1765,7 @@ let MY_UID = '';
 function setActiveFam(fid) { ACTIVE_FAM = fid || ''; if (fid) { localStorage.setItem('jia_familyId', fid); if (MY_UID) localStorage.setItem('jia_fam_uid', MY_UID); } }
 function clearActiveFam() { ACTIVE_FAM = ''; ['jia_familyId', 'jia_fam_uid', 'jia_babyId'].forEach(k => localStorage.removeItem(k)); }
 /* 앱 시작 실패 화면: 라이브러리를 못 불러왔거나 서버에 연결이 안 될 때 로그인 화면 대신 "다시 시도"를 보여줌 */
-let BOOT_HARD_FAIL = false;
+let BOOT_HARD_FAIL = false, BOOT_STEP = '시작';
 function bootFail(why, soft) {
   if (!soft) BOOT_HARD_FAIL = true;
   try { window.giaLogError && window.giaLogError('boot', why && (why.message || why), why && why.stack, 'boot'); } catch (_) {}
@@ -1786,6 +1789,7 @@ async function boot() {
   if (!window.supabase || !supabase.createClient) return bootFail(new Error('supabase 라이브러리 없음'));
   sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true },
     global: { fetch: (url, opts = {}) => { const fid = VFAM || ACTIVE_FAM; if (fid) { const u = typeof url === 'string' ? url : (url && url.url) || ''; if (u.includes('/rest/v1') || u.includes('/storage/v1')) { const h = new Headers(opts.headers || {}); h.set('x-family-id', fid); opts = { ...opts, headers: h }; } } return fetch(url, withTimeout(url, opts)); } } });
+  BOOT_STEP = '로그인 정보 확인';
   const { data: { session } } = await sb.auth.getSession();
   if (localStorage.getItem('jia_relog')) { localStorage.removeItem('jia_relog'); return show('gate'); }  // 로그아웃 후엔 세션 유지하되 번호 재인증 유도
   if (!session) return show('gate');
@@ -1800,11 +1804,14 @@ async function afterAuth() {
   // 계정이 바뀌었으면(다른 user_id) 저장된 활성가족·아기 선택 초기화 → 꼬임 방지
   const uidChanged = localStorage.getItem('jia_fam_uid') !== uid;
   if (uidChanged) { localStorage.removeItem('jia_familyId'); localStorage.removeItem('jia_babyId'); }
+  BOOT_STEP = '가족 연결 확인';
   try { await sb.rpc('claim_my_memberships'); } catch (_) {}   // 옛 세션에 묶인 내 가족들을 현재 계정으로 이관(스트랜드 방지)
-  try { await sb.rpc('reclaim_identity'); } catch (_) {}        // 옛 uid로 쓴 글·댓글·좋아요·통계를 현재 계정으로 흡수(로그인/탈퇴 반복 유실 방지)
+  // 옛 uid로 쓴 글·댓글·좋아요·통계를 현재 계정으로 흡수(로그인/탈퇴 반복 유실 방지) — 화면 시작을 기다리게 하지 않고 뒤에서
+  Promise.resolve(sb.rpc('reclaim_identity')).catch(() => {});
   // B-lite: 계정(uid)이 바뀐 로그인이면 폰번호 기준으로 24개 테이블 전부 현재 계정에 통합(churn 완전 치유)
   if (uidChanged) { try { const { data: ph } = await sb.rpc('my_phone'); if (ph) await sb.rpc('reclaim_phone', { p_phone: ph }); } catch (_) {} }
   // 내가 속한 모든 가족(스페이스) 조회 → 활성 가족 결정
+  BOOT_STEP = '내 가족 목록';
   const { data: spaces, error: spErr } = await sb.rpc('my_spaces');
   if (spErr && isNetErr(spErr)) return bootFail(spErr);   // 연결 문제면 로그인 화면이 아니라 "다시 시도"
   S.spaces = Array.isArray(spaces) ? spaces : [];
@@ -1813,9 +1820,11 @@ async function afterAuth() {
   if (!fid || !S.spaces.find(s => s.family_id === fid)) fid = (S.spaces.find(s => s.is_parent) || S.spaces[0]).family_id;
   localStorage.setItem('jia_fam_uid', uid);
   setActiveFam(fid);
+  BOOT_STEP = '내 정보';
   const { data: me, error: meErr } = await sb.from('members').select('*').eq('user_id', uid).eq('family_id', fid).maybeSingle();
   if (meErr && isNetErr(meErr)) return bootFail(meErr);
   if (!me) return show('gate');
+  BOOT_STEP = '화면 준비';
   S.me = me;
   // 👑 개발자 god 뷰: 내가 멤버가 아닌 가족을 읽기 전용으로 둘러보기 (S.me는 홈 정체성 유지, 활성가족만 전환)
   try {
@@ -2977,6 +2986,32 @@ async function signThumbs(paths, w) {
   }));
 }
 const dispUrl = (p, w) => S.urls[`t${w}:${p}`]?.url || urlOf(p);   // 썸네일 아직/실패면 원본
+/* 사진·영상 링크가 깨졌을 때(서명 만료·키 교체로 400) 한 번만 새로 서명해서 다시 붙임 — 화면 어디서든.
+   파일이 정말 없으면 다시 요청하지 않게 표시(같은 깨진 주소를 계속 부르는 것 방지) */
+const _resigned = new Set();
+document.addEventListener('error', async e => {
+  const el = e.target; if (!el || !(el.tagName === 'IMG' || el.tagName === 'VIDEO' || el.tagName === 'SOURCE')) return;
+  const src = el.currentSrc || el.getAttribute('src') || ''; const m = /\/storage\/v1\/(?:object|render\/image)\/sign\/photos\/([^?]+)/.exec(src);
+  if (!m || !sb) return;
+  const path = decodeURIComponent(m[1]), keys = Object.keys(S.urls).filter(k => S.urls[k] && S.urls[k].url === src);
+  const once = path + (src.includes('/render/image/') ? '|t' : '|o'); if (_resigned.has(once)) return; _resigned.add(once);   // 같은 파일·종류는 한 번만 (무한 반복 방지)
+  try {
+    const { data, error } = await sb.storage.from('photos').createSignedUrl(path, URL_TTL);
+    if (error || !data || !data.signedUrl) {   // 파일 없음: 빈 주소로 두어 다시 부르지 않음 (영상은 첫 장면으로 대체됨)
+      keys.forEach(k => { S.urls[k] = { url: '', exp: Date.now() + 864e5 }; });
+      window.giaLogError && giaLogError('media', '파일 없음: ' + path, '', el.tagName); return;
+    }
+    const now = Date.now(); let fresh = data.signedUrl;
+    for (const k of keys) {
+      const w = /^t(\d+):/.exec(k);
+      if (w) { try { const r = await sb.storage.from('photos').createSignedUrl(path, URL_TTL, { transform: { width: +w[1], quality: 72, resize: 'contain' } }); if (r.data && r.data.signedUrl) { S.urls[k] = { url: r.data.signedUrl, exp: now + URL_REUSE }; if (k === keys[0]) fresh = r.data.signedUrl; continue; } } catch (_) {} }
+      S.urls[k] = { url: data.signedUrl, exp: now + URL_REUSE };
+    }
+    if (!keys.length) S.urls[path] = { url: data.signedUrl, exp: now + URL_REUSE };
+    const all = new Set([el, ...document.querySelectorAll('img, video')].filter(x => x === el || x.getAttribute('src') === src));   // 같은 깨진 주소를 쓰는 화면 속 모든 사진·영상
+    all.forEach(x => { if (x.tagName === 'VIDEO') { const t = x.currentTime || 0; x.src = fresh; try { x.load(); if (t) x.currentTime = t; } catch (_) {} } else x.src = fresh; });
+  } catch (_) {}
+}, true);
 
 const canEdit = p => isParent() || p.created_by === S.me.user_id || (S.members[p.created_by]?.phone && S.members[p.created_by].phone === S.me.phone);
 const isVid = ph => ph.kind === 'video';
@@ -4364,8 +4399,9 @@ function openPostMenu(id) {
 async function removeUnshared(paths) {
   paths = [...new Set((paths || []).filter(Boolean))]; if (!paths.length) return;
   try {
-    const q = (t, c) => sb.from(t).select(c).in(c, paths).then(r => { if (r.error) throw r.error; return (r.data || []).map(x => x[c]); });
-    const used = new Set((await Promise.all([q('post_photos', 'path'), q('post_photos', 'poster'), q('messages', 'media_path'), q('messages', 'media_poster'), q('stories', 'media_path'), q('stories', 'media_poster')])).flat());
+    // 서버가 공개범위와 상관없이 전체에서 확인 (내가 못 보는 글이 쓰는 파일도 지키기)
+    const { data: inUse, error } = await sb.rpc('paths_in_use', { p_paths: paths }); if (error) throw error;
+    const used = new Set(inUse || []);
     const gone = paths.filter(p => !used.has(p));
     if (gone.length) await sb.storage.from('photos').remove(gone);
   } catch (e) { console.warn('removeUnshared', e); }   // 확인이 안 되면 지우지 않음(안전 쪽)
@@ -8766,8 +8802,8 @@ async function subscribePush(ask) {
   if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(VAPID_PUBLIC) });
   const j = sub.toJSON();
   const pf = prefs();
-  const { error } = await sb.from('push_subscriptions').upsert({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, user_id: S.me.user_id,
-    notify_feed: pf.feed, notify_log: pf.log, notify_msg: pf.msg, notify_cmt: pf.cmt, notify_post: pf.post, notify_cal: pf.cal, notify_story: pf.story, notify_news: pf.news }, { onConflict: 'endpoint' });
+  // 이 기기를 다른 계정·가족에서 쓰던 기록이 있어도 지금 로그인한 사람 것으로 넘겨받음 (예전엔 403으로 실패)
+  const { error } = await sb.rpc('save_push_sub', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_prefs: pf });
   if (error) throw new Error('서버 저장 실패 (' + error.message + ')');
   LS.set('jia_push', true); LS.set('jia_noti', true);
   return 'granted';
@@ -8913,7 +8949,7 @@ const isStandalone = () => matchMedia('(display-mode: standalone)').matches || n
 const Cap = window.Capacitor;
 const isNative = () => !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
 const nativePlatform = () => (isNative() && Cap.getPlatform) ? Cap.getPlatform() : null;
-let _nativePushInit = false;
+let _nativePushInit = false, _pushRegistered = false, _clearAfterReg = false;
 async function initNativePush() {
   if (!isNative() || _nativePushInit || !S.me) return;
   const PN = Cap.Plugins && Cap.Plugins.PushNotifications; if (!PN) return;
@@ -8923,22 +8959,21 @@ async function initNativePush() {
     if (perm.receive === 'prompt' || perm.receive === 'prompt-with-rationale') perm = await PN.requestPermissions();
     if (perm.receive !== 'granted') { _nativePushInit = false; return; }
     PN.addListener('registration', async (tok) => {
+      _pushRegistered = true; if (_clearAfterReg) { _clearAfterReg = false; clearNativeBadge(); }
       try {
         const pf = prefs();
-        await sb.from('push_subscriptions').upsert({
-          endpoint: 'native:' + tok.value, native_token: tok.value, platform: nativePlatform(), user_id: S.me.user_id,
-          notify_feed: pf.feed, notify_log: pf.log, notify_msg: pf.msg, notify_cmt: pf.cmt, notify_post: pf.post, notify_cal: pf.cal, notify_story: pf.story, notify_news: pf.news
-        }, { onConflict: 'endpoint' });
+        const { error: se } = await sb.rpc('save_push_sub', { p_endpoint: 'native:' + tok.value, p_native_token: tok.value, p_platform: nativePlatform(), p_prefs: pf });
+        if (se) throw se;
         LS.set('jia_push', true); renderBell && renderBell();
-      } catch (e) { console.warn('native token save', e); }
+      } catch (e) { console.warn('native token save', e); window.giaLogError && giaLogError('push', '푸시 토큰 저장 실패: ' + (e && e.message || e), e && e.stack, nativePlatform()); }
     });
-    PN.addListener('registrationError', (e) => { console.warn('push reg error', e); _nativePushInit = false; });
+    PN.addListener('registrationError', (e) => { console.warn('push reg error', e); window.giaLogError && giaLogError('push', '푸시 등록 실패: ' + ((e && (e.error || e.message)) || JSON.stringify(e)), '', nativePlatform()); _nativePushInit = false; });
     PN.addListener('pushNotificationActionPerformed', (a) => {
       const d = (a && a.notification && a.notification.data) || {};
       try { navTarget({ tab: (String(d.url || '').split('#')[1] || ''), room: d.room || '', target: d.target || '' }); } catch (e) {}
     });
     await PN.register();
-  } catch (e) { console.warn('initNativePush', e); _nativePushInit = false; }
+  } catch (e) { console.warn('initNativePush', e); window.giaLogError && giaLogError('push', '푸시 준비 실패: ' + (e && e.message || e), e && e.stack, nativePlatform()); _nativePushInit = false; }
 }
 async function nativePickContact() {
   if (!isNative()) return null;
@@ -8958,7 +8993,7 @@ async function nativePickContact() {
 // ── 자작 OTA(라이브 업데이트, 네이티브 전용) ─────────────────────
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
-const APP_VERSION = 'gia-v355';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+const APP_VERSION = 'gia-v356';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 const otaNum = s => parseInt(String(s).replace(/[^0-9]/g, ''), 10) || 0;
 async function checkOTA(manual) {
@@ -9034,7 +9069,12 @@ function clearSeenNotis() {
 // 홈 아이콘 뱃지(네이티브 푸시 누적) 비우기 — 앱을 보고 있으면 전달된 알림/뱃지 제거해 인앱 상태와 일치시킴
 function clearNativeBadge() {
   try { if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {}); } catch (_) {}
-  try { if (isNative()) { const PN = Cap.Plugins && Cap.Plugins.PushNotifications; if (PN && PN.removeAllDeliveredNotifications) PN.removeAllDeliveredNotifications(); } } catch (_) {}
+  try {
+    if (!isNative()) return;
+    const PN = Cap.Plugins && Cap.Plugins.PushNotifications; if (!PN || !PN.removeAllDeliveredNotifications) return;
+    if (!_pushRegistered) { _clearAfterReg = true; return; }   // iOS는 푸시 등록이 끝나야 지울 수 있음 → 등록 직후에 지움
+    Promise.resolve(PN.removeAllDeliveredNotifications()).catch(() => {});
+  } catch (_) {}
 }
 // 알림을 눌러 들어왔을 때 해당 탭으로
 // 특정 게시물로 이동 + 강조 (피드에 없으면 더 불러오며 찾기)
@@ -9929,7 +9969,7 @@ if ('serviceWorker' in navigator) {
 }
 
 /* 앱 시작이 15초 넘게 끝나지 않으면(서버가 응답 없이 멈춤) "다시 시도" 화면을 보여주고, 그 뒤에라도 시작이 끝나면 자동으로 걷어냄 */
-const BOOT_TIMER = setTimeout(() => bootFail(new Error('앱 시작 15초 초과'), true), 15000);
+const BOOT_TIMER = setTimeout(() => bootFail(new Error('앱 시작 15초 초과 (멈춘 단계: ' + BOOT_STEP + ', ' + (navigator.onLine === false ? '오프라인' : '온라인') + ')'), true), 15000);
 const bootDone = () => { clearTimeout(BOOT_TIMER); const f = document.getElementById('bootFail'); if (f && !BOOT_HARD_FAIL) f.remove(); };
 boot().then(bootDone, err => { bootDone(); throw err; }).catch(err => { console.error(err); if (isNetErr(err)) return bootFail(err); try { window.giaLogError && window.giaLogError('boot', err && err.message, err && err.stack, 'boot'); } catch (_) {} toast('연결에 실패했어요: ' + err.message, 5000); show('gate'); });
 // React 앱 장치 (Frame.jsx AppEnv): 채팅 모드 표시 + 키보드·뒤로가기·붙여넣기·영상 하나만·전화번호 하이픈
