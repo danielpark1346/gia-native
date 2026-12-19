@@ -1,6 +1,6 @@
 // 지아 앨범 서비스 워커 — 앱 화면 캐시(오프라인) + 푸시 알림
-const VERSION = 'gia-v350';
-const SHELL = ['./', './index.html', './manifest.json', './icons/gia-192.png', './icons/gia-512.png'];
+const VERSION = 'gia-v358';   // release.sh가 채움
+const SHELL = ['./','./index.html','./react/gia-react.js?v=gia-v358','./host.js?v=gia-v358','./react/chunks/Calendar-Csb7kcvG.js','./react/chunks/ChatSheets-CC9i9ufP.js','./react/chunks/PhotoEditor-BRGQa_jz.js','./react/chunks/Settings-DIra6LRJ.js','./react/chunks/Story-Q55UqVNt.js','./react/chunks/StoryViewer-D-dIhZBw.js','./react/chunks/Upload-JO493vKU.js','./react/chunks/VideoTrimmer-CU-n__ZL.js','./react/chunks/core-DoD3zrOi.js','./vendor/supabase-2.120.1.js','./vendor/tus-4.3.1.min.js','./manifest.json','./icons/gia-192.png','./icons/gia-512.png'];   // release.sh가 채움: 앱 파일 전부(화면별 묶음 포함) — 오프라인에서도 안 열어본 화면이 뜨게   // React 화면 파일도 함께 (index.html의 ?v=와 같게)
 const VAPID_PUBLIC = 'BDeGadkhm587baex4vs8JORBE9keKFiwt4w9mu5Ixx9dqLqO3T_4pFuf8SW_SOrxFjRWyX1S4Dk08Fhh5r8XF9c';
 const ROTATE_URL = 'https://nisdhfbrswznycpozprl.supabase.co/functions/v1/rotate-sub';
 function b64u8(b) { const pad = '='.repeat((4 - b.length % 4) % 4); const s = (b + pad).replace(/-/g, '+').replace(/_/g, '/'); const raw = atob(s); const u = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) u[i] = raw.charCodeAt(i); return u; }

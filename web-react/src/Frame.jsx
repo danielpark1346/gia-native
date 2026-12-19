@@ -1,8 +1,9 @@
-import { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef, lazy, Suspense } from 'react';
 import { useActions } from './actions.js';
 import { Viewer } from './Viewer.jsx';
 import { Typing, ReplyBar, StickerPanel } from './ChatBits.jsx';
-import { PendBar } from './Upload.jsx';
+// 보낼 파일 막대는 파일을 고른 뒤에만 보여서, 올리기 화면 묶음과 같이 필요할 때 받음
+const PendBar = lazy(() => import('./Upload.jsx').then(m => ({ default: m.PendBar })));
 import { useBack, BACK, runBack } from './backstack.js';
 
 // 앱 틀(그릇)과 브라우저 장치: 바텀시트 틀, 사진 뷰어 틀, 채팅 아래 줄들, 알림 문구(토스트),
@@ -30,7 +31,7 @@ export function ChatBars({ m }) {
     <>
       <div className={'typing-bar' + (m.typing ? '' : ' hidden')} id="typingBar">{m.typing ? <Typing m={m.typing} /> : null}</div>
       <div className={'rbar' + (m.reply ? '' : ' hidden')} id="replyBar">{m.reply ? <ReplyBar m={m.reply} /> : null}</div>
-      <div className={'pendbar' + (m.pend ? '' : ' hidden')} id="pendBar">{m.pend ? <PendBar m={m.pend} /> : null}</div>
+      <div className={'pendbar' + (m.pend ? '' : ' hidden')} id="pendBar">{m.pend ? <Suspense fallback={null}><PendBar m={m.pend} /></Suspense> : null}</div>
       <div className={'stkpanel' + (m.stk.open ? '' : ' hidden')} id="stkPanel">{m.stk.ids ? <StickerPanel m={m.stk} /> : null}</div>
     </>
   );

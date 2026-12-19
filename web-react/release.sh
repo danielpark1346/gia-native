@@ -1,0 +1,35 @@
+#!/bin/bash
+# 지아 앱 내보내기 준비 (한 번에): 빌드 → 시험 → 배포 폴더·네이티브 www에 복사 → OTA 묶음
+# 사용: ./release.sh gia-v358     (실서버 배포·푸시는 따로)
+set -euo pipefail
+VER="${1:?버전을 주세요: ./release.sh gia-v358}"
+[[ "$VER" =~ ^gia-v[0-9]+$ ]] || { echo "버전 형식: gia-v숫자"; exit 1; }
+cd "$(dirname "$0")"
+APP=app; DEPLOY=/home/claude/deploy; NATIVE=/home/claude/gia-native/www; ALBUM=/home/claude/jia-album
+
+echo "1) 단위 시험"; node --test test/*.test.mjs > /tmp/unit.out 2>&1 || { tail -30 /tmp/unit.out; echo "단위 시험 실패 — 중단"; exit 1; }
+grep -E "^# (pass|fail)" /tmp/unit.out
+
+echo "2) 화면(React) 빌드 — 시작 파일 + 공통 + 화면별 묶음"
+./node_modules/.bin/vite build > /tmp/vite.out 2>&1 || { cat /tmp/vite.out; exit 1; }
+rm -rf "$APP/react/chunks"; mkdir -p "$APP/react"; cp dist/gia-react.js "$APP/react/"; cp -r dist/chunks "$APP/react/chunks"
+ls dist/chunks | grep -q '^core-' || { echo "공통 묶음(core)이 없음 — 중단"; exit 1; }
+
+echo "3) 본체(host.js) 빌드"; node build-host.mjs "$VER"
+
+echo "4) 버전 표시 맞추기 (index.html·서비스워커)"
+sed -i -E "s/gia-v[0-9]+/$VER/g" "$APP/index.html"
+SHELL_LIST=$(cd "$APP" && { printf "'./'\n'./index.html'\n'./react/gia-react.js?v=$VER'\n'./host.js?v=$VER'\n"; ls react/chunks/*.js | sed "s#^#'./#; s#\$#'#"; ls vendor/*.js | sed "s#^#'./#; s#\$#'#"; printf "'./manifest.json'\n'./icons/gia-192.png'\n'./icons/gia-512.png'\n"; } | paste -sd, -)
+sed -e "s/__VER__/$VER/" -e "s#__SHELL__#[$SHELL_LIST]#" "$APP/sw.template.js" > "$APP/sw.js"
+cp "$APP/sw.js" /tmp/sw_check.js && node --check /tmp/sw_check.js
+grep -q "react/gia-react.js?v=$VER" "$APP/index.html" && grep -q "host.js?v=$VER" "$APP/index.html" || { echo "index.html 버전 불일치 — 중단"; exit 1; }
+
+echo "5) 배포 폴더·네이티브 www·원본 폴더에 복사 (옛 화면 묶음은 지움)"
+for d in "$DEPLOY" "$NATIVE" "$ALBUM"; do
+  cp "$APP/index.html" "$APP/host.js" "$APP/sw.js" "$d/"
+  mkdir -p "$d/react" "$d/vendor"; rm -rf "$d/react/chunks"; cp "$APP/react/gia-react.js" "$d/react/"; cp -r "$APP/react/chunks" "$d/react/chunks"; cp "$APP/vendor/"* "$d/vendor/"
+done
+cp "$APP/host.js.map" "$DEPLOY/"   # 웹 디버깅용(OTA 묶음엔 안 넣음)
+
+echo "6) OTA 묶음"; bash /home/claude/make_ota.sh "$VER"
+unzip -l "$DEPLOY/ota/$VER.zip" | grep -c "react/chunks/" | xargs -I{} echo "   묶음 안 화면 파일: {}개"
