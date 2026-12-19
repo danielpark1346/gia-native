@@ -1462,20 +1462,13 @@ span.av-s{display:inline-grid}
 </div>
 
 <!-- ===== 첫 화면: 앱 설치 안내 ===== -->
-<div id="install" class="inst hidden"><div class="gate">
-  <img src="icons/gia-192.png" alt="" style="width:88px;height:88px;border-radius:22px;box-shadow:var(--sh)" onerror="this.outerHTML='<div class=hero>👶</div>'">
-  <h1 style="margin-top:12px">Gia 앱 설치</h1>
-  <p>홈 화면에 설치하면 앱처럼 바로 열리고<br>수유 알림도 받을 수 있어요.</p>
-  <div class="steps" id="instSteps"></div>
-  <button class="primary hidden" id="instBtn">📲 앱 설치하기</button>
-  <button class="muted" id="instSkip" style="margin-top:14px;padding:10px;font-size:14px;text-decoration:underline">설치 없이 웹에서 볼게요</button>
-</div><div class="arrow hidden" id="instArrow">⬇️</div></div>
+<span id="installSlot" style="display:contents"></span>
 
 <span id="modalSlot" style="display:contents"><div id="modal" class="modal hidden"><div class="sheet" id="sheet"></div></div></span>
 <span id="viewerSlot" style="display:contents"><div id="viewer" class="viewer hidden"><div class="viewer-box" id="viewerBox"></div><div id="viewerNav"></div><div class="viewer-bar"><button id="viewerSave">⬇ 저장</button><button id="viewerShare"><svg class="i" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-4px;width:18px;height:18px;margin-right:5px"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4"/></svg>공유</button></div><button id="viewerX" class="viewer-x">✕</button></div></span>
 
 <span id="toastSlot" style="display:contents"></span><span id="appEnvSlot" hidden></span><span id="layerSlot" style="display:contents"></span>
-<script type="module" src="react/gia-react.js?v=gia-v359"></script>
+<script type="module" src="react/gia-react.js?v=gia-v360"></script>
 <script>
 // React 화면 파일을 못 불러왔으면 빈 화면 대신 안내 (앱 OTA는 '정상 실행' 신호를 안 보내서 이전 버전으로 자동 되돌아감)
 // 화면 파일(모듈)은 문서를 다 읽은 뒤 실행되므로, 확인도 그 뒤(DOMContentLoaded)에 함
@@ -1487,6 +1480,6 @@ document.addEventListener('DOMContentLoaded', () => {
   document.body.appendChild(d);
 });
 </script>
-<script defer src="host.js?v=gia-v359"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
+<script defer src="host.js?v=gia-v360"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
 </body>
 </html>
