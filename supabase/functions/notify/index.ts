@@ -1,4 +1,6 @@
 // 웹 푸시(VAPID) + 네이티브 FCM(안드로이드) + 네이티브 APNs(iOS). 가족 단위 발송.
+// v41: 광고 공지(is_ad)는 광고 수신 동의자에게만, 제목 앞 (광고)·수신거부 안내, 밤 9시~아침 8시엔 안 보냄
+// v40: 전체 공지를 500명씩 나눠 보냄(시간 넘으면 이어서 다시 부름), 가족 정보 없는 기록은 전체 회원을 읽지 않음, 아기 이름은 저장된 이름 그대로(성 떼기 제거)
 // v39: 수유 알림 점검을 질의 1번으로(feed_due_claim) — 아기 수만큼 DB를 왕복하던 것 제거
 // v38: 메시지 알림 묶기(카톡처럼) — 같은 방은 하나로 교체(APNs collapse-id, FCM tag), 안 읽은 2개 이상이면 "새 메시지 N개"
 // v37: 회원 목록을 '해당 가족'만 불러옴(전체 회원 조회 제거), 스토리→피드 전환 시 게시 시간 = 전환 시각
@@ -107,7 +109,7 @@ Deno.serve(async (req) => {
     }
     let fam: any[] = [];
     if (r?.family_id) fam = await membersOf(r.family_id);
-    else if (!["feed_check", "invites", "broadcasts"].includes(table)) { const { data } = await sb.from("members").select(COLS); fam = data ?? []; }   // family_id 없는 옛 기록 대비
+    else if (!["feed_check", "invites", "broadcasts"].includes(table)) console.warn("family_id 없는 기록 — 알림 안 보냄", table);   // 예전엔 전체 회원을 읽었음(사용자 많으면 함수가 멈춤)
     const byId: Record<string, any> = Object.fromEntries(fam.map((m: any) => [m.user_id, m]));
     let author: any = r?.created_by ? byId[r.created_by] : null;
     if (r?.created_by && !author) { const { data } = await sb.from("members").select(COLS).eq("user_id", r.created_by).limit(1).maybeSingle(); author = data; }
@@ -180,7 +182,7 @@ Deno.serve(async (req) => {
       const { data: due, error: dueErr } = await sb.rpc("feed_due_claim");
       if (dueErr) console.error("feed_due_claim", dueErr.message);
       for (const b of due ?? []) {
-        const name = String(b.baby_first || b.baby_name || "아기").replace(/^박/, "");
+        const name = String(b.baby_first || b.baby_name || "아기");
         const parents = (await membersOf(b.family_id)).filter((m: any) => m.role === "parent").map((m: any) => m.user_id);
         await send(parents, "notify_feed", {
           title: `🍼 ${name} 수유 시간이에요`, body: `마지막 수유(${kst(b.last_at)}) 후 ${hm(b.interval_min)}이 지났어요.`, url: "./#today", tag: "feed-" + b.baby_id, target: "today" }, false, "today", b.family_id);
@@ -223,8 +225,8 @@ Deno.serve(async (req) => {
       const inFam = new Set(accts.filter((m: any) => m.family_id === fid).map((m: any) => m.user_id));
       const recipients = [...new Set(accts.map((m: any) => m.user_id))].filter((u) => !inFam.has(u));
       if (!recipients.length) return json({ table, skipped: "no_account" });
-      const { data: fam2 } = await sb.from("families").select("baby_name").eq("id", fid).maybeSingle();
-      const bn = String(fam2?.baby_name || "가족").replace(/^박/, "");
+      const { data: fam2 } = await sb.from("families").select("baby_first,baby_name").eq("id", fid).maybeSingle();
+      const bn = String(fam2?.baby_first || fam2?.baby_name || "가족");
       return json(await send(recipients, "notify_msg", {
         title: "💌 가족 초대", body: `${bn}네 가족 앨범에 초대받았어요. 앱에서 수락해주세요.`, url: "./", tag: "invite-" + fid, target: "invite" }));
     }
@@ -308,16 +310,42 @@ Deno.serve(async (req) => {
         title: r.parent_id ? `↪ ${nick}님이 답글을 남겼어요` : `💬 ${nick}님이 댓글을 남겼어요`, body: r.body, url: "./#album", tag: "cmt-" + r.post_id, target: "cmt-" + r.post_id }, false, "album", post.family_id));
     }
     if (table === "broadcasts") {
-      // 운영 대시보드 푸시: 대상 가족(family_ids, 비어있으면 전체) × 대상(전체/부모만) × 알림설정 존중(중요공지는 무시)
+      // 운영 공지 푸시: 대상 가족(family_ids, 비어있으면 전체) × 대상(전체/부모만) × 알림설정 존중(중요공지는 무시)
+      // 사용자가 많아도 되게 500명씩 나눠 보내고, 함수 시간(약 100초)이 다 되면 다음 순번부터 자기 자신을 다시 부름
       const fids: string[] = Array.isArray(r.family_ids) ? r.family_ids : [];
-      let mq = sb.from("members").select(COLS);
-      if (fids.length) mq = mq.in("family_id", fids);
-      if (r.audience === "parents") mq = mq.eq("role", "parent");
-      const { data: tgt } = await mq;
-      const recipients = [...new Set((tgt ?? []).map((m: any) => m.user_id))] as string[];
-      const out: any = await send(recipients, r.ignore_pref ? "" : "notify_news", { title: r.title || "📢 Gia 소식", body: r.body || "", url: r.url || "./", tag: "broadcast-" + (r.id || Date.now()), target: "news" });
-      try { await sb.from("broadcasts").update({ sent: out.sent ?? 0, recipients: recipients.length }).eq("id", r.id); } catch (_) {}
-      return json(out);
+      const PAGE = 500, BUDGET = 100000, t0 = Date.now();
+      let sentTot = Number(r._sent || 0), recTot = Number(r._rec || 0), last = String(r._last || "");
+      const isAd = !!r.is_ad;
+      if (isAd) {   // 광고: 밤 9시~아침 8시(한국)엔 보내지 않음 (별도 야간 동의를 받지 않으므로)
+        const h = Number(new Date().toLocaleString("en-US", { timeZone: "Asia/Seoul", hour: "numeric", hour12: false })) % 24;
+        if (h >= 21 || h < 8) { console.warn("night ad blocked", r.id); return json({ skipped: "night_ad" }); }
+      }
+      const msg = { title: (isAd ? "(광고) " : "") + (r.title || "📢 Gia 소식"), body: (r.body || "") + (isAd ? "\n수신거부: 앱 설정 › 알림 › 광고성 정보 받기" : ""), url: r.url || "./", tag: "broadcast-" + (r.id || Date.now()), target: "news" };
+      while (true) {
+        let mq = sb.from("members").select("user_id").order("user_id").limit(PAGE);   // 마지막 사람 다음부터 (건너뛰기 없이 → 많아도 빠름)
+        if (last) mq = mq.gt("user_id", last);
+        if (fids.length) mq = mq.in("family_id", fids);
+        if (r.audience === "parents") mq = mq.eq("role", "parent");
+        const { data: rows, error } = await mq; if (error) { console.error("broadcast page", error.message); break; }
+        const all = [...new Set((rows ?? []).map((m: any) => m.user_id))] as string[];   // 여러 가족 회원은 같은 사람 한 번만
+        let ids = all;
+        if (isAd && all.length) {   // 광고는 광고 수신에 동의한 사람만
+          const { data: ok } = await sb.from("user_consents").select("user_id").in("user_id", all).eq("marketing", true);
+          const yes = new Set((ok ?? []).map((x: any) => x.user_id)); ids = all.filter((u) => yes.has(u));
+        }
+        if (all.length) last = all[all.length - 1];
+        if (ids.length) { const out: any = await send(ids, r.ignore_pref ? "" : "notify_news", msg); sentTot += out.sent ?? 0; recTot += ids.length; }
+        if ((rows ?? []).length < PAGE) break;
+        if (Date.now() - t0 > BUDGET) {
+          try { await sb.from("broadcasts").update({ sent: sentTot, recipients: recTot }).eq("id", r.id); } catch (_) {}
+          const next = fetch(Deno.env.get("SUPABASE_URL") + "/functions/v1/notify", { method: "POST", headers: { "Content-Type": "application/json", "x-push-secret": cfg.hook_secret },
+            body: JSON.stringify({ table: "broadcasts", record: { ...r, _sent: sentTot, _rec: recTot, _last: last } }) }).catch((e) => console.error("broadcast next", String(e)));
+          try { (globalThis as any).EdgeRuntime.waitUntil(next); } catch (_) { await next; }
+          return json({ continued: last, sent: sentTot });
+        }
+      }
+      try { await sb.from("broadcasts").update({ sent: sentTot, recipients: recTot }).eq("id", r.id); } catch (_) {}
+      return json({ sent: sentTot, recipients: recTot });
     }
     return json({ skipped: "table" });
   } catch (e) {

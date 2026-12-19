@@ -56,9 +56,9 @@ Deno.serve(async (req) => {
     const key = Deno.env.get("SOLAPI_API_KEY"), secret = Deno.env.get("SOLAPI_API_SECRET"), from = Deno.env.get("SOLAPI_SENDER");
     if (!key || !secret || !from) return json({ configured: false });
 
-    const baby = (fam?.baby_name ?? "아기") as string;
+    const baby = String(fam?.baby_first || fam?.baby_name || "아기");   // 저장된 이름 그대로 (성 떼기 같은 추측 안 함)
     const appUrl = typeof url === "string" && /^https:\/\//.test(url) ? url : (Deno.env.get("APP_URL") ?? "");
-    const text = `[${baby} 가족 앨범] 👶\n${inv.label ? inv.label + "님, " : ""}${baby.replace(/^박/, "")}의 사진과 하루를 함께 봐요!\n\n${appUrl}\n\n접속 후 이 전화번호와 가족 비밀번호를 입력해주세요. (비밀번호는 엄마·아빠에게 물어보세요)`;
+    const text = `[${baby} 가족 앨범] 👶\n${inv.label ? inv.label + "님, " : ""}${baby}의 사진과 하루를 함께 봐요!\n\n${appUrl}\n\n접속 후 이 전화번호와 가족 비밀번호를 입력해주세요. (비밀번호는 엄마·아빠에게 물어보세요)`;
 
     const date = new Date().toISOString();
     const salt = crypto.randomUUID().replace(/-/g, "");
