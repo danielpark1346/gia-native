@@ -1,4 +1,5 @@
 // 웹 푸시(VAPID) + 네이티브 FCM(안드로이드) + 네이티브 APNs(iOS). 가족 단위 발송.
+// v39: 수유 알림 점검을 질의 1번으로(feed_due_claim) — 아기 수만큼 DB를 왕복하던 것 제거
 // v38: 메시지 알림 묶기(카톡처럼) — 같은 방은 하나로 교체(APNs collapse-id, FCM tag), 안 읽은 2개 이상이면 "새 메시지 N개"
 // v37: 회원 목록을 '해당 가족'만 불러옴(전체 회원 조회 제거), 스토리→피드 전환 시 게시 시간 = 전환 시각
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -175,19 +176,14 @@ Deno.serve(async (req) => {
         try { await sb.from("notifications").delete().not("read_at", "is", null).lt("read_at", new Date(now - 14 * 864e5).toISOString()); } catch (_) {}
       } catch (e) { console.error("story cleanup", String(e)); }
       try {
-      const { data: babies } = await sb.from("babies").select("id,family_id,baby_first,baby_name,feed_interval_min,last_feed_notified");
-      for (const b of babies ?? []) {
-        const { data: last } = await sb.from("baby_logs").select("id,started_at").eq("baby_id", b.id).in("kind", ["breast", "formula", "pumped"]).order("started_at", { ascending: false }).limit(1).maybeSingle();
-        if (!last) continue;
-        const interval = b.feed_interval_min ?? 180;
-        const due = new Date(last.started_at).getTime() + interval * 60000;
-        if (now >= due && now - due <= 60 * 60000 && b.last_feed_notified !== last.id) {
-          await sb.from("babies").update({ last_feed_notified: last.id }).eq("id", b.id);
-          const name = String(b.baby_first || b.baby_name || "아기").replace(/^박/, "");
-          const parents = (await membersOf(b.family_id)).filter((m: any) => m.role === "parent").map((m: any) => m.user_id);
-          await send(parents, "notify_feed", {
-            title: `🍼 ${name} 수유 시간이에요`, body: `마지막 수유(${kst(last.started_at)}) 후 ${hm(interval)}이 지났어요.`, url: "./#today", tag: "feed-" + b.id, target: "today" }, false, "today", b.family_id);
-        }
+      // 알림 보낼 아기만 DB에서 한 번에 골라 "보냄" 표시까지 끝낸 목록 (아기 수와 상관없이 질의 1번)
+      const { data: due, error: dueErr } = await sb.rpc("feed_due_claim");
+      if (dueErr) console.error("feed_due_claim", dueErr.message);
+      for (const b of due ?? []) {
+        const name = String(b.baby_first || b.baby_name || "아기").replace(/^박/, "");
+        const parents = (await membersOf(b.family_id)).filter((m: any) => m.role === "parent").map((m: any) => m.user_id);
+        await send(parents, "notify_feed", {
+          title: `🍼 ${name} 수유 시간이에요`, body: `마지막 수유(${kst(b.last_at)}) 후 ${hm(b.interval_min)}이 지났어요.`, url: "./#today", tag: "feed-" + b.baby_id, target: "today" }, false, "today", b.family_id);
       }
       const { data: evs } = await sb.from("baby_events").select("*").not("remind_min", "is", null).is("notified_at", null)
         .gte("starts_at", new Date(now - 3 * 864e5).toISOString()).lte("starts_at", new Date(now + 8 * 864e5).toISOString());
