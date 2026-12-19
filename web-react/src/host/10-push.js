@@ -1,0 +1,254 @@
+/* 알림 (푸시·알림함·배지) */
+function visShort(c) {
+    return c === 0 ? '엄마·아빠만' : CHON[c] ? CHON[c].n : '모두';
+}
+
+// 공개범위 배지: 단계(가족/친척/친구)를 쪽 색으로 — 아빠쪽 파랑, 엄마쪽 핑크, 양쪽 흰색
+function vbClass(s) {
+    return s === 'P' ? 'vb-dad' : s === 'M' ? 'vb-mom' : 'vb-all';
+}
+
+function visBadge(max_chon, vis_side) {
+    return max_chon === -1
+      ? `<span class="vbadge vb-all">🔐 나만</span>`
+      : `<span class="vbadge ${vbClass(vis_side)}">🔒 ${visShort(max_chon)}</span>`;
+}
+
+function cmtBadge(max, side) {
+    return max === -1 ? { cls: 'vb-all', text: '🔐 나만' } : { cls: vbClass(side), text: '🔒 ' + visShort(max) };
+}
+
+function intervalMin() {
+    return S.fam.feed_interval_min || 180;
+}
+
+function nextFeedAt() {
+    return S.feeds[0] ? new Date(new Date(S.feeds[0].started_at).getTime() + intervalMin() * 6e4) : null;
+}
+
+function notiOn() { return LS.get('jia_noti', false) && 'Notification' in window && Notification.permission === 'granted'; }
+async function renderNoti() {
+  pushFeedOn = (await pushActive()) && prefs().feed;
+  if (!$('#notiInfo')) return;
+  const n = nextFeedAt();
+  if (pushSupported()) {
+    $('#notiInfo').innerHTML = pushFeedOn ? `켜짐 ✅ ${n ? `<b>${fmtTime(n)}</b>쯤 알려드릴게요.` : '수유를 기록하면 다음 시간을 알려드려요.'}<br><small>앱을 닫아도 알림이 와요.</small>`
+      : `꺼짐 — 마지막 수유 후 ${hm(intervalMin())}이 지나면 알려드릴 수 있어요.`;
+    $('#notiBtn').textContent = '알림 설정'; return;
+  }
+  $('#notiInfo').innerHTML = !('Notification' in window)
+    ? '이 브라우저는 알림을 지원하지 않아요. 아이폰은 <b>홈 화면에 추가</b>한 앱에서만 알림이 와요.'
+    : notiOn() ? `켜짐 ✅ ${n ? `<b>${fmtTime(n)}</b>에 알려드릴게요.` : '수유를 기록하면 다음 시간을 알려드려요.'}<br><small>앱을 완전히 종료하면 알림이 오지 않을 수 있어요.</small>`
+    : `마지막 수유 후 ${hm(intervalMin())}이 지나면 알려드려요.`;
+  $('#notiBtn').textContent = notiOn() ? '알림 끄기' : '알림 켜기';
+}
+function scheduleNotify() {
+  clearTimeout(notiTimer); renderNoti();
+  const n = nextFeedAt(); if (!n || !notiOn() || pushSupported()) return;
+  const ms = n - Date.now(); if (ms < 0 || ms > 864e5) return;
+  notiTimer = setTimeout(async () => {
+    const title = `🍼 ${shortName()} 수유 시간이에요`, body = `마지막 수유(${fmtTime(S.feeds[0].started_at)}) 후 ${hm(intervalMin())}이 지났어요.`;
+    try { const reg = await navigator.serviceWorker?.ready; reg ? reg.showNotification(title, { body, tag: 'feed', icon: 'icons/gia-192.png', badge: 'icons/gia-192.png', vibrate: [200, 100, 200] }) : new Notification(title, { body }); }
+    catch { new Notification(title, { body }); }
+    toast(title, 5000);
+  }, ms);
+}
+
+function todoBadge(t) {
+    return (t.vis_chon ?? 99) !== 99 || t.vis_side ? cmtBadge(t.vis_chon, t.vis_side) : null;
+}
+
+function notifyWho(sc) {
+  const people = {}; Object.values(S.members).forEach(m => { people[m.phone] ||= m; });
+  return Object.values(people).filter(m => sc.notify_scope === 'me' ? m.phone === S.me.phone : sc.notify_scope === 'parents' ? m.role === 'parent'
+    : sc.notify_scope === 'chon' ? (m.role === 'parent' || m.chon <= sc.notify_chon) : sc.notify_scope === 'people' ? sc.notify_phones.includes(m.phone) : true)
+    .map(m => m.phone === S.me.phone ? '나' : (m.nickname || '가족'));
+}
+function renderBadge() {
+  const n = S.me ? totalUnread() : 0;
+  return renderTabsR();
+}
+// 앱 아이콘 배지(안읽음 수): 백그라운드 전환 시점에만 설정 → 시작 직후 읽음정보 로드 전 오계산(289 등) 방지
+// 아이콘 배지 = 안읽은 메시지 + 메시지 외 알림 누적(extra, 서버값 캐시). 동기적으로 캐시값 사용(백그라운드 전환 시에도 즉시 반영).
+function setNativeBadge() {
+  try { if (!isNative() || !started || !S.readsReady) return; const B = Cap.Plugins && Cap.Plugins.Badge; if (!B) return; const n = S.me ? (totalUnread() + (S.extra || 0)) : 0; n > 0 ? B.set({ count: n }) : B.clear(); } catch (_) {}
+}
+// 알림함 표시용 항목으로 변환
+function notiItems() {
+  return (S.notis || []).map(n => ({ title: n.title || '알림', body: n.body || '', timestamp: new Date(n.created_at).getTime(), data: { url: n.url || './', target: n.target || '', room: '' }, nid: n.id }));
+}
+// 알림함 "모두 지우기" → 내 모든 알림 읽음
+async function clearAllSections() {
+  try { if (!S.me) return; S.notis = []; recomputeUnseen(); try { await sb.rpc('read_all_notis'); } catch (_) {} } catch (_) {}
+}
+// 알림 1건 읽음 (알림함 개별 클릭/지우기)
+async function readOneNoti(id) {
+  try { if (id == null) return; S.notis = (S.notis || []).filter(n => n.id !== id); recomputeUnseen(); try { await sb.rpc('read_noti', { p_id: id }); } catch (_) {} } catch (_) {}
+}
+
+function pushSupported() {
+    return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+}
+
+async function subscribePush(ask) {
+  if (!pushSupported()) return 'unsupported';
+  let perm = Notification.permission;
+  if (perm === 'default' && ask) perm = await Notification.requestPermission();
+  if (perm !== 'granted') return perm;
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(VAPID_PUBLIC) });
+  const j = sub.toJSON();
+  const pf = prefs();
+  // 이 기기를 다른 계정·가족에서 쓰던 기록이 있어도 지금 로그인한 사람 것으로 넘겨받음 (예전엔 403으로 실패)
+  const { error } = await sb.rpc('save_push_sub', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_prefs: pf });
+  if (error) throw new Error('서버 저장 실패 (' + error.message + ')');
+  LS.set('jia_push', true); LS.set('jia_noti', true);
+  return 'granted';
+}
+async function unsubscribePush() {
+  try { const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription();
+    if (sub) { await sb.from('push_subscriptions').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); } } catch {}
+  LS.set('jia_push', false);
+}
+async function pushActive() {
+  try {
+    if (isNative()) { const PN = Cap.Plugins && Cap.Plugins.PushNotifications; if (!PN) return false; const perm = await PN.checkPermissions(); return perm.receive === 'granted'; }
+    return pushSupported() && Notification.permission === 'granted' && !!(await (await navigator.serviceWorker.ready).pushManager.getSubscription());
+  } catch { return false; }
+}
+async function openNotiSettings() {
+  const native = isNative();
+  const active = await pushActive(), p = prefs();
+  const supported = native || pushSupported();
+  let blocked = false;
+  if (native) { try { const PN = Cap.Plugins && Cap.Plugins.PushNotifications; const perm = PN ? await PN.checkPermissions() : null; blocked = !!(perm && perm.receive === 'denied'); } catch {} }
+  else { blocked = pushSupported() && Notification.permission === 'denied'; }
+  const iosWeb = isIOS() && !isStandalone() && !native;
+  {
+    const rows = PREF_UI.filter(x => x[0] !== 'feed' || isParent()).map(([k, ic, t, d]) => ({ k, ic, t, d: d(), checked: !!(active && p[k]) }));
+    return openReactSheet('notiSettings', { key: 'ns' + Date.now(), msg: !supported ? (iosWeb ? 'iosWeb' : 'unsupported') : blocked ? 'blocked' : active ? 'active' : 'off', rows, disabled: !supported || blocked, active }, {
+      toggle: async (k, v) => { const ok = await setPref(k, v);
+        if (!ok) toast('알림이 허용되지 않았어요'); else { toast(`${PREF_UI.find(x => x[0] === k)[2]} ${v ? '켬' : '끔'}`); if (!active) openNotiSettings(); }
+        renderBell(); renderNoti(); return ok; },
+      allOff: async () => { await unsubscribePush(); closeModal(); toast('이 휴대폰 알림을 껐어요'); renderBell(); renderNoti(); } });
+  }
+}
+// 앱 안의 안읽은 메시지를 알림함에 표시 (읽음 상태에 연동 → 읽으면 자동으로 사라짐)
+function appNotis() {
+  const out = []; if (!S.me || !Array.isArray(S.allMsgs)) return out;
+  const rooms = {};
+  S.allMsgs.forEach(m => {
+    if (isMineMsg(m) || !visibleMsg(m) || isBlockedUid(m.created_by)) return;
+    const room = m.room || 'family';
+    if (m.id <= myLastRead(room)) return;
+    (rooms[room] ||= []).push(m);
+  });
+  Object.entries(rooms).forEach(([room, msgs]) => {
+    msgs.sort((a, b) => a.id - b.id);
+    const last = msgs[msgs.length - 1];
+    out.push({ title: `💬 ${roomName(room)}`, body: `${nameOf(last.created_by)}: ${msgPreview(last)}` + (msgs.length > 1 ? ` 외 ${msgs.length - 1}건` : ''), timestamp: new Date(last.created_at).getTime(), data: { url: './#chat', room }, _app: true, close() {} });
+  });
+  return out;
+}
+// 벨 아이콘 → 알림함 (안읽은 메시지 + 상태표시줄 알림, 읽으면 사라짐)
+async function openNotiInbox() {
+  let notis = [...appNotis(), ...notiItems()].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+  const timeTxt = ts => { if (!ts) return ''; const m = (Date.now() - ts) / 6e4; return m < 1 ? '방금' : m < 60 ? `${Math.floor(m)}분 전` : m < 1440 ? `${Math.floor(m / 60)}시간 전` : `${Math.floor(m / 1440)}일 전`; };
+  const clearOne = n => { if (n._app && n.data && n.data.room) markRoomRead(n.data.room); else if (n.nid != null) readOneNoti(n.nid); };
+  return openReactSheet('notiInbox', { key: 'ni' + Date.now(), items: notis.map(n => ({ title: n.title || '알림', body: n.body || '', time: n.timestamp ? timeTxt(n.timestamp) : '' })) }, {
+    settings: () => { closeModal(); openNotiSettings(); },
+    clearAll: () => { notis.forEach(n => { if (n._app && n.data && n.data.room) markRoomRead(n.data.room); }); clearAllSections(); renderBell(); closeModal(); },
+    clearOne: i => { const n = notis[i]; if (n) clearOne(n); renderBell(); },
+    open: i => { const n = notis[i]; if (!n) return; const dt = n.data || {}; clearOne(n); closeModal(); renderBell();
+      navTarget({ tab: (String(dt.url || '').split('#')[1] || ''), room: dt.room || '', target: dt.target || '' }); } });
+}
+
+function isIOS() {
+    return /iphone|ipad|ipod/i.test(navigator.userAgent) || (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+}
+
+function isStandalone() {
+    return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+}
+
+function isNative() {
+    return !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
+}
+
+function nativePlatform() {
+    return (isNative() && Cap.getPlatform) ? Cap.getPlatform() : null;
+}
+
+async function initNativePush() {
+  if (!isNative() || _nativePushInit || !S.me) return;
+  const PN = Cap.Plugins && Cap.Plugins.PushNotifications; if (!PN) return;
+  _nativePushInit = true;
+  try {
+    let perm = await PN.checkPermissions();
+    if (perm.receive === 'prompt' || perm.receive === 'prompt-with-rationale') perm = await PN.requestPermissions();
+    if (perm.receive !== 'granted') { _nativePushInit = false; return; }
+    PN.addListener('registration', async (tok) => {
+      _pushRegistered = true; if (_clearAfterReg) { _clearAfterReg = false; clearNativeBadge(); }
+      try {
+        const pf = prefs();
+        const { error: se } = await sb.rpc('save_push_sub', { p_endpoint: 'native:' + tok.value, p_native_token: tok.value, p_platform: nativePlatform(), p_prefs: pf });
+        if (se) throw se;
+        LS.set('jia_push', true); renderBell && renderBell();
+      } catch (e) { console.warn('native token save', e); window.giaLogError && giaLogError('push', '푸시 토큰 저장 실패: ' + (e && e.message || e), e && e.stack, nativePlatform()); }
+    });
+    PN.addListener('registrationError', (e) => { console.warn('push reg error', e); window.giaLogError && giaLogError('push', '푸시 등록 실패: ' + ((e && (e.error || e.message)) || JSON.stringify(e)), '', nativePlatform()); _nativePushInit = false; });
+    PN.addListener('pushNotificationActionPerformed', (a) => {
+      const d = (a && a.notification && a.notification.data) || {};
+      try { navTarget({ tab: (String(d.url || '').split('#')[1] || ''), room: d.room || '', target: d.target || '' }); } catch (e) {}
+    });
+    await PN.register();
+  } catch (e) { console.warn('initNativePush', e); window.giaLogError && giaLogError('push', '푸시 준비 실패: ' + (e && e.message || e), e && e.stack, nativePlatform()); _nativePushInit = false; }
+}
+
+// 로그인 직후: 알림 켜기 안내
+function maybeAskPush() {
+  if (!S.me) return;
+  if (isNative()) { initNativePush(); return; }   // 네이티브 앱은 OS 푸시 사용
+  if (pushSupported() && Notification.permission === 'granted') { if (LS.get('jia_push', true) !== false) subscribePush(false).then(renderBell).catch(e => console.warn(e)); return; }
+  if (pushSupported() && Notification.permission === 'denied') return;
+  // 예전에 알림을 켰던 기기(재설치 등)는 '나중에'를 눌렀어도 다시 물어봄
+  const later = LS.get('jia_push_later', 0);if (Date.now() - later < 3 * 864e5 && !LS.get('jia_push', false)) return;
+  const iosWeb = isIOS() && !isStandalone();
+  return openReactSheet('pushAsk', { key: 'pa', iosWeb, supported: pushSupported() }, {
+    later: () => { LS.set('jia_push_later', Date.now()); closeModal(); },
+    on: async () => { let r; try { r = await subscribePush(true); } catch (err) { r = 'error'; toast('알림 켜기 실패: ' + (err.message || err), 5000); } closeModal();
+      toast(r === 'granted' ? '🔔 알림을 켰어요 · 종류별 설정은 위쪽 종 아이콘에서' : '알림이 허용되지 않았어요. 위쪽 종 아이콘에서 다시 켤 수 있어요');
+      renderBell(); renderNoti(); if (r !== 'granted') LS.set('jia_push_later', Date.now()); } });
+}
+async function clearNotis(match) {
+  try {
+    if (!('serviceWorker' in navigator)) return;
+    const reg = await navigator.serviceWorker.ready;
+    (await reg.getNotifications()).forEach(n => { if (!match || match(n.tag || '')) n.close(); });
+    const left = (await reg.getNotifications()).length;
+    if (navigator.setAppBadge) left ? navigator.setAppBadge(left) : navigator.clearAppBadge();
+  } catch {}
+}
+function clearSeenNotis() {
+  if (document.visibilityState !== 'visible' || !S.me) return;
+  const desk = matchMedia('(min-width:901px)').matches;
+  clearNotis(t => TAB_TAGS[S.tab]?.(t) || (desk && TAB_TAGS.chat(t)));
+  clearNativeBadge();
+}
+// 홈 아이콘 뱃지(네이티브 푸시 누적) 비우기 — 앱을 보고 있으면 전달된 알림/뱃지 제거해 인앱 상태와 일치시킴
+function clearNativeBadge() {
+  try { if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {}); } catch (_) {}
+  try {
+    if (!isNative()) return;
+    const PN = Cap.Plugins && Cap.Plugins.PushNotifications; if (!PN || !PN.removeAllDeliveredNotifications) return;
+    if (!_pushRegistered) { _clearAfterReg = true; return; }   // iOS는 푸시 등록이 끝나야 지울 수 있음 → 등록 직후에 지움
+    Promise.resolve(PN.removeAllDeliveredNotifications()).catch(() => {});
+  } catch (_) {}
+}
+// 지금 이 푸시(채팅방)를 보고 있어서 알림을 안 띄워도 되는지
+function suppressPush(pd) {
+  if (document.visibilityState !== 'visible' || !started) return false;
+  const room = pd && pd.room; if (!room) return false;   // 채팅 알림만 억제
+  return S.tab === 'chat' && S.chatView === 'room' && (S.room || 'family') === room;
+}
