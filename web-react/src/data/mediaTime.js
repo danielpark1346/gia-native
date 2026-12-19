@@ -1,0 +1,86 @@
+// 사진·영상 파일 안에 적힌 '찍은 시각' 읽기 (서버·라이브러리 없이 앞/뒤 일부 바이트만 읽음)
+// - 사진(JPEG·HEIC): EXIF DateTimeOriginal (+ OffsetTimeOriginal 있으면 그 시간대). 없으면 DateTime.
+//   시간대 표시가 없으면 '찍은 곳 현지 시각'이므로 폰의 시간대로 해석.
+// - 영상(MP4·MOV): mvhd 상자의 creation_time (UTC, 1904년 기준 초)
+// 못 읽으면 null → 부르는 쪽이 파일 수정 시각 등으로 대신함.
+
+const MIN = Date.UTC(2000, 0, 1), maxT = () => Date.now() + 2 * 864e5;
+const ok = t => (Number.isFinite(t) && t >= MIN && t <= maxT() ? t : null);
+
+// "2026:12:19 14:03:22" (+ "+09:00") → ms
+export function parseExifDate(s, off) {
+  const m = /^(\d{4})[:-](\d{2})[:-](\d{2})[ T](\d{2}):(\d{2}):(\d{2})/.exec(String(s || '').trim());
+  if (!m) return null;
+  const [y, mo, d, h, mi, se] = m.slice(1).map(Number);
+  if (!y || !mo || !d) return null;
+  const o = /^([+-])(\d{2}):?(\d{2})$/.exec(String(off || '').trim());
+  if (o) return ok(Date.UTC(y, mo - 1, d, h, mi, se) - (o[1] === '-' ? -1 : 1) * (+o[2] * 60 + +o[3]) * 60000);
+  return ok(new Date(y, mo - 1, d, h, mi, se).getTime());   // 시간대 없음 → 현지 시각
+}
+
+// TIFF(EXIF) 덩어리에서 날짜 태그 읽기. buf: Uint8Array, at: TIFF 머리 위치
+export function readTiffDate(buf, at) {
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  if (at + 8 > buf.length) return null;
+  const le = buf[at] === 0x49 && buf[at + 1] === 0x49; if (!le && !(buf[at] === 0x4d && buf[at + 1] === 0x4d)) return null;
+  const u16 = p => dv.getUint16(p, le), u32 = p => dv.getUint32(p, le);
+  const str = (p, n) => { let s = ''; for (let i = 0; i < n && p + i < buf.length; i++) { const c = buf[p + i]; if (!c) break; s += String.fromCharCode(c); } return s; };
+  const ifd = off => {   // 태그 → 문자열 값 / 하위 IFD 위치
+    const out = {}; const p = at + off; if (p + 2 > buf.length) return out;
+    const n = u16(p); if (n > 500) return out;
+    for (let i = 0; i < n; i++) {
+      const e = p + 2 + i * 12; if (e + 12 > buf.length) break;
+      const tag = u16(e), type = u16(e + 2), cnt = u32(e + 4);
+      if (type === 2) out[tag] = str(cnt <= 4 ? e + 8 : at + u32(e + 8), cnt);
+      else if (type === 4 || type === 13) out[tag] = u32(e + 8);
+    }
+    return out;
+  };
+  const i0 = ifd(u32(at + 4));
+  const ex = i0[0x8769] ? ifd(i0[0x8769]) : {};
+  return parseExifDate(ex[0x9003], ex[0x9011]) ?? parseExifDate(ex[0x9004], ex[0x9012]) ?? parseExifDate(i0[0x0132], ex[0x9010]);
+}
+
+// 바이트 안에서 "Exif\0\0" 다음의 TIFF를 찾음 (JPEG APP1, HEIC Exif 항목 공통)
+export function exifTimeFromBytes(buf) {
+  for (let i = 0; i + 10 < buf.length; i++) {
+    if (buf[i] === 0x45 && buf[i + 1] === 0x78 && buf[i + 2] === 0x69 && buf[i + 3] === 0x66 && buf[i + 4] === 0 && buf[i + 5] === 0) {
+      const t = readTiffDate(buf, i + 6); if (t) return t;
+    }
+  }
+  return null;
+}
+
+// 영상: 'mvhd' 상자 찾기 → creation_time
+export function mvhdTimeFromBytes(buf) {
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  for (let i = 4; i + 24 < buf.length; i++) {
+    if (buf[i] === 0x6d && buf[i + 1] === 0x76 && buf[i + 2] === 0x68 && buf[i + 3] === 0x64) {
+      const ver = buf[i + 4];
+      const secs = ver === 1 ? Number(dv.getBigUint64(i + 8)) : dv.getUint32(i + 8);
+      const t = ok((secs - 2082844800) * 1000);
+      if (t) return t;
+    }
+  }
+  return null;
+}
+
+const slice = async (file, a, b) => new Uint8Array(await file.slice(a, b).arrayBuffer());
+
+// 파일(File/Blob) → 찍은 시각(ms) 또는 null
+export async function captureTime(file) {
+  try {
+    const type = String(file.type || ''), name = String(file.name || '').toLowerCase();
+    const isVid = type.startsWith('video/') || /\.(mp4|mov|m4v|3gp)$/.test(name);
+    if (isVid) {
+      const head = await slice(file, 0, Math.min(file.size, 1 << 20));
+      let t = mvhdTimeFromBytes(head);
+      if (!t && file.size > 1 << 20) t = mvhdTimeFromBytes(await slice(file, Math.max(0, file.size - (4 << 20)), file.size));   // moov가 뒤에 있는 파일
+      return t;
+    }
+    return exifTimeFromBytes(await slice(file, 0, Math.min(file.size, 256 << 10)));
+  } catch (_) { return null; }
+}
+
+// 여러 파일 → [시각|null] (순서 그대로)
+export function captureTimes(files) { return Promise.all([...files].map(captureTime)); }

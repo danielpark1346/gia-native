@@ -6,5 +6,5 @@ mine SAME
 afterDel SAME
 log DIFF
   orig : nts.select(["*"])', 'story_comments.eq(["story_id","s3"])', 'story_comments.order(["created_at"])', 'stories.delete([])', 'stories.eq(["id","s4"])', 'post_photos.select(["path"])', 'post_photos.in(["path",["u/mine.jpg"]])', 'post_photos.select(["poster"])', 'post_photos.in(["poster",["u/mine.jpg"]])', 'messages.select(["media_path"])', 'messages.in
-  react: nts.select(["*"])', 'story_comments.eq(["story_id","s3"])', 'story_comments.order(["created_at"])', 'stories.delete([])', 'stories.eq(["id","s4"])', 'rpc:paths_in_use:{"p_paths":["u/mine.jpg"]}', 'toast:스토리를 삭제했어요', 'rm:u/mine.jpg']
+  react: nts.select(["*"])', 'story_comments.eq(["story_id","s3"])', 'story_comments.order(["created_at"])', 'stories.delete([])', 'stories.eq(["id","s4"])', 'rpc:paths_in_use:{"p_paths":["u/mine.jpg"]}', 'toast:스토리를 삭제했어요', 'rm:u/mine.jpg,u/mine-t.jpg']
 errs SAME

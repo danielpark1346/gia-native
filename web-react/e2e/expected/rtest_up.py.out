@@ -1,6 +1,6 @@
 A0 SAME 2758 2758
 A1 SAME 2992 2992
-Adate SAME | 2026-12-18 | 
+Adate SAME | 2026-12-20 | 
 A2 SAME 2992 2992
 Awho1 SAME | 지금 볼 수 있는 가족 3명: 아빠, 엄마, 외할머니<br><small>※ 엄마쪽 <b>친척</b>에게만 보여요. 반대쪽 가족에게는 <b>보이지 않아요</b>. 엄마·아빠는 항상 모두 봐요.</small> | 
 Awho2 SAME | 선택한 <b>1명</b>만 볼 수 있어요: 엄마 | 
@@ -23,61 +23,77 @@ Gboy2 SAME | False |
 errors SAME | [] | 
 log same: False
  = == new post
- = up:u-me/2026-12-18/uuid1.jpg
- = tus:u-me/2026-12-18/uuid2.webm:video/webm
- = up:u-me/2026-12-18/uuid2-poster.jpg
- = posts.insert([{"taken_on":"2026-12-18","category":"baby","tags":["외가","공원"],"caption":"첫 나들이 #공원","max_chon":-1,"vis_side":null,"allow_phones":["01033
- = posts.select([])
- = posts.single([])
- = post_photos.insert([[{"path":"u-me/2026-12-18/uuid1.jpg","kind":"image","width":10,"height":10,"sort":0,"post_id":"NEWPOST"},{"path":"u-me/2026-12-18/
- = toast:올렸어요 📷
- = loadPosts
- = == new post err
- = == edit
- = NO IMG THUMB
- = MISSING .ped .ped-top .save
- = posts.update([{"caption":"수정 후","taken_on":"2026-12-17","max_chon":2,"vis_side":"M","allow_phones":[],"category":"daily","tags":["산책"],"poll":{"q":"이름
- = posts.eq(["id","p1"])
- = post_photos.delete([])
- = post_photos.in(["id",["p1-ph0"]])
- ≠ post_photos.select(["path"])
-     rpc:paths_in_use:{"p_paths":["u/p1.jpg"]}
- ≠ post_photos.in(["path",["u/p1.jpg"]])
-     rm:u/p1.jpg
- ≠ post_photos.select(["poster"])
-     up:u-me/2026-12-17/uuid3.jpg
- ≠ post_photos.in(["poster",["u/p1.jpg"]])
-     up:u-me/2026-12-17/uuid4.jpg
- ≠ messages.select(["media_path"])
-     post_photos.insert([[{"post_id":"p1","path":"u-me/2026-12-17/uuid3.jpg","kind":"image","width":10,"height":10,"sort":22},{"post_id":"p1","path":"u-me/
- ≠ messages.in(["media_path",["u/p1.jpg"]])
-     toast:게시물을 수정했어요
- ≠ messages.select(["media_poster"])
-     loadPosts
- ≠ messages.in(["media_poster",["u/p1.jpg"]])
-     == media
- ≠ stories.select(["media_path"])
-     save:gia_2026-12-17
- ≠ stories.in(["media_path",["u/p1.jpg"]])
-     viewer:1:0
- ≠ stories.select(["media_poster"])
-     == attach
- ≠ stories.in(["media_poster",["u/p1.jpg"]])
-     pollCompose
- ≠ up:u-me/2026-12-17/uuid3.jpg
-     == pend
- ≠ rm:u/p1.jpg
-     == onb
- ≠ up:u-me/2026-12-17/uuid4.jpg
-     toast:아기 이름을 입력해주세요
- ≠ post_photos.insert([[{"post_id":"p1","path":"u-me/2026-12-17/uuid3.jpg","kind":"image","width":10,"height":10,"sort":22},{"post_id":"p1","path":"u-me/
-     obList:[["도윤","김","M","2026-11-30",false,240]]
- ≠ toast:게시물을 수정했어요
-     ∅
+ = up:u-me/2026-12-20/uuid1.jpg
+ ≠ tus:u-me/2026-12-20/uuid2.webm:video/webm
+     up:u-me/2026-12-20/uuid1-t.jpg
+ ≠ up:u-me/2026-12-20/uuid2-poster.jpg
+     tus:u-me/2026-12-20/uuid2.webm:video/webm
+ ≠ posts.insert([{"taken_on":"2026-12-20","category":"baby","tags":["외가","공원"],"caption":"첫 나들이 #공원","max_chon":-1,"vis_side":null,"allow_phones":["01033
+     up:u-me/2026-12-20/uuid2-poster.jpg
+ ≠ posts.select([])
+     posts.insert([{"taken_on":"2026-12-20","category":"baby","tags":["외가","공원"],"caption":"첫 나들이 #공원","max_chon":-1,"vis_side":null,"allow_phones":["01033
+ ≠ posts.single([])
+     posts.select([])
+ ≠ post_photos.insert([[{"path":"u-me/2026-12-20/uuid1.jpg","kind":"image","width":10,"height":10,"sort":0,"post_id":"NEWPOST"},{"path":"u-me/2026-12-20/
+     posts.single([])
+ ≠ toast:올렸어요 📷
+     post_photos.insert([[{"path":"u-me/2026-12-20/uuid1.jpg","kind":"image","width":10,"height":10,"sort":0,"taken_at":null,"post_id":"NEWPOST"},{"path":"
  ≠ loadPosts
-     ∅
+     toast:올렸어요 📷
+ ≠ == new post err
+     loadPosts
+ ≠ == edit
+     == new post err
+ ≠ NO IMG THUMB
+     == edit
+ ≠ MISSING .ped .ped-top .save
+     NO IMG THUMB
+ ≠ posts.update([{"caption":"수정 후","taken_on":"2026-12-17","max_chon":2,"vis_side":"M","allow_phones":[],"category":"daily","tags":["산책"],"poll":{"q":"이름
+     MISSING .ped .ped-top .save
+ ≠ posts.eq(["id","p1"])
+     posts.update([{"caption":"수정 후","taken_on":"2026-12-17","max_chon":2,"vis_side":"M","allow_phones":[],"category":"daily","tags":["산책"],"poll":{"q":"이름
+ ≠ post_photos.delete([])
+     posts.eq(["id","p1"])
+ ≠ post_photos.in(["id",["p1-ph0"]])
+     post_photos.delete([])
+ ≠ post_photos.select(["path"])
+     post_photos.in(["id",["p1-ph0"]])
+ ≠ post_photos.in(["path",["u/p1.jpg"]])
+     rpc:paths_in_use:{"p_paths":["u/p1.jpg"]}
+ ≠ post_photos.select(["poster"])
+     rm:u/p1.jpg,u/p1-t.jpg
+ ≠ post_photos.in(["poster",["u/p1.jpg"]])
+     up:u-me/2026-12-17/uuid3.jpg
+ ≠ messages.select(["media_path"])
+     up:u-me/2026-12-17/uuid3-t.jpg
+ ≠ messages.in(["media_path",["u/p1.jpg"]])
+     up:u-me/2026-12-17/uuid4.jpg
+ ≠ messages.select(["media_poster"])
+     up:u-me/2026-12-17/uuid4-t.jpg
+ ≠ messages.in(["media_poster",["u/p1.jpg"]])
+     post_photos.insert([[{"post_id":"p1","path":"u-me/2026-12-17/uuid3.jpg","kind":"image","width":10,"height":10,"sort":22,"taken_at":null},{"post_id":"p
+ ≠ stories.select(["media_path"])
+     toast:게시물을 수정했어요
+ ≠ stories.in(["media_path",["u/p1.jpg"]])
+     loadPosts
+ ≠ stories.select(["media_poster"])
+     == media
+ ≠ stories.in(["media_poster",["u/p1.jpg"]])
+     save:gia_2026-12-17
+ ≠ up:u-me/2026-12-17/uuid3.jpg
+     viewer:1:0
+ ≠ rm:u/p1.jpg
+     == attach
+ ≠ up:u-me/2026-12-17/uuid4.jpg
+     pollCompose
+ ≠ post_photos.insert([[{"post_id":"p1","path":"u-me/2026-12-17/uuid3.jpg","kind":"image","width":10,"height":10,"sort":22},{"post_id":"p1","path":"u-me/
+     == pend
+ ≠ toast:게시물을 수정했어요
+     == onb
+ ≠ loadPosts
+     toast:아기 이름을 입력해주세요
  ≠ == media
-     ∅
+     obList:[["도윤","김","M","2026-11-30",false,240]]
  ≠ save:gia_2026-12-17
      ∅
  ≠ viewer:1:0

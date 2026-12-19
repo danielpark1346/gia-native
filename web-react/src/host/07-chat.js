@@ -383,9 +383,8 @@ async function sendChatFiles(files, rfOverride) {
         let poster = null; if (meta.blob) { poster = `${dir}/${id}-p.jpg`; const { error: pe } = await DB.storage.upload(poster, meta.blob); if (pe) poster = null; }
         row = { room, kind: 'video', body: '', media_path: path, media_poster: poster, width: meta.w, height: meta.h, ...(i === 0 ? rf : {}) };
       } else if (f.type.startsWith('image/')) {
-        const { blob, w, h } = await compress(f, 1600, 0.85);
         const path = `${dir}/${id}.jpg`;
-        const { error } = await DB.storage.upload(path, blob); if (error) throw error;
+        const { w, h } = await uploadImage(f, path, 1600, 0.85);
         row = { room, kind: 'image', body: '', media_path: path, width: w, height: h, grp: grpId, ...(i === 0 ? rf : {}) };
       } else {
         const ext = (f.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin';

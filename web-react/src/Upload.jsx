@@ -1,3 +1,4 @@
+import { captureTimes } from './data/mediaTime.js';
 import { useState, useRef, useEffect } from 'react';
 import { useActions } from './actions.js';
 import { Avatar } from './Feed.jsx';
@@ -100,8 +101,13 @@ export function NewPost({ m }) {
     const big = fs.filter(f => isVideo(f) && f.size > m.maxVideoMB * 1048576);
     setErr(big.length ? `${big.length}개 영상이 ${m.maxVideoMB}MB를 넘어서 빠졌어요. 짧게 잘라서 올려주세요.` : '');
     fs = fs.filter(f => !big.includes(f)); setFiles(fs);
-    const oldest = Math.min(...fs.map(f => f.lastModified || Date.now()));
-    if (oldest < Date.now() - 864e5) setDate(act.dkey(oldest));
+    // 게시물 날짜 기본값: 사진 속 촬영 정보로 가장 먼저 찍은 날 (없으면 예전처럼 파일 시각이 하루 넘게 지났을 때만)
+    captureTimes(fs).then(ts => {
+      const known = ts.filter(Boolean);
+      if (known.length) { setDate(act.dkey(Math.min(...known))); return; }
+      const oldest = Math.min(...fs.map(f => f.lastModified || Date.now()));
+      if (oldest < Date.now() - 864e5) setDate(act.dkey(oldest));
+    });
   };
   const go = async () => {
     setBtn(''); setErr('');

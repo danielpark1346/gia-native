@@ -77,6 +77,17 @@ async function viewedFile() {
   const ext = video ? (/webm/.test(blob.type) ? 'webm' : /quicktime|mov/.test(blob.type) ? 'mov' : 'mp4') : (/png/.test(blob.type) ? 'png' : 'jpg');
   return (S.mediaCache[src] = new File([blob], `${(name || 'gia').replace(/[^\w.-]+/g, '_')}.${ext}`, { type: blob.type || (video ? 'video/mp4' : 'image/jpeg') }));
 }
+// 갤러리 저장용 앨범: 안드로이드는 저장할 폴더를 꼭 정해야 함 → 앱 미디어 폴더 아래 'Gia' 폴더(없으면 만듦).
+// (플러그인 기본 모드에선 앨범 = getAlbumsPath() 아래 폴더, 저장 후 갤러리에 등록됨). 아이폰은 필요 없음(null)
+let _galleryAlbum = null;
+async function galleryAlbumId(Media) {
+  if (!(window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'android')) return null;
+  if (_galleryAlbum) return _galleryAlbum;
+  const { path } = await Media.getAlbumsPath();
+  try { await Media.createAlbum({ name: 'Gia' }); } catch (_) {}   // 이미 있으면 실패해도 괜찮음
+  _galleryAlbum = String(path).replace(/\/$/, '') + '/Gia';
+  return _galleryAlbum;
+}
 async function saveMedia() {
   const it = S.viewed.items[S.viewed.idx];
   toast('저장 중...');
@@ -90,8 +101,11 @@ async function saveMedia() {
       const b64 = await fileToB64(f);
       const ext = it.video ? 'mp4' : 'jpg';
       const w = await CapP.Filesystem.writeFile({ path: 'gia_' + Date.now() + '.' + ext, data: String(b64).split(',')[1], directory: 'CACHE' });
-      if (it.video) await CapP.Media.saveVideo({ path: w.uri });
-      else await CapP.Media.savePhoto({ path: w.uri, fileName: 'gia_' + Date.now() });
+      const albumIdentifier = await galleryAlbumId(CapP.Media);   // 안드로이드는 저장할 앨범을 꼭 정해야 함(없으면 'Album identifier required')
+      const opt = { path: w.uri, ...(albumIdentifier ? { albumIdentifier } : {}) };
+      if (it.video) await CapP.Media.saveVideo(opt);
+      else await CapP.Media.savePhoto({ ...opt, fileName: 'gia_' + Date.now() });
+      CapP.Filesystem.deleteFile({ path: w.uri.split('/').pop(), directory: 'CACHE' }).catch(() => {});
       toast(it.video ? '영상을 갤러리에 저장했어요' : '사진을 갤러리에 저장했어요');
       return;
     }
@@ -157,16 +171,31 @@ function urlOf(p) {
     return S.urls[p]?.url || '';
 }
 
-// 피드/그리드용 리사이즈 썸네일 서명 (Supabase 이미지 변환, 토큰에 크기 포함). 원본보다 훨씬 작아 첫 로딩이 빠름
+// 피드·앨범·채팅 썸네일: 올릴 때 폰에서 만든 작은 사진(<원본>-t.jpg)을 서명해서 씀.
+// (예전엔 Supabase 이미지 변환을 써서 사용량 한도를 넘었음 → v362부터 변환 안 씀)
+// 썸네일이 없는 예전 사진은 원본으로 보임(dispUrl). 없다는 결과도 하루 기억해서 다시 묻지 않음.
+function thumbPath(p) { return String(p).replace(/\.jpe?g$/i, '') + '-t.jpg'; }
 async function signThumbs(paths, w) {
   const now = Date.now(), key = p => `t${w}:${p}`;
-  const q = 72;   // 화질 우선(체감 속도 이득보다 화질 저하가 더 크게 느껴짐)
-  const need = (paths || []).filter(p => p && (!S.urls[key(p)] || S.urls[key(p)].exp < now));
-  await Promise.all(need.map(async p => {
-    try { const { data } = await DB.storage.createSignedUrl2(p, URL_TTL, { transform: { width: w, quality: q, resize: 'contain' } });
-      if (data && data.signedUrl) S.urls[key(p)] = { url: data.signedUrl, exp: now + URL_REUSE }; } catch (_) {}
-  }));
+  const need = [...new Set((paths || []).filter(p => p && (!S.urls[key(p)] || S.urls[key(p)].exp < now)))];
+  for (let i = 0; i < need.length; i += 100) {
+    const b = need.slice(i, i + 100);
+    try {
+      const { data } = await DB.storage.createSignedUrls(b.map(thumbPath), URL_TTL);
+      const got = new Map((data || []).map(d => [d.path, d.signedUrl]));
+      b.forEach(p => { const u = got.get(thumbPath(p)); S.urls[key(p)] = u ? { url: u, exp: now + URL_REUSE } : { url: '', exp: now + 864e5 }; });
+    } catch (_) {}
+  }
 }
+// 사진 한 장 올리기: 원본(긴 변 max) + 썸네일(800px). 썸네일 실패는 무시(원본으로 보임)
+async function uploadImage(f, path, max = 1600, q = 0.85) {
+  const { blob, w, h } = await compress(f, max, q);
+  const { error } = await DB.storage.upload(path, blob); if (error) throw error;
+  try { const t = await compress(f, 800, 0.82); await DB.storage.upload(thumbPath(path), t.blob); } catch (_) {}
+  return { w, h };
+}
+// 찍은 시각(ISO) 또는 null
+async function takenAtOf(f) { try { const t = await GiaReact.mediaTime.captureTime(f); return t ? new Date(t).toISOString() : null; } catch (_) { return null; } }
 
 function dispUrl(p, w) {
     return S.urls[`t${w}:${p}`]?.url || urlOf(p);
@@ -255,10 +284,8 @@ function renderAlbum() {
   let list = S.posts.filter(matchFilter);
   list = feedView
     ? [...list].sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))                                   // 피드=게시순
-    : [...list].sort((a, b) => (b.taken_on || '').localeCompare(a.taken_on || '') || (b.created_at || '').localeCompare(a.created_at || ''));  // 앨범=날짜순
+    : albumByShot(list);   // 앨범=사진마다 찍은 날짜 칸으로 (한 게시물이 여러 날이면 날짜별로 나뉨)
   if (!list.length && !S.postsHasMore) {
-    const emptyHtml = `<div class="big">📷</div>
-      ${S.albumFilter === 'daily' ? '아직 #일상 게시물이 없어요.' : S.albumFilter === 'baby' ? `아직 ${esc(CAT.baby.tag())} 게시물이 없어요.` : '아직 게시물이 없어요.'}<br>오른쪽 아래 ＋ 버튼으로 사진이나 영상을 올려보세요!`;
     GiaReact.renderFeed(box, { view: S.albumView === 'grid' ? 'grid' : 'feed', empty: S.albumFilter === 'daily' ? '아직 #일상 게시물이 없어요.' : S.albumFilter === 'baby' ? `아직 ${CAT.baby.tag()} 게시물이 없어요.` : '아직 게시물이 없어요.', groups: [] }, feedActions);return;
   }
   const pdate = t => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
@@ -271,6 +298,27 @@ function renderAlbum() {
   }
   GiaReact.renderFeed(box, feedModel(groups, S.albumView === 'grid' ? 'grid' : 'feed'), feedActions);   // 더 불러오기·영상 재생·링크 미리보기는 Feed.jsx가
   return;
+}
+
+// 앨범 보기: 사진마다 찍은 날(taken_at, 없으면 게시물 날짜)로 나눠 날짜 칸에 넣음.
+// 같은 날 안에서는 찍은 시각 순(최근 먼저), 찍은 시각을 모르면 게시물 순서. 피드 보기는 그대로 게시물 단위.
+function albumByShot(list) {
+  const dayOf = (p, ph) => ph.taken_at ? dkey(new Date(ph.taken_at)) : p.taken_on;
+  const parts = [];
+  for (const p of list) {
+    const photos = [...(p.post_photos || [])].sort((a, b) => a.sort - b.sort);
+    if (!photos.length) { parts.push({ p, day: p.taken_on, t: '', photos }); continue; }
+    const byDay = new Map();
+    photos.forEach(ph => { const d = dayOf(p, ph); if (!byDay.has(d)) byDay.set(d, []); byDay.get(d).push(ph); });
+    for (const [day, phs] of byDay) {
+      phs.sort((a, b) => (a.taken_at && b.taken_at) ? b.taken_at.localeCompare(a.taken_at) : 0);   // 최근에 찍은 것 먼저 (앨범 전체와 같은 방향)
+      parts.push({ p, day, t: phs.reduce((m, x) => (x.taken_at && x.taken_at > m ? x.taken_at : m), ''), photos: phs });
+    }
+  }
+  parts.sort((a, b) => (b.day || '').localeCompare(a.day || '') || b.t.localeCompare(a.t) || (b.p.created_at || '').localeCompare(a.p.created_at || ''));
+  // 한 게시물 전체가 한 날이면 원래 게시물 그대로, 나뉜 경우만 그 날 사진만 담은 복사본
+  return parts.map(x => x.photos.length === (x.p.post_photos || []).length && x.day === x.p.taken_on && !x.photos.some(ph => ph.taken_at)
+    ? x.p : { ...x.p, taken_on: x.day, post_photos: x.photos.map((ph, i) => ({ ...ph, sort: i, osort: ph.sort })) });
 }
 
 function isMyUid(uid) {
@@ -487,19 +535,18 @@ function openPostEdit(id) {
             const f = addFiles[i];
             if (f.type.startsWith('video/')) {
               setBtn(`영상 올리는 중... ${i + 1}/${addFiles.length}`);
-              const meta = await videoPoster(f);
+              const meta = await videoPoster(f), taken_at = await takenAtOf(f);
               const ext = (f.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
               const vid = crypto.randomUUID(), path = `${dir}/${vid}.${ext}`;
               await uploadResumable(path, f, f.type || 'video/mp4', (a, t) => setBtn(`영상 ${i + 1}/${addFiles.length} · ${Math.floor(a / t * 100)}%`));
               let poster = null;
               if (meta.blob) { poster = `${dir}/${vid}-poster.jpg`; const { error: pe } = await DB.storage.upload(poster, meta.blob); if (pe) poster = null; }
-              newRows.push({ post_id: id, path, poster, kind: 'video', width: meta.w, height: meta.h, duration: meta.duration, sort: sort++ });
+              newRows.push({ post_id: id, path, poster, kind: 'video', width: meta.w, height: meta.h, duration: meta.duration, sort: sort++, taken_at });
             } else {
               setBtn(`사진 올리는 중... ${i + 1}/${addFiles.length}`);
-              const { blob, w, h } = await compress(f);
-              const path = `${dir}/${crypto.randomUUID()}.jpg`;
-              const { error: ue } = await DB.storage.upload(path, blob); if (ue) throw ue;
-              newRows.push({ post_id: id, path, kind: 'image', width: w, height: h, sort: sort++ });
+              const path = `${dir}/${crypto.randomUUID()}.jpg`, taken_at = await takenAtOf(f);
+              const { w, h } = await uploadImage(f, path);
+              newRows.push({ post_id: id, path, kind: 'image', width: w, height: h, sort: sort++, taken_at });
             }
           }
           const { error: ie } = await DB.postPhotos.insert(newRows); if (ie) throw ie;
@@ -600,19 +647,18 @@ async function reactNewPost(d, setBtn) {
       const f = files[i];
       if (f.type.startsWith('video/')) {
         setBtn(`영상 준비 중... ${i + 1}/${files.length}`);
-        const meta = await videoPoster(f);
+        const meta = await videoPoster(f), taken_at = await takenAtOf(f);
         const ext = (f.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
         const id = crypto.randomUUID(), path = `${dir}/${id}.${ext}`;
         await uploadResumable(path, f, f.type || 'video/mp4', (a, t) => setBtn(`영상 올리는 중 ${i + 1}/${files.length} · ${Math.floor(a / t * 100)}% (${fmtMB(a)} / ${fmtMB(t)})`));
         let poster = null;
         if (meta.blob) { poster = `${dir}/${id}-poster.jpg`; const { error: pe } = await DB.storage.upload(poster, meta.blob); if (pe) poster = null; }
-        uploaded.push({ path, poster, kind: 'video', width: meta.w, height: meta.h, duration: meta.duration, sort: i });
+        uploaded.push({ path, poster, kind: 'video', width: meta.w, height: meta.h, duration: meta.duration, sort: i, taken_at });
       } else {
         setBtn(`사진 올리는 중... ${i + 1}/${files.length}`);
-        const { blob, w, h } = await compress(f);
-        const path = `${dir}/${crypto.randomUUID()}.jpg`;
-        const { error } = await DB.storage.upload(path, blob); if (error) throw error;
-        uploaded.push({ path, kind: 'image', width: w, height: h, sort: i });
+        const path = `${dir}/${crypto.randomUUID()}.jpg`, taken_at = await takenAtOf(f);
+        const { w, h } = await uploadImage(f, path);
+        uploaded.push({ path, kind: 'image', width: w, height: h, sort: i, taken_at });
       }
     }
     const rv = d.vis, maxc = rv.people ? -1 : rv.max_chon, vside = rv.people ? null : rv.vis_side, allow = rv.people ? d.allow : [];

@@ -179,8 +179,9 @@ document.addEventListener('error', async e => {
   const el = e.target; if (!el || !(el.tagName === 'IMG' || el.tagName === 'VIDEO' || el.tagName === 'SOURCE')) return;
   const src = el.currentSrc || el.getAttribute('src') || ''; const m = /\/storage\/v1\/(?:object|render\/image)\/sign\/photos\/([^?]+)/.exec(src);
   if (!m || !sb) return;
-  const path = decodeURIComponent(m[1]), keys = Object.keys(S.urls).filter(k => S.urls[k] && S.urls[k].url === src);
-  const once = path + (src.includes('/render/image/') ? '|t' : '|o'); if (_resigned.has(once)) return; _resigned.add(once);   // 같은 파일·종류는 한 번만 (무한 반복 방지)
+  let path = decodeURIComponent(m[1]); const wasThumb = /-t\.jpg$/i.test(path); if (wasThumb) path = path.replace(/-t\.jpg$/i, '.jpg');   // 썸네일이 깨졌으면 원본으로
+  const keys = Object.keys(S.urls).filter(k => S.urls[k] && S.urls[k].url === src);
+  const once = path + (wasThumb || src.includes('/render/image/') ? '|t' : '|o'); if (_resigned.has(once)) return; _resigned.add(once);   // 같은 파일·종류는 한 번만 (무한 반복 방지)
   try {
     const { data, error } = await DB.storage.createSignedUrl(path, URL_TTL);
     if (error || !data || !data.signedUrl) {   // 파일 없음: 빈 주소로 두어 다시 부르지 않음 (영상은 첫 장면으로 대체됨)
@@ -188,15 +189,7 @@ document.addEventListener('error', async e => {
       window.giaLogError && giaLogError('media', '파일 없음: ' + path, '', el.tagName); return;
     }
     const now = Date.now(); let fresh = data.signedUrl;
-    for (const k of keys) {
-      const w = /^t(\d+):/.exec(k);
-      if (w) { try { const r = await DB.storage.createSignedUrl2(
-        path,
-        URL_TTL,
-        { transform: { width: +w[1], quality: 72, resize: 'contain' } }
-      ); if (r.data && r.data.signedUrl) { S.urls[k] = { url: r.data.signedUrl, exp: now + URL_REUSE }; if (k === keys[0]) fresh = r.data.signedUrl; continue; } } catch (_) {} }
-      S.urls[k] = { url: data.signedUrl, exp: now + URL_REUSE };
-    }
+    for (const k of keys) S.urls[k] = { url: data.signedUrl, exp: now + URL_REUSE };   // 썸네일 자리(t800: 등)가 깨졌으면 원본으로
     if (!keys.length) S.urls[path] = { url: data.signedUrl, exp: now + URL_REUSE };
     const all = new Set([el, ...document.querySelectorAll('img, video')].filter(x => x === el || x.getAttribute('src') === src));   // 같은 깨진 주소를 쓰는 화면 속 모든 사진·영상
     all.forEach(x => { if (x.tagName === 'VIDEO') { const t = x.currentTime || 0; x.src = fresh; try { x.load(); if (t) x.currentTime = t; } catch (_) {} } else x.src = fresh; });

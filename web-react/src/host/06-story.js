@@ -173,7 +173,9 @@ async function removeUnshared(paths) {
     const { data: inUse, error } = await DB.rpc.pathsInUse({ p_paths: paths }); if (error) throw error;
     const used = new Set(inUse || []);
     const gone = paths.filter(p => !used.has(p));
-    if (gone.length) await DB.storage.remove(gone);
+    // 지워지는 사진의 썸네일(<원본>-t.jpg)도 같이. 썸네일이 없는 예전 사진은 그냥 무시됨
+    const thumbs = gone.filter(p => /\.jpe?g$/i.test(p) && !/-t\.jpg$/i.test(p)).map(thumbPath);
+    if (gone.length) await DB.storage.remove([...gone, ...thumbs]);
   } catch (e) { console.warn('removeUnshared', e); }   // 확인이 안 되면 지우지 않음(안전 쪽)
 }
 // 화면 아래 진행률 표시
