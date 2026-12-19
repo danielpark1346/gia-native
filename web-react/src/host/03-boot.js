@@ -390,9 +390,26 @@ function joinFamChannels() {
         if ((VFAM || ACTIVE_FAM) !== fid) return;   // 지금 보고 있는 가족의 방 입력중만
         (S.typing[t.room] ||= {})[t.uid] = { nick: t.nick, until: Date.now() + 3500 };
         if (t.room === S.room && S.chatView === 'room') renderTyping(); })
-      .subscribe(async st => { if (st === 'SUBSCRIBED') { try { await ch.track({ nickname: S.me.nickname, at: Date.now() }); } catch (_) {} } });
+      .on('broadcast', { event: 'chg' }, ({ payload: p }) => { if (p && p.t === 'msg') onMsgPing(fid); })
+      .subscribe(async st => { if (st !== 'SUBSCRIBED') return;
+        try { await ch.track({ nickname: S.me.nickname, at: Date.now() }); } catch (_) {}
+        if (ch._joinedOnce) onMsgPing(fid); ch._joinedOnce = true; });   // 끊겼다 다시 붙으면 놓친 것 채우기
   });
 }
+/* 채팅 실시간: 가족 채널의 '바뀜' 신호 → 권한 검사되는 msgs_sync로 바뀐 것만 받기.
+   (신호엔 내용이 없음. 예전처럼 DB 변경 구독으로 모든 메시지 줄을 받지 않음) */
+const _msgSyncNow = debounce(async () => {
+  if (VFAM || !S.allMsgs.length) return;
+  const before = new Set(S.allMsgs.map(m => m.id));
+  try { await syncMsgs(); } catch (_) { return; }
+  const fresh = S.allMsgs.filter(m => !before.has(m.id));
+  fresh.forEach(m => { const t = S.typing[m.room || 'family']; if (t) delete t[m.created_by]; });
+  fresh.forEach(m => { if (m.poll) m.msg_votes = m.msg_votes || []; });
+  if (fresh.length) { renderTyping(); await signMsgMedia(fresh).catch(() => {}); }
+  pickRoomMsgs(); renderChat(); msgStoreSave();
+}, 120);
+const _overviewNow = debounce(async () => { await loadOverview(); renderInbox(); }, 400);
+function onMsgPing(fid) { if (fid === ACTIVE_FAM) _msgSyncNow(); else _overviewNow(); }
 function famTrack(meta) { Object.values(FAM_CH).forEach(ch => { try { ch.track(meta); } catch (_) {} }); }
 function famTyping(payload) { const ch = FAM_CH[VFAM || ACTIVE_FAM]; if (!ch) return; try { ch.send({ type: 'broadcast', event: 'typing', payload }); } catch (_) {} }
 
@@ -400,15 +417,6 @@ function subscribe() {
   joinFamChannels();
   channel = DB.realtime.channel({});
   channel
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, ({ new: m }) => {
-      if (VFAM) return;
-      if (S.allMsgs.some(x => x.id === m.id)) return;
-      if (S.typing[m.room || 'family']) { delete S.typing[m.room || 'family'][m.created_by]; renderTyping(); }
-      if (m.poll) m.msg_votes = m.msg_votes || [];
-      S.allMsgs.push(m); signMsgMedia([m]).then(() => { pickRoomMsgs(); renderChat(); });
-    })
-    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'messages' }, ({ old: o }) => { if (VFAM) return; if (o?.id) { S.allMsgs = S.allMsgs.filter(x => x.id !== o.id); pickRoomMsgs(); renderChat(); } else loadMessages(); })
-    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages' }, ({ new: m }) => { if (VFAM) return; const x = S.allMsgs.find(y => y.id === m.id); if (x) { Object.assign(x, m); msgStoreSave(); renderChat(); } })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_rooms' }, debounce(async () => { if (VFAM) return; await loadRooms(); renderChatAll(); }, 300))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_room_members' }, debounce(async () => { if (VFAM) return; await loadRooms(); await loadMessages(); }, 400))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_reads' }, ({ new: r }) => { if (VFAM) return; if (r?.user_id) { (S.reads[r.room || 'family'] ||= {})[r.user_id] = r.last_read_id; if (personOf(r.user_id) !== S.me?.phone) renderChat(); } })  // 내 읽음은 내 화면을 안 바꾸니 재렌더 생략(입장 직후 깜빡임 방지)
