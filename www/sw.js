@@ -1,6 +1,6 @@
 // 지아 앨범 서비스 워커 — 앱 화면 캐시(오프라인) + 푸시 알림
-const VERSION = 'gia-v356';
-const SHELL = ['./', './index.html', './react/gia-react.js?v=gia-v356', './vendor/supabase-2.120.1.js', './vendor/tus-4.3.1.min.js', './manifest.json', './icons/gia-192.png', './icons/gia-512.png'];   // React 화면 파일도 함께 (index.html의 ?v=와 같게)
+const VERSION = 'gia-v357';
+const SHELL = ['./', './index.html', './react/gia-react.js?v=gia-v357', './host.js?v=gia-v357', './vendor/supabase-2.120.1.js', './vendor/tus-4.3.1.min.js', './manifest.json', './icons/gia-192.png', './icons/gia-512.png'];   // React 화면 파일도 함께 (index.html의 ?v=와 같게)
 const VAPID_PUBLIC = 'BDeGadkhm587baex4vs8JORBE9keKFiwt4w9mu5Ixx9dqLqO3T_4pFuf8SW_SOrxFjRWyX1S4Dk08Fhh5r8XF9c';
 const ROTATE_URL = 'https://nisdhfbrswznycpozprl.supabase.co/functions/v1/rotate-sub';
 function b64u8(b) { const pad = '='.repeat((4 - b.length % 4) % 4); const s = (b + pad).replace(/-/g, '+').replace(/_/g, '/'); const raw = atob(s); const u = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) u[i] = raw.charCodeAt(i); return u; }
