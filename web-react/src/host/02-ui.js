@@ -107,7 +107,7 @@ function setTab(t) {
   if (t === 'chat' && matchMedia('(min-width:901px)').matches) t = 'album';
   if (t !== 'feed' && typeof Lullaby !== 'undefined' && Lullaby.current) Lullaby.stop(false);   // 다른 탭 가면 자장가 끄기
   S.tab = t;
-  renderTabsR();renderPanes();
+  renderTabsR();renderPanes(); GiaReact.bump('tab');   // 살아 있는 탭 화면들: 보이게 된 탭이 스스로 계산·그림
   updateAddBtn();
   if (t === 'cal' && S.me) renderCalTab();
   if (t === 'today') renderTodayR();
@@ -209,7 +209,7 @@ function renderTimers() {
 function renderLullaby() {
   try { renderFeedR(); } catch (_) {}return;
 }
-function renderFeedR() { const sl = document.getElementById('feedSlot'); if (sl) GiaReact.openSheet(sl, 'feedTab', feedTabModel(), FEED_ACT); }
+function renderFeedR() { GiaReact.live(document.getElementById('feedSlot'), 'feedTab', { topic: 'feedTab', get: feedTabModel, isOn: () => S.tab === 'feed' }, FEED_ACT); }
 
 
 // 접속 중 가족 목록 (renderPeople과 같은 계산)

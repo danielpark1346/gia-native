@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
-import { useState, useEffect, lazy, Suspense } from 'react';
+import { useState, useEffect, useRef, lazy, Suspense } from 'react';
+import { bump, useTopic } from './store.js';
 import { Feed } from './Feed.jsx';
 import { ChatRoom, Inbox } from './Chat.jsx';
 import { Profile } from './Profile.jsx';
@@ -16,8 +17,6 @@ import * as ChatBits from './ChatBits.jsx';
 import { Viewer } from './Viewer.jsx';
 import { ActionsCtx } from './actions.js';
 import { Boundary, reportError } from './Boundary.jsx';
-import * as Today from './Today.jsx';   // 켤 때 바로 그려서 공통에
-import * as FeedT from './FeedTab.jsx';
 
 /* 화면별로 나눠 불러오기: 앱을 켤 때 꼭 필요한 것(틀·피드·채팅·공통)만 먼저 받고,
    아래 화면들은 처음 열 때 받음. 켜고 조금 지나면 뒤에서 미리 받아 둠(preloadAll) → 열 때도 바로 뜸.
@@ -27,6 +26,7 @@ const LAZY = {
   settings: once(() => import('./Settings.jsx')), story: once(() => import('./Story.jsx')), storyViewer: once(() => import('./StoryViewer.jsx')),
   photoEditor: once(() => import('./PhotoEditor.jsx')), videoTrimmer: once(() => import('./VideoTrimmer.jsx')), chatSheets: once(() => import('./ChatSheets.jsx')),
   calendar: once(() => import('./Calendar.jsx')), upload: once(() => import('./Upload.jsx')),
+  today: once(() => import('./Today.jsx')), feedTab: once(() => import('./FeedTab.jsx')),   // 오늘·수유 탭: 처음 열 때
 };
 const L = (group, name) => lazy(() => LAZY[group]().then(m => ({ default: m[name] })));
 export function preloadAll() { return Promise.all(Object.values(LAZY).map(f => f().catch(e => reportError(e, 'preload')))); }
@@ -58,8 +58,8 @@ const SHEETS = { profile: Profile, settings: L('settings', 'Settings'), postMenu
   tabs: Shell.Tabs, topRight: Shell.TopRight, albumBar: Shell.AlbumBar, fab: Shell.Fab, panes: Shell.Panes, chatInput: Shell.ChatInput,
   modalFrame: Frame.ModalFrame, viewerFrame: Frame.ViewerFrame, chatBars: Frame.ChatBars, toasts: Frame.Toasts, appEnv: Frame.AppEnv,
   screens: Screens, legal: Legal, install: Install,
-  todayTab: Today.TodayTab, todayCal: Today.TodayCal, growthHistory: Today.GrowthHistory, growthForm: Today.GrowthForm, weekPattern: Today.WeekPattern, logForm: Today.LogForm, logPicker: Today.LogPicker,
-  feedTab: FeedT.FeedTab, feedPicker: FeedT.FeedPicker, bottle: FeedT.Bottle, calTab: L('calendar', 'CalTab'), calTodo: L('calendar', 'TodoForm'), calDetail: L('calendar', 'EventDetail'), calEvent: L('calendar', 'EventForm'), healthAdd: L('calendar', 'HealthAdd'), healthDetail: L('calendar', 'HealthDetail') };
+  todayTab: L('today', 'TodayTab'), todayCal: L('today', 'TodayCal'), growthHistory: L('today', 'GrowthHistory'), growthForm: L('today', 'GrowthForm'), weekPattern: L('today', 'WeekPattern'), logForm: L('today', 'LogForm'), logPicker: L('today', 'LogPicker'),
+  feedTab: L('feedTab', 'FeedTab'), feedPicker: L('feedTab', 'FeedPicker'), bottle: L('feedTab', 'Bottle'), calTab: L('calendar', 'CalTab'), calTodo: L('calendar', 'TodoForm'), calDetail: L('calendar', 'EventDetail'), calEvent: L('calendar', 'EventForm'), healthAdd: L('calendar', 'HealthAdd'), healthDetail: L('calendar', 'HealthDetail') };
 // 화면 위에 뜨는 층들: 개발자 바 · 올리기 진행 바 · 스토리 보기 · 댓글 시트 · 사진/영상 편집기.
 // 앱은 무엇이 떠 있는지(목록)만 넘기고, 그릇(바깥 div)과 안쪽은 여기서 그림.
 function LayerBody({ it }) { const C = SHEETS[it.kind]; return <ActionsCtx.Provider value={it.act}><Suspense fallback={null}><C key={it.kind + ':' + (it.m.key || '')} m={it.m} /></Suspense></ActionsCtx.Provider>; }
@@ -82,6 +82,27 @@ export function openSheet(container, kind, model, actions) {
   const C = SHEETS[kind]; if (!C) throw new Error('unknown sheet ' + kind);
   mount(container, <C key={kind + ':' + (model.key || '')} m={model} />, actions);
 }
+/* 살아 있는 탭 화면: 한 번 붙이면 그 뒤로는 본체가 bump(topic)만 함.
+   o: { topic, get: () => 화면 값, isOn: () => 지금 보이는지 }
+   - 아직 한 번도 안 보인 탭은 그리지도·받지도 않음(탭별 나눠 받기)
+   - 숨은 동안은 값을 계산하지 않고 마지막 화면을 그대로 둠 → 다시 보일 때 계산 */
+function Live({ kind, o }) {
+  useTopic(o.topic); useTopic('tab');
+  const on = !o.isOn || o.isOn();
+  const seen = useRef(false), last = useRef(null);
+  if (on) seen.current = true;
+  if (!seen.current) return null;
+  if (on || !last.current) last.current = o.get();
+  const C = SHEETS[kind];
+  return <C key={kind + ':' + (last.current.key || '')} m={last.current} />;
+}
+const lives = new WeakSet();
+export function live(container, kind, o, actions) {
+  if (!container) return;
+  if (!lives.has(container) || !roots.get(container)) { lives.add(container); mount(container, <Live kind={kind} o={o} />, actions); }
+  else bump(o.topic);
+}
+export { bump };
 export function unmountSheet(container) {
   const root = roots.get(container); if (!root) return;
   flushSync(() => root.unmount()); roots.delete(container);
@@ -91,7 +112,7 @@ export { setProfileOpener } from './profile.js';
 export { parseHash } from './Frame.jsx';
 export { runBack } from './backstack.js';
 export { chatBottom } from './Chat.jsx';
-export const version = 'react-30';
+export const version = 'react-31';
 export * as chatData from './data/chatSync.js';   // 채팅 데이터 계층 (host.js에서 GiaReact.chatData로 씀)
 export * as feedData from './data/feedData.js';   // 피드 데이터 계층
 export * as familyData from './data/familyData.js';   // 가족 데이터 계층

@@ -87,7 +87,8 @@ function logModal(l) {
   return logModalR(l, edit, k, K, defStart);
 }
 
-function renderTodayR() { const sl = document.getElementById('todaySlot'); if (sl) GiaReact.openSheet(sl, 'todayTab', todayModel(), TODAY_ACT); }
+// 오늘 탭: 살아 있는 화면(한 번 붙이고 그 뒤로는 '바뀜' 신호만). 탭이 안 보이면 계산 안 함
+function renderTodayR() { GiaReact.live(document.getElementById('todaySlot'), 'todayTab', { topic: 'today', get: todayModel, isOn: () => S.tab === 'today' }, TODAY_ACT); }
 // 성장 곡선 그리기 값 (growthChartSVG와 같은 계산)
 // 기록 입력 시트 (Today.jsx LogForm) — logModal과 같은 칸·저장 규칙
 function logModalR(l, edit, k, K, defStart) {

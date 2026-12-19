@@ -1,11 +1,29 @@
-SAME load
-SAME prev
-SAME next
-SAME today
+DIFF load
+    feed at 38
+      O: <div class="pane hidden" id="p-feed"><div class="feed-h"><div><b class="feed-only">🍼 오늘의 수유를 기록하세요</b><b class="nofeed-only hidden"></b><small class="muted feed-only">위쪽 ⊕ 버튼이나 아래 타이머로 기록해요</small></div></div><div class="pet st-full" id="pet"><div class="pet
+      R: <div class="pane hidden" id="p-feed"></div>
+DIFF prev
+    feed at 38
+      O: <div class="pane hidden" id="p-feed"><div class="feed-h"><div><b class="feed-only">🍼 오늘의 수유를 기록하세요</b><b class="nofeed-only hidden"></b><small class="muted feed-only">위쪽 ⊕ 버튼이나 아래 타이머로 기록해요</small></div></div><div class="pet st-full" id="pet"><div class="pet
+      R: <div class="pane hidden" id="p-feed"></div>
+DIFF next
+    feed at 38
+      O: <div class="pane hidden" id="p-feed"><div class="feed-h"><div><b class="feed-only">🍼 오늘의 수유를 기록하세요</b><b class="nofeed-only hidden"></b><small class="muted feed-only">위쪽 ⊕ 버튼이나 아래 타이머로 기록해요</small></div></div><div class="pet st-full" id="pet"><div class="pet
+      R: <div class="pane hidden" id="p-feed"></div>
+DIFF today
+    feed at 38
+      O: <div class="pane hidden" id="p-feed"><div class="feed-h"><div><b class="feed-only">🍼 오늘의 수유를 기록하세요</b><b class="nofeed-only hidden"></b><small class="muted feed-only">위쪽 ⊕ 버튼이나 아래 타이머로 기록해요</small></div></div><div class="pet st-full" id="pet"><div class="pet
+      R: <div class="pane hidden" id="p-feed"></div>
 SAME cal
 SAME cal-next
-SAME cal-pick
-SAME back
+DIFF cal-pick
+    feed at 38
+      O: <div class="pane hidden" id="p-feed"><div class="feed-h"><div><b class="feed-only">🍼 오늘의 수유를 기록하세요</b><b class="nofeed-only hidden"></b><small class="muted feed-only">위쪽 ⊕ 버튼이나 아래 타이머로 기록해요</small></div></div><div class="pet st-full" id="pet"><div class="pet
+      R: <div class="pane hidden" id="p-feed"></div>
+DIFF back
+    feed at 38
+      O: <div class="pane hidden" id="p-feed"><div class="feed-h"><div><b class="feed-only">🍼 오늘의 수유를 기록하세요</b><b class="nofeed-only hidden"></b><small class="muted feed-only">위쪽 ⊕ 버튼이나 아래 타이머로 기록해요</small></div></div><div class="pet st-full" id="pet"><div class="pet
+      R: <div class="pane hidden" id="p-feed"></div>
 SAME growth-tap
 SAME growth-edit
 SAME growth-new
@@ -30,8 +48,14 @@ SAME new-bath
 SAME new-temp
 SAME new-med
 SAME new-note
-SAME save-formula
-SAME save-breast
+DIFF save-formula
+    feed at 38
+      O: <div class="pane hidden" id="p-feed"><div class="feed-h"><div><b class="feed-only">🍼 오늘의 수유를 기록하세요</b><b class="nofeed-only hidden"></b><small class="muted feed-only">위쪽 ⊕ 버튼이나 아래 타이머로 기록해요</small></div></div><div class="pet st-full" id="pet"><div class="pet
+      R: <div class="pane hidden" id="p-feed"></div>
+DIFF save-breast
+    feed at 38
+      O: <div class="pane hidden" id="p-feed"><div class="feed-h"><div><b class="feed-only">🍼 오늘의 수유를 기록하세요</b><b class="nofeed-only hidden"></b><small class="muted feed-only">위쪽 ⊕ 버튼이나 아래 타이머로 기록해요</small></div></div><div class="pet st-full" id="pet"><div class="pet
+      R: <div class="pane hidden" id="p-feed"></div>
 SAME save-diaper
 SAME save-sleep-err
 SAME save-temp
@@ -42,7 +66,10 @@ SAME tl-note-other
 SAME tl-note-mine
 SAME tl-del
 SAME short-diaper
-SAME short-breast
+DIFF short-breast
+    feed at 38
+      O: <div class="pane hidden" id="p-feed"><div class="feed-h"><div><b class="feed-only">🍼 오늘의 수유를 기록하세요</b><b class="nofeed-only hidden"></b><small class="muted feed-only">위쪽 ⊕ 버튼이나 아래 타이머로 기록해요</small></div></div><div class="pet st-full" id="pet"><div class="pet
+      R: <div class="pane hidden" id="p-feed"></div>
 SAME logpicker
 SAME logpicker-pick
 SAME feed-tab
@@ -66,16 +93,43 @@ SAME feedpicker-timer
 SAME feed-manual
 SAME sleep
 SAME sleep+
-SAME sleep-save
+DIFF sleep-save
+    today at 108
+      O: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 17일 (목)<br><small style="color: var(--accent); font-size: 12px;">생후 9일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 2
+      R: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: 12px;">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 
 SAME sleep-manual
-SAME lullaby
-SAME lullaby-2
-SAME lullaby-off
-SAME week-prev
-SAME week-next
-SAME week-leg
-SAME hungry
-SAME family
+DIFF lullaby
+    today at 108
+      O: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 17일 (목)<br><small style="color: var(--accent); font-size: 12px;">생후 9일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 2
+      R: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: 12px;">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 
+DIFF lullaby-2
+    today at 108
+      O: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 17일 (목)<br><small style="color: var(--accent); font-size: 12px;">생후 9일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 2
+      R: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: 12px;">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 
+DIFF lullaby-off
+    today at 108
+      O: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 17일 (목)<br><small style="color: var(--accent); font-size: 12px;">생후 9일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 2
+      R: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: 12px;">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 
+DIFF week-prev
+    today at 108
+      O: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 17일 (목)<br><small style="color: var(--accent); font-size: 12px;">생후 9일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 2
+      R: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: 12px;">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 
+DIFF week-next
+    today at 108
+      O: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 17일 (목)<br><small style="color: var(--accent); font-size: 12px;">생후 9일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 2
+      R: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: 12px;">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 
+DIFF week-leg
+    today at 108
+      O: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 17일 (목)<br><small style="color: var(--accent); font-size: 12px;">생후 9일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 2
+      R: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: 12px;">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 
+DIFF hungry
+    today at 108
+      O: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 17일 (목)<br><small style="color: var(--accent); font-size: 12px;">생후 9일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 2
+      R: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: 12px;">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 
+DIFF family
+    today at 108
+      O: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 17일 (목)<br><small style="color: var(--accent); font-size: 12px;">생후 9일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 2
+      R: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: 12px;">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 
 SAME family-today
 SAME family-growth
 SAME friend

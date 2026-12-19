@@ -117,7 +117,7 @@ function evById(id) {
     return (S.events || []).find(x => String(x.id) === String(id));
 }
 
-function renderCalR() { const sl = document.getElementById('calSlot'); if (sl) GiaReact.openSheet(sl, 'calTab', calModel(), CAL_ACT); }
+function renderCalR() { GiaReact.live(document.getElementById('calSlot'), 'calTab', { topic: 'cal', get: calModel, isOn: () => S.tab === 'cal' }, CAL_ACT); }
 // 일정 추가·수정 시트 (Calendar.jsx EventForm)
 function openEventFormR({ e, editing, day, time, allDay, kind, rmin, vx }) {
   if (editing && !canEditEv(e)) { const k = EVK[e.kind] || EVK.etc;

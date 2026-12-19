@@ -83,10 +83,21 @@ function useVis(m) {
 const pickedNames = (m, sel) => m.people.filter(p => sel.includes(p.phone)).map(p => p.name);
 
 /* ===== 새 게시물 ===== */
+// 게시물 날짜: 평소엔 한 줄로만 보이고(사진 정보에서 자동), 눌러야 바꿀 수 있음.
+// 사진·영상이 없는 글 게시물은 날짜 칸 없이 올린 날로 고정(이 컴포넌트를 안 그림)
+const SRC = { exif: '사진 정보', file: '파일 날짜', today: '오늘', post: '게시물 날짜', edit: '직접 고름' };
+function fmtD(k) { const [y, mo, d] = String(k || '').split('-').map(Number); if (!y) return k; const w = '일월화수목금토'[new Date(y, mo - 1, d).getDay()]; return `${mo}월 ${d}일 (${w})${y !== new Date().getFullYear() ? ` · ${y}년` : ''}`; }
+function DateLine({ id, date, setDate, max, src, onPick }) {
+  const [open, setOpen] = useState(false);
+  if (open) return <><label>날짜 (앨범·캘린더에 표시될 날)</label><input id={id} type="date" value={date} max={max} onChange={e => { setDate(e.target.value); onPick && onPick(); }} /></>;
+  return <><button type="button" className="dateline" id={id + 'Line'} onClick={() => setOpen(true)}>📅 {fmtD(date)} <span className="muted">· {SRC[src] || ''} · 바꾸기</span></button><input id={id} type="hidden" value={date} readOnly /></>;
+}
+
 export function NewPost({ m }) {
   const act = useActions();
   const [files, setFiles] = useState([]);
   const [date, setDate] = useState(m.today);
+  const [dsrc, setDsrc] = useState('today');
   const [cap, setCap] = useState('');
   const [poll, setPoll] = useState(initPoll(null));
   const [err, setErr] = useState('');
@@ -104,15 +115,16 @@ export function NewPost({ m }) {
     // 게시물 날짜 기본값: 사진 속 촬영 정보로 가장 먼저 찍은 날 (없으면 예전처럼 파일 시각이 하루 넘게 지났을 때만)
     captureTimes(fs).then(ts => {
       const known = ts.filter(Boolean);
-      if (known.length) { setDate(act.dkey(Math.min(...known))); return; }
+      if (dsrc === 'edit') return;   // 직접 고른 날짜는 그대로
+      if (known.length) { setDate(act.dkey(Math.min(...known))); setDsrc('exif'); return; }
       const oldest = Math.min(...fs.map(f => f.lastModified || Date.now()));
-      if (oldest < Date.now() - 864e5) setDate(act.dkey(oldest));
+      if (oldest < Date.now() - 864e5) { setDate(act.dkey(oldest)); setDsrc('file'); } else { setDate(m.today); setDsrc('today'); }
     });
   };
   const go = async () => {
     setBtn(''); setErr('');
     const tags = tagRef.current.get(cap);
-    const e = await act.submit({ files, caption: cap, date, poll: readPoll(poll), vis, allow: m.people.filter(p => sel.includes(p.phone)).map(p => p.phone), ...tags }, t => setBtn(t));
+    const e = await act.submit({ files, caption: cap, date: files.length ? date : m.today, poll: readPoll(poll), vis, allow: m.people.filter(p => sel.includes(p.phone)).map(p => p.phone), ...tags }, t => setBtn(t));
     if (e) { setErr(e); setBtn(null); setFailed(true); }
   };
   const who = vis.people
@@ -131,7 +143,7 @@ export function NewPost({ m }) {
       <p className="muted" style={{ margin: '6px 2px 0' }}>영상 크기 제한 없어요. 큰 영상은 올라가는 데 시간이 걸리니 <b>와이파이</b>에서 올려주세요. 중간에 끊기면 같은 영상을 다시 고르면 이어서 올라가요.</p>
       <label>해시태그</label>
       <TagEditor ref={tagRef} id="upTags" env={m.tagEnv} />
-      <label>날짜 (앨범·캘린더에 표시될 날)</label><input id="upDate" type="date" value={date} onChange={e => setDate(e.target.value)} />
+      {files.length ? <DateLine id="upDate" date={date} setDate={setDate} max={m.today} src={dsrc} onPick={() => setDsrc('edit')} /> : <input id="upDate" type="hidden" value={m.today} readOnly />}
       <label>누가 볼 수 있나요? (공개 범위)</label>
       <VisPicker id="up" env={m.visEnv} max={m.vis.max} side={m.vis.side} opt={{ people: true }} onChange={setVis} />
       <PeoplePick id="upPeople" people={m.people} sel={sel} setSel={setSel} show={!!vis.people} />
@@ -150,6 +162,7 @@ export function PostEdit({ m }) {
   const [removed, setRemoved] = useState(() => new Set());
   const [add, setAdd] = useState([]);
   const [date, setDate] = useState(m.date);
+  const [dsrc, setDsrc] = useState('post');
   const [cap, setCap] = useState(m.caption || '');
   const [poll, setPoll] = useState(() => ({ ...initPoll(m.poll), warn: m.poll && m.hadVotes ? '이미 받은 표가 있어요. 항목을 지우거나 순서를 바꾸면 기존 표가 어긋날 수 있어요.' : '' }));
   const [err, setErr] = useState('');
@@ -197,7 +210,9 @@ export function PostEdit({ m }) {
       </> : null}
       <label className="drop" style={{ marginTop: 10 }}>➕ 사진·영상 추가 (여러 개 가능)<input id="peAdd" type="file" accept="image/*,video/*" multiple hidden onChange={pick} /></label>
       <FilePrev id="peAddPrev" files={add} attr="data-ai" onEdit={editAdd} onX={i => setAdd(a => a.filter((_, j) => j !== i))} />
-      <label>날짜 (앨범·캘린더에 표시될 날)</label><input id="peDate" type="date" value={date} max={m.today} onChange={e => setDate(e.target.value)} />
+      {(m.photos || []).length - removed.size + add.length > 0
+        ? <DateLine id="peDate" date={date} setDate={setDate} max={m.today} src={dsrc} onPick={() => setDsrc('edit')} />
+        : <input id="peDate" type="hidden" value={date} readOnly />}
       <label>한마디</label><textarea id="peCap" maxLength={1000} value={cap} onChange={e => setCap(e.target.value)} />
       <label>해시태그</label><TagEditor ref={tagRef} id="peTags" env={m.tagEnv} baby={m.baby} tags={m.tags} />
       <label>누가 볼 수 있나요? (공개 범위)</label>

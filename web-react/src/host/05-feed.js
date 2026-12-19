@@ -597,16 +597,18 @@ function openVideoTrimmer(source, onSave) {
 /* 캘린더로 보기 */
 function openAlbumCal() {
   // 📅 날짜로 보기
-  const latest = S.posts[0]?.taken_on || dkey(new Date());
+  const shots = albumByShot(S.posts);   // 앨범 보기와 같은 기준: 사진마다 찍은 날
+  const latest = shots[0]?.taken_on || dkey(new Date());
   S.calMonth = latest.slice(0, 7);
   return openReactSheet('albumCal', { key: 'cal' + Date.now(), start: S.calMonth }, {
     month: ym => { S.calMonth = ym; const [y, m] = ym.split('-').map(Number), first = new Date(y, m - 1, 1), days = new Date(y, m, 0).getDate();
-      const byDay = {}; S.posts.forEach(p => { (byDay[p.taken_on] ||= []).push(p); }); const today = dkey(new Date());
+      const byDay = {}; shots.forEach(p => { (byDay[p.taken_on] ||= []).push(p); }); const today = dkey(new Date());
       return { title: `${y}년 ${m}월`, prev: dkey(new Date(y, m - 2, 1)).slice(0, 7), next: dkey(new Date(y, m, 1)).slice(0, 7), wd: WD.split(''), blank: first.getDay(),
         days: Array.from({ length: days }, (_, i) => { const d = i + 1, k = `${y}-${pad(m)}-${pad(d)}`, ps = byDay[k];
           const ph = ps?.flatMap(p => p.post_photos).find(x => thumbOf(x)); const n = ps ? ps.reduce((a, p) => a + p.post_photos.length, 0) : 0;
           return { k, d, has: !!ps, today: k === today, n, thumb: ph ? thumbOf(ph) : '' }; }) }; },
-    go: k => { closeModal(); setTab('album'); S.albumFilter = 'all'; renderAlbum(); mainScroll({ sel: '#d-' + k, block: 'start' }); } });
+    go: k => { closeModal(); setTab('album'); S.albumFilter = 'all'; S.albumView = 'grid';   // 날짜 칸은 앨범 보기 기준이라 앨범 보기로
+      renderAlbum(); renderAlbumBar(); mainScroll({ sel: '#d-' + k, block: 'start' }); } });
 }
 /* 큰 파일: 이어 올리기(TUS). 끊겨도 같은 파일을 다시 고르면 이어서 올라감 */
 async function uploadResumable(path, file, contentType, onProgress) {
