@@ -3,8 +3,7 @@
 const DB = GiaReact.db.createDB(() => sb);
 /* Gia 앱 본체(화면 밖 로직: 데이터·서버·상태). 화면은 react/gia-react.js. index.html에서 불러옴 — ?v= 는 index.html·sw.js와 같아야 함 */
 // React 탭 화면 틀 (web-react/src/Shell.jsx Panes): 다른 코드가 화면 안 요소를 찾기 전에 먼저 그림.
-// 안쪽 내용은 처음 HTML 그대로 한 번만 넣고, 보이기·숨기기와 앨범 좌우 밀기만 React가 맡음.
-const PANE_HTML = ['album', 'today', 'cal', 'feed'].map(id => ({ id, html: { __html: id === 'album' ? document.getElementById('p-' + id).innerHTML : `<span id="${id}Slot" style="display:contents"></span>` } }));   // 캘린더·오늘·수유 탭 안쪽은 React(Calendar.jsx, Today.jsx, FeedTab.jsx)
+const PANE_IDS = ['album', 'today', 'cal', 'feed'];   // 탭 화면 틀은 Shell.jsx Panes가 그림 (안쪽 칸은 각 화면이)
 let PANE_SCROLL = null;   // React 화면 스크롤 명령 { n, top | sel, block }
 renderPanes();
 // 게시물 카드로 이동 + 테두리 강조(hl ms). React는 Feed.jsx가
@@ -67,7 +66,8 @@ const DIAPER = { pee:'소변', poo:'대변', both:'소변+대변' };
 
 /* ---------- 상태 ---------- */
 let sb, channel, deferredInstall = null;
-const FAM_CH = {};   // 가족별 비공개 실시간 채널 (접속중·입력중)
+const FAM_CH = {};
+const INST = { open: false };   // 웹 '앱 설치' 안내 열림 여부 (시작할 때 바로 쓰이므로 여기서 선언)   // 가족별 비공개 실시간 채널 (접속중·입력중)
 const S = { me:null, members:{}, babies:[], babyId:null, fam:{ baby_name:'박지아', baby_first:'지아', baby_surname:'박', baby_gender:null, emoji_set:{}, baby_birth:null, feed_interval_min:180 },
   posts:[], urls:{}, stories:[], storySeen:new Set(), storyLikes:new Set(), storyLikeCnt:{}, storyCmtCnt:{}, logDate: dkey(new Date()), logs:[], feeds:[], msgs:[], online:new Set(),
   tab:'album', unread:0, calMonth:null, extra:0, unseen:{}, notis:[], godView:null, health:null, bottle:{ kind:'formula', ml:60, mode:'timer', start:null } };
@@ -160,7 +160,6 @@ let _chatFocusN = 0;
  *  모달
  * ========================================================= */
 let _modalThemeRestore = null;
-let _strSheet = false;
 // 뷰어(사진 상세보기) 전용 줌 — 앱 전체 줌은 막혀있어 커스텀 핀치/더블탭/팬 구현
 const vz = { scale: 1, tx: 0, ty: 0 };
 S.mediaCache = S.mediaCache || {};
@@ -750,7 +749,7 @@ window.addEventListener('pageshow', () => { if (started && S.me) consumePendingN
  *  PWA
  * ========================================================= */
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; renderInstall(); });
-window.addEventListener('appinstalled', () => { $('#install').classList.add('hidden'); toast('설치 완료! 홈 화면에서 열어주세요 🎉', 4000); });
+window.addEventListener('appinstalled', () => { showInstall(false); toast('설치 완료! 홈 화면에서 열어주세요 🎉', 4000); });
 
 /* 첫 화면 설치 안내 (아이폰·안드로이드 공통, 설치된 앱으로 열면 안 뜸) */
 const UA = navigator.userAgent;
@@ -763,7 +762,6 @@ const ENV = {
   iosNotSafari: /crios|fxios|edgios|whale/i.test(UA),
   standalone: matchMedia('(display-mode: standalone)').matches || navigator.standalone === true,
 };
-$('#instSkip').onclick = () => { try { sessionStorage.setItem('jia_inst_skip', '1'); } catch {} $('#install').classList.add('hidden'); };
 maybeShowInstall();
 try { checkOTA(); } catch (e) {}   // 네이티브 앱: 백그라운드로 새 웹 번들 확인·다운로드
 if ('serviceWorker' in navigator) {

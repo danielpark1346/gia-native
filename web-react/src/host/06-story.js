@@ -1,19 +1,5 @@
 /* 스토리 */
-function visRangeOpts(sel) {
-    return VIS_RANGE.map(o => `<option value="${o.v}" ${o.v === String(sel) ? 'selected' : ''}>${o.t}</option>`).join('');
-}
 
-// 두 선택 묶음 HTML. opt.people=true면 '특정 사람만' 옵션 추가, opt.peopleSel=true면 그걸 기본 선택
-function visPicker(id, max_chon, vis_side, opt = {}) {
-  const people = !!opt.peopleSel;
-  const isSelf = opt.self && max_chon === -1;
-  const range = people ? '' : isSelf ? '-1' : String(max_chon ?? 99);
-  const selfOpt = opt.self ? `<option value="-1" ${isSelf ? 'selected' : ''}>🔐 나만 보기 (비공개)</option>` : '';
-  const peopleOpt = opt.people ? `<option value="people" ${people ? 'selected' : ''}>✅ 특정 사람만 선택</option>` : '';
-  const hideSide = people || isSelf || range === '0';
-  return `<div class="vispick"><select id="${id}Vis">${selfOpt}${visRangeOpts(range)}${peopleOpt}</select>` +
-    `<select id="${id}Side" ${hideSide ? 'style="display:none"' : ''}>${visSideOpts(vis_side)}</select></div>`;
-}
 // 두 선택 읽기 → {people} 또는 {max_chon, vis_side}
 function readVis(id) {
   const r = $(`#${id}Vis`).value;
@@ -71,40 +57,6 @@ function storyCompose(initFile) {
       const blob = await renderTextStory(text, STORY_BGS[bg]); closeModal(); uploadStory(new File([blob], 'text.jpg', { type: 'image/jpeg' }), vis, '', ko); },
   });
   return;
-  function draw() {
-    const has = !!st.file, vid = has && st.file.type.startsWith('video/'), url = has ? URL.createObjectURL(st.file) : '';
-    const lastVis = LS.get('jia_story_vis', { max_chon: 99, vis_side: null });
-    const pickMediaBtn = `<button class="ghost" id="stMedia">${has ? '🔄 다른 사진·영상' : '📷 사진·영상 추가'}</button>`;
-    openModal(`<div class="sheet-h"><h3>✨ 스토리 올리기</h3><button data-close>✕</button></div>
-      ${has
-        ? `<div class="st-prev">${vid ? `<video src="${url}" muted autoplay loop playsinline></video>` : `<img src="${url}" alt="">`}</div>
-           <div class="row" style="margin-top:10px">${vid ? `<button class="ghost" id="stTrim">✂️ 영상 다듬기</button>` : `<button class="ghost" id="stEdit">✏️ 편집</button>`}${pickMediaBtn}</div>
-           <input id="stCap" placeholder="문구 추가 (선택)" maxlength="140" style="margin-top:10px">`
-        : `<div class="txst-prev" id="txstPrev"><textarea id="txstTxt" placeholder="내용을 입력하거나, 아래에서 사진·영상을 넣어요…" maxlength="280"></textarea></div>
-           <div class="row" style="margin-top:10px"><button class="ghost" id="txstBg">🎨 배경</button>${pickMediaBtn}</div>`}
-      <label style="margin-top:10px">누가 볼 수 있나요? (공개 범위)</label>${visPicker('st', lastVis.max_chon ?? 99, lastVis.vis_side)}
-      <p class="muted" id="stWho" style="font-size:12px;margin:6px 2px 0"></p>
-      <label class="st-keeptog" style="display:flex;align-items:center;gap:9px;margin-top:12px;font-size:13.5px;cursor:pointer"><input type="checkbox" id="stKeepPost" ${st.keep ? 'checked' : ''} style="width:20px;height:20px;accent-color:var(--accent);flex:none"> <span>24시간 뒤 <b>게시물로 남기기</b> (그 날짜 앨범에 자동 저장)</span></label>
-      <div id="stTagWrap" class="${st.keep ? '' : 'hidden'}" style="margin-top:8px"><label>해시태그</label>${tagEditorHTML('stTags', true, [])}</div>
-      <div class="row" style="margin-top:12px"><button class="primary" id="stGo">스토리 올리기</button></div>
-      <p class="muted" style="font-size:12px;text-align:center;margin-top:8px">24시간 뒤 사라져요 · <b>게시물로 남기기</b>를 켜면 그 날짜 앨범에 자동 저장돼요</p>`, () => {
-      const who = () => { const r = readVis('st'); const el = $('#stWho'); if (el) el.textContent = `볼 수 있는 가족: ${whoCanSee(r.max_chon, r.vis_side).join(', ')}`; };
-      who(); $('#stVis').onchange = who; $('#stSide') && ($('#stSide').onchange = who);
-      const teStory = bindTagEditor('stTags');
-      const kp = $('#stKeepPost'); kp.onchange = () => { st.keep = kp.checked; $('#stTagWrap').classList.toggle('hidden', !kp.checked); };
-      $('#stMedia').onclick = () => { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*,video/*';
-        inp.onchange = () => { const f = inp.files && inp.files[0]; if (f) { if (url) URL.revokeObjectURL(url); st.file = f; draw(); } }; inp.click(); };
-      if (!has) { const prev = $('#txstPrev'), apply = () => { prev.style.background = `linear-gradient(135deg,${STORY_BGS[st.bg][0]},${STORY_BGS[st.bg][1]})`; };
-        apply(); $('#txstBg').onclick = () => { st.bg = (st.bg + 1) % STORY_BGS.length; apply(); }; }
-      const ed = $('#stEdit'); if (ed) ed.onclick = () => openPhotoEditor(st.file, blob => { st.file = editedFile(blob); if (url) URL.revokeObjectURL(url); draw(); });
-      const trim = $('#stTrim'); if (trim) trim.onclick = () => openVideoTrimmer(st.file, nf => { if (nf) st.file = nf; if (url) URL.revokeObjectURL(url); draw(); });
-      $('#stGo').onclick = async () => { const r = readVis('st'), vis = { max_chon: r.max_chon, vis_side: r.vis_side }, keep = $('#stKeepPost').checked;
-        if (st.file) { const cap = ($('#stCap') ? $('#stCap').value.trim() : ''); const td = keep ? teStory.get(cap) : null;
-          if (url) URL.revokeObjectURL(url); closeModal(); uploadStory(st.file, vis, cap, { keep, category: td?.category, tags: td?.tags }); }
-        else { const t = ($('#txstTxt') ? $('#txstTxt').value.trim() : ''); if (!t) return toast('내용을 입력하거나 사진·영상을 넣어주세요'); const td = keep ? teStory.get(t) : null;
-          const blob = await renderTextStory(t, STORY_BGS[st.bg]); closeModal(); uploadStory(new File([blob], 'text.jpg', { type: 'image/jpeg' }), vis, '', { keep, category: td?.category, tags: td?.tags }); } };
-    });
-  }
 }
 async function uploadStory(file, vis, caption, keepOpts) {
   const id = crypto.randomUUID(), vid = file.type.startsWith('video/'), dir = `${S.me.user_id}/story`;
@@ -179,85 +131,6 @@ function storyModel(s) { const uid = s.created_by, vid = s.kind === 'video';
     caption: s.caption || '', ago: shortAgo(s.created_at), name: nameOf(uid), av: avModel(uid) }; }
 
 function svClose() { svClear(); if (svState) { if (svState.react) { LY.sv = []; renderLayers(); } else svState.ov.remove(); svState = null; } if (S.tab !== 'album') setTab('album'); renderStories(); }
-function svGo(dp, ds) {   // dp:사람이동, ds:스토리이동
-  if (!svState) return; svClear();
-  let { pi, si, phones, map } = svState;
-  if (ds) { si += ds; const list = map[phones[pi]];
-    if (si >= list.length) { pi++; si = 0; } else if (si < 0) { pi--; si = pi >= 0 ? map[phones[pi]].length - 1 : 0; } }
-  if (dp) { pi += dp; si = 0; }
-  if (pi < 0) { svState.pi = 0; svState.si = 0; return svRender(); }
-  if (pi >= phones.length) return svClose();
-  svState.pi = pi; svState.si = Math.max(0, si); svRender();
-}
-function svRender() {
-  const { ov, phones, map, pi, si } = svState;
-  const phone = phones[pi], list = map[phone], s = list[si];
-  if (!s) return svClose();
-  const uid = s.created_by, mine = S.members[uid]?.phone === S.me.phone, vid = s.kind === 'video';
-  const src = urlOf(s.media_path), poster = s.media_poster ? urlOf(s.media_poster) : '';
-  const imgSrc = vid ? '' : dispUrl(s.media_path, 1080);   // 썸네일 우선(빠름)
-  const liked = S.storyLikes.has(s.id), likeN = S.storyLikeCnt[s.id] || 0, cmtN = S.storyCmtCnt[s.id] || 0;
-  // 다음 스토리 미리 불러오기
-  const nxt = list[si + 1] || (map[phones[pi + 1]] || [])[0];
-  if (nxt && nxt.kind !== 'video') { const im = new Image(); im.src = dispUrl(nxt.media_path, 1080); }
-  ov.innerHTML = `
-    <div class="sv-bars">${list.map((_, i) => `<div class="sv-bar"><i style="width:${i < si ? 100 : 0}%"></i></div>`).join('')}</div>
-    <div class="sv-hd">${avHTML(uid, 'av-s')}<b>${esc(nameOf(uid))}</b><small>${shortAgo(s.created_at)} 전</small><button class="sv-x">✕</button></div>
-    <div class="sv-media">
-      ${vid ? `<video src="${src}" ${poster ? `poster="${poster}"` : ''} autoplay playsinline webkit-playsinline></video>` : `<img src="${imgSrc}" onerror="this.onerror=null;this.src='${src}'" alt="">`}
-      ${s.caption ? `<div class="sv-cap">${esc(s.caption)}</div>` : ''}
-      <div class="sv-nav"><div data-nav="prev"></div><div data-nav="next"></div></div>
-    </div>
-    <div class="sv-foot">${mine
-      ? `<div class="sv-mine"><button class="sv-cmtbtn">💬 댓글 ${cmtN}</button><span class="sv-cnt">❤️ ${likeN}</span><button class="sv-del">🗑️ 삭제</button></div>`
-      : `<div class="sv-rxs">${STORY_RX.map(e => `<button class="sv-rx" data-e="${e}">${e}</button>`).join('')}</div>
-         <div class="sv-inrow"><input class="sv-reply" placeholder="${esc(nameOf(uid))}에게 메시지 보내기…" maxlength="300" enterkeyhint="send">
-         <button class="sv-send" title="보내기">${SVG.send}</button>
-         <button class="sv-cmtbtn ic" title="댓글">💬${cmtN ? `<i>${cmtN}</i>` : ''}</button>
-         <button class="sv-like ${liked ? 'on' : ''}" title="좋아요">${liked ? '❤️' : '🤍'}</button></div>`}</div>`;
-  markStorySeen(s);
-  const bar = ov.querySelectorAll('.sv-bar i')[si];
-  ov.querySelector('.sv-x').onclick = svClose;
-  ov.querySelector('.sv-hd').onclick = e => { if (e.target.closest('.sv-x')) return; svClose(); openProfile(uid); };   // 상단 프로필 누르면 프로필 페이지
-  ov.querySelector('[data-nav="prev"]').onclick = () => svGo(0, -1);
-  ov.querySelector('[data-nav="next"]').onclick = () => svGo(0, 1);
-  const del = ov.querySelector('.sv-del'); if (del) del.onclick = async () => {
-    if (!confirm('이 스토리를 삭제할까요?')) return; svClear();
-    try { await DB.stories.deleteById(s.id); removeUnshared([s.media_path, s.media_poster]); } catch (_) {}
-    S.stories = S.stories.filter(x => x.id !== s.id); toast('스토리를 삭제했어요');
-    const nm = activeStoriesByPhone(); if (!nm[phone]) return svClose();
-    svState.map = nm; if (svState.si >= (nm[phone] || []).length) svState.si = 0; svRender();
-  };
-  const likeBtn = ov.querySelector('.sv-like'); if (likeBtn) likeBtn.onclick = () => storyLike(s, likeBtn);
-  ov.querySelectorAll('.sv-rx').forEach(rb => rb.onclick = () => storyReact(s, rb.dataset.e, ov));   // 빠른 이모지 반응
-  const cmtBtn = ov.querySelector('.sv-cmtbtn'); if (cmtBtn) cmtBtn.onclick = () => openStoryComments(s, ov);
-  const reply = ov.querySelector('.sv-reply'), sendB = ov.querySelector('.sv-send');
-  if (reply) {
-    reply.onfocus = () => svClear();   // 타이핑 중엔 멈춤
-    const doSend = async () => { const t = reply.value.trim(); if (!t) return; reply.value = ''; reply.blur();
-      const author = S.members[uid]; await storyReply(s, t); svClose(); if (author) { setTab('chat'); openRoom(dmRoom(author.phone)); } };   // 보내고 그 방으로 이동
-    sendB.onmousedown = e => e.preventDefault();
-    sendB.onclick = doSend;
-    reply.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); doSend(); } };
-  }
-  if (vid) {
-    const v = ov.querySelector('video');
-    v.ontimeupdate = () => { if (v.duration) bar.style.width = (v.currentTime / v.duration * 100) + '%'; };
-    v.onended = () => svGo(0, 1); v.play().catch(() => {});
-  } else {
-    const img = ov.querySelector('.sv-media img'), DUR = 5000;
-    const start = () => { if (!svState) return; const t0 = performance.now();
-      const tick = now => { if (!svState) return; const p = Math.min(1, (now - t0) / DUR); bar.style.width = (p * 100) + '%'; if (p < 1) svState.raf = requestAnimationFrame(tick); else svGo(0, 1); };
-      svState.raf = requestAnimationFrame(tick); };
-    if (img && img.complete && img.naturalWidth) start();   // 캐시됨
-    else if (img) {
-      const fs = setTimeout(start, 8000);   // 끝까지 로딩 실패해도 멈춰있지 않게
-      img.addEventListener('load', () => { clearTimeout(fs); start(); }, { once: true });
-      // error 시엔 바로 진행하지 않음: onerror 가 원본으로 폴백 → 그 load 를 기다림
-    }
-    else start();
-  }
-}
 async function storyLike(s, btn) {
   const liked = S.storyLikes.has(s.id);
   if (liked) { S.storyLikes.delete(s.id); S.storyLikeCnt[s.id] = Math.max(0, (S.storyLikeCnt[s.id] || 1) - 1); }
@@ -274,36 +147,6 @@ async function storyReply(s, text) {
     { kind: 'storyreply', body: text, room: dmRoom(author.phone), media_path: thumb }
   ); if (error) throw error; }
   catch (err) { toast('전송 실패: ' + (err.message || err)); }
-}
-// 스토리 자체 댓글 (게시물 댓글처럼 · 공개 범위 설정 가능)
-function openStoryComments(s, ov) {
-  svClear(); ov.querySelector('.sv-cmts')?.remove();
-  const dv = defaultCmtVis();
-  const panel = document.createElement('div'); panel.className = 'sv-cmts';
-  panel.innerHTML = `<div class="sc-h"><b>💬 댓글</b><button class="sc-x">✕</button></div>
-    <div class="sc-list" id="scList"><p class="muted" style="padding:14px 2px">불러오는 중…</p></div>
-    <div class="sc-foot">
-      <div class="sc-visrow"><span class="muted" style="font-size:12px">공개 범위</span>${visPicker('sc', dv.max_chon, dv.vis_side)}</div>
-      <div class="sc-inrow"><input id="scIn" placeholder="댓글 달기…" maxlength="300" enterkeyhint="send"><button id="scSend">게시</button></div>
-    </div>`;
-  ov.appendChild(panel);
-  panel.querySelector('.sc-x').onclick = () => { panel.remove(); svRender(); };
-  const load = async () => {
-    let rows = []; try { const { data } = await DB.storyComments.selectByStoryId(s.id); rows = data || []; } catch (_) {}
-    S.storyCmtCnt[s.id] = rows.length;
-    const list = panel.querySelector('#scList'); if (!list) return;
-    list.innerHTML = rows.length ? rows.map(c => `<div class="sc-item">${avHTML(c.created_by, 'av-m')}
-      <div class="sc-bd"><b>${esc(nameOf(c.created_by))}</b> <span class="sc-tx">${esc(c.body)}</span><div><small>${shortAgo(c.created_at)} 전${(c.max_chon ?? 99) !== 99 || c.vis_side ? ' · ' + visBadge(c.max_chon, c.vis_side) : ''}</small></div></div>
-      ${(c.created_by === S.me.user_id || isParent()) ? `<button class="sc-del" data-cd="${c.id}">🗑</button>` : ''}</div>`).join('')
-      : '<p class="muted" style="padding:14px 2px">아직 댓글이 없어요. 첫 댓글을 남겨보세요!</p>';
-    list.querySelectorAll('[data-cd]').forEach(b => b.onclick = async () => { if (!confirm('댓글을 삭제할까요?')) return; await DB.storyComments.deleteById(b.dataset.cd); load(); });
-    list.scrollTop = list.scrollHeight;
-  };
-  load();
-  const send = async () => { const inp = panel.querySelector('#scIn'), t = inp.value.trim(); if (!t) return; const r = readVis('sc');
-    inp.value = ''; try { const { error } = await DB.storyComments.insert({ story_id: s.id, body: t, max_chon: r.max_chon, vis_side: r.vis_side }); if (error) throw error; saveCmtVisDefault(r.max_chon, r.vis_side); } catch (err) { toast('댓글 실패: ' + (err.message || err)); inp.value = t; return; } load(); };
-  panel.querySelector('#scSend').onclick = send;
-  panel.querySelector('#scIn').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); send(); } };
 }
 async function storyReact(s, emoji, ov) {
   if (ov) { const fx = document.createElement('div'); fx.className = 'sv-rxfx'; fx.textContent = emoji; (ov.querySelector('.sv-media') || ov).appendChild(fx); setTimeout(() => fx.remove(), 1100); }
@@ -351,11 +194,6 @@ function openGrowthHistory() {
       return { id: g.id, date: fmtDate(d), age: age != null && age >= 0 ? age : null,
         v: `${g.height_cm != null ? `📏 ${g.height_cm}cm` : ''}${g.weight_kg != null && g.height_cm != null ? ' · ' : ''}${g.weight_kg != null ? `⚖️ ${g.weight_kg}kg` : ''}` }; }) },
     { add: () => { closeModal(); openGrowthModal(); }, edit: id => { const g = (S.growth || []).find(x => x.id === id); closeModal(); openGrowthModal(g); } }, true);
-}
-function avHTML(uid, cls = 'av') {
-  const u = avUrl(uid), n = nameOf(uid);
-  return u ? `<img class="${cls}" src="${u}" alt="" data-act="prof" data-u="${uid}">`
-           : `<span class="${cls}" data-act="prof" data-u="${uid}">${esc(n.slice(0, 1))}</span>`;
 }
 function samePerson(uid) { const ph = S.members[uid]?.phone; return Object.values(S.members).filter(m => m.phone === ph).map(m => m.user_id); }
 async function openVisitHistory(uids, m) {

@@ -24,29 +24,6 @@ function openTodayCal() {
       const byDay = {}; (data || []).forEach(l => { const k = dkey(l.started_at); byDay[k] = (byDay[k] || 0) + 1; }); return byDay; },
     pick: k => { S.logDate = k; loadDay(); closeModal(); } });
 }
-async function renderTodayCal() {
-  const [y, m] = S.tcMonth.split('-').map(Number);
-  const first = new Date(y, m - 1, 1), days = new Date(y, m, 0).getDate();
-  const { data } = await byBaby(DB.babyLogs.selectByStartedAtGteStartedAtLt2(
-    parseKey(`${y}-${pad(m)}-01`).toISOString(),
-    new Date(y, m, 1).toISOString()
-  ));
-  const byDay = {}; (data || []).forEach(l => { const k = dkey(l.started_at); byDay[k] = (byDay[k] || 0) + 1; });
-  let cells = WD.split('').map(w => `<div class="wd">${w}</div>`).join('');
-  for (let i = 0; i < first.getDay(); i++) cells += '<div class="d blank"></div>';
-  const today = dkey(new Date());
-  for (let d = 1; d <= days; d++) {
-    const k = `${y}-${pad(m)}-${pad(d)}`, n = byDay[k] || 0;
-    cells += `<div class="d ${n ? 'has' : ''} ${k === today ? 'today' : ''} ${k === S.logDate ? 'sel' : ''}" data-k="${k}" ${n ? `data-n="${n}건"` : ''}>${d}</div>`;
-  }
-  $('#tcBox').innerHTML = `<div class="sheet-h"><h3>📋 오늘의 지아 · 날짜별</h3><button data-close>✕</button></div>
-    <div class="cal-h"><button id="tcPrev">‹</button><b>${y}년 ${m}월</b><button id="tcNext">›</button></div>
-    <div class="cal">${cells}</div><p class="muted" style="text-align:center">기록이 있는 날을 누르면 그 날로 이동해요</p>`;
-  const go = dm => { let mm = m - 1 + dm, yy = y; if (mm < 0) { mm = 11; yy--; } if (mm > 11) { mm = 0; yy++; } S.tcMonth = `${yy}-${pad(mm + 1)}`; renderTodayCal(); };
-  $$('#tcBox [data-close]').forEach(b => b.onclick = closeModal);   // 내용을 나중에 그려서 닫기 버튼을 여기서 연결
-  $('#tcPrev').onclick = () => go(-1); $('#tcNext').onclick = () => go(1);
-  $$('#tcBox .d[data-k]').forEach(c => c.onclick = () => { S.logDate = c.dataset.k; loadDay(); closeModal(); });
-}
 
 function logVisKey(k) {
     return k === 'note' ? 'jia_note_vis' : PARENT_ONLY_KINDS.includes(k) ? 'jia_' + k + '_vis' : 'jia_log_vis';

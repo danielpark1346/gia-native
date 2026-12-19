@@ -123,9 +123,6 @@ async function otpSend(phone) { const { error } = await DB.auth.signInWithOtp({ 
 async function otpVerify(phone, code) { const { data, error } = await DB.auth.verifyOtp(
   { phone: toE164(phone), token: (code || '').replace(/\D/g, ''), type: 'sms' }
 ); if (error) throw error; try { await DB.rpc.markPhoneVerified(); } catch (_) {}  /* OTP 인증 번호를 서버 join 체크용으로 기록 */ return { verified: !!(data && data.session) }; }
-function cUpdateBtn() {
-  $('#cGo').disabled = !(CF.role && CF.verified && (CF.babies && CF.babies.length));
-}
 // 가족 만들기 (서버): 첫 아기로 가족 생성 → 닉네임·실명 → 본인 프로필 사진 → 아기 사진 → 추가 아기들. 실패하면 throw
 async function createFamilyFlow({ phone, role, real, nick, av, babies: list }) {
   const uploadBabyPhoto = async (file, apply) => { try {
@@ -232,7 +229,7 @@ function openOnbBabyModal(onAdd) {
     previewTheme: g => setBoy(g === 'M'),
     save: v => { if (!v.first) return toast('아기 이름을 입력해주세요');
       const b = { first: v.first, sur: v.surname, gender: v.gender, birth: v.birth, photo: v.newFile, feed: v.interval || 180, img: v.newFile ? URL.createObjectURL(v.newFile) : babyAvatarURI(v.gender) };
-      closeModal(); if (onAdd) onAdd(b); else { CF.babies.push(b); renderObBabyList(); cUpdateBtn(); } } });
+      closeModal(); if (onAdd) onAdd(b); } });
   _modalThemeRestore = () => setBoy(false);   // 닫으면 테마 원복
   return;
 }
@@ -355,7 +352,6 @@ function NOTI_DATA() {
     famId: () => VFAM || ACTIVE_FAM || (S.me && S.me.family_id) || '',
     onChange: () => { renderSectionDots(); setNativeBadge(); try { renderBell(); } catch (_) {} } }));
 }
-function recomputeUnseen() { NOTI_DATA().recompute(); }
 async function nativePickContact() {
   if (!isNative()) return null;
   const C = Cap.Plugins && Cap.Plugins.Contacts; if (!C) { toast('연락처 플러그인이 없어요 (앱 재빌드 필요)', 5000); return null; }

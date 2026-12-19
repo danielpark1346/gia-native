@@ -92,8 +92,13 @@ export function Panes({ m }) {
     if (s.top) { const main = document.getElementById('main'); if (main) main.scrollTop = 0; return; }
     const el = document.querySelector(s.sel); if (el) el.scrollIntoView({ behavior: 'smooth', ...(s.block ? { block: s.block } : {}) });
   }, [m.scroll && m.scroll.n]);
-  return <>{m.panes.map(p => (
-    <div key={p.id} className={'pane' + (p.id === m.tab ? '' : ' hidden')} id={'p-' + p.id} dangerouslySetInnerHTML={p.html} {...(p.id === 'album' ? swipe : {})} />
+  // 탭 안쪽 틀. 각 칸은 비어 있고 내용은 그 칸에 붙는 화면(Stories·AlbumBar·Filter·Feed, Today·Calendar·FeedTab)이 그림
+  return <>{m.panes.map(id => (
+    <div key={id} className={'pane' + (id === m.tab ? '' : ' hidden')} id={'p-' + id} {...(id === 'album' ? swipe : {})}>
+      {id === 'album'
+        ? <><div className="stories" id="stories" /><div className="bar" id="albumBar" /><div className="filt" id="albumFilter" /><div id="feed" /></>
+        : <span id={id + 'Slot'} style={{ display: 'contents' }} />}
+    </div>
   ))}</>;
 }
 

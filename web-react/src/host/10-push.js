@@ -8,11 +8,6 @@ function vbClass(s) {
     return s === 'P' ? 'vb-dad' : s === 'M' ? 'vb-mom' : 'vb-all';
 }
 
-function visBadge(max_chon, vis_side) {
-    return max_chon === -1
-      ? `<span class="vbadge vb-all">🔐 나만</span>`
-      : `<span class="vbadge ${vbClass(vis_side)}">🔒 ${visShort(max_chon)}</span>`;
-}
 
 function cmtBadge(max, side) {
     return max === -1 ? { cls: 'vb-all', text: '🔐 나만' } : { cls: vbClass(side), text: '🔒 ' + visShort(max) };
@@ -29,18 +24,6 @@ function nextFeedAt() {
 function notiOn() { return LS.get('jia_noti', false) && 'Notification' in window && Notification.permission === 'granted'; }
 async function renderNoti() {
   pushFeedOn = (await pushActive()) && prefs().feed;
-  if (!$('#notiInfo')) return;
-  const n = nextFeedAt();
-  if (pushSupported()) {
-    $('#notiInfo').innerHTML = pushFeedOn ? `켜짐 ✅ ${n ? `<b>${fmtTime(n)}</b>쯤 알려드릴게요.` : '수유를 기록하면 다음 시간을 알려드려요.'}<br><small>앱을 닫아도 알림이 와요.</small>`
-      : `꺼짐 — 마지막 수유 후 ${hm(intervalMin())}이 지나면 알려드릴 수 있어요.`;
-    $('#notiBtn').textContent = '알림 설정'; return;
-  }
-  $('#notiInfo').innerHTML = !('Notification' in window)
-    ? '이 브라우저는 알림을 지원하지 않아요. 아이폰은 <b>홈 화면에 추가</b>한 앱에서만 알림이 와요.'
-    : notiOn() ? `켜짐 ✅ ${n ? `<b>${fmtTime(n)}</b>에 알려드릴게요.` : '수유를 기록하면 다음 시간을 알려드려요.'}<br><small>앱을 완전히 종료하면 알림이 오지 않을 수 있어요.</small>`
-    : `마지막 수유 후 ${hm(intervalMin())}이 지나면 알려드려요.`;
-  $('#notiBtn').textContent = notiOn() ? '알림 끄기' : '알림 켜기';
 }
 function scheduleNotify() {
   clearTimeout(notiTimer); renderNoti();

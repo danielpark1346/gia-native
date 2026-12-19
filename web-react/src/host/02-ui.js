@@ -1,7 +1,7 @@
 /* 화면 틀 (모달·바텀시트·토스트·탭·스크롤 등 React 화면 연결) */
 function renderPanes() {
   let tab = 'album'; try { tab = S.tab || 'album'; } catch (_) {}
-  GiaReact.openSheet(document.getElementById('main'), 'panes', { key: 'pn', tab, panes: PANE_HTML, scroll: PANE_SCROLL },
+  GiaReact.openSheet(document.getElementById('main'), 'panes', { key: 'pn', tab, panes: PANE_IDS, scroll: PANE_SCROLL },
     { swipe: v => { if (S.albumView !== v) { S.albumView = v; LS.set('jia_albumview', v); renderAlbum(); reloadPosts(); mainTop(); } } });
 }
 
@@ -18,9 +18,6 @@ function $(s, el = document) {
     return el.querySelector(s);
 }
 
-function $$(s, el = document) {
-    return [...el.querySelectorAll(s)];
-}
 
 function toast(msg, ms = 2400) {
   { const id = ++RF.tid; RF.toasts.push({ id, msg: String(msg) }); renderToasts(); setTimeout(() => { RF.toasts = RF.toasts.filter(t => t.id !== id); renderToasts(); }, ms); return; }
@@ -29,11 +26,6 @@ function toast(msg, ms = 2400) {
 function setBoy(on) {
   RF.body.boy = !!on;renderAppEnv();
 }   // 남자아기 파란 테마 (React는 AppEnv)
-function obRenderList() {
-  const sideL = s => s === 'P' ? '아빠쪽' : s === 'M' ? '엄마쪽' : '양쪽';
-  $('#obList').innerHTML = _obInv.map((v, i) => `<div class="ob-row"><b>${esc(v.label || fmtPhone(v.phone))}</b><small>${esc(fmtPhone(v.phone))} · ${CHON[v.chon] ? CHON[v.chon].n : '친척'}${v.chon === 0 ? '' : ' · ' + sideL(v.side)}</small><button type="button" data-rm="${i}">✕</button></div>`).join('');
-  $$('#obList [data-rm]').forEach(b => b.onclick = async () => { const v = _obInv[+b.dataset.rm]; try { await DB.invites.deleteByPhoneFamilyId(v.phone, S.me.family_id); } catch (e) {} _obInv.splice(+b.dataset.rm, 1); obRenderList(); });
-}
 
 function renderDevBar() {
   // 개발자 바는 main.jsx Layers, 화면 표시(dev-on)는 Frame.jsx AppEnv
@@ -136,16 +128,9 @@ function setTab(t) {
   if (S.me) { clearSeenNotis(); const sec = sectionOfTab(t); if (sec) clearSection(sec); renderSectionDots(); }
   mainTop();
 }
-function openModal(html, onMount) {
-  _modalThemeRestore = null;   // 새 모달마다 테마 미리보기 복원 훅 초기화
-  RF.modal = { open: true, tall: false };renderModalFrame();GiaReact.unmountSheet($('#sheet'));_strSheet = true;
-  $('#sheet').innerHTML = html;
-  $$('[data-close]', $('#sheet')).forEach(b => b.onclick = closeModal);
-  onMount && onMount();
-}
 function closeModal() {
   if (_modalThemeRestore) { try { _modalThemeRestore(); } catch (_) {} _modalThemeRestore = null; }
-  RF.modal = { open: false, tall: false };renderModalFrame();GiaReact.unmountSheet($('#sheet'));if (_strSheet) { _strSheet = false; $('#sheet').innerHTML = ''; }return;
+  RF.modal = { open: false, tall: false };renderModalFrame();GiaReact.unmountSheet($('#sheet'));
 }
 // React 바텀시트 열기 (web-react/src/*.jsx). 닫기·바깥 누르기는 기존 모달과 동일
 function openReactSheet(kind, model, actions, tall) {
@@ -213,11 +198,6 @@ async function loadFeeds() {
   S.feeds = devFilter(data);
   renderFeedStatus(); renderFeedList(); renderGuide(); scheduleNotify();
 }
-function renderFwBody() {
-  if (!$('#fwBody')) return;
-  $('#fwBody').innerHTML = feedWeekHTML(fwDays || [], fwFeeds || []);
-  $$('#fwBody .fw-leg[data-k]').forEach(b => b.onclick = () => { fwShow[b.dataset.k] = !fwShow[b.dataset.k]; renderFwBody(); });
-}
 
 function renderFeedStatus() {
   FT.status = FT.pet = true;return renderFeedR();
@@ -242,37 +222,6 @@ function renderLullaby() {
 }
 function renderFeedR() { const sl = document.getElementById('feedSlot'); if (sl) GiaReact.openSheet(sl, 'feedTab', feedTabModel(), FEED_ACT); }
 
-function renderVaxBox(now) {
-  const box = $('#cmVax'); if (!box) return;
-  if (!S.fam.baby_birth) { box.innerHTML = '<h3>💉 예방접종 · 건강검진</h3><p class="muted">설정에서 아기 생일을 넣으면 개월수에 맞춰 알려드려요.</p>'; return; }
-  const b = S.fam.baby_birth, days = Math.round((parseKey(now) - parseKey(b)) / 864e5);
-  let mo = 0; while (addMonths(b, mo + 1) <= now) mo++;
-  const dIn = Math.round((parseKey(now) - parseKey(addMonths(b, mo))) / 864e5);
-  const age = days < 31 ? `생후 ${days}일` : `생후 ${mo}개월${dIn ? ` ${dIn}일` : ''} <small>(${days}일)</small>`;
-  const soon = addDays(now, 90);
-  const rows = VAX.map(v => { const e = vaxEvent(v), st = vaxDate(v), en = vaxEnd(v);
-    const done = e && (e.done || evDay(e) < now), plan = e && !done;
-    const grp = done ? 'done' : plan ? 'plan' : (st <= now && now <= en) ? 'now' : en < now ? 'miss' : st <= soon ? 'soon' : 'later';
-    return { v, e, st, en, grp }; });
-  const left = k => { const n = Math.round((parseKey(k) - parseKey(now)) / 864e5); return n <= 0 ? '오늘까지' : `${n}일 남음`; };
-  const row = r => { const v = r.v, ic = v.kind === 'checkup' ? '🩺' : '💉';
-    const when = r.e ? fmtDate(evDay(r.e)) : r.grp === 'now' ? `~ ${fmtDate(r.en)} · ${left(r.en)}` : r.grp === 'soon' ? `${fmtDate(r.st)}부터` : `${fmtDate(r.st)} ~ ${fmtDate(r.en)}`;
-    const badge = r.grp === 'done' ? '<span class="st done">완료</span>' : r.grp === 'plan' ? '<span class="st plan">예정</span>' : r.grp === 'now' ? '<span class="st now">지금</span>' : r.grp === 'miss' ? '<span class="st past">지남</span>' : '';
-    return `<div class="vxr ${r.grp}" ${r.e ? `data-ev="${r.e.id}"` : `data-vx="${v.key}"`}><span class="vx-ic">${ic}</span><div><b>${esc(v.t)}</b><small>${esc(v.note || '')} · ${when}</small>${v.info && (r.grp === 'now' || r.grp === 'soon' || r.grp === 'plan') ? `<em class="vx-info">${esc(v.info)}</em>` : ''}</div>${badge}
-      ${r.e ? '' : `<button class="ghost sm" data-vxadd="${v.key}">일정 추가</button>`}</div>`; };
-  const g = k => rows.filter(r => r.grp === k);
-  const now_ = [...g('now'), ...g('plan').filter(r => r.st <= soon)], soon_ = g('soon'), miss = g('miss'), done = g('done');
-  const sec = (title, list, cls = '') => list.length ? `<div class="vx-sec ${cls}"><div class="vx-sh">${title} <small>${list.length}</small></div>${list.map(row).join('')}</div>` : '';
-  box.innerHTML = `<h3>💉 예방접종 · 건강검진</h3>
-    <div class="vx-age">👶 ${esc(shortName())} ${age}</div>
-    ${now_.length ? sec('지금 챙길 것', now_, 'hot') : '<p class="muted" style="margin:6px 0 10px">지금 시기에 맞을 접종·검진은 없어요. 👍</p>'}
-    ${sec('곧 다가와요 <span class="muted">· 3개월 안</span>', soon_)}
-    ${miss.length ? `${sec('놓친 것 같아요', miss, 'miss')}<p class="muted vx-tip">이미 맞았다면 일정에 기록해 두세요. 늦었어도 처음부터 다시 맞지 않고 남은 차수만 이어서 맞으면 돼요. 소아청소년과와 상담하세요.</p>` : ''}
-    <button type="button" class="ghost sm vx-all" id="vxAllBtn">${S.vxAll ? '전체 일정 접기 ▴' : `전체 일정 보기 ▾ <small class="muted">완료 ${done.length} · 전체 ${rows.length}</small>`}</button>
-    ${S.vxAll ? `<div class="vx-sec">${rows.map(row).join('')}</div>` : ''}
-    <p class="muted" style="margin:10px 0 0;line-height:1.5;font-size:11.5px">질병관리청 2026 표준예방접종일정·국민건강보험공단 영유아 건강검진 기준 참고용이에요. 국가예방접종과 영유아검진은 무료예요. 정확한 날짜는 소아청소년과와 <a href="https://nip.kdca.go.kr" target="_blank" rel="noopener" style="color:var(--accent2)">예방접종도우미</a>에서 확인하세요.</p>`;
-  const ab = $('#vxAllBtn'); if (ab) ab.onclick = () => { S.vxAll = !S.vxAll; renderVaxBox(now); };
-}
 
 // 접속 중 가족 목록 (renderPeople과 같은 계산)
 function pplList() {
@@ -407,45 +356,49 @@ function renderPeople() {
   if ($('#chatHead') && S.me) reactChatHead();renderStories();if (S.chatView === 'inbox' && $('#inbox')) renderInbox();return;
 }
 
-function renderInstall() {
-  const box = $('#instSteps'); if (!box) return;
-  const st = (n, t) => `<div><i>${n}</i><span>${t}</span></div>`;
+// 웹 '앱 설치' 안내 (Install.jsx). 단계 글의 **굵게** 만 굵게 표시
+function installModel() {
   const url = location.href;
-  let steps = '', btn = false, arrow = false;
+  let steps = [], btn = '', arrow = false, press = null;
   if (ENV.inapp) {
-    steps = st(1, '카카오톡·네이버 등 <b>앱 안의 브라우저</b>에서는 설치가 안 돼요.') +
-      (ENV.ios ? st(2, '오른쪽 아래 <b>⋯</b> 또는 공유 버튼 → <b>Safari로 열기</b>') : st(2, '오른쪽 위 <b>⋮</b> → <b>다른 브라우저로 열기</b> → Chrome')) +
-      st(3, '열린 화면에서 이 안내를 따라 설치해주세요.');
-    $('#instBtn').textContent = ENV.ios ? '🧭 Safari로 열기' : '🌐 Chrome으로 열기'; btn = true;
-    $('#instBtn').onclick = () => {
+    steps = ['카카오톡·네이버 등 **앱 안의 브라우저**에서는 설치가 안 돼요.',
+      ENV.ios ? '오른쪽 아래 **⋯** 또는 공유 버튼 → **Safari로 열기**' : '오른쪽 위 **⋮** → **다른 브라우저로 열기** → Chrome',
+      '열린 화면에서 이 안내를 따라 설치해주세요.'];
+    btn = ENV.ios ? '🧭 Safari로 열기' : '🌐 Chrome으로 열기';
+    press = () => {
       if (ENV.kakao) location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url);
       else if (ENV.android) location.href = `intent://${url.replace(/^https?:\/\//, '')}#Intent;scheme=https;package=com.android.chrome;end`;
       else { navigator.clipboard?.writeText(url); toast('주소를 복사했어요. Safari에 붙여넣어 주세요'); }
     };
   } else if (ENV.ios) {
     steps = ENV.iosNotSafari
-      ? st(1, '아이폰은 <b>Safari</b>에서 설치하는 게 가장 확실해요. 주소를 복사해서 Safari로 열어주세요.') + st(2, 'Safari 아래 <b>공유 버튼 (□↑)</b> → <b>홈 화면에 추가</b>')
-      : st(1, '화면 아래 <b>공유 버튼 (□↑)</b>을 눌러주세요') + st(2, '메뉴를 내려서 <b>홈 화면에 추가</b>를 누르세요') + st(3, '오른쪽 위 <b>추가</b> → 홈 화면의 <b>지아 앨범</b> 아이콘으로 열기');
+      ? ['아이폰은 **Safari**에서 설치하는 게 가장 확실해요. 주소를 복사해서 Safari로 열어주세요.', 'Safari 아래 **공유 버튼 (□↑)** → **홈 화면에 추가**']
+      : ['화면 아래 **공유 버튼 (□↑)**을 눌러주세요', '메뉴를 내려서 **홈 화면에 추가**를 누르세요', '오른쪽 위 **추가** → 홈 화면의 **지아 앨범** 아이콘으로 열기'];
     arrow = !ENV.iosNotSafari;
-    if (ENV.iosNotSafari) { btn = true; $('#instBtn').textContent = '📋 주소 복사하기';
-      $('#instBtn').onclick = () => { navigator.clipboard?.writeText(url); toast('복사했어요! Safari 주소창에 붙여넣어 주세요'); }; }
-    else { btn = true; $('#instBtn').textContent = '📲 홈 화면에 추가하기'; $('#instBtn').onclick = openIosGuide; }
+    if (ENV.iosNotSafari) { btn = '📋 주소 복사하기'; press = () => { navigator.clipboard?.writeText(url); toast('복사했어요! Safari 주소창에 붙여넣어 주세요'); }; }
+    else { btn = '📲 홈 화면에 추가하기'; press = openIosGuide; }
   } else if (deferredInstall) {
-    steps = st(1, '아래 <b>앱 설치하기</b> 버튼을 누르세요') + st(2, '<b>설치</b>를 누르면 홈 화면에 아이콘이 생겨요');
-    btn = true; $('#instBtn').textContent = '📲 앱 설치하기';
-    $('#instBtn').onclick = async () => { deferredInstall.prompt(); const r = await deferredInstall.userChoice; deferredInstall = null;
-      if (r.outcome === 'accepted') $('#install').classList.add('hidden'); else renderInstall(); };
+    steps = ['아래 **앱 설치하기** 버튼을 누르세요', '**설치**를 누르면 홈 화면에 아이콘이 생겨요'];
+    btn = '📲 앱 설치하기';
+    press = async () => { const d = deferredInstall; if (!d) return; d.prompt(); const r = await d.userChoice; deferredInstall = null;
+      if (r.outcome === 'accepted') showInstall(false); else renderInstall(); };
   } else if (ENV.android) {
     steps = ENV.samsung
-      ? st(1, '아래 메뉴 <b>≡</b> 를 누르세요') + st(2, '<b>현재 페이지 추가 → 홈 화면</b>을 누르세요')
-      : st(1, '오른쪽 위 <b>⋮</b> 메뉴를 누르세요') + st(2, '<b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 누르세요') + st(3, '홈 화면의 <b>지아 앨범</b> 아이콘으로 열기');
+      ? ['아래 메뉴 **≡** 를 누르세요', '**현재 페이지 추가 → 홈 화면**을 누르세요']
+      : ['오른쪽 위 **⋮** 메뉴를 누르세요', '**앱 설치** 또는 **홈 화면에 추가**를 누르세요', '홈 화면의 **지아 앨범** 아이콘으로 열기'];
   } else {
-    steps = st(1, '휴대폰에서 이 주소를 열면 앱으로 설치할 수 있어요.') + st(2, 'PC Chrome·Edge는 주소창 오른쪽 <b>설치 아이콘(⊕)</b>으로 설치할 수 있어요.');
+    steps = ['휴대폰에서 이 주소를 열면 앱으로 설치할 수 있어요.', 'PC Chrome·Edge는 주소창 오른쪽 **설치 아이콘(⊕)**으로 설치할 수 있어요.'];
   }
-  box.innerHTML = steps;
-  $('#instBtn').classList.toggle('hidden', !btn);
-  $('#instArrow').classList.toggle('hidden', !arrow);
+  return { steps, btn, arrow, press };
 }
+function renderInstall() {
+  const sl = document.getElementById('installSlot'); if (!sl) return;
+  const { steps, btn, arrow, press } = installModel();
+  GiaReact.openSheet(sl, 'install', { key: 'inst', open: INST.open, steps, btn, arrow }, {
+    press: () => press && press(),
+    skip: () => { try { sessionStorage.setItem('jia_inst_skip', '1'); } catch (_) {} showInstall(false); } });
+}
+function showInstall(on) { INST.open = !!on; renderInstall(); }
 function openIosGuide() {
   return openReactSheet('iosGuide', { key: 'ig' }, {});
 }

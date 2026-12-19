@@ -67,21 +67,6 @@ function openViewer(src, opt = {}) {
   renderViewerFrame();
   return;
 }
-function renderViewer() {
-  const { items, idx } = S.viewed, it = items[idx];
-  vz.scale = 1; vz.tx = 0; vz.ty = 0;   // 사진 바뀔 때 줌 초기화
-  $('#viewerBox').innerHTML = (it.video
-    ? `<video src="${it.src}" ${it.poster ? `poster="${it.poster}"` : ''} controls autoplay playsinline></video>`
-    : `<img src="${it.src}" alt="">`)
-    + (it.date ? `<div class="viewer-date">${esc(fmtDate(it.date))}</div>` : '');
-  const multi = items.length > 1;
-  $('#viewerNav').innerHTML = multi
-    ? `<button class="vnav prev" id="vPrev" ${idx === 0 ? 'disabled' : ''}>‹</button><button class="vnav next" id="vNext" ${idx === items.length - 1 ? 'disabled' : ''}>›</button><span class="vcount">${idx + 1} / ${items.length}</span>`
-    : '';
-  if (multi) { $('#vPrev').onclick = e => { e.stopPropagation(); viewerGo(-1); }; $('#vNext').onclick = e => { e.stopPropagation(); viewerGo(1); }; }
-  prefetchViewed();
-}
-function viewerGo(d) { const v = S.viewed; const n = v.idx + d; if (n < 0 || n >= v.items.length) return; v.idx = n; renderViewer(); }
 function closeViewer() {
   RF.viewer = { open: false };renderViewerFrame();S.mediaCache = {};
 }
@@ -229,40 +214,6 @@ function captionTags(s) {
 }
 
 function popularTags() { const c = {}; S.posts.forEach(p => (p.tags || []).forEach(t => c[t] = (c[t] || 0) + 1)); return Object.entries(c).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko')).map(x => x[0]); }
-function tagEditorHTML(id, baby, tags) {
-  return `<div class="tagwrap" id="${id}">
-    <button type="button" class="babytog ${baby ? 'on' : ''}" data-baby aria-pressed="${baby}"><span class="ck">${baby ? '✓' : '＋'}</span><b>#${esc(babyTagName())}</b><small>${baby ? '선택됨 · 다시 누르면 빼기' : '누르면 추가돼요'}</small></button>
-    <div class="tagbox"><span class="tlist">${tags.map(t => `<span class="tchip on" data-t="${esc(t)}">#${esc(t)}<i data-x>✕</i></span>`).join('')}</span>
-      <input class="tin" placeholder="다른 태그는 직접 입력 후 엔터 (예: 외가, 산책)" maxlength="21" enterkeyhint="done" autocapitalize="off"></div></div>
-  <div class="tsug" id="${id}-sug"></div>`;
-}
-function bindTagEditor(id) {
-  const box = $('#' + id), inp = box.querySelector('.tin'), list = box.querySelector('.tlist'), sug = $('#' + id + '-sug'), tog = box.querySelector('[data-baby]');
-  const setBaby = on => { tog.classList.toggle('on', on); tog.setAttribute('aria-pressed', on);
-    tog.querySelector('.ck').textContent = on ? '✓' : '＋'; tog.querySelector('small').textContent = on ? '선택됨 · 다시 누르면 빼기' : '누르면 추가돼요'; };
-  const cur = () => [...list.querySelectorAll('[data-t]')].map(e => e.dataset.t);
-  const renderSug = () => { const have = cur(); const s = popularTags().filter(t => !have.includes(t)).slice(0, 10);
-    sug.innerHTML = s.length ? `<small class="muted">자주 쓴 태그 (누르면 추가)</small><div class="tsug-row">${s.map(t => `<button type="button" class="tchip" data-s="${esc(t)}">＋ #${esc(t)}</button>`).join('')}</div>` : ''; };
-  const add = raw => { String(raw).split(/[\s,#]+/).forEach(x => { const t = normTag(x); if (!t) return;
-      if (isBabyTag(t)) { setBaby(true); return; }
-      if (cur().includes(t) || cur().length >= 10) return;
-      list.insertAdjacentHTML('beforeend', `<span class="tchip on" data-t="${esc(t)}">#${esc(t)}<i data-x>✕</i></span>`); });
-    renderSug(); };
-  inp.addEventListener('keydown', e => {
-    if ((e.key === 'Enter' || e.key === ',') && !e.isComposing) { e.preventDefault(); add(inp.value); inp.value = ''; }
-    if (e.key === 'Backspace' && !inp.value) { list.lastElementChild?.remove(); renderSug(); } });
-  inp.addEventListener('input', () => { if (/[\s,]$/.test(inp.value)) { add(inp.value); inp.value = ''; } });
-  inp.addEventListener('blur', () => { if (inp.value.trim()) { add(inp.value); inp.value = ''; } });
-  tog.addEventListener('click', () => setBaby(!tog.classList.contains('on')));
-  box.querySelector('.tagbox').addEventListener('click', e => {
-    if (e.target.closest('[data-x]')) { e.target.closest('[data-t]').remove(); renderSug(); } else inp.focus(); });
-  sug.addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) add(b.dataset.s); });
-  renderSug();
-  return { get: (caption = '') => { if (inp.value.trim()) { add(inp.value); inp.value = ''; }
-    let baby = tog.classList.contains('on');
-    const tags = [...new Set([...cur(), ...captionTags(caption).map(normTag)])].filter(t => { if (isBabyTag(t)) { baby = true; return false; } return !!t; }).slice(0, 10);
-    return { category: baby ? 'baby' : 'daily', tags }; } };
-}
 
 function ggWon(n) {
     return n == null ? '' : Number(n).toLocaleString('ko-KR') + '원';
@@ -574,7 +525,6 @@ function openPostEdit(id) {
   const p0 = S.posts.find(x => x.id === id);if (!p0) return;
   const photos = [...p0.post_photos].sort((a, b) => a.sort - b.sort);
   const removed = new Set();
-  let addFiles = [];
   return openReactSheet('postEdit', { key: 'pe' + id, photos: photos.map(ph => ({ id: ph.id, thumb: thumbOf(ph), vid: isVid(ph) })), date: p0.taken_on, today: dkey(new Date()),
     caption: p0.caption || '', baby: (p0.category || 'baby') === 'baby', tags: p0.tags || [], tagEnv: reactTagEnv(), visEnv: VIS_ENV, maxVideoMB: MAX_VIDEO_MB,
     vis: { max: p0.max_chon ?? 99, side: p0.vis_side, peopleSel: (p0.allow_phones || []).length > 0 }, allow: p0.allow_phones || [], people: pickPeople(), poll: p0.poll, hadVotes: (p0.post_votes || []).length > 0 }, {
@@ -650,285 +600,6 @@ function openPhotoEditor(src, onSave) {
       act: { toast, save: onSave, close: () => { LY.ped = LY.ped.filter(x => x !== it); renderLayers(); } } };
     LY.ped.push(it); renderLayers();   // 그릇(.ped)은 main.jsx Layers
   }
-  function build() {
-    let baseC = document.createElement('canvas');
-    baseC.width = img.naturalWidth; baseC.height = img.naturalHeight;
-    baseC.getContext('2d').drawImage(img, 0, 0);
-    if (objUrl) URL.revokeObjectURL(objUrl);
-    const overlays = [];       // {el,type,content,color,fx,fy,fs,rot}
-    let penPaths = [];         // {color,w,pts:[[fx,fy]...]}
-    let curColor = PED_COLORS[0], mode = null, sel = null, curFilter = 'none';
-    // 되돌리기(undo): 변경 직전 상태 스냅샷을 쌓고, 버튼으로 복원
-    let undoStack = [], restoring = false;
-    function snapshot() {
-      return { base: baseC, filter: curFilter,
-        overlays: overlays.map(o => ({ type: o.type, content: o.content, color: o.color, fx: o.fx, fy: o.fy, fs: o.fs, rot: o.rot, fw: o.fw, fh: o.fh })),
-        pen: penPaths.map(p => ({ color: p.color, w: p.w, pts: p.pts.map(pt => pt.slice()) })) };
-    }
-    function updateUndo() { const u = root && root.querySelector('.undo'); if (u) u.disabled = !undoStack.length; }
-    function pushUndo() { if (restoring) return; undoStack.push(snapshot()); if (undoStack.length > 30) undoStack.shift(); updateUndo(); }
-    function restoreSnap(s) {
-      restoring = true;
-      overlays.slice().forEach(o => o.el.remove()); overlays.length = 0; sel = null;
-      baseC = s.base; curFilter = s.filter;
-      penPaths = s.pen.map(p => ({ color: p.color, w: p.w, pts: p.pts.map(pt => pt.slice()) }));
-      s.overlays.forEach(od => { const o = addOverlay(od.type, od.content, od.color);
-        o.fx = od.fx; o.fy = od.fy; o.fs = od.fs; o.rot = od.rot; if (od.fw != null) { o.fw = od.fw; o.fh = od.fh; } });
-      overlays.forEach(x => x.el.classList.remove('sel')); sel = null;
-      restoring = false; fitStage();
-    }
-
-    const root = document.createElement('div'); root.className = 'ped';
-    root.innerHTML =
-      '<div class="ped-top"><button class="x">취소</button><b>사진 꾸미기</b><div class="ped-top-r"><button class="undo" disabled>↶ 되돌리기</button><button class="save">저장</button></div></div>' +
-      '<div class="ped-wrap"><div class="pe-stage"><img class="pe-base" alt=""><canvas class="pe-pen"></canvas></div></div>' +
-      '<div class="ped-pal hidden" id="pedPal"></div>' +
-      '<div class="ped-sw hidden" id="pedSw"></div>' +
-      '<div class="ped-crop-bar hidden" id="pedCrop"><button class="cc">취소</button><button class="ap">적용</button></div>' +
-      '<div class="ped-tools">' +
-        '<button data-t="filter"><span>🎨</span>필터</button>' +
-        '<button data-t="crop"><span>✂️</span>자르기</button>' +
-        '<button data-t="rotate"><span>🔄</span>회전</button>' +
-        '<button data-t="emoji"><span>😊</span>이모지</button>' +
-        '<button data-t="sticker"><span>🧷</span>스티커</button>' +
-        '<button data-t="shape"><span>⬜</span>도형</button>' +
-        '<button data-t="pen"><span>✏️</span>펜</button>' +
-        '<button data-t="text"><span>🔤</span>글자</button></div>' +
-      '<div class="ped-input hidden"><div class="ped-input-box"><textarea class="ped-ta" rows="2" placeholder="넣을 글자를 입력하세요" autocomplete="off"></textarea><div class="pi-btns"><button type="button" class="pi-cancel">취소</button><button type="button" class="pi-ok">확인</button></div></div></div>';
-    document.body.appendChild(root);
-    const q = s => root.querySelector(s);
-    const stage = q('.pe-stage'), baseImg = q('.pe-base'), pen = q('.pe-pen'), pctx = pen.getContext('2d');
-    const palBox = q('#pedPal'), swBox = q('#pedSw');
-
-    function fitStage() {
-      const wrap = q('.ped-wrap'), maxW = wrap.clientWidth - 20, maxH = wrap.clientHeight - 20;
-      const ar = baseC.width / baseC.height;
-      let w = maxW, h = w / ar; if (h > maxH) { h = maxH; w = h * ar; }
-      stage.style.width = Math.round(w) + 'px'; stage.style.height = Math.round(h) + 'px';
-      baseImg.src = baseC.toDataURL('image/jpeg', 0.95); baseImg.style.filter = curFilter;
-      pen.width = Math.round(w); pen.height = Math.round(h);
-      drawPen(); overlays.forEach(positionOv);
-    }
-    function drawPen() {
-      pctx.clearRect(0, 0, pen.width, pen.height);
-      penPaths.forEach(p => { pctx.strokeStyle = p.color; pctx.lineWidth = Math.max(1, p.w * pen.width); pctx.lineCap = 'round'; pctx.lineJoin = 'round';
-        pctx.beginPath(); p.pts.forEach((pt, i) => { const x = pt[0] * pen.width, y = pt[1] * pen.height; i ? pctx.lineTo(x, y) : pctx.moveTo(x, y); }); pctx.stroke(); });
-    }
-    function positionOv(o) {
-      const w = stage.clientWidth, h = stage.clientHeight, size = o.fs * w;
-      o.el.style.left = (o.fx * w) + 'px'; o.el.style.top = (o.fy * h) + 'px';
-      if (o.content === 'frect') { o.el.style.width = Math.max(2, o.fw * w) + 'px'; o.el.style.height = Math.max(2, o.fh * h) + 'px'; }
-      else if (o.type === 'sticker' || o.type === 'shape') { o.el.style.width = size + 'px'; o.el.style.height = size + 'px'; }
-      else o.el.style.fontSize = size + 'px';
-      o.el.style.transform = `translate(-50%,-50%) rotate(${o.rot}deg)`;
-    }
-    function select(o) { sel = o; overlays.forEach(x => x.el.classList.toggle('sel', x === o)); }
-    // 글자 입력: Capacitor에서 prompt()가 불안정해 앱 내부 입력창 사용
-    function pedText(initial, cb) {
-      const box = q('.ped-input'), ta = q('.ped-ta'), ok = q('.pi-ok'), cancel = q('.pi-cancel');
-      ta.value = initial || ''; box.classList.remove('hidden');
-      setTimeout(() => { ta.focus(); try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (_) {} }, 60);
-      const done = v => { box.classList.add('hidden'); ok.onclick = null; cancel.onclick = null; ta.onkeydown = null; cb(v); };
-      ok.onclick = () => done(ta.value.trim() || null);
-      cancel.onclick = () => done(null);
-      ta.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ok.onclick(); } };
-    }
-    function addOverlay(type, content, color) {
-      const el = document.createElement('div'); el.className = 'pe-ov ' + type;
-      if (type === 'sticker') { const im = document.createElement('img'); im.src = content; el.appendChild(im); }
-      else if (type === 'shape') { el.classList.add('sh-' + content); el.style.color = color || curColor; }
-      else { const sp = document.createElement('span'); sp.textContent = content; el.appendChild(sp); if (type === 'text') el.style.color = color || curColor; }
-      const del = document.createElement('button'); del.className = 'pe-h del'; del.textContent = '✕';
-      const rs = document.createElement('button'); rs.className = 'pe-h rs'; rs.textContent = '⤢';
-      el.append(del, rs); stage.appendChild(el);
-      const o = { el, type, content, color: color || curColor, fx: .5, fy: .42, fs: type === 'text' || type === 'emoji' ? .18 : .32, rot: 0 };
-      if (content === 'frect') { o.fw = .3; o.fh = .2; }
-      overlays.push(o); positionOv(o); select(o); bindOv(o, del, rs); return o;
-    }
-    function bindOv(o, del, rs) {
-      del.onclick = e => { e.stopPropagation(); pushUndo(); o.el.remove(); overlays.splice(overlays.indexOf(o), 1); if (sel === o) sel = null; };
-      const pt = e => { const r = stage.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-      const fr = () => o.content === 'frect';
-      const cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-      // 본체: 한 손가락=이동, 두 손가락=확대·회전 (카톡식)
-      const ptrs = new Map(); let base = null, moved = false;
-      const snap = () => {
-        const a = [...ptrs.values()];
-        base = { fx: o.fx, fy: o.fy, fs: o.fs, fw: o.fw, fh: o.fh, rot: o.rot };
-        if (a.length >= 2) {
-          base.cx = (a[0].x + a[1].x) / 2; base.cy = (a[0].y + a[1].y) / 2;
-          base.dist = Math.max(8, Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y));
-          base.ang = Math.atan2(a[1].y - a[0].y, a[1].x - a[0].x);
-        } else if (a.length === 1) { base.px = a[0].x; base.py = a[0].y; }
-      };
-      o.el.addEventListener('pointerdown', e => {
-        if (mode === 'pen' || e.target === del || e.target === rs) return;
-        e.preventDefault(); e.stopPropagation(); select(o);
-        try { o.el.setPointerCapture(e.pointerId); } catch (_) {}
-        ptrs.set(e.pointerId, pt(e)); moved = false; snap();
-      });
-      o.el.addEventListener('pointermove', e => {
-        if (!ptrs.has(e.pointerId) || !base) return;
-        ptrs.set(e.pointerId, pt(e));
-        const W = stage.clientWidth, H = stage.clientHeight, a = [...ptrs.values()];
-        if (!moved) { pushUndo(); moved = true; }
-        if (a.length >= 2) {
-          const cx = (a[0].x + a[1].x) / 2, cy = (a[0].y + a[1].y) / 2;
-          const dist = Math.max(8, Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y));
-          const ang = Math.atan2(a[1].y - a[0].y, a[1].x - a[0].x);
-          const f = dist / base.dist;
-          o.fx = base.fx + (cx - base.cx) / W; o.fy = base.fy + (cy - base.cy) / H;
-          if (fr()) { o.fw = cl(base.fw * f, .02, 2); o.fh = cl(base.fh * f, .02, 2); }
-          else o.fs = cl(base.fs * f, .04, 2);
-          o.rot = base.rot + (ang - base.ang) * 180 / Math.PI;
-        } else {
-          o.fx = base.fx + (a[0].x - base.px) / W; o.fy = base.fy + (a[0].y - base.py) / H;
-        }
-        positionOv(o);
-      });
-      const end = e => { ptrs.delete(e.pointerId); if (ptrs.size) snap(); else base = null; };
-      o.el.addEventListener('pointerup', end);
-      o.el.addEventListener('pointercancel', end);
-      // 코너 핸들: 한 손가락 확대+회전 (상대값이라 예측 가능)
-      rs.addEventListener('pointerdown', e => {
-        e.preventDefault(); e.stopPropagation(); select(o);
-        try { rs.setPointerCapture(e.pointerId); } catch (_) {}
-        const cx = o.fx * stage.clientWidth, cy = o.fy * stage.clientHeight, p0 = pt(e);
-        const d0 = Math.max(8, Math.hypot(p0.x - cx, p0.y - cy)), a0 = Math.atan2(p0.y - cy, p0.x - cx);
-        const fs0 = o.fs, fw0 = o.fw, fh0 = o.fh, rot0 = o.rot; let mv0 = false;
-        const mv = ev => { const c = pt(ev); if (!mv0) { pushUndo(); mv0 = true; }
-          const f = Math.hypot(c.x - cx, c.y - cy) / d0, a = Math.atan2(c.y - cy, c.x - cx);
-          if (fr()) { o.fw = cl(fw0 * f, .02, 2); o.fh = cl(fh0 * f, .02, 2); }
-          else o.fs = cl(fs0 * f, .04, 2);
-          o.rot = rot0 + (a - a0) * 180 / Math.PI; positionOv(o); };
-        const up = () => { rs.removeEventListener('pointermove', mv); rs.removeEventListener('pointerup', up); };
-        rs.addEventListener('pointermove', mv); rs.addEventListener('pointerup', up);
-      });
-    }
-    // 팔레트/스와치 패널
-    function hidePanels() { palBox.classList.add('hidden'); swBox.classList.add('hidden'); }
-    function showSwatches(onPick) {
-      swBox.innerHTML = PED_COLORS.map(c => `<button class="c ${c === curColor ? 'on' : ''}" style="background:${c}" data-c="${c}"></button>`).join('');
-      swBox.classList.remove('hidden');
-      swBox.querySelectorAll('.c').forEach(b => b.onclick = () => { curColor = b.dataset.c;
-        swBox.querySelectorAll('.c').forEach(x => x.classList.toggle('on', x === b)); onPick && onPick(curColor); });
-    }
-    function setMode(m) { mode = m; stage.classList.toggle('penning', m === 'pen'); stage.classList.toggle('frecting', m === 'frect');
-      root.querySelectorAll('.ped-tools button').forEach(b => b.classList.toggle('on', b.dataset.t === m || (m === 'frect' && b.dataset.t === 'shape'))); }
-
-    // 펜 그리기
-    let curPath = null;
-    pen.addEventListener('pointerdown', e => { if (mode !== 'pen') return; e.preventDefault(); pen.setPointerCapture(e.pointerId); pushUndo();
-      const r = pen.getBoundingClientRect(); curPath = { color: curColor, w: .012, pts: [[(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]] }; penPaths.push(curPath); });
-    pen.addEventListener('pointermove', e => { if (mode !== 'pen' || !curPath) return; const r = pen.getBoundingClientRect();
-      curPath.pts.push([(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]); drawPen(); });
-    pen.addEventListener('pointerup', () => { curPath = null; });
-
-    // 자유 사각형: 이미지 위에 드래그해서 원하는 크기의 직사각형 그리기 (윈도우 캡처식)
-    let frStart = null, frOv = null;
-    pen.addEventListener('pointerdown', e => { if (mode !== 'frect') return; e.preventDefault(); e.stopPropagation(); pen.setPointerCapture(e.pointerId); pushUndo();
-      const r = stage.getBoundingClientRect(); frStart = { x: e.clientX - r.left, y: e.clientY - r.top };
-      frOv = addOverlay('shape', 'frect', curColor); frOv.fw = 0; frOv.fh = 0;
-      frOv.fx = frStart.x / stage.clientWidth; frOv.fy = frStart.y / stage.clientHeight; positionOv(frOv); });
-    pen.addEventListener('pointermove', e => { if (mode !== 'frect' || !frOv) return;
-      const r = stage.getBoundingClientRect(), w = stage.clientWidth, h = stage.clientHeight;
-      const x = e.clientX - r.left, y = e.clientY - r.top;
-      const x0 = Math.min(frStart.x, x), y0 = Math.min(frStart.y, y), ww = Math.abs(x - frStart.x), hh = Math.abs(y - frStart.y);
-      frOv.fx = (x0 + ww / 2) / w; frOv.fy = (y0 + hh / 2) / h; frOv.fw = ww / w; frOv.fh = hh / h; positionOv(frOv); });
-    pen.addEventListener('pointerup', () => { if (mode !== 'frect') return;
-      if (frOv && (frOv.fw < .02 || frOv.fh < .02)) { frOv.el.remove(); overlays.splice(overlays.indexOf(frOv), 1); if (sel === frOv) sel = null; undoStack.pop(); updateUndo(); }
-      else if (frOv) select(frOv);
-      frOv = null; frStart = null; setMode(null); });
-
-    // 툴바
-    root.querySelectorAll('.ped-tools button').forEach(b => b.onclick = () => {
-      const t = b.dataset.t; hidePanels(); if (t !== 'pen') setMode(null);
-      if (t === 'rotate') { rotate90(); return; }
-      if (t === 'crop') { startCrop(); return; }
-      if (t === 'filter') { palBox.innerHTML = PED_FILTERS.map(([nm, fv]) => `<button data-f="${fv}" style="font-size:12px;width:auto;padding:0 14px;${fv === curFilter ? 'outline:2px solid var(--accent2)' : ''}">${nm}</button>`).join('');
-        palBox.classList.remove('hidden'); palBox.querySelectorAll('button').forEach(x => x.onclick = () => { if (curFilter !== x.dataset.f) pushUndo(); curFilter = x.dataset.f; baseImg.style.filter = curFilter;
-          palBox.querySelectorAll('button').forEach(y => y.style.outline = y === x ? '2px solid var(--accent2)' : ''); }); return; }
-      if (t === 'emoji') { palBox.innerHTML = PED_EMOJI.map(e => `<button data-e="${e}">${e}</button>`).join(''); palBox.classList.remove('hidden');
-        palBox.querySelectorAll('button').forEach(x => x.onclick = () => { pushUndo(); addOverlay('emoji', x.dataset.e); hidePanels(); }); return; }
-      if (t === 'sticker') { let h = ''; for (let i = 1; i <= STK_N; i++) { const u = 'stickers/' + String(i).padStart(2, '0') + '.webp'; h += `<button data-s="${u}"><img src="${u}"></button>`; }
-        palBox.innerHTML = h; palBox.classList.remove('hidden');
-        palBox.querySelectorAll('button').forEach(x => x.onclick = () => { pushUndo(); addOverlay('sticker', x.dataset.s); hidePanels(); }); return; }
-      if (t === 'shape') { palBox.innerHTML = [['draw','⬚ 그리기'],['rect','⬜'],['rectf','⬛'],['circle','⭕'],['circlef','⚫']].map(([k, e]) => `<button data-sh="${k}" ${k === 'draw' ? 'style="width:auto;padding:0 12px;font-size:13px"' : ''}>${e}</button>`).join('');
-        palBox.classList.remove('hidden'); showSwatches(c => { if (sel && sel.type === 'shape') { sel.color = c; sel.el.style.color = c; } });
-        palBox.querySelectorAll('button').forEach(x => x.onclick = () => { if (x.dataset.sh === 'draw') { setMode('frect'); hidePanels(); showSwatches(c => { if (sel && sel.content === 'frect') { sel.color = c; sel.el.style.color = c; } }); toast('이미지 위에 드래그해서 사각형을 그리세요'); } else { pushUndo(); addOverlay('shape', x.dataset.sh, curColor); } }); return; }
-      if (t === 'text') { pedText('', txt => { if (txt) { pushUndo(); addOverlay('text', txt, curColor); showSwatches(c => { if (sel && sel.type === 'text') { sel.color = c; sel.el.style.color = c; } }); } }); return; }
-      if (t === 'pen') { setMode(mode === 'pen' ? null : 'pen'); if (mode === 'pen') showSwatches(); return; }
-    });
-
-    function rotate90() { pushUndo(); const c = document.createElement('canvas'); c.width = baseC.height; c.height = baseC.width;
-      const x = c.getContext('2d'); x.translate(c.width / 2, c.height / 2); x.rotate(Math.PI / 2); x.drawImage(baseC, -baseC.width / 2, -baseC.height / 2);
-      baseC = c;
-      overlays.forEach(o => { const nx = 1 - o.fy, ny = o.fx; o.fx = nx; o.fy = ny; if (o.content === 'frect') { const t = o.fw; o.fw = o.fh; o.fh = t; } else o.rot += 90; });
-      penPaths.forEach(p => p.pts = p.pts.map(pt => [1 - pt[1], pt[0]]));
-      fitStage(); }
-
-    // 자르기
-    function startCrop() {
-      setMode('crop'); const sw = stage.clientWidth, sh = stage.clientHeight;
-      let box = { x: sw * .1, y: sh * .1, w: sw * .8, h: sh * .8 };
-      const cr = document.createElement('div'); cr.className = 'pe-crop';
-      ['tl','tr','bl','br'].forEach(k => { const hd = document.createElement('div'); hd.className = 'pe-ch ' + k; hd.dataset.k = k; cr.appendChild(hd); });
-      stage.appendChild(cr);
-      const paint = () => { cr.style.left = box.x + 'px'; cr.style.top = box.y + 'px'; cr.style.width = box.w + 'px'; cr.style.height = box.h + 'px'; };
-      paint();
-      const pt = e => { const r = stage.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-      cr.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); const k = e.target.dataset.k; cr.setPointerCapture(e.pointerId);
-        const s = pt(e), b0 = { ...box };
-        const mv = ev => { const c = pt(ev), dx = c.x - s.x, dy = c.y - s.y;
-          if (!k) { box.x = Math.max(0, Math.min(sw - box.w, b0.x + dx)); box.y = Math.max(0, Math.min(sh - box.h, b0.y + dy)); }
-          else { if (k[0] === 't') { box.y = Math.max(0, b0.y + dy); box.h = b0.h + (b0.y - box.y); } if (k[0] === 'b') box.h = Math.min(sh - b0.y, b0.h + dy);
-            if (k[1] === 'l') { box.x = Math.max(0, b0.x + dx); box.w = b0.w + (b0.x - box.x); } if (k[1] === 'r') box.w = Math.min(sw - b0.x, b0.w + dx);
-            box.w = Math.max(40, box.w); box.h = Math.max(40, box.h); }
-          paint(); };
-        const up = () => { cr.removeEventListener('pointermove', mv); cr.removeEventListener('pointerup', up); };
-        cr.addEventListener('pointermove', mv); cr.addEventListener('pointerup', up); });
-      q('#pedCrop').classList.remove('hidden');
-      q('#pedCrop .cc').onclick = () => { cr.remove(); q('#pedCrop').classList.add('hidden'); setMode(null); };
-      q('#pedCrop .ap').onclick = () => {
-        pushUndo();
-        const sx = box.x / sw, sy = box.y / sh, sWf = box.w / sw, sHf = box.h / sh;
-        const nx = Math.round(sx * baseC.width), ny = Math.round(sy * baseC.height), nw = Math.round(sWf * baseC.width), nh = Math.round(sHf * baseC.height);
-        const c = document.createElement('canvas'); c.width = nw; c.height = nh; c.getContext('2d').drawImage(baseC, nx, ny, nw, nh, 0, 0, nw, nh);
-        // 오버레이·펜 좌표를 잘린 영역 기준으로 다시 매핑
-        overlays.forEach(o => { o.fx = (o.fx - sx) / sWf; o.fy = (o.fy - sy) / sHf; o.fs = o.fs / sWf; if (o.content === 'frect') { o.fw = o.fw / sWf; o.fh = o.fh / sHf; } });
-        penPaths.forEach(p => p.pts = p.pts.map(pt => [(pt[0] - sx) / sWf, (pt[1] - sy) / sHf]));
-        baseC = c; cr.remove(); q('#pedCrop').classList.add('hidden'); setMode(null); fitStage();
-      };
-    }
-
-    function exportBlob() {
-      const W = baseC.width, H = baseC.height;
-      const out = document.createElement('canvas'); out.width = W; out.height = H; const c = out.getContext('2d');
-      if (curFilter && curFilter !== 'none') c.filter = curFilter;
-      c.drawImage(baseC, 0, 0); c.filter = 'none';
-      penPaths.forEach(p => { c.strokeStyle = p.color; c.lineWidth = Math.max(1, p.w * W); c.lineCap = 'round'; c.lineJoin = 'round';
-        c.beginPath(); p.pts.forEach((pt, i) => { const x = pt[0] * W, y = pt[1] * H; i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke(); });
-      overlays.forEach(o => { const cx = o.fx * W, cy = o.fy * H, size = o.fs * W;
-        c.save(); c.translate(cx, cy); c.rotate(o.rot * Math.PI / 180);
-        if (o.type === 'sticker') { const im = o.el.querySelector('img'); try { c.drawImage(im, -size / 2, -size / 2, size, size); } catch (_) {} }
-        else if (o.type === 'shape') { c.strokeStyle = o.color; c.fillStyle = o.color; c.lineWidth = Math.max(3, W * .011); const s = size;
-          if (o.content === 'frect') { const fw = o.fw * W, fh = o.fh * H; c.strokeRect(-fw / 2, -fh / 2, fw, fh); }
-          else if (o.content === 'rect') c.strokeRect(-s / 2, -s / 2, s, s); else if (o.content === 'rectf') c.fillRect(-s / 2, -s / 2, s, s);
-          else if (o.content === 'circle') { c.beginPath(); c.arc(0, 0, s / 2, 0, 7); c.stroke(); } else { c.beginPath(); c.arc(0, 0, s / 2, 0, 7); c.fill(); } }
-        else { c.font = (o.type === 'text' ? '700 ' : '') + size + 'px -apple-system,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
-          c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = o.type === 'text' ? o.color : '#000'; c.fillText(o.content, 0, 0); }
-        c.restore(); });
-      return new Promise(res => out.toBlob(b => res(b), 'image/jpeg', 0.92));
-    }
-
-    stage.addEventListener('pointerdown', e => { if (e.target === stage || e.target === baseImg || e.target === pen) { sel = null; overlays.forEach(x => x.el.classList.remove('sel')); } });
-    q('.x').onclick = () => root.remove();
-    q('.undo').onclick = () => { if (!undoStack.length) return; restoreSnap(undoStack.pop()); updateUndo(); };
-    q('.save').onclick = async () => { const b = q('.save'); b.disabled = true; b.textContent = '저장 중…';
-      try { const blob = await exportBlob(); root.remove(); onSave(blob); }
-      catch (err) { b.disabled = false; b.textContent = '저장'; toast('저장 실패: ' + (err.message || err)); } };
-    requestAnimationFrame(fitStage);
-  }
 }
 
 function editedFile(blob) {
@@ -945,16 +616,6 @@ function openVideoTrimmer(source, onSave) {
     LY.ped.push(it); renderLayers();   // 그릇(.ped)은 main.jsx Layers
     return;
   }
-  function layout() { const W = bar.clientWidth;
-    rangeEl.style.left = (sF * 100) + '%'; rangeEl.style.width = ((eF - sF) * 100) + '%';
-    hs.style.left = (sF * W) + 'px'; he.style.left = (eF * W) + 'px';
-    q('.vt-s').textContent = fmt(sF * dur); q('.vt-e').textContent = fmt(eF * dur); }
-  function setPlayhead(t) { playEl.style.left = (Math.min(1, Math.max(0, t / dur)) * 100) + '%'; }
-  function dragHandle(h, isStart) { h.addEventListener('pointerdown', e => { e.preventDefault(); h.setPointerCapture(e.pointerId);
-    const mv = ev => { const r = bar.getBoundingClientRect(); let f = (ev.clientX - r.left) / r.width; f = Math.min(1, Math.max(0, f));
-      if (isStart) sF = Math.min(f, eF - 0.02); else eF = Math.max(f, sF + 0.02); layout(); vid.currentTime = (isStart ? sF : eF) * dur; setPlayhead(vid.currentTime); };
-    const up = () => { h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); };
-    h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); }); }
 }
 
 /* 캘린더로 보기 */
@@ -1074,68 +735,6 @@ async function compress(file, max = 1600, q = 0.85, filter = '') {
   return { blob, w, h };
 }
 
-function feedWeekHTML(days, feeds) {
-  const parent = isParent() || isGod();
-  const data = days.map(dk => { const fs = (feeds || []).filter(f => dkey(f.started_at) === dk);
-    const br = fs.filter(f => f.kind === 'breast');
-    const fMl = fs.filter(f => f.kind === 'formula').reduce((a, f) => a + (f.amount_ml || 0), 0);
-    const pMl = fs.filter(f => f.kind === 'pumped').reduce((a, f) => a + (f.amount_ml || 0), 0);
-    const lMin = Math.round(br.reduce((a, f) => a + (f.left_sec || 0) / 60, 0));
-    const rMin = Math.round(br.reduce((a, f) => a + (f.right_sec || 0) / 60, 0));
-    const brMin = lMin + rMin;
-    const cnt = fs.filter(f => f.kind !== 'pump').length;
-    return { dk, cnt, fMl, pMl, tot: fMl + pMl, brN: br.length, brMin, lMin, rMin }; });
-  // 지표별 독립 막대 (더하지 않고 각각 얇은 바). ml끼리 같은 눈금, 모유시간은 자체 눈금
-  const W = 340, H = 200, PL = 8, PR = 8, PT = 28, PB = 34, pw = W - PL - PR, ph = H - PT - PB;
-  const bw = pw / 7, yBase = PT + ph;
-  const maxMl = Math.max(1, ...data.map(d => Math.max(d.fMl, d.pMl)));
-  const maxBr = Math.max(1, ...data.map(d => d.brMin));
-  const maxCnt = Math.max(1, ...data.map(d => d.cnt));
-  const METRICS = [
-    { key: 'formula', color: '#FFB86B', name: '분유', val: d => d.fMl, max: maxMl, u: '㎖' },
-    { key: 'pumped', color: '#F5C84C', name: '유축', val: d => d.pMl, max: maxMl, u: '㎖' },
-    { key: 'breast', color: '#FF8FA3', name: '모유 시간', val: d => d.brMin, max: maxBr, u: '분' },
-  ];
-  const barM = METRICS.filter(m => fwShow[m.key]);
-  const n = Math.max(1, barM.length), tw = Math.min(9, (bw - 8) / n), gap = 2, grpW = tw * n + gap * (n - 1);
-  const parts = data.map((d, i) => { const cx = PL + bw * i + bw / 2;
-    const dd = new Date(d.dk + 'T00:00:00+09:00'); const lbl = (dd.getMonth() + 1) + '/' + dd.getDate();
-    let s = '';
-    // 값이 있는 지표를 막대 위에 색깔별로 세로로 적음
-    const active = barM.map(m => ({ m, v: m.val(d) })).filter(x => x.v);
-    const tallest = Math.max(0, ...active.map(x => (x.v / x.m.max) * ph));
-    active.forEach((x, k) => { s += `<text x="${cx}" y="${(yBase - tallest - 4 - (active.length - 1 - k) * 10).toFixed(1)}" font-size="8" fill="${x.m.color}" text-anchor="middle" font-weight="700">${x.v}${x.m.u}</text>`; });
-    barM.forEach((m, j) => { const v = m.val(d); if (!v) return; const bh = (v / m.max) * ph;
-      const x = cx - grpW / 2 + j * (tw + gap);
-      s += `<rect x="${x.toFixed(1)}" y="${(yBase - bh).toFixed(1)}" width="${tw.toFixed(1)}" height="${bh.toFixed(1)}" fill="${m.color}" rx="1.5"/>`; });
-    s += `<text x="${cx}" y="${H - 19}" font-size="9.5" fill="var(--sub)" text-anchor="middle">${lbl}</text>`;
-    s += `<text x="${cx}" y="${H - 6}" font-size="9.5" fill="#7C6CF0" text-anchor="middle" font-weight="700">${d.cnt}회</text>`;
-    return s; }).join('');
-  // 수유 횟수 꺾은선 (토글)
-  const cxOf = i => PL + bw * i + bw / 2;
-  const yCnt = c => yBase - (c / maxCnt) * (ph * 0.85);
-  const lineSvg = fwShow.count ? `<path d="M${data.map((d, i) => cxOf(i).toFixed(1) + ' ' + yCnt(d.cnt).toFixed(1)).join(' L')}" fill="none" stroke="#7C6CF0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>${data.map((d, i) => `<circle cx="${cxOf(i).toFixed(1)}" cy="${yCnt(d.cnt).toFixed(1)}" r="2.6" fill="#7C6CF0"/>`).join('')}` : '';
-  const leg = (k, color, name, line) => `<button class="fw-leg ${fwShow[k] ? '' : 'off'}" data-k="${k}"><b style="color:${color}">${line ? '─●' : '■'}</b> ${name}</button>`;
-  const chart = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">
-    <line x1="${PL}" y1="${PT + ph}" x2="${W - PR}" y2="${PT + ph}" stroke="var(--line)"/>${parts}${lineSvg}</svg>
-    <div class="fw-legs">${leg('formula', '#FFB86B', '분유')}${leg('pumped', '#F5C84C', '유축')}${leg('breast', '#FF8FA3', '모유 시간')}${leg('count', '#7C6CF0', '수유 횟수', true)}</div>
-    <p class="muted" style="text-align:center;font-size:10.5px;margin:2px 0 8px">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p>`;
-  // 표 (쪽별 좌우시간은 부모만)
-  const row = (label, vals, cls) => `<tr><th>${label}</th>${vals.map(v => `<td class="${cls || ''}">${v}</td>`).join('')}</tr>`;
-  const tbl = `<div class="fwtable-wrap"><table class="fwtable">
-    <thead><tr><th></th>${data.map(d => { const dd = new Date(d.dk + 'T00:00:00+09:00'); return `<th>${dd.getDate()}<small>${WD[dd.getDay()]}</small></th>`; }).join('')}</tr></thead>
-    <tbody>
-      ${row('수유', data.map(d => d.cnt ? d.cnt + '회' : '—'))}
-      ${row('🍼 분유', data.map(d => d.fMl ? d.fMl + '㎖' : '—'))}
-      ${row('🥛 유축', data.map(d => d.pMl ? d.pMl + '㎖' : '—'))}
-      ${row('🤱 모유', data.map(d => d.brN ? d.brN + '회' : '—'))}
-      ${row('모유 합계', data.map(d => d.brMin ? d.brMin + '분' : '—'))}
-      ${parent ? row('└ 좌', data.map(d => d.lMin ? d.lMin + '분' : '—'), 'muted') : ''}
-      ${parent ? row('└ 우', data.map(d => d.rMin ? d.rMin + '분' : '—'), 'muted') : ''}
-    </tbody></table></div>
-    ${parent ? `<p class="muted" style="text-align:center;font-size:10.5px;margin:8px 0 2px">🔒 모유 좌·우 시간은 엄마·아빠에게만 보여요</p>` : ''}`;
-  return (feeds && feeds.length) ? chart + tbl : '<p class="muted" style="text-align:center;padding:24px">이 주엔 수유 기록이 없어요.</p>';
-}
 function feedStartFn() { if (!BT.start) { BT.start = Date.now(); BT.lastAt = Date.now(); LS.set('jia_bf', BT); renderTimers(); renderBottleUI(); } }
 function feedResetFn() { if (BT.start && !confirm('진행 중인 수유를 취소할까요?')) return; BT = T0(); LS.set('jia_bf', BT); renderTimers(); renderBottleUI(); }
 async function feedSaveFn() {
@@ -1233,15 +832,6 @@ function openPostShare(id) {
   const p = S.posts.find(x => x.id === id);if (!p) return;
   const ordered = inboxRooms();   // 채팅방 목록과 동일한 정렬(최근순·가족/사이드 우선)
   const subtitleOf = room => room === 'family' ? '가족 모두' : room === 'paternal' ? '친가(아빠쪽)' : room === 'maternal' ? '외가(엄마쪽)' : `단체방 · ${roomPhones(room).length}명`;
-  const rowRoom = room => `<label class="pick ps-t" data-room="${room}">${roomAvatar(room)}<span><b>${esc(roomName(room))}</b><small>${subtitleOf(room)}</small></span><i class="go">${SVG.send}</i></label>`;
-  const rowDm = ph => { const m = personByPhone(ph); if (!m) return ''; return `<label class="pick ps-t" data-phone="${ph}">${avHTML(m.user_id, 'av-m')}<span><b>${esc(m.nickname || '가족')}</b><small>1:1 메시지</small></span><i class="go">${SVG.send}</i></label>`; };
-  const dmCovered = new Set();
-  let html = '';
-  ordered.forEach(x => {
-    if (x.room.startsWith('dm:')) { const peer = roomPeer(x.room); if (peer) { dmCovered.add(peer.phone); html += rowDm(peer.phone); } }
-    else html += rowRoom(x.room);
-  });
-  otherPhones().filter(ph => !dmCovered.has(ph)).forEach(ph => { html += rowDm(ph); });   // 아직 대화 없는 가족도 1:1 대상으로(뒤에)
   {   // React 공유 시트 (Album.jsx PostShare) — 위와 같은 순서
     const rows = [], seen = new Set();
     const dmRow = ph => { const m = personByPhone(ph); if (!m) return; seen.add(ph); const name = m.nickname || '가족'; rows.push({ phone: ph, target: dmRoom(ph), av: avModel(m.user_id), name, sub: '1:1 메시지', text: name + '1:1 메시지' }); };

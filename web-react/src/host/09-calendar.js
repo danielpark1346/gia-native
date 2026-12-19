@@ -9,30 +9,6 @@ function canEdit(p) {
     return isParent() || p.created_by === S.me.user_id || (S.members[p.created_by]?.phone && S.members[p.created_by].phone === S.me.phone);
 }
 
-function renderCal() {
-  const [y, m] = S.calMonth.split('-').map(Number);
-  const first = new Date(y, m - 1, 1), days = new Date(y, m, 0).getDate();
-  const byDay = {};
-  S.posts.forEach(p => { (byDay[p.taken_on] ||= []).push(p); });
-  let cells = WD.split('').map(w => `<div class="wd">${w}</div>`).join('');
-  for (let i = 0; i < first.getDay(); i++) cells += '<div class="d blank"></div>';
-  const today = dkey(new Date());
-  for (let d = 1; d <= days; d++) {
-    const k = `${y}-${pad(m)}-${pad(d)}`; const ps = byDay[k];
-    const ph = ps?.flatMap(p => p.post_photos).find(x => thumbOf(x));
-    const n = ps ? ps.reduce((a, p) => a + p.post_photos.length, 0) : 0;
-    cells += `<div class="d ${ps ? 'has' : ''} ${k === today ? 'today' : ''}" data-k="${k}" ${n ? `data-n="${n}개"` : ''}
-      style="${ph ? `background-image:linear-gradient(rgba(0,0,0,.15),rgba(0,0,0,.25)),url('${thumbOf(ph)}')` : ''}">${d}</div>`;
-  }
-  $('#calBox').innerHTML = `<div class="sheet-h"><h3>📅 날짜로 보기</h3><button data-close>✕</button></div>
-    <div class="cal-h"><button id="cPrev">‹</button><b>${y}년 ${m}월</b><button id="cNext">›</button></div>
-    <div class="cal">${cells}</div><p class="muted" style="text-align:center">사진·영상이 있는 날을 누르면 그 날로 이동해요</p>`;
-  $$('[data-close]', $('#calBox')).forEach(b => b.onclick = closeModal);
-  $('#cPrev').onclick = () => { S.calMonth = dkey(new Date(y, m - 2, 1)).slice(0, 7); renderCal(); };
-  $('#cNext').onclick = () => { S.calMonth = dkey(new Date(y, m, 1)).slice(0, 7); renderCal(); };
-  $$('.cal .d.has').forEach(c => c.onclick = () => { closeModal(); setTab('album'); S.albumFilter = 'all'; renderAlbum();
-    document.getElementById('d-' + c.dataset.k)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-}
 
 function canEditEv(ev) {
     return isParent() || isMyUid(ev.created_by);
@@ -97,7 +73,7 @@ function openHealthAdd(opt = {}) {
   const kind0 = r.kind || (ev ? (['vaccine','checkup','hospital'].includes(ev.kind) ? ev.kind : 'etc') : 'vaccine');
   const title0 = r.title || (ev ? ev.title : '');
   const date0 = r.record_date || (ev ? evDay(ev) : (S.calSel || dkey(new Date())));
-  let pend = [];const existing = (Array.isArray(r.files) ? r.files : []).slice();
+  const existing = (Array.isArray(r.files) ? r.files : []).slice();
   return openReactSheet('healthAdd', { key: 'ha' + Date.now(), editing: !!r.id, title: title0, kind: kind0, date: date0, files: existing, memo: r.memo || '',
       kinds: Object.entries(HRK).map(([k, v]) => ({ k, i: v.i, n: v.n })), vis: { max: r.max_chon ?? 99, side: r.vis_side || null }, visEnv: VIS_ENV }, {
     toast: t => toast(t),

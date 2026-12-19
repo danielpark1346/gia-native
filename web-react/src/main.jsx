@@ -10,6 +10,7 @@ import * as Misc from './Misc.jsx';
 import * as Album from './Album.jsx';
 import * as Shell from './Shell.jsx';
 import * as Frame from './Frame.jsx';
+import { Install } from './Install.jsx';
 import { Screens, Legal } from './Onboarding.jsx';
 import * as ChatBits from './ChatBits.jsx';
 import { Viewer } from './Viewer.jsx';
@@ -56,7 +57,7 @@ const SHEETS = { profile: Profile, settings: L('settings', 'Settings'), postMenu
   text: Shell.Text, chatBadge: Shell.ChatBadge, addBtn: Shell.AddBtn, wordmark: Shell.Wordmark,
   tabs: Shell.Tabs, topRight: Shell.TopRight, albumBar: Shell.AlbumBar, fab: Shell.Fab, panes: Shell.Panes, chatInput: Shell.ChatInput,
   modalFrame: Frame.ModalFrame, viewerFrame: Frame.ViewerFrame, chatBars: Frame.ChatBars, toasts: Frame.Toasts, appEnv: Frame.AppEnv,
-  screens: Screens, legal: Legal,
+  screens: Screens, legal: Legal, install: Install,
   todayTab: Today.TodayTab, todayCal: Today.TodayCal, growthHistory: Today.GrowthHistory, growthForm: Today.GrowthForm, weekPattern: Today.WeekPattern, logForm: Today.LogForm, logPicker: Today.LogPicker,
   feedTab: FeedT.FeedTab, feedPicker: FeedT.FeedPicker, bottle: FeedT.Bottle, calTab: L('calendar', 'CalTab'), calTodo: L('calendar', 'TodoForm'), calDetail: L('calendar', 'EventDetail'), calEvent: L('calendar', 'EventForm'), healthAdd: L('calendar', 'HealthAdd'), healthDetail: L('calendar', 'HealthDetail') };
 // 화면 위에 뜨는 층들: 개발자 바 · 올리기 진행 바 · 스토리 보기 · 댓글 시트 · 사진/영상 편집기.
@@ -90,7 +91,7 @@ export { setProfileOpener } from './profile.js';
 export { parseHash } from './Frame.jsx';
 export { runBack } from './backstack.js';
 export { chatBottom } from './Chat.jsx';
-export const version = 'react-27';
+export const version = 'react-28';
 export * as chatData from './data/chatSync.js';   // 채팅 데이터 계층 (host.js에서 GiaReact.chatData로 씀)
 export * as feedData from './data/feedData.js';   // 피드 데이터 계층
 export * as familyData from './data/familyData.js';   // 가족 데이터 계층

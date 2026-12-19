@@ -7,15 +7,7 @@ function sideShort(s) {
     return s === 'P' ? '아빠쪽' : s === 'M' ? '엄마쪽' : '양쪽';
 }
 
-function visSideOpts(sel) {
-    return VIS_SIDE
-      .map(([v, t]) => `<option value="${v}" ${v === (sel || '') ? 'selected' : ''}>${t}</option>`).join('');
-}
 
-function inviteSideOpts(sel) {
-    return [['P', '👨 아빠쪽'], ['M', '👩 엄마쪽']]
-      .map(([v, t]) => `<option value="${v}" ${v === (sel === 'M' ? 'M' : 'P') ? 'selected' : ''}>${t}</option>`).join('');
-}
 
 function isGod() {
     return S.dev?.chon === 'god';
@@ -93,15 +85,6 @@ function babyAvatarFor(b) {
     return (b && b.baby_photo && urlOf(b.baby_photo)) || babyAvatarURI(b && b.baby_gender);
 }
 
-function renderObBabyList() {
-  const box = $('#obBabyList'); if (!box) return;
-  if (!(CF.babies || []).length) { box.innerHTML = '<p class="muted" style="text-align:center;padding:16px 0;font-size:13px">아직 등록된 아기가 없어요.<br>아래 ＋ 아기 추가를 눌러주세요.</p>'; return; }
-  box.innerHTML = '<div class="smlist">' + CF.babies.map((b, i) => `<div class="smrow" style="cursor:default">
-    <img src="${b.photo ? URL.createObjectURL(b.photo) : babyAvatarURI(b.gender)}" style="width:34px;height:34px;border-radius:50%;object-fit:cover;flex:none">
-    <span class="smtx"><b>${esc((b.sur || '') + b.first)}</b><small>${b.gender === 'M' ? '남아' : b.gender === 'F' ? '여아' : '성별 미설정'}${b.birth ? ' · ' + b.birth : ''}</small></span>
-    <button type="button" class="ghost cbDel" data-i="${i}" style="flex:none;padding:7px 11px">✕</button></div>`).join('') + '</div>';
-  box.querySelectorAll('.cbDel').forEach(btn => btn.onclick = () => { CF.babies.splice(+btn.dataset.i, 1); renderObBabyList(); cUpdateBtn(); });
-}
 function selectBaby(id) {
   if (!id || id === S.babyId) return;
   const ab = (S.allBabies || []).find(x => x.id === id);
@@ -445,7 +428,6 @@ async function reactSettings(page, arg) {
       baby: { id: isNew ? null : b.id, gender: b.baby_gender || null, surname: b.baby_surname || '', first: b.baby_first || '', birth: b.baby_birth || '', interval: b.feed_interval_min || 180, photo: b.baby_photo || '', avatar: isNew ? babyAvatarURI(b.baby_gender) : babyAvatarFor(b) },
       defaultAvatar: { M: babyAvatarURI('M'), F: babyAvatarURI('F'), none: babyAvatarURI(null) },
       intervals: [120, 150, 180, 210, 240, 270, 300].map(v => ({ v: String(v), t: hm(v) })) });
-    const bid = isNew ? null : b.id;
     A.back = () => { applyBabyTheme(); nav('babies'); };
     A.previewTheme = g => setBoy(g === 'M');
     A.uploadBabyPhoto = async (id, f) => { toast('사진 올리는 중...');
@@ -571,59 +553,6 @@ async function reactSettings(page, arg) {
 }
 async function settingsNav(page, arg) {
   return reactSettings(page, arg);
-}
-async function renderInvites() {
-  const { data } = await DB.invites.select();
-  const list = (data || []).slice().sort((a, b) =>
-    ((b.phone === S.me.phone) - (a.phone === S.me.phone)) ||       // 본인(관리자) 먼저
-    ((b.role === 'parent') - (a.role === 'parent')) ||             // 부모 먼저
-    String(a.created_at || '').localeCompare(String(b.created_at || '')));
-  const joined = {}; Object.values(S.members).forEach(m => { joined[m.phone] = m.nickname || '입장함'; });
-  $('#invList').innerHTML = list.map(i => `<div class="inv" data-p="${i.phone}">
-    <div class="grow">${i.phone !== S.me.phone
-      ? `<input data-a="label" value="${esc(i.label || '')}" placeholder="관계·호칭 (예: 외할머니)" maxlength="20" style="font-weight:700;font-size:15px;width:100%;padding:4px 6px;background:var(--s2);border:1px solid var(--line);border-radius:7px">`
-      : `${esc(i.label || joined[i.phone] || '이름 없음')}`} ${i.role === 'parent' ? '👑' : ''}<small>${fmtPhone(i.phone)} · ${joined[i.phone] ? `✅ ${esc(joined[i.phone])}` : '⏳ 아직 안 들어옴'}</small>
-      ${i.phone !== S.me.phone ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">
-        <select data-a="chon" style="padding:5px 30px 5px 8px;font-size:16px;width:auto;max-width:100%">${chonOpts(i.chon)}</select>
-        <select data-a="side" ${i.chon === 0 ? 'style="display:none"' : ''} style="padding:5px 30px 5px 8px;font-size:16px;width:auto;max-width:100%">${inviteSideOpts(i.side || 'B')}</select>
-      </div>` : `<small>${CHON[i.chon].n}</small>`}</div>
-    <button data-a="share">초대 보내기</button>${i.phone !== S.me.phone ? `<button data-a="del" class="danger">${joined[i.phone] ? '내보내기' : '삭제'}</button>` : ''}</div>`).join('');
-  $$('#invList input[data-a="label"]').forEach(inp => inp.onchange = async () => {
-    const phone = inp.closest('.inv').dataset.p, label = inp.value.trim() || null;
-    const { error } = await DB.invites.updateByPhone({ label }, phone);
-    if (error) return toast(error.message);
-    toast('호칭을 바꿨어요');
-  });
-  const applyScope = async row => {
-    const phone = row.dataset.p, chon = +row.querySelector('select[data-a="chon"]').value;
-    const side = chon === 0 ? 'B' : (row.querySelector('select[data-a="side"]')?.value || 'B');
-    const { error } = await DB.rpc.setMemberScope({ p_phone: phone, p_chon: chon, p_side: side });
-    if (error) return toast(error.message);
-    await loadMembers(); renderPeople(); renderChatAll?.();
-    toast(`${CHON[chon].n}${chon === 0 ? '' : ' · ' + sideShort(side)}(으)로 바꿨어요`);
-  };
-  $$('#invList select[data-a="chon"]').forEach(sel => sel.onchange = async () => {
-    const row = sel.closest('.inv'); const sideSel = row.querySelector('select[data-a="side"]');
-    if (sideSel) sideSel.style.display = +sel.value === 0 ? 'none' : '';
-    await applyScope(row);
-  });
-  $$('#invList select[data-a="side"]').forEach(sel => sel.onchange = () => applyScope(sel.closest('.inv')));
-  $('#invList').onclick = async e => {
-    const b = e.target.closest('button'); if (!b) return; const phone = b.closest('.inv').dataset.p;
-    if (b.dataset.a === 'share') shareInvite(phone);
-    if (b.dataset.a === 'del') {
-      const mem = Object.values(S.members).find(m => m.phone === phone);
-      const nm = (mem && mem.nickname) || '이 사람';
-      const msg = mem
-        ? `${nm}님을 가족 앨범에서 내보낼까요?\n더 이상 이 가족의 사진·기록·대화에 접근할 수 없어요.\n(이미 올린 콘텐츠는 남아요)`
-        : '이 초대를 삭제할까요?';
-      if (!confirm(msg)) return;
-      const { error } = await DB.invites.deleteByPhone(phone);
-      if (error) return toast('실패: ' + error.message);
-      await loadMembers(); renderInvites(); renderPeople();
-      toast(mem ? `${nm}님을 내보냈어요` : '초대를 삭제했어요');
-    }
-  };
 }
 async function shareInvite(phone) {
   const url = WEB_ORIGIN + '/';   // 초대 링크는 실제 도메인 (네이티브 location.origin=localhost 대비)

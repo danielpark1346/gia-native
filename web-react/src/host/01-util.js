@@ -47,22 +47,6 @@ function saveCache() {
 function openLegal(which) {
   return openReactSheet('legal', { key: 'lg' + which, which, date: LEGAL_DATE }, {});
 }
-function devPickerBody() {
-  const opts = [0, 1, 2, 99];
-  const sideRow = (S.dev && !isGod() && S.dev.chon !== 0) ? `
-    <p class="muted" style="margin:14px 0 6px">어느 쪽 가족으로 볼까요?</p>
-    <div class="devgrid" style="grid-template-columns:repeat(3,1fr)">${[['B', '👪', '양쪽'], ['P', '👨', '아빠쪽'], ['M', '👩', '엄마쪽']].map(([v, i, t]) => `<button class="ghost ${(S.dev.side || 'B') === v ? 'on' : ''}" data-ds="${v}"><b>${i}</b><small>${t}</small></button>`).join('')}</div>` : '';
-  return `<button class="ghost ${isGod() ? 'on' : ''}" data-dc="god" style="width:100%;margin-bottom:10px;padding:12px"><b>👑 모든 권한</b><small style="display:block;color:var(--sub);font-size:12px;margin-top:2px">나만 보기 기록까지 모두 보기 · 모든 게시물·댓글·기록 수정/삭제</small></button>
-    <div class="devgrid" style="grid-template-columns:repeat(4,1fr)">${opts.map(c => `<button class="ghost ${S.dev?.chon === c ? 'on' : ''}" data-dc="${c}"><b>${CHON[c].n}</b><small>${esc(CHON[c].who)}</small></button>`).join('')}</div>
-    ${sideRow}
-    ${S.dev ? '<button class="primary" id="devOff" style="margin-top:12px">원래대로 (개발자 모드 끄기)</button>' : ''}`;
-}
-function bindDevPicker() {
-  $$('#sheet [data-dc]').forEach(b => b.onclick = async () => { await setDev(b.dataset.dc === 'god' ? 'god' : { chon: +b.dataset.dc }); refreshDevPicker(); });
-  $$('#sheet [data-ds]').forEach(b => b.onclick = async () => { await setDev({ side: b.dataset.ds }); refreshDevPicker(); });
-  $('#devOff') && ($('#devOff').onclick = async () => { await setDev(null); closeModal(); });
-}
-function refreshDevPicker() { const el = $('#devBody'); if (el) { el.innerHTML = devPickerBody(); bindDevPicker(); } }
 function openJoinByCode() {
   return openReactSheet('joinByCode', { key: 'jc' }, {
     join: async code => {
@@ -165,5 +149,5 @@ function maybeShowInstall() {
   if (ENV.standalone) return;
   if (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) return;  // 네이티브 앱은 이미 설치됨 → 안내 숨김
   try { if (sessionStorage.getItem('jia_inst_skip')) return; } catch {}
-  renderInstall(); $('#install').classList.remove('hidden');
+  showInstall(true);
 }

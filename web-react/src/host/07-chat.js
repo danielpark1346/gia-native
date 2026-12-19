@@ -84,14 +84,6 @@ function roomName(room) {
   const names = roomPhones(room).filter(p => p !== S.me.phone).map(p => personByPhone(p)?.nickname || '가족');
   return names.length ? names.slice(0, 3).join(', ') + (names.length > 3 ? ` 외 ${names.length - 3}명` : '') : '나만 남은 방';
 }
-function roomAvatar(room, big = true) {
-  if (room.startsWith('dm:')) { const p = roomPeer(room); const on = p && isOnline(p.phone);
-    return `<span class="av-w">${p ? avHTML(p.user_id, 'av-m') : ''}${on ? '<i class="ondot"></i>' : ''}</span>`; }
-  const all = roomPhones(room).filter(p => p !== S.me.phone).map(personByPhone).filter(Boolean);
-  if (!all.length) return `<span class="av-g ${big ? '' : 'sm'}"><span class="av-s emoji">👨‍👩‍👧</span></span>`;
-  const ps = all.slice(0, 2), extra = all.length - ps.length;
-  return `<span class="av-g ${big ? '' : 'sm'}">${ps.map(p => avHTML(p.user_id, 'av-s')).join('')}${extra > 0 ? `<span class="av-s more">+${extra}</span>` : ''}</span>`;
-}
 function visibleMsg(m) { const c = S.cleared[m.room || 'family']; return !c || m.created_at > c; }
 
 async function loadRooms() {
@@ -144,7 +136,6 @@ function mergeMsgs(base, add) { return GiaReact.chatData.mergeMsgs(base, add); }
 function sameEdit(a, b) { return GiaReact.chatData.sameEdit(a, b); }
 
 function msgsBootstrap() { return CHAT_SYNC().bootstrap(); }
-function syncMsgsLegacyOnce() { return CHAT_SYNC().legacyOnce(); }
 function syncMsgs() { return CHAT_SYNC().sync(); }
 function fetchOlderMsgs(room, n, untilId) { return CHAT_SYNC().fetchOlder(room, n, untilId); }
 
