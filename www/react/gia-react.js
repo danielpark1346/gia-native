@@ -1,1 +1,1 @@
-import{G as t,p as o}from"./chunks/core-VFUovoJb.js";window.GiaReact={...t};const e=()=>o();document.readyState==="complete"?setTimeout(e,1500):window.addEventListener("load",()=>setTimeout(()=>window.requestIdleCallback?requestIdleCallback(e,{timeout:4e3}):e(),1500),{once:!0});
+import{G as t,p as o}from"./chunks/core-DLonxQD9.js";window.GiaReact={...t};const e=()=>o();document.readyState==="complete"?setTimeout(e,1500):window.addEventListener("load",()=>setTimeout(()=>window.requestIdleCallback?requestIdleCallback(e,{timeout:4e3}):e(),1500),{once:!0});
