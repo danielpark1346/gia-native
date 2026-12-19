@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, Fragment } from 'react';
 import { useActions } from './actions.js';
 import { Avatar } from './Feed.jsx';
-import { RoomAvatar } from './Chat.jsx';
+import { RoomAvatar } from './chatShared.jsx';
 import { Icon } from './Icon.jsx';
 
 // 앨범(메인) 탭의 작은 조각들: 아기 칩·전환 메뉴, 내 사진 칩, 스토리 줄, 태그 필터,
@@ -88,6 +88,8 @@ export function Filter({ m }) {
 export function AlbumCal({ m }) {
   const act = useActions();
   const [ym, setYm] = useState(m.start);
+  const [, setGot] = useState(0);
+  useEffect(() => { let on = true; act.fetch && act.fetch(ym).then(ok => { if (on && ok) setGot(x => x + 1); }); return () => { on = false; }; }, [ym]);   // 서버 결과 오면 다시 그림
   const d = act.month(ym);
   return (
     <div id="calBox">

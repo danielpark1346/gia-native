@@ -48,6 +48,7 @@ export function createFeed(sb) {
       reportContent: (a0) => sb().rpc('report_content', a0),
       gongguTrack: (a0) => sb().rpc('gonggu_track', a0),
       pathsInUse: (a0) => sb().rpc('paths_in_use', a0),
+      albumMonth: (a0) => sb().rpc('album_month', a0),   // 앨범 달력: 그 달 날짜별 사진 수·대표 사진
     },
   };
 }

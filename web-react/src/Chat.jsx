@@ -9,18 +9,8 @@ import { usePress, useSwipeReply } from './press.js';
 // 채팅 화면(대화방 목록 + 대화방 안). 탭·두 번 탭·길게 누르기·밀어서 답장까지 React에서 처리하고,
 // 실제 동작(메뉴 열기·반응·사진 보기 등)은 기존 앱 함수를 actions로 받아 호출함.
 
-/* ----- 방 아바타 ----- */
-export function RoomAvatar({ a }) {
-  if (a.dm) return (
-    <span className="av-w">{a.dm.uid ? <Avatar uid={a.dm.uid} url={a.dm.url} name={a.dm.name} cls={a.dm.cls || 'av-m'} /> : null}{a.dm.online ? <i className="ondot" /> : null}</span>
-  );
-  return (
-    <span className={'av-g ' + (a.big ? '' : 'sm')}>
-      {a.people.length ? a.people.map(p => <Avatar key={p.uid} uid={p.uid} url={p.url} name={p.name} cls="av-s" />) : <span className="av-s emoji">👨‍👩‍👧</span>}
-      {a.extra > 0 ? <span className="av-s more">+{a.extra}</span> : null}
-    </span>
-  );
-}
+import { RoomAvatar, chatBottom } from './chatShared.jsx';
+export { RoomAvatar, chatBottom };
 
 /* ----- 링크가 섞인 글 ----- */
 function LinkText({ text, env }) {
@@ -115,7 +105,6 @@ function Bubble({ b, env, pp }) {
 }
 
 // 채팅 맨 아래로 (그림이 늦게 그려져도 따라가게 몇 번 더)
-export function chatBottom() { const c = document.getElementById('chat'); if (!c) return; const go = () => { c.scrollTop = c.scrollHeight; }; requestAnimationFrame(go); setTimeout(go, 60); setTimeout(go, 180); }
 const JumpCtx = createContext(null);   // 답장 인용 누르기 → 원본 메시지로 이동 + 반짝
 
 /* ----- 메시지 한 줄 ----- */

@@ -103,7 +103,8 @@ function setTab(t) {
   if (t === 'chat' && matchMedia('(min-width:901px)').matches) t = 'album';
   if (t !== 'feed' && typeof Lullaby !== 'undefined' && Lullaby.current) Lullaby.stop(false);   // 다른 탭 가면 자장가 끄기
   S.tab = t;
-  renderTabsR();renderPanes(); GiaReact.bump('tab');   // 살아 있는 탭 화면들: 보이게 된 탭이 스스로 계산·그림
+  renderTabsR();renderPanes(); GiaReact.bump('tab');
+  try { GiaReact.preloadFor(t); } catch (_) {}   // 이 탭에서 다음에 열 만한 화면 미리   // 살아 있는 탭 화면들: 보이게 된 탭이 스스로 계산·그림
   updateAddBtn();
   if (t === 'cal' && S.me) renderCalTab();
   if (t === 'today') renderTodayR();

@@ -3,7 +3,6 @@ import { flushSync } from 'react-dom';
 import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { bump, useTopic } from './store.js';
 import { Feed } from './Feed.jsx';
-import { ChatRoom, Inbox } from './Chat.jsx';
 import { Profile } from './Profile.jsx';
 import { PostMenu, Likers, MsgSheet, MsgEdit, RoomInfo } from './Sheets.jsx';
 import { CommentSheet } from './Comments.jsx';
@@ -21,14 +20,35 @@ import { Boundary, reportError } from './Boundary.jsx';
 /* 화면별로 나눠 불러오기: 앱을 켤 때 꼭 필요한 것(틀·피드·채팅·공통)만 먼저 받고,
    아래 화면들은 처음 열 때 받음. 켜고 조금 지나면 뒤에서 미리 받아 둠(preloadAll) → 열 때도 바로 뜸.
    (서비스워커·OTA 묶음에는 전부 들어 있어 오프라인에서도 됨) */
-const once = load => { let p; return () => (p ||= load()); };
+const LOADED = Object.create(null);   // 이미 받아 둔 화면 묶음 → 다음부터는 기다림 없이 바로 그림
+const once = (load, g) => { let p; return () => (p ||= load().then(m => (LOADED[g] = m))); };
 const LAZY = {
-  settings: once(() => import('./Settings.jsx')), story: once(() => import('./Story.jsx')), storyViewer: once(() => import('./StoryViewer.jsx')),
-  photoEditor: once(() => import('./PhotoEditor.jsx')), videoTrimmer: once(() => import('./VideoTrimmer.jsx')), chatSheets: once(() => import('./ChatSheets.jsx')),
-  calendar: once(() => import('./Calendar.jsx')), upload: once(() => import('./Upload.jsx')),
-  today: once(() => import('./Today.jsx')), feedTab: once(() => import('./FeedTab.jsx')),   // 오늘·수유 탭: 처음 열 때
+  settings: once(() => import('./Settings.jsx'), 'settings'), story: once(() => import('./Story.jsx'), 'story'), storyViewer: once(() => import('./StoryViewer.jsx'), 'storyViewer'),
+  photoEditor: once(() => import('./PhotoEditor.jsx'), 'photoEditor'), videoTrimmer: once(() => import('./VideoTrimmer.jsx'), 'videoTrimmer'), chatSheets: once(() => import('./ChatSheets.jsx'), 'chatSheets'),
+  calendar: once(() => import('./Calendar.jsx'), 'calendar'), upload: once(() => import('./Upload.jsx'), 'upload'),
+  chat: once(() => import('./Chat.jsx'), 'chat'),   // 채팅 화면: 처음 열 때 (켜자마자 뒤에서 먼저 받아 둠)
+  today: once(() => import('./Today.jsx'), 'today'), feedTab: once(() => import('./FeedTab.jsx'), 'feedTab'),   // 오늘·수유 탭: 처음 열 때
 };
-const L = (group, name) => lazy(() => LAZY[group]().then(m => ({ default: m[name] })));
+// 나눠 받는 화면: 받아 둔 뒤면 바로(같은 순간에) 그리고, 아직이면 받는 동안만 잠깐 비워 둠
+// (React.lazy는 받아 둔 뒤에도 처음 한 번은 한 박자 늦게 그려서, 채팅 맨 아래로 이동 같은 직후 동작이 어긋났음)
+const L = (group, name) => {
+  const Lz = lazy(() => LAZY[group]().then(m => ({ default: m[name] })));
+  const C = props => { const m = LOADED[group]; if (m) { const X = m[name]; return <X {...props} />; } return <Lz {...props} />; };
+  C.displayName = name; return C;
+};
+// 채팅 화면은 첫 화면 다음으로 많이 여니까 켜자마자(한가할 때) 먼저 받아 둠
+export function preloadChat() { return LAZY.chat().catch(e => reportError(e, 'preload')); }
+// 다음에 열 것 같은 것만 미리 받기 (탭마다). 탭 화면들(오늘·수유·달력)은 탭 줄에서 바로 누를 수 있어 늘 받아 둠.
+// 설정·사진/영상 편집·채팅 부가 창 등은 처음 열 때 받음(앱은 OTA 묶음, 웹은 서비스워커에 이미 있어 금방 뜸)
+const NEXT = {
+  album: ['upload', 'storyViewer', 'story', 'today', 'feedTab', 'calendar'],
+  chat: ['upload', 'chatSheets', 'today', 'feedTab', 'calendar'],
+  today: ['feedTab', 'calendar'], feed: ['today', 'calendar'], cal: ['today', 'feedTab'],
+};
+const warmed = new Set();
+export function preloadFor(tab) {
+  (NEXT[tab] || NEXT.album).forEach(g => { if (warmed.has(g)) return; warmed.add(g); LAZY[g]().catch(e => reportError(e, 'preload')); });
+}
 export function preloadAll() { return Promise.all(Object.values(LAZY).map(f => f().catch(e => reportError(e, 'preload')))); }
 
 // 기존 앱에서 호출: GiaReact.renderFeed / renderChat / renderInbox / openSheet
@@ -41,8 +61,6 @@ function mount(container, el, actions) {
   flushSync(() => root.render(<Boundary where={where} rev={++rev}><ActionsCtx.Provider value={actions}><Suspense fallback={null}>{el}</Suspense></ActionsCtx.Provider></Boundary>));
 }
 export const renderFeed = (c, model, actions) => mount(c, <Feed model={model} />, actions);
-export const renderChat = (c, model, actions) => mount(c, <ChatRoom model={model} />, actions);
-export const renderInbox = (c, model, actions) => mount(c, <Inbox model={model} />, actions);
 
 // 바텀시트: React 시트를 #sheet에 그림. 기존 문자열 시트를 열 때는 unmountSheet로 React를 먼저 내려놓음
 const SHEETS = { profile: Profile, settings: L('settings', 'Settings'), postMenu: PostMenu, likers: Likers, msgSheet: MsgSheet, msgEdit: MsgEdit, roomInfo: RoomInfo, comments: CommentSheet,
@@ -79,8 +97,9 @@ function Layers({ m }) {
 }
 SHEETS.layers = Layers;
 SHEETS.feed = ({ m }) => <Feed model={m} />;
-SHEETS.chatRoom = ({ m }) => <ChatRoom model={m} />;
-SHEETS.inbox = ({ m }) => <Inbox model={m} />;
+const ChatRoomL = L('chat', 'ChatRoom'), InboxL = L('chat', 'Inbox');
+SHEETS.chatRoom = ({ m }) => <ChatRoomL model={m} />;
+SHEETS.inbox = ({ m }) => <InboxL model={m} />;
 export function openSheet(container, kind, model, actions) {
   const C = SHEETS[kind]; if (!C) throw new Error('unknown sheet ' + kind);
   mount(container, <C key={kind + ':' + (model.key || '')} m={model} />, actions);
@@ -120,8 +139,8 @@ export { setLinkFetcher } from './LinkCard.jsx';
 export { setProfileOpener } from './profile.js';
 export { parseHash } from './Frame.jsx';
 export { runBack } from './backstack.js';
-export { chatBottom } from './Chat.jsx';
-export const version = 'react-32';
+export { chatBottom } from './chatShared.jsx';
+export const version = 'react-33';
 export * as chatData from './data/chatSync.js';   // 채팅 데이터 계층 (host.js에서 GiaReact.chatData로 씀)
 export * as feedData from './data/feedData.js';   // 피드 데이터 계층
 export * as familyData from './data/familyData.js';   // 가족 데이터 계층

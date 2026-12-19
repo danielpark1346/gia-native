@@ -1,6 +1,6 @@
 import { useActions } from './actions.js';
 import { profProps } from './profile.js';
-import { RoomAvatar } from './Chat.jsx';
+import { RoomAvatar } from './chatShared.jsx';
 import { Icon } from './Icon.jsx';
 
 // 채팅 탭의 작은 조각들: 상단 헤더(받은편지함/대화방), 답장 바, 입력 중 표시, 스티커 패널

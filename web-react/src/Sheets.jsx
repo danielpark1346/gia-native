@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useActions } from './actions.js';
 import { Avatar } from './Feed.jsx';
-import { RoomAvatar } from './Chat.jsx';
+import { RoomAvatar } from './chatShared.jsx';
 
 // 자주 쓰는 바텀시트: 게시물 메뉴, 좋아요 목록, 메시지 메뉴·수정, 대화방 정보
 const Close = ({ label = '✕' }) => { const act = useActions(); return <button data-close="" onClick={() => act.close()}>{label}</button>; };
