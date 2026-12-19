@@ -188,7 +188,7 @@ function renderInbox() {
     const model = inboxModel(); renderInboxTabs();
     const el = $('#inbox'), sig = JSON.stringify(model).replace(/[?&]token=[^"&]*/g, '');
     if (el._sig === sig) return; el._sig = sig;
-    GiaReact.renderInbox(el, model, chatActions);
+    GiaReact.live(el, 'inbox', { get: () => (model) }, chatActions);
     return;
   }
 }
@@ -207,7 +207,7 @@ async function openXRoom(fam, room, space) {
   S.room = room; S.chatView = 'room';   // 인박스 뒤집힘 방지: 바로 방 모드로
   setTab('chat');
   const box = $('#chat'); if (box) {
-  box._sig = null;_chatSig = null;GiaReact.renderChat(box, { loading: true }, chatActions);
+  box._sig = null;_chatSig = null;GiaReact.live(box, 'chatRoom', { get: () => ({ loading: true }) }, chatActions);
 }
   try {
     S.cleared = {};

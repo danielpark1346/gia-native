@@ -101,7 +101,7 @@ function startNewSpace() {
 }
 // React 아기 칩·전환 메뉴 (web-react/src/Album.jsx BabyNav) — renderBabyNav·buildBabyMenu와 같은 계산
 function renderBabyNav() {
-  GiaReact.openSheet($('#babyNav'), 'babyNav', babyNavModel(), babyNavActions);return;
+  GiaReact.live($('#babyNav'), 'babyNav', { get: () => (babyNavModel()) }, babyNavActions);return;
 }
 // 👑 모든 가족(테넌트) 목록에서 선택해 읽기 전용으로 진입
 async function openGodFamilies() {

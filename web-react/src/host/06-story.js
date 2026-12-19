@@ -23,8 +23,7 @@ function renderStories() {
   }).sort((a, b) => (b.mine - a.mine) || (b.on - a.on) || (b.unseen - a.unseen) || (b.temp - a.temp) || a.nick.localeCompare(b.nick, 'ko'));   // 내 스토리 → 온라인 → 안 본 스토리 → 관심랭킹순
   {   // React 스토리 줄 (Album.jsx Stories)
     const gg = (S.gg || []).length ? { img: S.gg[0].image_url || '', unseen: (localStorage.getItem(ggSeenKey()) || '') < ggNewest() } : null;
-    GiaReact.openSheet(box, 'stories', { key: 'st', gg, people: people.map(p => ({ ...p, url: avUrl(p.uid) || '', ring: p.hasStory ? (p.unseen && !p.mine ? 'has unseen' : 'has') : '' })) },
-      { compose: () => pickStory(), view: ph => openStoryViewer(ph), profile: u => openProfile(u), gonggu: () => openGonggu(0) });
+    GiaReact.live(box, 'stories', { get: () => ({ key: 'st', gg, people: people.map(p => ({ ...p, url: avUrl(p.uid) || '', ring: p.hasStory ? (p.unseen && !p.mine ? 'has unseen' : 'has') : '' })) }) }, { compose: () => pickStory(), view: ph => openStoryViewer(ph), profile: u => openProfile(u), gonggu: () => openGonggu(0) });
     return;
   }
 }

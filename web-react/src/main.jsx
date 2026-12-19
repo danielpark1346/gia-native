@@ -78,30 +78,39 @@ function Layers({ m }) {
   </>;
 }
 SHEETS.layers = Layers;
+SHEETS.feed = ({ m }) => <Feed model={m} />;
+SHEETS.chatRoom = ({ m }) => <ChatRoom model={m} />;
+SHEETS.inbox = ({ m }) => <Inbox model={m} />;
 export function openSheet(container, kind, model, actions) {
   const C = SHEETS[kind]; if (!C) throw new Error('unknown sheet ' + kind);
   mount(container, <C key={kind + ':' + (model.key || '')} m={model} />, actions);
 }
-/* 살아 있는 탭 화면: 한 번 붙이면 그 뒤로는 본체가 bump(topic)만 함.
-   o: { topic, get: () => 화면 값, isOn: () => 지금 보이는지 }
-   - 아직 한 번도 안 보인 탭은 그리지도·받지도 않음(탭별 나눠 받기)
-   - 숨은 동안은 값을 계산하지 않고 마지막 화면을 그대로 둠 → 다시 보일 때 계산 */
-function Live({ kind, o }) {
-  useTopic(o.topic); useTopic('tab');
-  const on = !o.isOn || o.isOn();
+/* 살아 있는 화면: 본체의 상시 화면(머리줄·탭·앨범·채팅·오늘…)은 모두 이걸로 붙음.
+   - 그릇(container)마다 한 번만 붙이고, 그 뒤 호출은 '바뀜' 신호(bump)만 → 화면이 스스로 값을 계산(o.get)해 다시 그림
+   - o.get·actions는 늘 마지막으로 받은 것을 씀(본체 함수 안 지역값도 최신)
+   - o.isOn이 있으면(탭) 한 번도 안 보인 동안은 그리지도 받지도 않고, 숨은 동안은 계산하지 않음 */
+const specs = new WeakMap(); let liveSeq = 0;
+function Live({ c }) {
+  const sp = specs.get(c);
+  useTopic(sp.topic); useTopic('tab');
+  const on = !sp.o.isOn || sp.o.isOn();
   const seen = useRef(false), last = useRef(null);
   if (on) seen.current = true;
   if (!seen.current) return null;
-  if (on || !last.current) last.current = o.get();
-  const C = SHEETS[kind];
-  return <C key={kind + ':' + (last.current.key || '')} m={last.current} />;
+  if (on || !last.current) last.current = sp.o.get();
+  const C = SHEETS[sp.kind], m = last.current;
+  if (!m) return null;
+  return <ActionsCtx.Provider value={sp.actions}><C key={sp.kind + ':' + (m.key || '')} m={m} /></ActionsCtx.Provider>;
 }
-const lives = new WeakSet();
 export function live(container, kind, o, actions) {
   if (!container) return;
-  if (!lives.has(container) || !roots.get(container)) { lives.add(container); mount(container, <Live kind={kind} o={o} />, actions); }
-  else bump(o.topic);
+  let sp = specs.get(container);
+  if (sp && sp.kind === kind && roots.get(container)) { sp.o = o; sp.actions = actions; bump(sp.topic); return; }
+  sp = { kind, o, actions, topic: 'live' + (++liveSeq) }; specs.set(container, sp);
+  mount(container, <Live key={sp.topic} c={container} />, actions);
 }
+// 화면을 한꺼번에 다시 그리기(본체 상태를 크게 바꾼 뒤): 모든 살아 있는 화면에 신호
+export function bumpAll() { for (let i = 1; i <= liveSeq; i++) bump('live' + i); }
 export { bump };
 export function unmountSheet(container) {
   const root = roots.get(container); if (!root) return;
@@ -112,7 +121,7 @@ export { setProfileOpener } from './profile.js';
 export { parseHash } from './Frame.jsx';
 export { runBack } from './backstack.js';
 export { chatBottom } from './Chat.jsx';
-export const version = 'react-31';
+export const version = 'react-32';
 export * as chatData from './data/chatSync.js';   // 채팅 데이터 계층 (host.js에서 GiaReact.chatData로 씀)
 export * as feedData from './data/feedData.js';   // 피드 데이터 계층
 export * as familyData from './data/familyData.js';   // 가족 데이터 계층

@@ -1,18 +1,18 @@
 A0 DIFF 2758 2737
   orig : tton><button class=tchip data-s=첫날 type=button>＋ #첫날</button><button class=tchip data-s=산책 type=button>＋ #산책</button></div></div><label>날짜 (앨범·캘린더에 표시될 날)</label><input id=upDate type=date></input><label>누가 볼 수 있나요? (공개 범위)</label><div class=vispick><select id=upVis><option>🔒 엄마·아빠만</option><option>
   react: tton><button class=tchip data-s=첫날 type=button>＋ #첫날</button><button class=tchip data-s=산책 type=button>＋ #산책</button></div></div><input id=upDate readonly= type=hidden></input><label>누가 볼 수 있나요? (공개 범위)</label><div class=vispick><select id=upVis><option>🔒 엄마·아빠만</option><option>👨‍👩‍👧 가족까지</option><o
-A1 DIFF 2992 3077
-  orig : tton><button class=tchip data-s=첫날 type=button>＋ #첫날</button><button class=tchip data-s=산책 type=button>＋ #산책</button></div></div><label>날짜 (앨범·캘린더에 표시될 날)</label><input id=upDate type=date></input><label>누가 볼 수 있나요? (공개 범위)</label><div class=vispick><select id=upVis><option>🔒 엄마·아빠만</option><option>
-  react: tton><button class=tchip data-s=첫날 type=button>＋ #첫날</button><button class=tchip data-s=산책 type=button>＋ #산책</button></div></div><button class=dateline id=upDateLine type=button>📅 12월 20일 (일)<span class=muted>· 오늘 · 바꾸기</span></button><input id=upDate readonly= type=hidden></input><label>누가 볼 수 있나요?
+A1 DIFF 2992 3159
+  orig : >올려도 돼요 ✍️</p><div class=prev id=upPrev><div class=pv data-ei=0><img src=BLOB></img><button class=pv-edit type=button>✏️</button></div><div class=pv data-ei=1><video playsinline= preload=metadata src=BLOB#t=0.1></video><span>🎬</span><button class=pv-edit type=button>✂️</button></div></div><p class=m
+  react: >올려도 돼요 ✍️</p><div class=prev id=upPrev><div class=pv data-ei=0><img src=BLOB></img><button class=pv-edit type=button>✏️</button><button class=pv-x type=button>✕</button></div><div class=pv data-ei=1><video playsinline= preload=metadata src=BLOB#t=0.1></video><span>🎬</span><button class=pv-edit type
 Adate SAME | 2026-12-20 | 
-A2 DIFF 2992 3077
-  orig : tton><button class=tchip data-s=첫날 type=button>＋ #첫날</button><button class=tchip data-s=산책 type=button>＋ #산책</button></div></div><label>날짜 (앨범·캘린더에 표시될 날)</label><input id=upDate type=date></input><label>누가 볼 수 있나요? (공개 범위)</label><div class=vispick><select id=upVis><option>🔒 엄마·아빠만</option><option>
-  react: tton><button class=tchip data-s=첫날 type=button>＋ #첫날</button><button class=tchip data-s=산책 type=button>＋ #산책</button></div></div><button class=dateline id=upDateLine type=button>📅 12월 20일 (일)<span class=muted>· 오늘 · 바꾸기</span></button><input id=upDate readonly= type=hidden></input><label>누가 볼 수 있나요?
+A2 DIFF 2992 3159
+  orig : >올려도 돼요 ✍️</p><div class=prev id=upPrev><div class=pv data-ei=0><img src=BLOB></img><button class=pv-edit type=button>✏️</button></div><div class=pv data-ei=1><video playsinline= preload=metadata src=BLOB#t=0.1></video><span>🎬</span><button class=pv-edit type=button>✂️</button></div></div><p class=m
+  react: >올려도 돼요 ✍️</p><div class=prev id=upPrev><div class=pv data-ei=0><img src=BLOB></img><button class=pv-edit type=button>✏️</button><button class=pv-x type=button>✕</button></div><div class=pv data-ei=1><video playsinline= preload=metadata src=BLOB#t=0.1></video><span>🎬</span><button class=pv-edit type
 Awho1 SAME | 지금 볼 수 있는 가족 3명: 아빠, 엄마, 외할머니<br><small>※ 엄마쪽 <b>친척</b>에게만 보여요. 반대쪽 가족에게는 <b>보이지 않아요</b>. 엄마·아빠는 항상 모두 봐요.</small> | 
 Awho2 SAME | 선택한 <b>1명</b>만 볼 수 있어요: 엄마 | 
-A3 DIFF 3115 3200
-  orig : tton><button class=tchip data-s=첫날 type=button>＋ #첫날</button><button class=tchip data-s=산책 type=button>＋ #산책</button></div></div><label>날짜 (앨범·캘린더에 표시될 날)</label><input id=upDate type=date></input><label>누가 볼 수 있나요? (공개 범위)</label><div class=vispick><select id=upVis><option>🔒 엄마·아빠만</option><option>
-  react: tton><button class=tchip data-s=첫날 type=button>＋ #첫날</button><button class=tchip data-s=산책 type=button>＋ #산책</button></div></div><button class=dateline id=upDateLine type=button>📅 12월 20일 (일)<span class=muted>· 오늘 · 바꾸기</span></button><input id=upDate readonly= type=hidden></input><label>누가 볼 수 있나요?
+A3 DIFF 3115 3282
+  orig : >올려도 돼요 ✍️</p><div class=prev id=upPrev><div class=pv data-ei=0><img src=BLOB></img><button class=pv-edit type=button>✏️</button></div><div class=pv data-ei=1><video playsinline= preload=metadata src=BLOB#t=0.1></video><span>🎬</span><button class=pv-edit type=button>✂️</button></div></div><p class=m
+  react: >올려도 돼요 ✍️</p><div class=prev id=upPrev><div class=pv data-ei=0><img src=BLOB></img><button class=pv-edit type=button>✏️</button><button class=pv-x type=button>✕</button></div><div class=pv data-ei=1><video playsinline= preload=metadata src=BLOB#t=0.1></video><span>🎬</span><button class=pv-edit type
 Aclosed SAME | True | 
 Aerr SAME | ['업로드 실패: 볼 사람을 한 명 이상 선택해주세요', '다시 시도'] | 
 C0 DIFF 3449 3523

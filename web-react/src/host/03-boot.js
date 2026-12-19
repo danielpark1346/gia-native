@@ -30,7 +30,7 @@ function hydrateCache() {
 function show(id) {
   SCR.cur = id;renderScreens();return;
 }
-function renderScreens() { GiaReact.openSheet(document.getElementById('screensSlot'), 'screens', { key: 'scr', ...SCR }, SCREEN_ACT); }
+function renderScreens() { GiaReact.live(document.getElementById('screensSlot'), 'screens', { get: () => ({ key: 'scr', ...SCR }) }, SCREEN_ACT); }
 function bootFail(why, soft) {
   if (!soft) BOOT_HARD_FAIL = true;
   try { window.giaLogError && window.giaLogError('boot', why && (why.message || why), why && why.stack, 'boot'); } catch (_) {}

@@ -62,7 +62,7 @@ function stkSet(v) {
 }
 // 고정 틀의 글자 한 조각: React면 Text 부품으로, 아니면 textContent
 function setText(el, text) {
-  if (!el) return;GiaReact.openSheet(el, 'text', { key: 't', text: String(text ?? '') }, {});
+  if (!el) return;GiaReact.live(el, 'text', { get: () => ({ key: 't', text: String(text ?? '') }) }, {});
 }
 function fileToB64(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); }); }
 function openDateGallery(date, idx) {

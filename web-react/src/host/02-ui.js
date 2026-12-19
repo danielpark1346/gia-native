@@ -1,17 +1,16 @@
 /* 화면 틀 (모달·바텀시트·토스트·탭·스크롤 등 React 화면 연결) */
 function renderPanes() {
   let tab = 'album'; try { tab = S.tab || 'album'; } catch (_) {}
-  GiaReact.openSheet(document.getElementById('main'), 'panes', { key: 'pn', tab, panes: PANE_IDS, scroll: PANE_SCROLL },
-    { swipe: v => { if (S.albumView !== v) { S.albumView = v; LS.set('jia_albumview', v); renderAlbum(); reloadPosts(); mainTop(); } } });
+  GiaReact.live(document.getElementById('main'), 'panes', { get: () => ({ key: 'pn', tab, panes: PANE_IDS, scroll: PANE_SCROLL }) }, { swipe: v => { if (S.albumView !== v) { S.albumView = v; LS.set('jia_albumview', v); renderAlbum(); reloadPosts(); mainTop(); } } });
 }
 
 function mainTop() {
     return mainScroll({ top: true });
 }
 
-function renderLayers() { GiaReact.openSheet(document.getElementById('layerSlot'), 'layers', { key: 'ly', dev: LY.dev, prog: LY.prog && { ...LY.prog }, sv: LY.sv.slice(), cmt: LY.cmt.slice(), ped: LY.ped.slice() }, {}); }
-function renderModalFrame() { GiaReact.openSheet(document.getElementById('modalSlot'), 'modalFrame', { key: 'mf', ...RF.modal }, { backdrop: () => closeModal() }); }
-function renderToasts() { GiaReact.openSheet(document.getElementById('toastSlot'), 'toasts', { key: 'ts', list: RF.toasts.slice() }, {}); }
+function renderLayers() { GiaReact.live(document.getElementById('layerSlot'), 'layers', { get: () => ({ key: 'ly', dev: LY.dev, prog: LY.prog && { ...LY.prog }, sv: LY.sv.slice(), cmt: LY.cmt.slice(), ped: LY.ped.slice() }) }, {}); }
+function renderModalFrame() { GiaReact.live(document.getElementById('modalSlot'), 'modalFrame', { get: () => ({ key: 'mf', ...RF.modal }) }, { backdrop: () => closeModal() }); }
+function renderToasts() { GiaReact.live(document.getElementById('toastSlot'), 'toasts', { get: () => ({ key: 'ts', list: RF.toasts.slice() }) }, {}); }
 
 /* ---------- 유틸 ---------- */
 function $(s, el = document) {
@@ -55,22 +54,20 @@ function openDevPicker() {
 }
 function renderTabsR() {   // 탭 바 (Shell.jsx Tabs)
   try { void SEC_TABS; } catch (_) { return; }   // 스크립트가 아직 다 안 읽혔으면 다음 기회에
-  GiaReact.openSheet($('#tabs'), 'tabs', { key: 'tb', badge: S.me ? totalUnread() : 0, tabs: SHELL_ICONS.tabs.map(x => ({ ...x,
+  GiaReact.live($('#tabs'), 'tabs', { get: () => ({ key: 'tb', badge: S.me ? totalUnread() : 0, tabs: SHELL_ICONS.tabs.map(x => ({ ...x,
     label: x.t === 'today' ? `${S.fam ? shortName() : '지아'}의 하루` : x.label, on: S.tab === x.t,
-    dot: SEC_TABS.includes(x.t) ? ((S.unseen?.[x.t] || 0) > 0 && S.tab !== x.t) : null })) }, { go: t => setTab(t) });
+    dot: SEC_TABS.includes(x.t) ? ((S.unseen?.[x.t] || 0) > 0 && S.tab !== x.t) : null })) }) }, { go: t => setTab(t) });
 }
 function renderTopRight() {   // 상단 오른쪽 (Shell.jsx TopRight)
   if (!S.me) return; try { void ADD_ICONS; } catch (_) { return; }
   const a = addAction();
-  GiaReact.openSheet($('#meBox'), 'topRight', { key: 'tr', icons: SHELL_ICONS.top, bellDot: !!S._bellDot,
+  GiaReact.live($('#meBox'), 'topRight', { get: () => ({ key: 'tr', icons: SHELL_ICONS.top, bellDot: !!S._bellDot,
     me: { url: avUrl(S.me.user_id) || '', initial: (S.me.nickname || '나').slice(0, 1), name: S.me.nickname },
-    add: { hidden: !a, title: a ? a.title : '사진·영상 올리기', svg: ADD_ICONS[a ? a.icon : 'plus'] } },
-    { settings: () => openSettings(), bell: () => openNotiInbox(), me: () => openProfile(S.me.user_id), run: () => { const x = addAction(); if (x) x.run(); } });
+    add: { hidden: !a, title: a ? a.title : '사진·영상 올리기', svg: ADD_ICONS[a ? a.icon : 'plus'] } }) }, { settings: () => openSettings(), bell: () => openNotiInbox(), me: () => openProfile(S.me.user_id), run: () => { const x = addAction(); if (x) x.run(); } });
 }
 function renderChatInput() {   // 채팅 입력창 (Shell.jsx ChatInput)
   let pend = 0; try { pend = pendImgs.length + pendStk.length; } catch (_) { return; }
-  GiaReact.openSheet($('#chatFormSlot'), 'chatInput', { key: 'ci', icons: SHELL_ICONS.chat, placeholder: S._chatPh || '메시지 입력', pend, focusN: _chatFocusN, desktop: () => matchMedia('(min-width:901px)').matches },
-    { send: body => chatSend(body), files: e => addPendFiles(e), plus: () => openChatAttach(), stk: () => { renderStk(); stkSet('toggle'); },
+  GiaReact.live($('#chatFormSlot'), 'chatInput', { get: () => ({ key: 'ci', icons: SHELL_ICONS.chat, placeholder: S._chatPh || '메시지 입력', pend, focusN: _chatFocusN, desktop: () => matchMedia('(min-width:901px)').matches }) }, { send: body => chatSend(body), files: e => addPendFiles(e), plus: () => openChatAttach(), stk: () => { renderStk(); stkSet('toggle'); },
       typing: () => sendTyping(), focused: () => { setTimeout(scrollChat, 100); setTimeout(scrollChat, 350); } });
 }
 // 채팅 아래 줄들 (Frame.jsx ChatBars): 입력 중 · 답장 · 보낼 사진 · 스티커 패널
@@ -78,7 +75,7 @@ function renderChatBars() {
   let pend = null; try { if (pendImgs.length || pendStk.length) pend = { key: 'pb', stk: [...pendStk], files: pendImgs.map(f => { const img = f.type.startsWith('image/'); return { img, name: f.name, url: img ? (f._u || (f._u = URL.createObjectURL(f))) : '' }; }) }; } catch (_) { return; }
   const reply = replyTo ? { name: nameOf(replyTo.reply_uid), text: replyTo.reply_text } : null;
   const typing = RF.typing.length ? { names: RF.typing } : null;
-  GiaReact.openSheet($('#chatBarsSlot'), 'chatBars', { key: 'cb', typing, reply, pend, stk: { open: RF.stkOpen, ids: RF.stkReady ? Array.from({ length: STK_N }, (_, i) => String(i + 1).padStart(2, '0')) : null } }, {
+  GiaReact.live($('#chatBarsSlot'), 'chatBars', { get: () => ({ key: 'cb', typing, reply, pend, stk: { open: RF.stkOpen, ids: RF.stkReady ? Array.from({ length: STK_N }, (_, i) => String(i + 1).padStart(2, '0')) : null } }) }, {
     cancel: () => clearReply(),
     remove: i => { const f = pendImgs[i]; if (f && f._u) URL.revokeObjectURL(f._u); pendImgs.splice(i, 1); renderPendBar(); },
     edit: i => { const f = pendImgs[i]; if (!f || !f.type.startsWith('image/')) return; openPhotoEditor(f, blob => { const nf = editedFile(blob); if (f._u) URL.revokeObjectURL(f._u); pendImgs[i] = nf; renderPendBar(); }); },
@@ -87,14 +84,13 @@ function renderChatBars() {
 }
 
 function renderFab(hidden) {
-    return GiaReact.openSheet($('#fabSlot'), 'fab', { key: 'f', hidden }, { run: () => openNewPost() });
+    return GiaReact.live($('#fabSlot'), 'fab', { get: () => ({ key: 'f', hidden }) }, { run: () => openNewPost() });
 }   // 떠 있는 ＋ (Shell.jsx Fab)
 
 function renderHeader() {
   applyRoleUI();
   const n = ageDays(dkey(new Date()));
-  GiaReact.openSheet($('#babyWrap'), 'wordmark', { key: 'w', text: 'Gia', title: S.fam.baby_name, dev: S.me?.phone === DEV_PHONE },
-    { devToggle: () => { if (S.dev) setDev(null); else openDevPicker(); } });
+  GiaReact.live($('#babyWrap'), 'wordmark', { get: () => ({ key: 'w', text: 'Gia', title: S.fam.baby_name, dev: S.me?.phone === DEV_PHONE }) }, { devToggle: () => { if (S.dev) setDev(null); else openDevPicker(); } });
   applyBabyTheme();
   renderTopRight();renderTabsR();renderFeedR();
   document.title = 'Gia';
@@ -140,7 +136,7 @@ function renderFilter() {
     const raw = [['all', '#전체'], ['baby', '#' + babyTagName()], ...popularTags().map(t => ['t:' + t, '#' + t])];
     const its = raw.map(([k, t]) => { S.albumFilter = k; const n = S.posts.filter(matchFilter).length; S.albumFilter = save; return { k, t, n, on: save === k }; });
     S.albumFilter = items.some(i => i[0] === save) ? save : 'all';
-    GiaReact.openSheet($('#albumFilter'), 'filter', { key: 'f', items: its }, { pick: k => { S.albumFilter = k; renderAlbum(); mainTop(); } });
+    GiaReact.live($('#albumFilter'), 'filter', { get: () => ({ key: 'f', items: its }) }, { pick: k => { S.albumFilter = k; renderAlbum(); mainTop(); } });
     return;
   }
 }
@@ -226,13 +222,13 @@ function reactChatHead() {
     const HF = homeFam(), hasX = (S.overview || []).some(o => o.family_id !== HF);
     if (S.inboxFilter === 'xspace' && !hasX) S.inboxFilter = 'all';
     const ppl = pplList().map(p => ({ uid: p.uid, nick: p.nick, on: p.on, chon: CHON[p.chon ?? 99]?.n || '', url: avUrl(p.uid) || '' }));
-    return GiaReact.openSheet(h, 'chatHead', { key: 'ch', view: 'inbox', filter: S.inboxFilter || 'all', unread: totalUnread(), hasX, ppl, newSvg: NEWMSG_SVG }, {
+    return GiaReact.live(h, 'chatHead', { get: () => ({ key: 'ch', view: 'inbox', filter: S.inboxFilter || 'all', unread: totalUnread(), hasX, ppl, newSvg: NEWMSG_SVG }) }, {
       filter: f => { S.inboxFilter = f; const ib = $('#inbox'); if (ib) ib._sig = null; reactChatHead(); renderInbox(); }, newChat: () => openNewChat() });
   }
   const dm = S.room.startsWith('dm:'), p = dm ? roomPeer(S.room) : null, ppl = pplList();
-  GiaReact.openSheet(h, 'chatHead', { key: 'ch', view: 'room', invSvg: ADD_ICONS.inv, infoSvg: INFO_SVG, room: { peerUid: dm && p ? p.user_id : null, av: roomAvModel(S.room, false), name: roomName(S.room),
+  GiaReact.live(h, 'chatHead', { get: () => ({ key: 'ch', view: 'room', invSvg: ADD_ICONS.inv, infoSvg: INFO_SVG, room: { peerUid: dm && p ? p.user_id : null, av: roomAvModel(S.room, false), name: roomName(S.room),
       family: S.room === 'family', onTitle: `가족 ${ppl.length}명 · 접속 중 ${ppl.filter(x => x.on).length}명`, dm, online: !!(p && isOnline(p.phone)),
-      count: roomPhones(S.room).length, onCount: roomPhones(S.room).filter(isOnline).length, canInvite: S.room !== 'family' || isParent() } }, {
+      count: roomPhones(S.room).length, onCount: roomPhones(S.room).filter(isOnline).length, canInvite: S.room !== 'family' || isParent() } }) }, {
     back: async () => { S.chatView = 'inbox'; stkSet(false); if (VFAM) { restoreVFAM(); renderChatAll(); try { await loadOverview(); } catch (_) {} } renderChatAll(); },
     info: () => openRoomInfo(S.room), invite: () => inviteToRoom(S.room) });
 }
@@ -267,7 +263,7 @@ function renderChat(forceBottom) {
     const sig = model.empty ? 'empty:' + JSON.stringify(model.empty) : (model.hasOlder ? 'o' : '') + model.items.map(x => x.sig || x.key + x.sep).join('|');
     const changed = _chatSig !== sig; if (changed) { _chatSig = sig; _chatRev++; }
     if (forceBottom) _chatForce++;
-    if (changed || forceBottom || _chatKeep !== _chatKeepDone) { _chatKeepDone = _chatKeep; GiaReact.renderChat(box, { ...model, rev: _chatRev, force: _chatForce, keep: _chatKeep }, chatActions); }
+    if (changed || forceBottom || _chatKeep !== _chatKeepDone) { _chatKeepDone = _chatKeep; GiaReact.live(box, 'chatRoom', { get: () => ({ ...model, rev: _chatRev, force: _chatForce, keep: _chatKeep }) }, chatActions); }
     if (model.empty) { renderBadge(); return; }
     markRead(); renderBadge();
     return;
@@ -349,7 +345,7 @@ function renderPeople() {
 function renderInstall() {
   const sl = document.getElementById('installSlot'); if (!sl) return;
   const { steps, btn, arrow, press } = installModel();
-  GiaReact.openSheet(sl, 'install', { key: 'inst', open: INST.open, steps, btn, arrow }, {
+  GiaReact.live(sl, 'install', { get: () => ({ key: 'inst', open: INST.open, steps, btn, arrow }) }, {
     press: () => press && press(),
     skip: () => { try { sessionStorage.setItem('jia_inst_skip', '1'); } catch (_) {} showInstall(false); } });
 }
@@ -360,8 +356,8 @@ function openIosGuide() {
 // React 앱 장치 (Frame.jsx AppEnv): 채팅 모드 표시 + 키보드·뒤로가기·붙여넣기·영상 하나만·전화번호 하이픈
 function renderAppEnv() {
   try { void IS_NATIVE; } catch (_) { return; }   // 스크립트 다 읽기 전 호출이면 끝에서 한 번에 그림
-  GiaReact.openSheet(document.getElementById('appEnvSlot'), 'appEnv', { key: 'env', native: IS_NATIVE, tab: S.tab, inRoom: S.chatView === 'room', body: { ...RF.body }, chatMode: S.tab === 'chat',
-    roomMode: S.tab === 'chat' && S.chatView === 'room' && RF.inbox !== true, inboxMode: RF.inbox == null ? null : RF.inbox }, {
+  GiaReact.live(document.getElementById('appEnvSlot'), 'appEnv', { get: () => ({ key: 'env', native: IS_NATIVE, tab: S.tab, inRoom: S.chatView === 'room', body: { ...RF.body }, chatMode: S.tab === 'chat',
+    roomMode: S.tab === 'chat' && S.chatView === 'room' && RF.inbox !== true, inboxMode: RF.inbox == null ? null : RF.inbox }) }, {
     fmtPhone: fmtPhoneLive, inRoom: () => !!(S.me && S.chatView === 'room'),
     addFiles: fs => { fs.forEach(f => pendImgs.push(f)); renderPendBar(); focusChatIn(); },
     scrollChatInRoom: anyTab => { if (S.chatView === 'room' && (anyTab || S.tab === 'chat')) scrollChat(); },

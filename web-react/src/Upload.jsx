@@ -111,8 +111,11 @@ export function NewPost({ m }) {
     let fs = [...e.target.files].slice(0, 20);
     const big = fs.filter(f => isVideo(f) && f.size > m.maxVideoMB * 1048576);
     setErr(big.length ? `${big.length}개 영상이 ${m.maxVideoMB}MB를 넘어서 빠졌어요. 짧게 잘라서 올려주세요.` : '');
-    fs = fs.filter(f => !big.includes(f)); setFiles(fs);
-    // 게시물 날짜 기본값: 사진 속 촬영 정보로 가장 먼저 찍은 날 (없으면 예전처럼 파일 시각이 하루 넘게 지났을 때만)
+    fs = fs.filter(f => !big.includes(f)); setFiles(fs); autoDate(fs);
+  };
+  // 게시물 날짜 기본값: 사진 속 촬영 정보로 가장 먼저 찍은 날 (없으면 예전처럼 파일 시각이 하루 넘게 지났을 때만). 사진을 빼도 다시 맞춤
+  const autoDate = fs => {
+    if (!fs.length) { if (dsrc !== 'edit') { setDate(m.today); setDsrc('today'); } return; }
     captureTimes(fs).then(ts => {
       const known = ts.filter(Boolean);
       if (dsrc === 'edit') return;   // 직접 고른 날짜는 그대로
@@ -121,6 +124,7 @@ export function NewPost({ m }) {
       if (oldest < Date.now() - 864e5) { setDate(act.dkey(oldest)); setDsrc('file'); } else { setDate(m.today); setDsrc('today'); }
     });
   };
+  const dropFile = i => { const fs = files.filter((_, j) => j !== i); setFiles(fs); autoDate(fs); };   // ✕: 이 사진·영상은 안 올림
   const go = async () => {
     setBtn(''); setErr('');
     const tags = tagRef.current.get(cap);
@@ -139,7 +143,7 @@ export function NewPost({ m }) {
       <div className="sheet-h"><h3>새 게시물</h3><Close /></div>
       <label className="drop">📷 🎬 사진·영상 선택 (선택 · 여러 개 가능)<input id="upFiles" type="file" accept="image/*,video/*" multiple hidden onChange={pick} /></label>
       <p className="muted" style={{ margin: '6px 2px 0' }}>사진·영상 없이 <b>글만</b> 올려도 돼요 ✍️</p>
-      <FilePrev id="upPrev" files={files} attr="data-ei" onEdit={editFile} />
+      <FilePrev id="upPrev" files={files} attr="data-ei" onEdit={editFile} onX={dropFile} />
       <p className="muted" style={{ margin: '6px 2px 0' }}>영상 크기 제한 없어요. 큰 영상은 올라가는 데 시간이 걸리니 <b>와이파이</b>에서 올려주세요. 중간에 끊기면 같은 영상을 다시 고르면 이어서 올라가요.</p>
       <label>해시태그</label>
       <TagEditor ref={tagRef} id="upTags" env={m.tagEnv} />

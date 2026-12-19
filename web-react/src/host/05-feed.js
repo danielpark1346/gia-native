@@ -2,7 +2,7 @@
 function focusCard(pid, block, hl) {
   FEED_FOCUS = { pid, block, hl, n: (FEED_FOCUS ? FEED_FOCUS.n : 0) + 1 };renderAlbum();return;
 }
-function renderViewerFrame() { GiaReact.openSheet(document.getElementById('viewerSlot'), 'viewerFrame', { key: 'vf', ...RF.viewer }, RF.viewerAct); }
+function renderViewerFrame() { GiaReact.live(document.getElementById('viewerSlot'), 'viewerFrame', { get: () => ({ key: 'vf', ...RF.viewer }) }, RF.viewerAct); }
 
 // 짧은 표시 라벨
 function visLabel(max_chon, vis_side) {
@@ -47,8 +47,7 @@ function ageDays(k) {
 }
 
 function renderAlbumBar() {   // 앨범 위쪽 줄 (Shell.jsx AlbumBar)
-  GiaReact.openSheet($('#albumBar'), 'albumBar', { key: 'ab', view: S.albumView === 'grid' ? 'grid' : 'feed' },
-    { view: v => { S.albumView = v; LS.set('jia_albumview', v); renderAlbum(); reloadPosts(); mainTop(); }, cal: () => openAlbumCal() });
+  GiaReact.live($('#albumBar'), 'albumBar', { get: () => ({ key: 'ab', view: S.albumView === 'grid' ? 'grid' : 'feed' }) }, { view: v => { S.albumView = v; LS.set('jia_albumview', v); renderAlbum(); reloadPosts(); mainTop(); }, cal: () => openAlbumCal() });
 }
 function focusChatIn() {
   _chatFocusN++;renderChatInput();
@@ -276,28 +275,29 @@ function ggNewest() {
 }
 
 function renderAlbum() {
-  const box = $('#feed');
   S.albumFilter ||= 'all';S.albumView ||= (LS.get('jia_albumview', 'feed'));
   renderFilter();renderStories();
   renderAlbumBar();
+  // 앨범 피드: 살아 있는 화면. 목록 정렬·날짜 묶기는 화면이 보일 때 albumModel()이 계산
+  GiaReact.live($('#feed'), 'feed', { get: albumModel, isOn: () => S.tab === 'album' }, feedActions);   // 더 불러오기·영상 재생·링크 미리보기는 Feed.jsx가
+}
+// 앨범 화면 값: 피드=올린 순서(게시일 헤더), 앨범=사진마다 찍은 날짜 칸
+function albumModel() {
   const feedView = S.albumView !== 'grid';
   let list = S.posts.filter(matchFilter);
   list = feedView
-    ? [...list].sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))                                   // 피드=게시순
-    : albumByShot(list);   // 앨범=사진마다 찍은 날짜 칸으로 (한 게시물이 여러 날이면 날짜별로 나뉨)
-  if (!list.length && !S.postsHasMore) {
-    GiaReact.renderFeed(box, { view: S.albumView === 'grid' ? 'grid' : 'feed', empty: S.albumFilter === 'daily' ? '아직 #일상 게시물이 없어요.' : S.albumFilter === 'baby' ? `아직 ${CAT.baby.tag()} 게시물이 없어요.` : '아직 게시물이 없어요.', groups: [] }, feedActions);return;
-  }
+    ? [...list].sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))
+    : albumByShot(list);
+  if (!list.length && !S.postsHasMore) return { view: S.albumView === 'grid' ? 'grid' : 'feed', empty: S.albumFilter === 'daily' ? '아직 #일상 게시물이 없어요.' : S.albumFilter === 'baby' ? `아직 ${CAT.baby.tag()} 게시물이 없어요.` : '아직 게시물이 없어요.', groups: [] };
   const pdate = t => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
-  const gkey = p => feedView ? pdate(p.created_at) : p.taken_on;   // 피드=게시일 헤더, 앨범=촬영일 헤더
+  const gkey = p => feedView ? pdate(p.created_at) : p.taken_on;
   const groups = [];
   for (const p of list) {
     const k = gkey(p);
     const g = groups[groups.length - 1];
     if (g && g.k === k) g.items.push(p); else groups.push({ k, items: [p] });
   }
-  GiaReact.renderFeed(box, feedModel(groups, S.albumView === 'grid' ? 'grid' : 'feed'), feedActions);   // 더 불러오기·영상 재생·링크 미리보기는 Feed.jsx가
-  return;
+  return feedModel(groups, feedView ? 'feed' : 'grid');
 }
 
 // 앨범 보기: 사진마다 찍은 날(taken_at, 없으면 게시물 날짜)로 나눠 날짜 칸에 넣음.
