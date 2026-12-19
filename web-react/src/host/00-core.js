@@ -67,6 +67,7 @@ const DIAPER = { pee:'소변', poo:'대변', both:'소변+대변' };
 
 /* ---------- 상태 ---------- */
 let sb, channel, deferredInstall = null;
+const FAM_CH = {};   // 가족별 비공개 실시간 채널 (접속중·입력중)
 const S = { me:null, members:{}, babies:[], babyId:null, fam:{ baby_name:'박지아', baby_first:'지아', baby_surname:'박', baby_gender:null, emoji_set:{}, baby_birth:null, feed_interval_min:180 },
   posts:[], urls:{}, stories:[], storySeen:new Set(), storyLikes:new Set(), storyLikeCnt:{}, storyCmtCnt:{}, logDate: dkey(new Date()), logs:[], feeds:[], msgs:[], online:new Set(),
   tab:'album', unread:0, calMonth:null, extra:0, unseen:{}, notis:[], godView:null, health:null, bottle:{ kind:'formula', ml:60, mode:'timer', start:null } };

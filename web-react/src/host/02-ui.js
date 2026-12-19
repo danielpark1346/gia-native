@@ -390,7 +390,7 @@ function routeTo(r) { if (!r) return;
   if (r.kind === 'room') { setTab('chat'); openRoom(r.val); } else if (r.kind === 'post') goToPost(r.val); else if (r.kind === 'log') goToLog(r.val);
   else if (r.kind === 'calev') goToCalEvent(r.val); else if (r.kind === 'tab') setTab(r.val); }
 function sendTyping() { if (!channel || S.chatView !== 'room') return; const now = Date.now(); if (now - _typingAt < 1500) return; _typingAt = now;
-  try { channel.send({ type: 'broadcast', event: 'typing', payload: { room: S.room, uid: S.me.user_id, nick: S.me.nickname } }); } catch (e) {} }
+  famTyping({ room: S.room, uid: S.me.user_id, nick: S.me.nickname }); }
 function renderTyping() {
   const bar = $('#typingBar');if (!bar) return;const now = Date.now();const t = S.typing[S.room] || {};
   Object.keys(t).forEach(u => { if (t[u].until <= now) delete t[u]; });

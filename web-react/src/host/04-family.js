@@ -181,7 +181,7 @@ function openRename() {
   return openReactSheet('rename', { key: 'ren', nick: S.me.nickname }, {
     save: async v => { const { error } = await DB.rpc.setNickname({ p_nickname: v }); if (error) return error.message;
       S.me.nickname = v; await loadMembers(); renderHeader(); renderAlbum(); renderChat(); renderDay();
-      channel?.track({ nickname: v, at: Date.now() }); closeModal(); toast('이름을 바꿨어요'); return null; } });
+      famTrack({ nickname: v, at: Date.now() }); closeModal(); toast('이름을 바꿨어요'); return null; } });
 }
 
 async function prefetchViewed() {

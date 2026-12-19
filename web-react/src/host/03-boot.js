@@ -375,13 +375,35 @@ function routeHash() {
   return routeTo(GiaReact.parseHash(location.hash));
 }
 
+/* 접속중 표시·입력중은 가족별 비공개 채널(fam:<가족id>)로 — 내가 속한 가족마다 하나씩.
+   (예전엔 전체 사용자가 채널 하나('family-room')를 같이 써서 다른 가족의 접속자 이름·입력중이 섞여 보였고,
+    사람이 늘수록 접속 변화가 모든 사람에게 퍼졌음) */
+function joinFamChannels() {
+  const fams = [...new Set([...(S.spaces || []).map(s => s.family_id), ACTIVE_FAM].filter(Boolean))];
+  const sync = debounce(() => {
+    const on = new Set();
+    Object.values(FAM_CH).forEach(ch => { try { Object.keys(ch.presenceState()).forEach(u => on.add(u)); } catch (_) {} });
+    S.online = on; renderPeople();
+  }, 300);
+  fams.forEach(fid => {
+    if (FAM_CH[fid]) return;
+    const ch = DB.realtime.famChannel(fid, { config: { presence: { key: S.me.user_id } } });
+    FAM_CH[fid] = ch;
+    ch.on('presence', { event: 'sync' }, sync)
+      .on('broadcast', { event: 'typing' }, ({ payload: t }) => { if (!t || t.uid === S.me?.user_id) return;
+        if ((VFAM || ACTIVE_FAM) !== fid) return;   // 지금 보고 있는 가족의 방 입력중만
+        (S.typing[t.room] ||= {})[t.uid] = { nick: t.nick, until: Date.now() + 3500 };
+        if (t.room === S.room && S.chatView === 'room') renderTyping(); })
+      .subscribe(async st => { if (st === 'SUBSCRIBED') { try { await ch.track({ nickname: S.me.nickname, at: Date.now() }); } catch (_) {} } });
+  });
+}
+function famTrack(meta) { Object.values(FAM_CH).forEach(ch => { try { ch.track(meta); } catch (_) {} }); }
+function famTyping(payload) { const ch = FAM_CH[VFAM || ACTIVE_FAM]; if (!ch) return; try { ch.send({ type: 'broadcast', event: 'typing', payload }); } catch (_) {} }
+
 function subscribe() {
-  channel = DB.realtime.channel({ config: { presence: { key: S.me.user_id } } });
+  joinFamChannels();
+  channel = DB.realtime.channel({});
   channel
-    .on('presence', { event: 'sync' }, debounce(() => { S.online = new Set(Object.keys(channel.presenceState())); renderPeople(); }, 300))
-    .on('broadcast', { event: 'typing' }, ({ payload: t }) => { if (!t || t.uid === S.me?.user_id) return;
-      (S.typing[t.room] ||= {})[t.uid] = { nick: t.nick, until: Date.now() + 3500 };
-      if (t.room === S.room && S.chatView === 'room') renderTyping(); })
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, ({ new: m }) => {
       if (VFAM) return;
       if (S.allMsgs.some(x => x.id === m.id)) return;
@@ -413,7 +435,7 @@ function subscribe() {
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'baby_logs' }, secSyncRT)
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'baby_events' }, secSyncRT)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'members' }, async () => { await loadMembers(); renderHeader(); })
-    .subscribe(async st => { if (st === 'SUBSCRIBED') await channel.track({ nickname: S.me.nickname, at: Date.now() }); });
+    .subscribe();
 }
 async function touchSeen() { try { await DB.rpc.touchSeen(); } catch (_) {} }
 function bootDone() { clearTimeout(BOOT_TIMER); const f = document.getElementById('bootFail'); if (f && !BOOT_HARD_FAIL) f.remove(); }
