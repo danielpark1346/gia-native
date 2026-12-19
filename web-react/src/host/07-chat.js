@@ -42,16 +42,6 @@ async function loadMsgVotes() {
     (data || []).forEach(v => (map[v.message_id] ||= []).push({ option_id: v.option_id, user_id: v.user_id })); }
   S.allMsgs.forEach(m => { if (m.poll) m.msg_votes = map[m.id] || []; });
 }
-function pollModel(p) {   // pollHTML과 같은 계산을 데이터로
-  if (!p.poll || !Array.isArray(p.poll.options)) return null;
-  const votes = p.post_votes || [];
-  const mine = new Set(votes.filter(v => personOf(v.user_id) === S.me.phone).map(v => v.option_id));
-  const perOpt = {}; p.poll.options.forEach(o => perOpt[o.id] = new Set());
-  votes.forEach(v => perOpt[v.option_id] && perOpt[v.option_id].add(personOf(v.user_id)));
-  const total = new Set(votes.map(v => personOf(v.user_id))).size;
-  return { q: p.poll.q, multi: !!p.poll.multi, total, seeRes: mine.size > 0,
-    options: p.poll.options.map(o => { const c = perOpt[o.id].size; return { id: o.id, text: o.text, c, pct: total ? Math.round(c / total * 100) : 0, voted: mine.has(o.id) }; }) };
-}
 
 /* ===== 게시물 수정·삭제 (인스타식: ⋯ → 수정 / 삭제) ===== */
 function personM(uid) {
@@ -193,38 +183,6 @@ function inboxRooms() {
   return [...set].map(room => ({ room, last: last(room), unread: unreadIn(room) }))
     .sort((a, b) => ((b.last?.id || 0) - (a.last?.id || 0)) || (tier(a.room) - tier(b.room)) || (S.rooms[b.room]?.created_at || '').localeCompare(S.rooms[a.room]?.created_at || ''));
 }
-function ovRowsModel(unreadOnly, external) {   // ovInbox와 같은 규칙
-  const HF = homeFam();
-  let xs = (S.overview || []).filter(o => external ? o.family_id !== HF : o.family_id === HF);
-  if (unreadOnly) xs = xs.filter(o => o.unread);
-  xs = xs.sort((a, b) => (b.last_id || 0) - (a.last_id || 0));
-  return xs.map(o => {
-    const sp = String(o.space_name || '가족').replace(/^박/, ''), mine = o.last_by && o.last_by === S.me.user_id;
-    const gb = (S.allBabies || []).find(x => x.family_id === o.family_id);
-    const gc = gb && gb.baby_gender === 'M' ? 'boy' : gb && gb.baby_gender === 'F' ? 'girl' : '';
-    const isDm = String(o.room).startsWith('dm:'), nm = o.room_name || roomLabelGeneric(o.room);
-    return { room: o.room, unread: o.unread || 0, xspace: !!external, ...(o.family_id !== ACTIVE_FAM ? { fam: o.family_id, space: sp } : {}),
-      badge: isDm ? (o.peer_avatar && urlOf(o.peer_avatar) ? { img: urlOf(o.peer_avatar) } : { text: String(nm).slice(0, 1) }) : { grp: true, text: '👨‍👩‍👧' },
-      name: nm, tag: external ? { gc, text: sp + '네' } : null,
-      preview: o.last_body ? (mine ? '나: ' : '') + o.last_body : kindPrev(o.last_kind) || '대화를 시작해보세요', ago: o.last_at ? shortAgo(o.last_at) : '' };
-  });
-}
-function inboxModel() {
-  const filter = S.inboxFilter || 'all', HF = homeFam(), atHome = ACTIVE_FAM === HF;
-  let rows = [];
-  if (atHome) {
-    const all = inboxRooms(), mine = filter === 'xspace' ? [] : filter === 'unread' ? all.filter(r => r.unread) : all;
-    rows = mine.map(r => { const lm = r.last, grp = !r.room.startsWith('dm:');
-      return { room: r.room, unread: r.unread || 0, avatar: roomAvModel(r.room), name: roomName(r.room), cnt: grp && r.room !== 'family' ? roomPhones(r.room).length : 0,
-        preview: lm ? `${isMineMsg(lm) ? '나: ' : (grp ? nameOf(lm.created_by) + ': ' : '')}${msgPreview(lm)}`
-          : r.room === 'family' ? '가족 모두와 대화해요' : r.room === 'paternal' ? '친가(아빠쪽) 가족과 대화해요' : r.room === 'maternal' ? '외가(엄마쪽) 가족과 대화해요' : grp ? `${roomPhones(r.room).length}명 · 대화를 시작해보세요` : '메시지를 보내보세요',
-        ago: lm ? shortAgo(lm.created_at) : '' }; });
-  } else if (filter !== 'xspace') rows = ovRowsModel(filter === 'unread', false);
-  const famRejoin = (atHome && filter !== 'xspace' && !inFamily() && S.famLeftSelf) ? roomAvModel('family') : null;
-  const xrows = filter === 'all' || filter === 'xspace' ? ovRowsModel(false, true) : filter === 'unread' ? ovRowsModel(true, true) : [];
-  return { rows, famRejoin, xrows, xHeader: xrows.length > 0 && filter !== 'xspace',
-    empty: (!rows.length && !famRejoin && !xrows.length) ? (filter === 'unread' ? '안 읽은 대화가 없어요' : '대화가 없어요') : '', hint: filter === 'all' };
-}
 function renderInbox() {
   {
     const model = inboxModel(); renderInboxTabs();
@@ -339,79 +297,7 @@ async function loadOlderChat() {
 }
 
 /* ===== React 채팅용 화면 모델 (renderChat·bubbleHTML·renderInbox와 같은 내용을 데이터로) ===== */
-function avModel(uid, cls) {
-    return ({
-      uid,
-      url: avUrl(uid) || '',
-      name: nameOf(uid),
-      ...(cls ? { cls } : {})
-    });
-}
 
-function roomAvModel(room, big = true, dmCls) {
-  if (room.startsWith('dm:')) { const p = roomPeer(room); return { dm: { ...(p ? avModel(p.user_id, dmCls || 'av-m') : {}), online: !!(p && isOnline(p.phone)) } }; }
-  const all = roomPhones(room).filter(p => p !== S.me.phone).map(personByPhone).filter(Boolean);
-  const ps = all.slice(0, 2);
-  return { big, people: ps.map(p => avModel(p.user_id)), extra: all.length - ps.length };
-}
-function bubbleModel(m) {
-  if (m.kind === 'image') return { kind: 'image', mid: m.id, src: dispUrl(m.media_path, 480), fallback: urlOf(m.media_path), ar: m.width && m.height ? `${m.width}/${m.height}` : '3/4' };
-  if (m.kind === 'video') return { kind: 'video', mid: m.id, src: urlOf(m.media_path), poster: m.media_poster ? urlOf(m.media_poster) : '', ar: m.width && m.height ? `${m.width}/${m.height}` : '9/16' };
-  if (m.kind === 'post') { const post = S.posts.find(x => x.id === m.post_id), au = post ? post.created_by : null;
-    return { kind: 'post', mid: m.id, postId: m.post_id || '', author: au ? avModel(au) : null, thumb: m.media_path ? urlOf(m.media_path) : '', body: m.body || '', deleted: !m.body && !m.post_id }; }
-  if (m.kind === 'storyreply') return { kind: 'storyreply', mid: m.id, thumb: m.media_path ? urlOf(m.media_path) : '', body: m.body || '' };
-  if (m.kind === 'poll' || m.poll) { const pm = (m.poll && Array.isArray(m.poll.options)) ? pollModel({ poll: m.poll, post_votes: m.msg_votes || [] }) : null; return { kind: 'poll', mid: m.id, poll: pm }; }
-  if (m.kind === 'sticker') { const sid = String(m.body || '01').replace(/[^0-9]/g, '') || '01'; return { kind: 'sticker', mid: m.id, src: `stickers/${sid.padStart(2, '0')}.webp` }; }
-  if (m.kind === 'file') return { kind: 'file', mid: m.id, url: urlOf(m.media_path), name: m.file_name || '', size: m.file_size ? fmtMB(m.file_size) : '' };
-  const eo = emojiOnly(m.body);
-  if (eo) return { kind: 'emoji', mid: m.id, level: Math.min(eo, 3), body: m.body };
-  return { kind: 'text', mid: m.id, body: m.body || '', linkUrl: firstUrlOf(m.body) || '' };
-}
-function groupModel(items, mid) {
-  const n = items.length, show = items.slice(0, 4), extra = n - show.length;
-  return { kind: 'group', mid, grp: items[0].grp, cls: n === 2 ? 'g2' : n === 3 ? 'g3' : 'g4',
-    cells: show.map((it, idx) => ({ key: it.id, src: dispUrl(it.media_path, 480), fallback: urlOf(it.media_path), more: idx === 3 && extra > 0 ? extra : 0 })) };
-}
-function chatRoomModel() {
-  const env = reactEnv();
-  if (!S.msgs.length) {
-    const dm = S.room.startsWith('dm:');
-    return { env, empty: { avatar: roomAvModel(S.room, true, 'av-xl'), name: roomName(S.room),
-      tail: S.room === 'family' ? [null, '가족 모두가 함께하는 대화방이에요.'] : dm ? ['님과의 1:1 대화예요.', null, '둘만 볼 수 있어요.'] : [null, `${roomPhones(S.room).length}명이 함께하는 단체방이에요.`] } };
-  }
-  const LIMIT = S.chatLimit || 60, full = S.msgs, ms = full.length > LIMIT ? full.slice(-LIMIT) : full;
-  const same = (a, b) => a && b && personOf(a.created_by) === personOf(b.created_by) && dkey(a.created_at) === dkey(b.created_at) && Math.abs(new Date(b.created_at) - new Date(a.created_at)) < 5 * 6e4;
-  const lastMineIdx = ms.length - 1 - [...ms].reverse().findIndex(isMineMsg);
-  const dm = S.room.startsWith('dm:'), items = [];
-  ms.forEach((m, i) => {
-    const prev = ms[i - 1];
-    if (m.grp && prev && prev.grp === m.grp) return;
-    const isGroup = !!m.grp, groupItems = isGroup ? ms.filter(x => x.grp === m.grp) : [m];
-    const lastItem = groupItems[groupItems.length - 1], lastIdx = i + groupItems.length - 1, next = ms[lastIdx + 1];
-    const newDay = !prev || dkey(prev.created_at) !== dkey(m.created_at);
-    const gap = prev && (new Date(m.created_at) - new Date(prev.created_at)) > 15 * 6e4;
-    if (newDay || gap) items.push({ key: 's' + m.id, sep: `${newDay ? fmtDate(dkey(m.created_at)) + ' ' : ''}${fmtTime(m.created_at)}` });
-    const mine = isMineMsg(m);
-    const first = newDay || gap || !same(prev, m), last = !same(lastItem, next) || (next && (new Date(next.created_at) - new Date(lastItem.created_at)) > 15 * 6e4);
-    const rx = S.rx[m.id] || [], counts = {}; rx.forEach(r => counts[r.emoji] = (counts[r.emoji] || 0) + 1);
-    const myRx = rx.find(r => personOf(r.user_id) === S.me.phone)?.emoji;
-    let seen = null;
-    if (mine && lastIdx === lastMineIdx && lastIdx === ms.length - 1) { const { seen: sn } = readersOf(lastItem); seen = { id: lastItem.id, text: sn.length ? (dm ? '읽음' : `읽음 ${sn.length}`) : '보냄' }; }
-    const r = { key: 'm' + m.id, id: m.id, mine,
-      cls: `mrow ${mine ? 'mine' : ''} ${first ? 'first' : ''} ${last ? 'last' : ''} ${rx.length ? 'hasrx' : ''} ${isGroup || m.kind === 'image' || m.kind === 'video' ? 'ismedia' : ''} ${(m.kind === 'poll' || m.poll) ? 'ispoll' : ''}`,
-      avatar: !mine && last ? avModel(m.created_by) : null,
-      name: !mine && first && !dm ? { uid: m.created_by, text: nameOf(m.created_by) } : null,
-      reply: m.reply_to ? { id: m.reply_to, name: nameOf(m.reply_uid), text: m.reply_text || '메시지' } : null,
-      bubble: isGroup ? groupModel(groupItems, m.id) : bubbleModel(m),
-      rx: rx.length ? { me: !!myRx, emojis: Object.keys(counts).slice(0, 3).join(''), n: rx.length } : null,
-      info: (last || m.edited_at) ? { edited: !!m.edited_at, time: last ? msgTimeLbl(lastItem.created_at) : '' } : null,
-      seen };
-    r.sig = JSON.stringify(r).replace(/[?&]token=[^"&]*/g, '');
-    items.push(r);
-  });
-  probeOlder(S.room);
-  return { env, hasOlder: full.length > ms.length || roomMayHaveOlder(S.room), items };
-}
 // 답장 인용을 눌렀는데 원본이 아직 안 보이면: 폰에 없으면 서버에서 그 구간을 받아오고, 보이도록 범위를 넓힘
 async function jumpLoadMsg(id) {
   const room = S.room;
@@ -549,3 +435,46 @@ async function chatSend(body) {
 function updateSend() {
   try { renderChatInput(); } catch (_) {}return;
 }
+
+/* 화면 계산 chat → src/models/chat.js (처음 쓸 때 한 번 만듦) */
+var _CHAT_M = null;   // var: 시작 직후 다른 파일에서 먼저 불려도 되게
+function CHAT_M() { return _CHAT_M || (_CHAT_M = GiaReact.models.createChat({
+    get S() { return S; },
+    get homeFam() { return homeFam; },
+    get ACTIVE_FAM() { return ACTIVE_FAM; }, set ACTIVE_FAM(v) { ACTIVE_FAM = v; },
+    get inboxRooms() { return inboxRooms; },
+    get roomName() { return roomName; },
+    get roomPhones() { return roomPhones; },
+    get isMineMsg() { return isMineMsg; },
+    get nameOf() { return nameOf; },
+    get msgPreview() { return msgPreview; },
+    get shortAgo() { return shortAgo; },
+    get inFamily() { return inFamily; },
+    get reactEnv() { return reactEnv; },
+    get personOf() { return personOf; },
+    get dkey() { return dkey; },
+    get fmtDate() { return fmtDate; },
+    get fmtTime() { return fmtTime; },
+    get readersOf() { return readersOf; },
+    get msgTimeLbl() { return msgTimeLbl; },
+    get probeOlder() { return probeOlder; },
+    get roomMayHaveOlder() { return roomMayHaveOlder; },
+    get roomLabelGeneric() { return roomLabelGeneric; },
+    get urlOf() { return urlOf; },
+    get kindPrev() { return kindPrev; },
+    get dispUrl() { return dispUrl; },
+    get fmtMB() { return fmtMB; },
+    get emojiOnly() { return emojiOnly; },
+    get firstUrlOf() { return firstUrlOf; },
+    get avUrl() { return avUrl; },
+    get roomPeer() { return roomPeer; },
+    get isOnline() { return isOnline; },
+    get personByPhone() { return personByPhone; } })); }
+function pollModel(...a) { return CHAT_M().pollModel(...a); }
+function ovRowsModel(...a) { return CHAT_M().ovRowsModel(...a); }
+function inboxModel(...a) { return CHAT_M().inboxModel(...a); }
+function avModel(...a) { return CHAT_M().avModel(...a); }
+function roomAvModel(...a) { return CHAT_M().roomAvModel(...a); }
+function bubbleModel(...a) { return CHAT_M().bubbleModel(...a); }
+function groupModel(...a) { return CHAT_M().groupModel(...a); }
+function chatRoomModel(...a) { return CHAT_M().chatRoomModel(...a); }

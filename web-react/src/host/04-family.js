@@ -100,18 +100,6 @@ function startNewSpace() {
   SCR.reset++;return show('create');
 }
 // React 아기 칩·전환 메뉴 (web-react/src/Album.jsx BabyNav) — renderBabyNav·buildBabyMenu와 같은 계산
-function babyNavModel() {
-  const n = ageDays(dkey(new Date())), age = n != null && n >= 0 ? ageLabel(n) : '';
-  const b = currentBaby();
-  if (!b || !S.babies.length) return { key: 'bn', hiddenChip: true, age, groups: [] };
-  const hasOwn = (S.spaces || []).some(s => s.is_parent);
-  const hasMenu = (S.allBabies && S.allBabies.length > 1) || S.babies.length > 1 || (S.spaces && S.spaces.length > 1) || isParent() || !hasOwn;
-  const all = (S.allBabies && S.allBabies.length) ? S.allBabies : (S.babies || []).map(x => ({ ...x, family_id: ACTIVE_FAM, space_name: S.fam.baby_name, my_role: S.me.role }));
-  const groups = []; const byFam = {};
-  all.forEach(x => { if (!byFam[x.family_id]) { byFam[x.family_id] = { fid: x.family_id, name: x.space_name || '가족', mine: x.my_role === 'parent', babies: [] }; groups.push(byFam[x.family_id]); }
-    byFam[x.family_id].babies.push({ id: x.id, img: babyAvatarFor(x), first: x.baby_first, on: x.id === S.babyId }); });
-  return { key: 'bn', age, hasMenu, hasOwn, parent: isParent(), dev: !!(S.me && S.me.phone === DEV_PHONE), godView: !!S.godView, baby: { img: babyAvatarFor(b), first: b.baby_first }, groups };
-}
 function renderBabyNav() {
   GiaReact.openSheet($('#babyNav'), 'babyNav', babyNavModel(), babyNavActions);return;
 }
@@ -247,34 +235,6 @@ function openAvatarChooser() {
     reset: async () => { if (!confirm('프로필 사진을 기본 이미지로 바꿀까요?')) return;
       const { error } = await DB.rpc.setProfile2(); if (error) return toast(error.message);
       await loadMembers(); refreshPeopleUI(); renderHeader(); openProfile(S.me.user_id); toast('기본 이미지로 바꿨어요'); } });
-}
-function profileModel(uid) {   // openProfile과 같은 계산을 데이터로
-  const m = S.members[uid]; if (!m) return null;
-  const uids = samePerson(uid), mine = uids.includes(S.me.user_id);
-  const visits = uids.reduce((a, u) => a + (S.members[u]?.visit_count || 0), 0);
-  const active = uids.reduce((a, u) => a + (S.members[u]?.active_sec || 0), 0);
-  const leaders = familyLeaders();
-  const posts = S.posts.filter(p => uids.includes(p.created_by));
-  const online = uids.some(u => S.online.has(u));
-  const seenTs = uids.map(u => S.members[u]?.last_seen).filter(Boolean).sort().pop();
-  const seenD = seenTs ? new Date(seenTs) : null;
-  const daysAway = seenTs ? Math.floor((Date.now() - seenTs) / 864e5) : null;
-  const wilt = daysAway != null && daysAway >= 7;
-  const cmtCount = uids.reduce((a, u) => a + ((S.cmtByUid || {})[u] || 0), 0);
-  const likeGiven = S.mstats ? mstat('likeGave', uids) : S.posts.reduce((a, p) => a + (p.post_likes || []).filter(l => uids.includes(l.user_id)).length, 0);
-  const storyCnt = (S.stories || []).filter(s => uids.includes(s.created_by)).length;
-  const temp = giaTemp(visits, active, daysAway, S.mstats ? mstat('posts', uids) : posts.length, cmtCount, likeGiven, storyCnt), band = tempBand(temp);
-  const kingDefs = [['visitKing', '👑', '방문왕', 'vk'], ['timeKing', '⏱️', '체류왕', 'tk'], ['likeKing', '❤️', '좋아요왕', 'lk'], ['storyKing', '✨', '스토리왕', 'sk'], ['commentKing', '💬', '댓글왕', 'ck'], ['postKing', '📷', '게시물왕', 'pk']];
-  return { key: uid + ':' + Date.now(), uid, mine, name: m.nickname || '가족', parent: m.role === 'parent', chonName: CHON[m.chon ?? 99].n, online, wilt, bio: m.bio || '',
-    lastSeen: seenD ? `마지막 접속 ${seenD.getMonth() + 1}월 ${seenD.getDate()}일 ${seenD.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })} · ${shortAgo(seenTs)} 전` : (mine ? '' : '아직 접속 기록이 없어요'),
-    avUrl: avUrl(uid) || '',
-    stats: S.mstats ? { posts: mstat('posts', uids), media: mstat('media', uids), hearts: mstat('likeGot', uids) } : { posts: posts.length, media: posts.reduce((a, p) => a + p.post_photos.length, 0), hearts: posts.reduce((a, p) => a + likeUids(p.post_likes).length, 0) },
-    kings: m.phone ? kingDefs.filter(d => leaders[d[0]] === m.phone).map(d => ({ cls: d[3], icon: d[1], label: d[2] })) : [],
-    temp: { deg: temp, color: band.c, icon: band.i, text: band.t },
-    posts: posts.map(p => { const f = [...p.post_photos].sort((a, b) => a.sort - b.sort)[0];
-      return { id: p.id, bg: f ? (isVid(f) ? (f.poster ? urlOf(f.poster) : '') : dispUrl(f.path, 800)) : '', vsrc: f && isVid(f) ? (urlOf(f.path) || '') : '', text: f ? null : (p.caption || '').slice(0, 70),
-        video: p.post_photos.some(isVid), multi: p.post_photos.length > 1, locked: p.max_chon === 0 }; }),
-    _uids: uids, _m: m };
 }
 function openProfile(uid) {
   {
@@ -565,3 +525,35 @@ async function shareInvite(phone) {
   const text = `[Gia · ${S.fam.baby_name} 가족 앨범] 👶\n${shortName()}의 사진과 하루를 함께 봐요!\n\n${url}\n\n접속 후 이 전화번호(${fmtPhone(phone)})로 본인 인증하면 입장돼요.`;
   await nativeShare({ title: `${shortName()} 가족 앨범`, text, url });
 }
+
+/* 화면 계산 profile → src/models/profile.js (처음 쓸 때 한 번 만듦) */
+var _PROFILE_M = null;   // var: 시작 직후 다른 파일에서 먼저 불려도 되게
+function PROFILE_M() { return _PROFILE_M || (_PROFILE_M = GiaReact.models.createProfile({
+    get S() { return S; },
+    get samePerson() { return samePerson; },
+    get familyLeaders() { return familyLeaders; },
+    get mstat() { return mstat; },
+    get giaTemp() { return giaTemp; },
+    get tempBand() { return tempBand; },
+    get CHON() { return CHON; },
+    get shortAgo() { return shortAgo; },
+    get avUrl() { return avUrl; },
+    get likeUids() { return likeUids; },
+    get isVid() { return isVid; },
+    get urlOf() { return urlOf; },
+    get dispUrl() { return dispUrl; } })); }
+function profileModel(...a) { return PROFILE_M().profileModel(...a); }
+
+/* 화면 계산 family → src/models/family.js (처음 쓸 때 한 번 만듦) */
+var _FAMILY_M = null;   // var: 시작 직후 다른 파일에서 먼저 불려도 되게
+function FAMILY_M() { return _FAMILY_M || (_FAMILY_M = GiaReact.models.createFamily({
+    get ageDays() { return ageDays; },
+    get dkey() { return dkey; },
+    get ageLabel() { return ageLabel; },
+    get currentBaby() { return currentBaby; },
+    get S() { return S; },
+    get isParent() { return isParent; },
+    get ACTIVE_FAM() { return ACTIVE_FAM; }, set ACTIVE_FAM(v) { ACTIVE_FAM = v; },
+    get babyAvatarFor() { return babyAvatarFor; },
+    get DEV_PHONE() { return DEV_PHONE; } })); }
+function babyNavModel(...a) { return FAMILY_M().babyNavModel(...a); }

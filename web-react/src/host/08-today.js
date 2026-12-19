@@ -87,61 +87,8 @@ function logModal(l) {
   return logModalR(l, edit, k, K, defStart);
 }
 
-function todayModel() {
-  let parent = null; try { parent = S.me ? isParent() : null; } catch (_) {}
-  const m = { key: 'today', parent, kinds: kindsM(), day: null, growth: null, sum: null, strip: null, tl: null, hl: TD.hl || null };
-  if (!S.me) return m;
-  const k = S.logDate, par = isParent() || isGod();
-  if (TD.growth) { const canRec = par, g = (S.growth || []).find(x => String(x.measured_on).slice(0, 10) === k);
-    m.growth = { canRec, h: g && g.height_cm != null ? `${g.height_cm}cm` : '—', w: g && g.weight_kg != null ? `${g.weight_kg}kg` : '—', tap: canRec ? (g ? '탭하면 수정' : '탭하면 기록') : '' }; }
-  if (!TD.day) return m;
-  const n = ageDays(k), L = S.logs || [];
-  m.day = { label: fmtDate(k), age: n != null && n >= 0 ? ageLabel(n) : null, isToday: k >= dkey(new Date()) };
-  const feeds = L.filter(l => FEED.includes(l.kind));
-  const ml = L.filter(l => ['formula', 'pumped'].includes(l.kind)).reduce((a, l) => a + (l.amount_ml || 0), 0);
-  const bfMin = L.filter(l => l.kind === 'breast').reduce((a, l) => a + ((l.left_sec || 0) + (l.right_sec || 0)) / 60, 0);
-  const botMin = L.filter(l => ['formula', 'pumped'].includes(l.kind) && l.ended_at).reduce((a, l) => a + (new Date(l.ended_at) - new Date(l.started_at)) / 6e4, 0);
-  const sleepMin = L.filter(l => l.kind === 'sleep' && l.ended_at).reduce((a, l) => a + (new Date(l.ended_at) - new Date(l.started_at)) / 6e4, 0);
-  const dp = L.filter(l => l.kind === 'diaper');
-  m.sum = { feeds: feeds.length, ml, extra: par && (bfMin || botMin) ? [bfMin ? `모유 ${Math.round(bfMin)}분` : '', botMin ? `젖병 ${Math.round(botMin)}분` : ''].filter(Boolean).join(' · ') : null,
-    sleep: sleepMin ? hm(sleepMin).replace('시간', 'h').replace('분', 'm') : '-',
-    diaper: par || dp.length ? { n: dp.length, pee: dp.filter(l => l.detail !== 'poo').length, poo: dp.filter(l => l.detail !== 'pee').length } : null,
-    notes: L.filter(l => l.kind === 'note').length || '-' };
-  const day0 = parseKey(k).getTime();
-  m.strip = L.map(l => { const s0 = (new Date(l.started_at) - day0) / 864e5 * 100;
-    const end = l.ended_at ? new Date(l.ended_at) : (l.kind === 'sleep' && k === dkey(new Date()) ? new Date() : null);
-    let w = end ? (end - new Date(l.started_at)) / 864e5 * 100 : 0;
-    if (l.kind === 'breast') w = ((l.left_sec || 0) + (l.right_sec || 0)) / 86400 * 100;
-    return { title: `${KINDS[l.kind].name} ${fmtTime(l.started_at)}`, left: s0, width: Math.max(0.5, Math.min(w, 100 - s0)), bg: STRIP[l.kind] }; });
-  m.tl = [...L].reverse().map(l => { const e = logEnd(l), ds = describe(l);
-    return { id: l.id, editable: (isParent() || isGod()) && (l.kind !== 'note' || isMyUid(l.created_by) || isGod()), note: l.kind === 'note', tm: fmtTime(l.started_at), tm2: e ? fmtTime(e) : null,
-      color: STRIP[l.kind], name: KINDS[l.kind].name, icon: KINDS[l.kind].icon, lines: ds ? ds.split(' · ') : [], memo: l.memo || '', by: nameOf(l.created_by),
-      badge: ((l.max_chon ?? 99) !== 99 || l.vis_side) && (isMyUid(l.created_by) || isGod()) ? cmtBadge(l.max_chon, l.vis_side) : null }; });
-  m.empty = { parent: isParent(), name: shortName() };
-  return m;
-}
 function renderTodayR() { const sl = document.getElementById('todaySlot'); if (sl) GiaReact.openSheet(sl, 'todayTab', todayModel(), TODAY_ACT); }
 // 성장 곡선 그리기 값 (growthChartSVG와 같은 계산)
-function growthChartModel(list, birth) {
-  const pts = (list || []).map(g => { const d = String(g.measured_on).slice(0, 10);
-      const m = birth ? (Date.parse(d + 'T00:00:00Z') - Date.parse(String(birth).slice(0, 10) + 'T00:00:00Z')) / 864e5 / 30.4375 : null;
-      return { m, h: g.height_cm, w: g.weight_kg }; }).filter(p => p.m != null && p.m >= 0 && (p.h != null || p.w != null)).sort((a, b) => a.m - b.m);
-  if (!pts.length || birth == null) return { empty: birth == null ? '아기 생일을 설정하면 성장곡선이 보여요.' : '키·몸무게를 기록하면 성장곡선이 그려져요.' };
-  const W = 340, H = 268, PL = 32, PR = 32, PT = 14, PB = 30, pw = W - PL - PR, ph = H - PT - PB;
-  const maxM = Math.max(3, Math.ceil(Math.max(...pts.map(p => p.m)) + 0.5));
-  const hVals = pts.filter(p => p.h != null).map(p => p.h), wVals = pts.filter(p => p.w != null).map(p => p.w);
-  const hMin = Math.max(40, Math.floor((Math.min(...(hVals.length ? hVals : [50]), whoAt(0, 0)) - 4) / 5) * 5);
-  const hMax = Math.ceil((Math.max(...(hVals.length ? hVals : [60]), whoAt(maxM, 0)) + 4) / 5) * 5;
-  const wMax = Math.ceil((Math.max(...(wVals.length ? wVals : [6]), whoAt(maxM, 1)) + 1) / 2) * 2;
-  const xF = m => PL + (m / maxM) * pw, yH = cm => PT + ph - ((cm - hMin) / (hMax - hMin)) * ph, yW = kg => PT + ph - (kg / wMax) * ph;
-  const path = (yf, key) => pts.filter(p => p[key] != null).map((p, i) => (i ? 'L' : 'M') + xF(p.m).toFixed(1) + ' ' + yf(p[key]).toFixed(1)).join(' ');
-  const whoH = [], whoW = []; for (let m = 0; m <= maxM; m += maxM / 24) { whoH.push(xF(m).toFixed(1) + ' ' + yH(whoAt(m, 0)).toFixed(1)); whoW.push(xF(m).toFixed(1) + ' ' + yW(whoAt(m, 1)).toFixed(1)); }
-  const step = maxM <= 6 ? 1 : maxM <= 12 ? 2 : maxM <= 24 ? 3 : maxM <= 48 ? 6 : maxM <= 120 ? 12 : 24, ticks = [];
-  for (let m = 0; m <= maxM; m += step) ticks.push({ x: xF(m).toFixed(1), label: step >= 12 ? (m / 12) + '세' : String(m) });
-  const dots = (yf, key) => pts.filter(p => p[key] != null).map(p => [xF(p.m).toFixed(1), yf(p[key]).toFixed(1)]);
-  return { W, H, PL, PR, PT, ph, ticks, whoH: 'M' + whoH.join(' L'), whoW: 'M' + whoW.join(' L'), pathH: path(yH, 'h'), pathW: path(yW, 'w'), dotsH: dots(yH, 'h'), dotsW: dots(yW, 'w'),
-    hMax, hMin, wMax, unit: step >= 12 ? '나이' : '개월', gender: S.fam.baby_gender === 'M' ? '남아' : S.fam.baby_gender === 'F' ? '여아' : '남녀' };
-}
 // 기록 입력 시트 (Today.jsx LogForm) — logModal과 같은 칸·저장 규칙
 function logModalR(l, edit, k, K, defStart) {
   const feedAll = FEED_ALL.includes(k);
@@ -314,3 +261,31 @@ function goToLog(id) {
   setTab('today');S.logDate = dkey(new Date());
   TD.hl = { id, n: (TD.hl ? TD.hl.n : 0) + 1 };loadDay();return;
 }
+
+/* 화면 계산 today → src/models/today.js (처음 쓸 때 한 번 만듦) */
+var _TODAY_M = null;   // var: 시작 직후 다른 파일에서 먼저 불려도 되게
+function TODAY_M() { return _TODAY_M || (_TODAY_M = GiaReact.models.createToday({
+    get S() { return S; },
+    get isParent() { return isParent; },
+    get kindsM() { return kindsM; },
+    get TD() { return TD; },
+    get isGod() { return isGod; },
+    get ageDays() { return ageDays; },
+    get fmtDate() { return fmtDate; },
+    get ageLabel() { return ageLabel; },
+    get dkey() { return dkey; },
+    get FEED() { return FEED; },
+    get hm() { return hm; },
+    get parseKey() { return parseKey; },
+    get KINDS() { return KINDS; },
+    get fmtTime() { return fmtTime; },
+    get STRIP() { return STRIP; },
+    get logEnd() { return logEnd; },
+    get describe() { return describe; },
+    get isMyUid() { return isMyUid; },
+    get nameOf() { return nameOf; },
+    get cmtBadge() { return cmtBadge; },
+    get shortName() { return shortName; },
+    get whoAt() { return whoAt; } })); }
+function todayModel(...a) { return TODAY_M().todayModel(...a); }
+function growthChartModel(...a) { return TODAY_M().growthChartModel(...a); }

@@ -126,9 +126,6 @@ function openStoryViewer(startPhone) {
 function svClear() { if (!svState) return; clearTimeout(svState.timer); cancelAnimationFrame(svState.raf); svState.timer = svState.raf = null; }
 
 // React 스토리 보기에 넘길 스토리 한 장 (svRender와 같은 계산)
-function storyModel(s) { const uid = s.created_by, vid = s.kind === 'video';
-  return { id: s.id, uid, mine: S.members[uid]?.phone === S.me.phone, vid, src: urlOf(s.media_path), poster: s.media_poster ? urlOf(s.media_poster) : '', imgSrc: vid ? '' : dispUrl(s.media_path, 1080),
-    caption: s.caption || '', ago: shortAgo(s.created_at), name: nameOf(uid), av: avModel(uid) }; }
 
 function svClose() { svClear(); if (svState) { if (svState.react) { LY.sv = []; renderLayers(); } else svState.ov.remove(); svState = null; } if (S.tab !== 'album') setTab('album'); renderStories(); }
 async function storyLike(s, btn) {
@@ -232,3 +229,14 @@ async function react(mid, emoji) {
   renderChat();
   await DB.messageReactions.upsert({ message_id: mid, user_id: S.me.user_id, emoji });
 }
+
+/* 화면 계산 story → src/models/story.js (처음 쓸 때 한 번 만듦) */
+var _STORY_M = null;   // var: 시작 직후 다른 파일에서 먼저 불려도 되게
+function STORY_M() { return _STORY_M || (_STORY_M = GiaReact.models.createStory({
+    get S() { return S; },
+    get urlOf() { return urlOf; },
+    get dispUrl() { return dispUrl; },
+    get shortAgo() { return shortAgo; },
+    get nameOf() { return nameOf; },
+    get avModel() { return avModel; } })); }
+function storyModel(...a) { return STORY_M().storyModel(...a); }

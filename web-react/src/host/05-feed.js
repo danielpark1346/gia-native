@@ -313,65 +313,6 @@ async function toggleChatVote(mid, optId) {
   if (error) toast('투표 실패: ' + error.message);
 }
 /* ===== React 피드용 화면 모델: cardHTML과 같은 내용을 '데이터'로 만들어 React(web-react/src/Feed.jsx)에 넘김 ===== */
-function cardModel(p) {
-  const photos = [...p.post_photos].sort((a, b) => a.sort - b.sort);
-  const cmts = [...p.post_comments].filter(devCommentVis).sort((a, b) => a.created_at.localeCompare(b.created_at));
-  const name = nameOf(p.created_by);
-  const f = photos[0]; const ar = f?.width && f?.height ? Math.min(1.91, Math.max(0.8, f.width / f.height)) : 0.8;
-  const likeU = likeUids(p.post_likes); const likers = likeU.map(u => nameOf(u));
-  const cat = p.category || 'baby';
-  const capTags = captionTags(p.caption);
-  const v = {
-    id: p.id, createdBy: p.created_by, name, avUrl: avUrl(p.created_by) || '', time: fmtTime(p.created_at),
-    badge: canEdit(p) && ((p.max_chon ?? 99) !== 99 || p.vis_side) ? (p.max_chon === -1 ? { cls: 'vb-all', text: '🔒 지정한 사람만' } : { cls: vbClass(p.vis_side), text: '🔒 ' + visShort(p.max_chon) }) : null,
-    tags: [...(cat === 'baby' ? [{ c: 'baby', label: babyTagName() }] : []), ...(p.tags || []).slice(0, cat === 'baby' ? 1 : 2).map(t => ({ c: 't:' + t, label: t }))],
-    slides: photos.map(ph => isVid(ph)
-      ? { key: ph.path, video: true, src: urlOf(ph.path), poster: ph.poster ? urlOf(ph.poster) : '', dur: ph.duration ? clock(ph.duration) : '' }
-      : { key: ph.path, src: dispUrl(ph.path, 800), fallback: urlOf(ph.path) }),
-    ar, caption: p.caption || '', linkUrl: firstUrlOf(p.caption) || '', babyTag: babyTagName(),
-    poll: pollModel(p),
-    liked: iLiked(p.post_likes), likeN: likeU.length, cmtN: (p._cmtLoaded ? cmts.length : p._cmtN) || 0,
-    likersText: likers.length ? `${likers[0]}님${likers.length > 1 ? ` 외 ${likers.length - 1}명` : ''}이 좋아합니다` : '',
-    extraTags: (p.tags || []).filter(t => !capTags.includes(t)),
-  };
-  v.sig = JSON.stringify(v);   // 내용이 같으면 React가 이 카드를 다시 그리지 않음
-  return v;
-}
-function feedSlotModel(i) {   // feedSlotHTML과 같은 규칙(공구 우선 → 쿠팡), 노출 집계·첫 자리 1회 고정도 동일
-  const L = S.gg || [];
-  if (L.length) { const idx = (i - 1) % L.length, g = L[idx]; ggTrackLater(g.id, 'view', 'feed');
-    const off = g.price != null && g.orig_price && g.orig_price > g.price ? Math.round((1 - g.price / g.orig_price) * 100) : 0;
-    return { kind: 'gg', idx, dday: ggDday(g), image: g.image_url || '', brand: g.brand || '', title: g.title, descr: g.descr || '',
-      price: g.price == null ? null : { off, won: ggWon(g.price), orig: off ? ggWon(g.orig_price) : '' } }; }
-  const C = S.cp || []; if (!C.length) return null;
-  const idx = (i - 1) % C.length, g = C[idx]; ggTrackLater(g.id, 'view', 'feed');
-  if (g.id === S.cpPin) { S.cpPin = null; const sn = (LS.get('jia_cp_pin') || '').split(',').filter(Boolean); sn.push(g.id); LS.set('jia_cp_pin', sn.slice(-50).join(',')); }
-  return { kind: 'cp', idx, title: g.title, descr: g.descr || '', won: g.price != null ? ggWon(g.price) : '', orig: g.price != null && g.orig_price && g.orig_price > g.price ? ggWon(g.orig_price) : '',
-    image: g.image_url || '', notice: CP_NOTICE };
-}
-function feedModel(groups, view) {
-  const out = { view, hasMore: !!S.postsHasMore, groups: [], env: reactEnv(), focus: FEED_FOCUS };
-  let cc = 0;
-  for (const g of groups) {
-    const n = ageDays(g.k), G = { k: g.k, label: fmtDate(g.k), age: n != null && n >= 0 ? ageLabel(n) : '' };
-    if (view === 'grid') {
-      let pi = 0; G.cells = [];
-      g.items.forEach(p => { const phs = [...p.post_photos].sort((a, b) => a.sort - b.sort);
-        if (phs.length) phs.forEach(ph => {
-          if (isVid(ph)) G.cells.push({ key: ph.path, kind: 'video', date: g.k, i: pi++, poster: ph.poster ? urlOf(ph.poster) : '', src: urlOf(ph.path) || '' });
-          else G.cells.push({ key: ph.path, kind: 'image', date: g.k, i: pi++, src: dispUrl(ph.path, 800), fallback: urlOf(ph.path) }); });
-        else G.cells.push({ key: 't-' + p.id, kind: 'text', pid: p.id, text: (p.caption || '').slice(0, 80) }); });
-    } else {
-      G.items = [];
-      g.items.forEach(p => {
-        G.items.push({ v: cardModel(p) }); cc++;
-        if (FEED_SLOT_EVERY > 0 && cc % FEED_SLOT_EVERY === 0) { const ad = feedSlotModel(cc / FEED_SLOT_EVERY); if (ad) G.items.push({ slot: cc / FEED_SLOT_EVERY, ad }); }
-      });
-    }
-    out.groups.push(G);
-  }
-  return out;
-}
 function rerenderCard(id) {
   const p = S.posts.find(x => x.id === id);const el = $(`.card[data-id="${id}"]`);
   if (!p || !el) return;
@@ -432,18 +373,6 @@ async function toggleLike(id, forceOn = false) {
   return FEED_DATA().toggleLike(S.posts.find(x => x.id === id), forceOn);
 }
 
-function cmtModel(pid) {
-  const p = S.posts.find(x => x.id === pid); if (!p) return null;
-  const all = [...(p.post_comments || [])].filter(devCommentVis).sort((a, b) => a.created_at.localeCompare(b.created_at));
-  const ids = new Set(all.map(c => c.id));
-  const one = c => { const mine = isMyUid(c.created_by) || isGod(), restricted = (c.max_chon ?? 99) !== 99 || c.vis_side;
-    return { id: c.id, author: personM(c.created_by), body: c.body, ago: shortAgo(c.created_at), edited: !!c.edited_at,
-      badge: restricted && (mine || isParent() || isGod()) ? cmtBadge(c.max_chon, c.vis_side) : null, mine, canDel: mine || isParent(), max: c.max_chon ?? 99, side: c.vis_side || null }; };
-  const comments = all.filter(c => !c.parent_id || !ids.has(c.parent_id)).map(c => { const rs = all.filter(x => x.parent_id === c.id);
-    return { ...one(c), replies: rs.map(one), open: rs.length <= 2 || S.openReplies.has(c.id) }; });
-  const dcv = defaultCmtVis();
-  return { key: pid, pid, rev: ++_cmtRev, loaded: !!p._cmtLoaded, comments, env: reactEnv(), me: personM(S.me.user_id), defVis: { max: dcv.max_chon, side: dcv.vis_side || null } };
-}
 function cmtActions(pid) {
   const P = () => S.posts.find(x => x.id === pid);
   return {
@@ -752,38 +681,6 @@ async function feedSaveFn() {
   const parts = []; if (hasBreast) parts.push(`모유 ${hm((BT.L + BT.R) / 60)}`); if (hasBottle) parts.push(`${KINDS[BT.botKind || 'formula'].name}${BT.botMl ? ' ' + BT.botMl + 'ml' : ''}`);
   toast(`수유 완료 · ${parts.join(' + ')} 🍼`); BT = T0(); LS.set('jia_bf', BT); renderTimers(); renderBottleUI(); loadFeeds(); loadDay();
 }
-function feedTabModel() {
-  let parent = null, cf = null, name = '지아'; try { if (S.me) { parent = isParent(); cf = canFeed(); } name = shortName(); } catch (_) {}
-  const m = { key: 'feedtab', parent, canFeed: cf, babyName: name, wd: WD.split(''), lullaby: Lullaby.current, radio: Radio.current ? { name: Radio.current.name, loading: RADIO_LOADING } : null,
-    pet: null, hint: null, sides: null, timer: null, sleep: null, bot: null, week: null, guide: null };
-  if (!S.me) return m;
-  if (FT.pet) { const st = petState(), P = PET[st], full = fullness();
-    if (st !== _petKey) { _petKey = st; _petSay = P.say[Math.floor(Math.random() * P.say.length)].replace('지아', shortName()); }
-    const nx = nextFeedAt(), rem = nx ? (nx - Date.now()) / 6e4 : null;
-    m.pet = { st, face: P.face, fx: P.fx, mood: P.mood, say: _petSay, full, name: shortName(), meName: nameOf(S.me.user_id),
-      last: S.feeds[0] ? `마지막 맘마 ${ago(S.feeds[0].started_at)}` : '아직 맘마 기록이 없어요', next: nx ? `다음 예정 ${fmtTime(nx)} · ${rem >= 0 ? hm(rem) + ' 후' : hm(-rem) + ' 지남'}` : '' }; }
-  if (FT.status) { const lastB = S.feeds.find(f => f.kind === 'breast');
-    if ((isParent() || isGod()) && lastB?.detail) m.hint = `지난번 ${lastB.detail === 'L' ? '왼쪽' : '오른쪽'}으로 끝 → 이번엔 ${lastB.detail === 'L' ? '오른쪽' : '왼쪽'}부터 시작해요`; }
-  if (FT.timers) {
-    m.sides = {}; for (const s of ['L', 'R', 'B']) m.sides[s] = { run: BT.side === s, t: clock(sideSec(s)), sub: BT.side === s ? (s === 'B' ? '먹는 중 · 탭하면 정지' : '수유 중 · 탭하면 일시정지') : (BT.start ? '탭해서 계속' : '탭해서 시작') };
-    const tot = sideSec('L') + sideSec('R');
-    m.timer = { start: !!BT.start };
-    if (BT.start) { const el = clock((Date.now() - BT.start) / 1000), remain = 60 - (Date.now() - BT.start) / 6e4;
-      Object.assign(m.timer, { startAt: fmtTime(BT.start), el, bf: tot > 0 ? clock(tot) : null, f1: { over: remain <= 0, el, remain: hm(remain) } }); }
-    m.sleep = SL.start ? { t: clock((Date.now() - SL.start) / 1000), sub: `${fmtTime(SL.start)}에 잠들었어요`, btn: '깼어요 · 저장' } : { t: '—', sub: '아기가 잠들면 눌러주세요', btn: '잠들었어요' }; }
-  if (FT.bot && BT.botOn) m.bot = `${KINDS[BT.botKind || 'formula'].name}${BT.botMl ? ' ' + BT.botMl + 'ml' : ''}`;
-  if (FW) { const { days, feeds } = FW, d0 = new Date(days[0] + 'T00:00:00+09:00'), d6 = new Date(days[6] + 'T00:00:00+09:00');
-    m.week = { range: `${d0.getMonth() + 1}/${d0.getDate()} ~ ${d6.getMonth() + 1}/${d6.getDate()}`, atToday: fwEnd >= dkey(new Date()), feedsN: (feeds || []).length, parent: isParent() || isGod(),
-      data: days.map(dk => { const fs = (feeds || []).filter(f => dkey(f.started_at) === dk), br = fs.filter(f => f.kind === 'breast');
-        const fMl = fs.filter(f => f.kind === 'formula').reduce((a, f) => a + (f.amount_ml || 0), 0), pMl = fs.filter(f => f.kind === 'pumped').reduce((a, f) => a + (f.amount_ml || 0), 0);
-        const lMin = Math.round(br.reduce((a, f) => a + (f.left_sec || 0) / 60, 0)), rMin = Math.round(br.reduce((a, f) => a + (f.right_sec || 0) / 60, 0));
-        const dd = new Date(dk + 'T00:00:00+09:00');
-        return { dk, cnt: fs.filter(f => f.kind !== 'pump').length, fMl, pMl, brN: br.length, brMin: lMin + rMin, lMin, rMin, lbl: (dd.getMonth() + 1) + '/' + dd.getDate(), date: dd.getDate(), dow: dd.getDay() }; }) }; }
-  if (FT.guide) { const n = Math.max(0, ageDays(dkey(new Date())) ?? 0);
-    m.guide = { name: shortName(), n, g: n <= 28 ? ['신생아 (0~4주)', '8~12회', '2~3시간'] : n <= 60 ? ['1~2개월', '8~10회', '2~3시간'] : n <= 90 ? ['2~3개월', '7~9회', '2.5~3.5시간'] : ['3개월 이후', '6~8회', '3~4시간'],
-      today: S.feeds.filter(f => dkey(f.started_at) === dkey(new Date())).length, interval: hm(intervalMin()) }; }
-  return m;
-}
 
 /* =========================================================
  *  프로필 (인스타 스타일)
@@ -909,3 +806,72 @@ function goToPost(pid, openCmt) {
 };
   setTimeout(tryScroll, 300);
 }
+
+/* 화면 계산 feed → src/models/feed.js (처음 쓸 때 한 번 만듦) */
+var _FEED_M = null;   // var: 시작 직후 다른 파일에서 먼저 불려도 되게
+function FEED_M() { return _FEED_M || (_FEED_M = GiaReact.models.createFeed({
+    get S() { return S; },
+    get reactEnv() { return reactEnv; },
+    get FEED_FOCUS() { return FEED_FOCUS; }, set FEED_FOCUS(v) { FEED_FOCUS = v; },
+    get ageDays() { return ageDays; },
+    get fmtDate() { return fmtDate; },
+    get ageLabel() { return ageLabel; },
+    get isVid() { return isVid; },
+    get urlOf() { return urlOf; },
+    get dispUrl() { return dispUrl; },
+    get FEED_SLOT_EVERY() { return FEED_SLOT_EVERY; },
+    get devCommentVis() { return devCommentVis; },
+    get nameOf() { return nameOf; },
+    get likeUids() { return likeUids; },
+    get captionTags() { return captionTags; },
+    get avUrl() { return avUrl; },
+    get fmtTime() { return fmtTime; },
+    get canEdit() { return canEdit; },
+    get vbClass() { return vbClass; },
+    get visShort() { return visShort; },
+    get babyTagName() { return babyTagName; },
+    get clock() { return clock; },
+    get firstUrlOf() { return firstUrlOf; },
+    get pollModel() { return pollModel; },
+    get iLiked() { return iLiked; },
+    get isMyUid() { return isMyUid; },
+    get isGod() { return isGod; },
+    get personM() { return personM; },
+    get shortAgo() { return shortAgo; },
+    get isParent() { return isParent; },
+    get cmtBadge() { return cmtBadge; },
+    get defaultCmtVis() { return defaultCmtVis; },
+    get _cmtRev() { return _cmtRev; }, set _cmtRev(v) { _cmtRev = v; },
+    get canFeed() { return canFeed; },
+    get shortName() { return shortName; },
+    get WD() { return WD; },
+    get Lullaby() { return Lullaby; },
+    get Radio() { return Radio; },
+    get RADIO_LOADING() { return RADIO_LOADING; }, set RADIO_LOADING(v) { RADIO_LOADING = v; },
+    get FT() { return FT; },
+    get petState() { return petState; },
+    get PET() { return PET; },
+    get fullness() { return fullness; },
+    get _petKey() { return _petKey; }, set _petKey(v) { _petKey = v; },
+    get _petSay() { return _petSay; }, set _petSay(v) { _petSay = v; },
+    get nextFeedAt() { return nextFeedAt; },
+    get ago() { return ago; },
+    get hm() { return hm; },
+    get BT() { return BT; }, set BT(v) { BT = v; },
+    get sideSec() { return sideSec; },
+    get SL() { return SL; }, set SL(v) { SL = v; },
+    get KINDS() { return KINDS; },
+    get FW() { return FW; }, set FW(v) { FW = v; },
+    get fwEnd() { return fwEnd; }, set fwEnd(v) { fwEnd = v; },
+    get dkey() { return dkey; },
+    get intervalMin() { return intervalMin; },
+    get ggTrackLater() { return ggTrackLater; },
+    get ggDday() { return ggDday; },
+    get ggWon() { return ggWon; },
+    get LS() { return LS; },
+    get CP_NOTICE() { return CP_NOTICE; } })); }
+function cardModel(...a) { return FEED_M().cardModel(...a); }
+function feedSlotModel(...a) { return FEED_M().feedSlotModel(...a); }
+function feedModel(...a) { return FEED_M().feedModel(...a); }
+function cmtModel(...a) { return FEED_M().cmtModel(...a); }
+function feedTabModel(...a) { return FEED_M().feedTabModel(...a); }

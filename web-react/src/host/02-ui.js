@@ -46,17 +46,6 @@ async function setDev(patch) {
   setTab(S.tab);
 }
 
-function devModel() {
-    return ({
-      key: 'dev',
-      god: isGod(),
-      chon: S.dev?.chon,
-      side: S.dev?.side || 'B',
-      sideRow: !!(S.dev && !isGod() && S.dev.chon !== 0),
-      dev: !!S.dev,
-      opts: [0, 1, 2, 99].map(c => ({ c, n: CHON[c].n, who: CHON[c].who }))
-    });
-}
 
 function openDevPicker() {
   return openReactSheet('devPicker', devModel(), {
@@ -357,40 +346,6 @@ function renderPeople() {
 }
 
 // 웹 '앱 설치' 안내 (Install.jsx). 단계 글의 **굵게** 만 굵게 표시
-function installModel() {
-  const url = location.href;
-  let steps = [], btn = '', arrow = false, press = null;
-  if (ENV.inapp) {
-    steps = ['카카오톡·네이버 등 **앱 안의 브라우저**에서는 설치가 안 돼요.',
-      ENV.ios ? '오른쪽 아래 **⋯** 또는 공유 버튼 → **Safari로 열기**' : '오른쪽 위 **⋮** → **다른 브라우저로 열기** → Chrome',
-      '열린 화면에서 이 안내를 따라 설치해주세요.'];
-    btn = ENV.ios ? '🧭 Safari로 열기' : '🌐 Chrome으로 열기';
-    press = () => {
-      if (ENV.kakao) location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url);
-      else if (ENV.android) location.href = `intent://${url.replace(/^https?:\/\//, '')}#Intent;scheme=https;package=com.android.chrome;end`;
-      else { navigator.clipboard?.writeText(url); toast('주소를 복사했어요. Safari에 붙여넣어 주세요'); }
-    };
-  } else if (ENV.ios) {
-    steps = ENV.iosNotSafari
-      ? ['아이폰은 **Safari**에서 설치하는 게 가장 확실해요. 주소를 복사해서 Safari로 열어주세요.', 'Safari 아래 **공유 버튼 (□↑)** → **홈 화면에 추가**']
-      : ['화면 아래 **공유 버튼 (□↑)**을 눌러주세요', '메뉴를 내려서 **홈 화면에 추가**를 누르세요', '오른쪽 위 **추가** → 홈 화면의 **지아 앨범** 아이콘으로 열기'];
-    arrow = !ENV.iosNotSafari;
-    if (ENV.iosNotSafari) { btn = '📋 주소 복사하기'; press = () => { navigator.clipboard?.writeText(url); toast('복사했어요! Safari 주소창에 붙여넣어 주세요'); }; }
-    else { btn = '📲 홈 화면에 추가하기'; press = openIosGuide; }
-  } else if (deferredInstall) {
-    steps = ['아래 **앱 설치하기** 버튼을 누르세요', '**설치**를 누르면 홈 화면에 아이콘이 생겨요'];
-    btn = '📲 앱 설치하기';
-    press = async () => { const d = deferredInstall; if (!d) return; d.prompt(); const r = await d.userChoice; deferredInstall = null;
-      if (r.outcome === 'accepted') showInstall(false); else renderInstall(); };
-  } else if (ENV.android) {
-    steps = ENV.samsung
-      ? ['아래 메뉴 **≡** 를 누르세요', '**현재 페이지 추가 → 홈 화면**을 누르세요']
-      : ['오른쪽 위 **⋮** 메뉴를 누르세요', '**앱 설치** 또는 **홈 화면에 추가**를 누르세요', '홈 화면의 **지아 앨범** 아이콘으로 열기'];
-  } else {
-    steps = ['휴대폰에서 이 주소를 열면 앱으로 설치할 수 있어요.', 'PC Chrome·Edge는 주소창 오른쪽 **설치 아이콘(⊕)**으로 설치할 수 있어요.'];
-  }
-  return { steps, btn, arrow, press };
-}
 function renderInstall() {
   const sl = document.getElementById('installSlot'); if (!sl) return;
   const { steps, btn, arrow, press } = installModel();
@@ -413,3 +368,22 @@ function renderAppEnv() {
     setTab: t => setTab(t), route: r => routeTo(r), appActive: on => { if (on) refreshSections(); else setNativeBadge(); },
     leaveRoom: () => { S.chatView = 'inbox'; stkSet(false); if (typeof VFAM !== 'undefined' && VFAM) { restoreVFAM(); renderChatAll(); loadOverview().catch(() => {}); } renderChatAll(); } });
 }
+
+/* 화면 계산 install → src/models/install.js (처음 쓸 때 한 번 만듦) */
+var _INSTALL_M = null;   // var: 시작 직후 다른 파일에서 먼저 불려도 되게
+function INSTALL_M() { return _INSTALL_M || (_INSTALL_M = GiaReact.models.createInstall({
+    get ENV() { return ENV; },
+    get toast() { return toast; },
+    get openIosGuide() { return openIosGuide; },
+    get deferredInstall() { return deferredInstall; }, set deferredInstall(v) { deferredInstall = v; },
+    get showInstall() { return showInstall; },
+    get renderInstall() { return renderInstall; } })); }
+function installModel(...a) { return INSTALL_M().installModel(...a); }
+
+/* 화면 계산 dev → src/models/dev.js (처음 쓸 때 한 번 만듦) */
+var _DEV_M = null;   // var: 시작 직후 다른 파일에서 먼저 불려도 되게
+function DEV_M() { return _DEV_M || (_DEV_M = GiaReact.models.createDev({
+    get isGod() { return isGod; },
+    get S() { return S; },
+    get CHON() { return CHON; } })); }
+function devModel(...a) { return DEV_M().devModel(...a); }
