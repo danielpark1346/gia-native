@@ -66,7 +66,7 @@ function refreshDevPicker() { const el = $('#devBody'); if (el) { el.innerHTML =
 function openJoinByCode() {
   return openReactSheet('joinByCode', { key: 'jc' }, {
     join: async code => {
-      try { const { data, error } = await sb.rpc('join_by_code', { p_phone: S.me.phone, p_code: code }); if (error) throw error;
+      try { const { data, error } = await DB.rpc.joinByCode({ p_phone: S.me.phone, p_code: code }); if (error) throw error;
         const fid = data && data.family_id; toast('가족에 참여했어요! 이동 중…', 1500);
         if (fid) { try { localStorage.removeItem('jia_babyId'); } catch (_) {} setActiveFam(fid); }
         setTimeout(() => location.reload(), 700); return null;

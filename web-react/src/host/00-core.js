@@ -1,4 +1,6 @@
 /* 앱 상태·상수와, 불러올 때 바로 실행되는 문장들 (원래 순서 그대로 — 순서를 바꾸지 마세요) */
+// 서버 요청은 전부 여기(web-react/src/data/db/)의 이름 붙은 함수로: DB.<표 또는 rpc·storage·auth·realtime·edge>.<이름>(...)
+const DB = GiaReact.db.createDB(() => sb);
 /* Gia 앱 본체(화면 밖 로직: 데이터·서버·상태). 화면은 react/gia-react.js. index.html에서 불러옴 — ?v= 는 index.html·sw.js와 같아야 함 */
 // React 탭 화면 틀 (web-react/src/Shell.jsx Panes): 다른 코드가 화면 안 요소를 찾기 전에 먼저 그림.
 // 안쪽 내용은 처음 HTML 그대로 한 번만 넣고, 보이기·숨기기와 앨범 좌우 밀기만 React가 맡음.
@@ -81,29 +83,31 @@ const SCREEN_ACT = {
   otpVerify: async (phone, code, kind) => {
     try { const r = await otpVerify(phone, code); if (!r.verified) throw new Error('wrong_code');
       let note = null;
-      if (kind === 'create') { try { const { data: reg } = await sb.rpc('phone_registered', { p_phone: phone }); note = reg && reg.has_space ? 'space' : reg && reg.registered ? 'reg' : null; } catch (_) {} }
+      if (kind === 'create') { try { const { data: reg } = await DB.rpc.phoneRegistered({ p_phone: phone }); note = reg && reg.has_space ? 'space' : reg && reg.registered ? 'reg' : null; } catch (_) {} }
       return { note };
     } catch (err) { return { error: String(err.message || err) }; } },
   join: async ({ phone, code }) => {
     try {
-      const { data: { session } } = await sb.auth.getSession();
+      const { data: { session } } = await DB.auth.getSession();
       if (!session) return { noSession: true, error: '' };   // verifyOtp로 폰 고정 세션이 생겼어야 함
       let joined = false;
-      if (code) { const { error: ce } = await sb.rpc('join_by_code', { p_phone: phone, p_code: code }); if (!ce) joined = true; else if (!String(ce.message || ce).includes('bad_code')) throw ce; }
-      if (!joined && !code) { try { const { data: sp } = await sb.rpc('my_spaces'); if (Array.isArray(sp) && sp.length) { await afterAuth(); return null; } } catch (_) {} }
-      if (!joined) { const { error } = await sb.rpc('join_family', { p_phone: phone, p_code: code }); if (error) throw error; }
+      if (code) { const { error: ce } = await DB.rpc.joinByCode({ p_phone: phone, p_code: code }); if (!ce) joined = true; else if (!String(ce.message || ce).includes('bad_code')) throw ce; }
+      if (!joined && !code) { try { const { data: sp } = await DB.rpc.mySpaces(); if (Array.isArray(sp) && sp.length) { await afterAuth(); return null; } } catch (_) {} }
+      if (!joined) { const { error } = await DB.rpc.joinFamily({ p_phone: phone, p_code: code }); if (error) throw error; }
       await afterAuth(); return null;
     } catch (err) { return { error: String(err.message || err) }; } },
   legal: w => openLegal(w),
   addBaby: cb => openOnbBabyModal(cb),
   createFamily: async f => { try { await createFamilyFlow(f); SCR.inviteN++; show('invite'); return null; } catch (err) { return { error: String(err.message || err) }; } },
-  addInvite: async v => { const { error } = await sb.from('invites').upsert({ phone: v.phone, label: v.label, chon: v.chon, side: v.side, role: v.chon === 0 ? 'parent' : 'family' }); return error ? error.message : null; },
-  rmInvite: async phone => { try { await sb.from('invites').delete().eq('phone', phone).eq('family_id', S.me.family_id); } catch (e) {} },
+  addInvite: async v => { const { error } = await DB.invites.upsert(
+    { phone: v.phone, label: v.label, chon: v.chon, side: v.side, role: v.chon === 0 ? 'parent' : 'family' }
+  ); return error ? error.message : null; },
+  rmInvite: async phone => { try { await DB.invites.deleteByPhoneFamilyId(phone, S.me.family_id); } catch (e) {} },
   pickContact: () => pickContactData(),
   fmtPhone: p => fmtPhone(p), chonName: c => CHON[c] ? CHON[c].n : '친척',
   finish: () => { S.tab = 'album'; startApp(); setTab('album'); },
   saveNick: async ({ nick, real, av }, uploading) => {
-    const { error } = await sb.rpc('set_nickname', { p_nickname: nick, p_real_name: real }); if (error) return error.message;
+    const { error } = await DB.rpc.setNickname({ p_nickname: nick, p_real_name: real }); if (error) return error.message;
     S.me.nickname = nick;
     if (av) { uploading(); await uploadOnbAvatar(av); }
     startApp(); return null; },
@@ -163,7 +167,7 @@ S.mediaCache = S.mediaCache || {};
 /* =========================================================
  *  앨범 (인스타 피드)
  * ========================================================= */
-const POST_PAGE = 24;   // 초기 로딩 사진 수↓ → 첫 앨범 화면 빠르게(나머지는 스크롤 시 자동 로드)
+const POST_PAGE = GiaReact.feedData.PAGE;   // 24, 실제 값은 web-react/src/data/feedData.js —   // 초기 로딩 사진 수↓ → 첫 앨범 화면 빠르게(나머지는 스크롤 시 자동 로드)
 const reloadPosts = debounce(() => loadPosts(false), 700);
 const secSyncRT = debounce(() => { if (S.me) refreshSections(); }, 3500);   // 실시간 수신 후 서버 섹션 미확인 재조회(알림 bump 반영 대기)
 
@@ -179,7 +183,7 @@ document.addEventListener('error', async e => {
   const path = decodeURIComponent(m[1]), keys = Object.keys(S.urls).filter(k => S.urls[k] && S.urls[k].url === src);
   const once = path + (src.includes('/render/image/') ? '|t' : '|o'); if (_resigned.has(once)) return; _resigned.add(once);   // 같은 파일·종류는 한 번만 (무한 반복 방지)
   try {
-    const { data, error } = await sb.storage.from('photos').createSignedUrl(path, URL_TTL);
+    const { data, error } = await DB.storage.createSignedUrl(path, URL_TTL);
     if (error || !data || !data.signedUrl) {   // 파일 없음: 빈 주소로 두어 다시 부르지 않음 (영상은 첫 장면으로 대체됨)
       keys.forEach(k => { S.urls[k] = { url: '', exp: Date.now() + 864e5 }; });
       window.giaLogError && giaLogError('media', '파일 없음: ' + path, '', el.tagName); return;
@@ -187,7 +191,11 @@ document.addEventListener('error', async e => {
     const now = Date.now(); let fresh = data.signedUrl;
     for (const k of keys) {
       const w = /^t(\d+):/.exec(k);
-      if (w) { try { const r = await sb.storage.from('photos').createSignedUrl(path, URL_TTL, { transform: { width: +w[1], quality: 72, resize: 'contain' } }); if (r.data && r.data.signedUrl) { S.urls[k] = { url: r.data.signedUrl, exp: now + URL_REUSE }; if (k === keys[0]) fresh = r.data.signedUrl; continue; } } catch (_) {} }
+      if (w) { try { const r = await DB.storage.createSignedUrl2(
+        path,
+        URL_TTL,
+        { transform: { width: +w[1], quality: 72, resize: 'contain' } }
+      ); if (r.data && r.data.signedUrl) { S.urls[k] = { url: r.data.signedUrl, exp: now + URL_REUSE }; if (k === keys[0]) fresh = r.data.signedUrl; continue; } } catch (_) {} }
       S.urls[k] = { url: data.signedUrl, exp: now + URL_REUSE };
     }
     if (!keys.length) S.urls[path] = { url: data.signedUrl, exp: now + URL_REUSE };
@@ -558,9 +566,12 @@ const CAL_ACT = {
   select: k => { S.calSel = k; renderCalTab(); },
   addEvent: k => openEventForm({ date: k }), addTodo: () => openTodoForm(), addVx: key => openEventForm({ vx: VAX.find(v => v.key === key) }),
   detail: id => { const ev = evById(id); if (ev) openEventDetail(ev); },
-  todoDone: async (id, v) => { const { error } = await sb.from('baby_events').update(v ? { done: true, done_at: new Date().toISOString() } : { done: false, done_at: null }).eq('id', id);
+  todoDone: async (id, v) => { const { error } = await DB.babyEvents.updateById(
+    v ? { done: true, done_at: new Date().toISOString() } : { done: false, done_at: null },
+    id
+  );
     if (error) { toast('처리 실패: ' + error.message); return false; } toast(v ? '할 일 완료! 👏' : '다시 할 일로 옮겼어요'); await loadEvents(); return true; },
-  todoDel: async id => { if (!confirm('이 완료 항목을 삭제할까요?')) return; await sb.from('baby_events').delete().eq('id', id); await loadEvents(); },
+  todoDel: async id => { if (!confirm('이 완료 항목을 삭제할까요?')) return; await DB.babyEvents.deleteById(id); await loadEvents(); },
   healthAdd: () => openHealthAdd(),
   healthOpen: (t, id) => { const recs = S.health || [];
     if (t === 'ev') { const ev = evById(id); if (!ev) return; const docs = recs.filter(r => r.event_id === ev.id), d = docs.find(x => (x.files || []).length) || docs[0], k = EVK[ev.kind] || EVK.etc;
@@ -619,7 +630,7 @@ const chatActions = { loadOlder: () => loadOlderChat(), jumpLoad: id => jumpLoad
   openRoom: room => openRoom(room),
   openXRoom: (fam, room, space) => openXRoom(fam, room, space),
   roomInfo: room => openRoomInfo(room),
-  famRejoin: async () => { if (!confirm('가족 대화방에 다시 참여할까요?')) return; const { error } = await sb.rpc('family_room_rejoin'); if (error) return toast(error.message); await loadMessages(); toast('가족 대화방에 다시 참여했어요'); } };
+  famRejoin: async () => { if (!confirm('가족 대화방에 다시 참여할까요?')) return; const { error } = await DB.rpc.familyRoomRejoin(); if (error) return toast(error.message); await loadMessages(); toast('가족 대화방에 다시 참여했어요'); } };
 let _chatSig = null, _chatRev = 0, _chatForce = 0, _chatKeep = 0, _chatKeepDone = 0;
 const SEC_TABS = ['today', 'cal', 'album', 'feed'];
 const markRead = debounce(async () => {
@@ -627,7 +638,9 @@ const markRead = debounce(async () => {
   const room = S.room, maxId = S.msgs[S.msgs.length - 1].id;
   if (myLastRead(room) >= maxId) return;
   (S.reads[room] ||= {})[S.me.user_id] = maxId; renderBadge();
-  await sb.from('chat_reads').upsert({ family_id: VFAM || ACTIVE_FAM || S.me.family_id, user_id: S.me.user_id, room, last_read_id: maxId, updated_at: new Date().toISOString() }, { onConflict: 'family_id,user_id,room' });
+  await DB.chatReads.upsert(
+    { family_id: VFAM || ACTIVE_FAM || S.me.family_id, user_id: S.me.user_id, room, last_read_id: maxId, updated_at: new Date().toISOString() }
+  );
 }, 600);
 
 /* ----- 답장 (인스타처럼 말풍선 옆으로 밀기) ----- */

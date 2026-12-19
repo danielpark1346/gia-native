@@ -8,8 +8,7 @@ function devFilter(rows) {
  * ========================================================= */
 async function loadDay() {
   const s = parseKey(S.logDate), e = parseKey(addDays(S.logDate, 1));
-  const { data } = await byBaby(sb.from('baby_logs').select('*')
-    .gte('started_at', s.toISOString()).lt('started_at', e.toISOString()).order('started_at'));
+  const { data } = await byBaby(DB.babyLogs.selectByStartedAtGteStartedAtLt(s.toISOString(), e.toISOString()));
   S.logs = devFilter(data); renderDay();
 }
 
@@ -18,15 +17,20 @@ function openTodayCal() {
   S.tcMonth = (S.logDate || dkey(new Date())).slice(0, 7);
   return openReactSheet('todayCal', { key: 'tc' + Date.now(), month: S.tcMonth, today: dkey(new Date()), sel: S.logDate, wd: WD.split('') }, {
     load: async ym => { const [y, m] = ym.split('-').map(Number);
-      const { data } = await byBaby(sb.from('baby_logs').select('started_at').gte('started_at', parseKey(`${y}-${pad(m)}-01`).toISOString()).lt('started_at', new Date(y, m, 1).toISOString()));
+      const { data } = await byBaby(DB.babyLogs.selectByStartedAtGteStartedAtLt2(
+        parseKey(`${y}-${pad(m)}-01`).toISOString(),
+        new Date(y, m, 1).toISOString()
+      ));
       const byDay = {}; (data || []).forEach(l => { const k = dkey(l.started_at); byDay[k] = (byDay[k] || 0) + 1; }); return byDay; },
     pick: k => { S.logDate = k; loadDay(); closeModal(); } });
 }
 async function renderTodayCal() {
   const [y, m] = S.tcMonth.split('-').map(Number);
   const first = new Date(y, m - 1, 1), days = new Date(y, m, 0).getDate();
-  const { data } = await byBaby(sb.from('baby_logs').select('started_at')
-    .gte('started_at', parseKey(`${y}-${pad(m)}-01`).toISOString()).lt('started_at', new Date(y, m, 1).toISOString()));
+  const { data } = await byBaby(DB.babyLogs.selectByStartedAtGteStartedAtLt2(
+    parseKey(`${y}-${pad(m)}-01`).toISOString(),
+    new Date(y, m, 1).toISOString()
+  ));
   const byDay = {}; (data || []).forEach(l => { const k = dkey(l.started_at); byDay[k] = (byDay[k] || 0) + 1; });
   let cells = WD.split('').map(w => `<div class="wd">${w}</div>`).join('');
   for (let i = 0; i < first.getDay(); i++) cells += '<div class="d blank"></div>';
@@ -55,7 +59,7 @@ function logEnd(l) {   // 끝난 시각(없으면 추정)
 }
 
 async function loadGrowth() {
-  const { data } = await byBaby(sb.from('baby_growth').select('*').order('measured_on', { ascending: false }).order('created_at', { ascending: false }).limit(60));
+  const { data } = await byBaby(DB.babyGrowth.select());
   S.growth = data || []; renderGrowth();
 }
 function renderGrowth() {
@@ -79,10 +83,10 @@ function openGrowthModal(g) {
       if (w == null && h == null) return toast('몸무게나 키를 입력해주세요');
       const row = { measured_on: f.date || today, weight_kg: w, height_cm: h };
       if (!g.id && S.babyId) row.baby_id = S.babyId;
-      const { error } = g.id ? await sb.from('baby_growth').update(row).eq('id', g.id) : await sb.from('baby_growth').insert(row);
+      const { error } = g.id ? await DB.babyGrowth.updateById(row, g.id) : await DB.babyGrowth.insert(row);
       if (error) return toast('저장 실패: ' + error.message);
       closeModal(); toast('키·몸무게를 기록했어요 📏'); loadGrowth(); },
-    del: async () => { if (!confirm('이 기록을 삭제할까요?')) return; await sb.from('baby_growth').delete().eq('id', g.id); closeModal(); toast('삭제했어요'); loadGrowth(); } });
+    del: async () => { if (!confirm('이 기록을 삭제할까요?')) return; await DB.babyGrowth.deleteById(g.id); closeModal(); toast('삭제했어요'); loadGrowth(); } });
 }
 function openWeekPattern(endK) {
   pwEnd = endK || dkey(new Date());
@@ -90,7 +94,10 @@ function openWeekPattern(endK) {
     shift: (e, n) => { const d = parseKey(e); d.setDate(d.getDate() + n); let nk = dkey(d); const t = dkey(new Date()); return nk > t ? t : nk; },
     load: async end => { const e = parseKey(end), st = new Date(e); st.setDate(st.getDate() - 6);
       const days = []; for (let i = 0; i < 7; i++) { const dd = new Date(st); dd.setDate(dd.getDate() + i); days.push(dkey(dd)); }
-      const { data } = await byBaby(sb.from('baby_logs').select('*').gte('started_at', parseKey(days[0]).toISOString()).lt('started_at', new Date(parseKey(days[6]).getTime() + 864e5).toISOString()).order('started_at', { ascending: true }));
+      const { data } = await byBaby(DB.babyLogs.selectByStartedAtGteStartedAtLt3(
+        parseKey(days[0]).toISOString(),
+        new Date(parseKey(days[6]).getTime() + 864e5).toISOString()
+      ));
       const logs = devFilter(data), d0 = new Date(days[0] + 'T00:00:00+09:00'), d6 = new Date(days[6] + 'T00:00:00+09:00');
       return { range: `${d0.getMonth() + 1}/${d0.getDate()} ~ ${d6.getMonth() + 1}/${d6.getDate()}`, atToday: end >= dkey(new Date()),
         days: days.map(k => ({ k, t0: parseKey(k).getTime(), day: new Date(k + 'T00:00:00+09:00').getDate() })),
@@ -185,11 +192,11 @@ function logModalR(l, edit, k, K, defStart) {
       if (k === 'med') row.detail = (f.det || '').trim() || null;
       if (row.ended_at && row.ended_at < row.started_at) return '끝난 시간이 시작 시간보다 빨라요.';
       if (!edit && S.babyId) row.baby_id = S.babyId;
-      const { error } = await (edit ? sb.from('baby_logs').update(row).eq('id', l.id) : sb.from('baby_logs').insert(row));
+      const { error } = await (edit ? DB.babyLogs.updateById(row, l.id) : DB.babyLogs.insert(row));
       if (error) return error.message;
       closeModal(); toast(edit ? '수정했어요' : `${K.name} 기록 완료`);
       S.logDate = dkey(row.started_at); loadDay(); loadFeeds(); return null; },
-    del: async () => { if (!confirm('이 기록을 삭제할까요?')) return; await sb.from('baby_logs').delete().eq('id', l.id); closeModal(); loadDay(); loadFeeds(); } });
+    del: async () => { if (!confirm('이 기록을 삭제할까요?')) return; await DB.babyLogs.deleteById(l.id); closeModal(); loadDay(); loadFeeds(); } });
 }
 
 function shiftFwWeek(delta) {
@@ -201,7 +208,7 @@ async function loadFwWeek() {
   const end = parseKey(fwEnd), start = new Date(end);start.setDate(start.getDate() - 6);
   const days = [];for (let i = 0; i < 7; i++) { const dd = new Date(start); dd.setDate(dd.getDate() + i); days.push(dkey(dd)); }
   const startISO = parseKey(days[0]).toISOString(), endISO = new Date(parseKey(days[6]).getTime() + 864e5).toISOString();
-  const { data } = await byBaby(sb.from('baby_logs').select('*').in('kind', FEED).gte('started_at', startISO).lt('started_at', endISO).order('started_at', { ascending: false }));
+  const { data } = await byBaby(DB.babyLogs.selectByKindInStartedAtGteStartedAtLt(FEED, startISO, endISO));
   if (fwEnd !== myEnd) return;   // 그새 다른 주로 이동했으면 무시
   const feeds = devFilter(data);
   FW = { days, feeds };return renderFeedR();
@@ -210,7 +217,9 @@ async function sleepBtnFn() {
   if (!SL.start) { SL = { start: Date.now() }; LS.set('jia_sleep', SL);
     if (Lullaby.current && Lullaby.isMelody(Lullaby.current)) Lullaby.stop();   // 멜로디 자장가는 잠들면 서서히 끄기(백색소음류는 유지)
     renderTimers(); return; }
-  const { error } = await sb.from('baby_logs').insert({ max_chon: LS.get('jia_log_vis', 99), kind: 'sleep', started_at: new Date(SL.start).toISOString(), ended_at: new Date().toISOString(), baby_id: S.babyId || null });
+  const { error } = await DB.babyLogs.insert(
+    { max_chon: LS.get('jia_log_vis', 99), kind: 'sleep', started_at: new Date(SL.start).toISOString(), ended_at: new Date().toISOString(), baby_id: S.babyId || null }
+  );
   if (error) return toast('저장 실패: ' + error.message);
   toast(`수면 ${hm((Date.now() - SL.start) / 6e4)} 기록 완료 😴`); SL = { start: null }; LS.set('jia_sleep', SL); renderTimers(); loadDay();
 }

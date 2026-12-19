@@ -20,7 +20,7 @@ for (const f of order) {
     t = t.replace(/APP_VERSION = '[^']*'/, `APP_VERSION = '${ver}'`);
   }
   lines.push([f, src.split('\n').length]);
-  src += `\n/* ===== ${f} ===== */\n` + t;
+  src += `\n/* @@file ${f} */\n` + t;
 }
 fs.writeFileSync('dist/host.full.js', src);   // 압축 전 (디버깅용)
 const out = await transform(src, { loader: 'js', minifyWhitespace: true, minifySyntax: true, keepNames: true, sourcemap: 'external', sourcefile: 'host.full.js', target: 'es2020', charset: 'utf8' });

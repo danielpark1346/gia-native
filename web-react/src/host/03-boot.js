@@ -59,14 +59,14 @@ async function boot() {
   sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true },
     global: { fetch: (url, opts = {}) => { const fid = VFAM || ACTIVE_FAM; if (fid) { const u = typeof url === 'string' ? url : (url && url.url) || ''; if (u.includes('/rest/v1') || u.includes('/storage/v1')) { const h = new Headers(opts.headers || {}); h.set('x-family-id', fid); opts = { ...opts, headers: h }; } } return fetch(url, withTimeout(url, opts)); } } });
   BOOT_STEP = '로그인 정보 확인';
-  const { data: { session } } = await sb.auth.getSession();
+  const { data: { session } } = await DB.auth.getSession();
   if (localStorage.getItem('jia_relog')) { localStorage.removeItem('jia_relog'); return show('gate'); }  // 로그아웃 후엔 세션 유지하되 번호 재인증 유도
   if (!session) return show('gate');
   await afterAuth();
 }
 
 async function afterAuth() {
-  const { data: { session } } = await sb.auth.getSession();
+  const { data: { session } } = await DB.auth.getSession();
   const uid = session?.user?.id;
   if (!uid) return show('gate');
   MY_UID = uid;
@@ -74,14 +74,14 @@ async function afterAuth() {
   const uidChanged = localStorage.getItem('jia_fam_uid') !== uid;
   if (uidChanged) { localStorage.removeItem('jia_familyId'); localStorage.removeItem('jia_babyId'); }
   BOOT_STEP = '가족 연결 확인';
-  try { await sb.rpc('claim_my_memberships'); } catch (_) {}   // 옛 세션에 묶인 내 가족들을 현재 계정으로 이관(스트랜드 방지)
+  try { await DB.rpc.claimMyMemberships(); } catch (_) {}   // 옛 세션에 묶인 내 가족들을 현재 계정으로 이관(스트랜드 방지)
   // 옛 uid로 쓴 글·댓글·좋아요·통계를 현재 계정으로 흡수(로그인/탈퇴 반복 유실 방지) — 화면 시작을 기다리게 하지 않고 뒤에서
-  Promise.resolve(sb.rpc('reclaim_identity')).catch(() => {});
+  Promise.resolve(DB.rpc.reclaimIdentity()).catch(() => {});
   // B-lite: 계정(uid)이 바뀐 로그인이면 폰번호 기준으로 24개 테이블 전부 현재 계정에 통합(churn 완전 치유)
-  if (uidChanged) { try { const { data: ph } = await sb.rpc('my_phone'); if (ph) await sb.rpc('reclaim_phone', { p_phone: ph }); } catch (_) {} }
+  if (uidChanged) { try { const { data: ph } = await DB.rpc.myPhone(); if (ph) await DB.rpc.reclaimPhone({ p_phone: ph }); } catch (_) {} }
   // 내가 속한 모든 가족(스페이스) 조회 → 활성 가족 결정
   BOOT_STEP = '내 가족 목록';
-  const { data: spaces, error: spErr } = await sb.rpc('my_spaces');
+  const { data: spaces, error: spErr } = await DB.rpc.mySpaces();
   if (spErr && isNetErr(spErr)) return bootFail(spErr);   // 연결 문제면 로그인 화면이 아니라 "다시 시도"
   S.spaces = Array.isArray(spaces) ? spaces : [];
   if (!S.spaces.length) return show('gate');
@@ -90,7 +90,7 @@ async function afterAuth() {
   localStorage.setItem('jia_fam_uid', uid);
   setActiveFam(fid);
   BOOT_STEP = '내 정보';
-  const { data: me, error: meErr } = await sb.from('members').select('*').eq('user_id', uid).eq('family_id', fid).maybeSingle();
+  const { data: me, error: meErr } = await DB.members.selectByUserIdFamilyIdOne(uid, fid);
   if (meErr && isNetErr(meErr)) return bootFail(meErr);
   if (!me) return show('gate');
   BOOT_STEP = '화면 준비';
@@ -101,14 +101,14 @@ async function afterAuth() {
     if (godFam && me.phone === DEV_PHONE && !S.spaces.find(s => s.family_id === godFam)) {
       S.godView = godFam;
       S.dev = { chon: 'god' }; LS.set('jia_dev', S.dev);
-      try { await sb.rpc('set_god', { p_on: true }); } catch (_) {}
+      try { await DB.rpc.setGod2(); } catch (_) {}
       setActiveFam(godFam);
       S.me = { ...me, family_id: godFam };
     }
   } catch (_) {}
   if (!me.nickname) {
     let invLabel = '';
-    try { const { data: inv } = await sb.from('invites').select('label').eq('phone', me.phone).eq('family_id', me.family_id).maybeSingle(); invLabel = (inv?.label || '').trim(); } catch (e) {}
+    try { const { data: inv } = await DB.invites.selectByPhoneFamilyIdOne(me.phone, me.family_id); invLabel = (inv?.label || '').trim(); } catch (e) {}
     const chonText = `${CHON[me.chon ?? 99].n} (${CHON[me.chon ?? 99].who})로 초대되었어요`;
     SCR.nick = { label: invLabel, chonText, n: (SCR.nick ? SCR.nick.n : 0) + 1 };return show('nick');
   }
@@ -117,10 +117,12 @@ async function afterAuth() {
 
 /* B-full: Supabase 폰 OTP (폰당 uid 고정) */
 function toE164(phone) { let d = (phone || '').replace(/\D/g, ''); if (d.startsWith('82')) d = '0' + d.slice(2); if (d.startsWith('0')) d = d.slice(1); return '+82' + d; }
-async function otpSend(phone) { const { error } = await sb.auth.signInWithOtp({ phone: toE164(phone) });
-  try { sb.rpc('log_sms_send', { p_phone: phone, p_ok: !error }); } catch (_) {}   // 운영 대시보드 문자 비용 집계용
+async function otpSend(phone) { const { error } = await DB.auth.signInWithOtp({ phone: toE164(phone) });
+  try { DB.rpc.logSmsSend({ p_phone: phone, p_ok: !error }); } catch (_) {}   // 운영 대시보드 문자 비용 집계용
   if (error) throw error; return {}; }
-async function otpVerify(phone, code) { const { data, error } = await sb.auth.verifyOtp({ phone: toE164(phone), token: (code || '').replace(/\D/g, ''), type: 'sms' }); if (error) throw error; try { await sb.rpc('mark_phone_verified'); } catch (_) {}  /* OTP 인증 번호를 서버 join 체크용으로 기록 */ return { verified: !!(data && data.session) }; }
+async function otpVerify(phone, code) { const { data, error } = await DB.auth.verifyOtp(
+  { phone: toE164(phone), token: (code || '').replace(/\D/g, ''), type: 'sms' }
+); if (error) throw error; try { await DB.rpc.markPhoneVerified(); } catch (_) {}  /* OTP 인증 번호를 서버 join 체크용으로 기록 */ return { verified: !!(data && data.session) }; }
 function cUpdateBtn() {
   $('#cGo').disabled = !(CF.role && CF.verified && (CF.babies && CF.babies.length));
 }
@@ -128,34 +130,38 @@ function cUpdateBtn() {
 async function createFamilyFlow({ phone, role, real, nick, av, babies: list }) {
   const uploadBabyPhoto = async (file, apply) => { try {
     const blob = await cropSquare(file, 400);
-    const path = `${(await sb.auth.getSession()).data.session.user.id}/baby/${crypto.randomUUID()}.jpg`;
-    const { error: ue } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
+    const path = `${(await DB.auth.getSession()).data.session.user.id}/baby/${crypto.randomUUID()}.jpg`;
+    const { error: ue } = await DB.storage.upload(path, blob);
     if (!ue) await apply(path);
   } catch (_) {} };
   {
     const first = list[0];
-    const { data: cf, error } = await sb.rpc('create_family', {
+    const { data: cf, error } = await DB.rpc.createFamily({
       p_baby_surname: first.sur, p_baby_first: first.first,
       p_gender: first.gender, p_birth: first.birth,
       p_role: role, p_phone: phone, p_real_name: real || null });
     if (error) throw error;
-    const { data: { session } } = await sb.auth.getSession();
+    const { data: { session } } = await DB.auth.getSession();
     if (cf && cf.family_id) setActiveFam(cf.family_id);
-    const { data: me } = await sb.from('members').select('*').eq('user_id', session.user.id).eq('family_id', cf && cf.family_id).maybeSingle();
+    const { data: me } = await DB.members.selectByUserIdFamilyIdOne(session.user.id, cf && cf.family_id);
     S.me = me; await loadFamily(); await loadBabies();
     // 2단계에서 정한 닉네임·실명 저장
     try { const nk = nick || (first.first + ' ' + (role === 'dad' ? '아빠' : '엄마'));
-      await sb.rpc('set_nickname', { p_nickname: nk, p_real_name: real || null }); if (S.me) S.me.nickname = nk; } catch (_) {}
+      await DB.rpc.setNickname({ p_nickname: nk, p_real_name: real || null }); if (S.me) S.me.nickname = nk; } catch (_) {}
     // 2단계에서 고른 본인 프로필 사진
     if (av) { try { await uploadOnbAvatar(av); } catch (_) {} }
     // 첫 아기 사진
     if (first.photo) { await uploadBabyPhoto(first.photo, async path => {
-      await sb.rpc('update_family', { p_baby_name: S.fam.baby_name, p_baby_birth: S.fam.baby_birth || null, p_feed_interval_min: intervalMin(), p_baby_gender: S.fam.baby_gender, p_baby_photo: path });
-      if (S.babies[0]) await sb.rpc('update_baby', { p_id: S.babies[0].id, p_photo: path }); await loadFamily(); await loadBabies(); }); }
+      await DB.rpc.updateFamily(
+        { p_baby_name: S.fam.baby_name, p_baby_birth: S.fam.baby_birth || null, p_feed_interval_min: intervalMin(), p_baby_gender: S.fam.baby_gender, p_baby_photo: path }
+      );
+      if (S.babies[0]) await DB.rpc.updateBaby({ p_id: S.babies[0].id, p_photo: path }); await loadFamily(); await loadBabies(); }); }
     // 추가 아기들
     for (const ex of list.slice(1)) { try {
-      const { data: nid } = await sb.rpc('add_baby', { p_first: ex.first, p_surname: ex.sur || null, p_gender: ex.gender, p_birth: ex.birth, p_feed_interval_min: ex.feed || 180 });
-      if (ex.photo && nid) await uploadBabyPhoto(ex.photo, path => sb.rpc('update_baby', { p_id: nid, p_photo: path }));
+      const { data: nid } = await DB.rpc.addBaby(
+        { p_first: ex.first, p_surname: ex.sur || null, p_gender: ex.gender, p_birth: ex.birth, p_feed_interval_min: ex.feed || 180 }
+      );
+      if (ex.photo && nid) await uploadBabyPhoto(ex.photo, path => DB.rpc.updateBaby({ p_id: nid, p_photo: path }));
     } catch (_) {} }
     if (list.length > 1) await loadBabies();
     try { loadAllBabies(); } catch (_) {}
@@ -178,8 +184,8 @@ async function uploadOnbAvatar(f) {
   try {
     const blob = await cropSquare(f, 400);
     const path = `${S.me.user_id}/avatar/${crypto.randomUUID()}.jpg`;
-    const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' }); if (error) throw error;
-    await sb.rpc('set_profile', { p_avatar_path: path, p_bio: null });
+    const { error } = await DB.storage.upload(path, blob); if (error) throw error;
+    await DB.rpc.setProfile({ p_avatar_path: path, p_bio: null });
   } catch (err) { console.warn('onb avatar', err); }
 }
 
@@ -192,7 +198,7 @@ async function startApp() {
   await Promise.all([loadFamily(), loadMembers(), loadBlocks()]);
   await loadBabies();
   loadAllBabies();
-  if (S.me.phone === DEV_PHONE) { const d = LS.get('jia_dev', null); if (d && d.chon != null) { S.dev = d; applyRoleUI(); renderDevBar(); if (isGod()) sb.rpc('set_god', { p_on: true }); } }
+  if (S.me.phone === DEV_PHONE) { const d = LS.get('jia_dev', null); if (d && d.chon != null) { S.dev = d; applyRoleUI(); renderDevBar(); if (isGod()) DB.rpc.setGod2(); } }
   renderHeader();
   setTab(S.tab);
   if (started) return; started = true;
@@ -206,7 +212,7 @@ async function startApp() {
   setTimeout(() => { loadDay(); loadFeeds(); loadEvents(); loadGrowth(); }, 500);   // 보조 탭 데이터는 잠시 뒤 → 핵심 로딩 대역폭 확보
   subscribe(); routeHash(); consumePendingNav();
   touchSeen(); setInterval(() => { if (!document.hidden) touchSeen(); }, 120000);   // 마지막 접속 시간 갱신 (2분마다, 화면 볼 때만)
-  sb.rpc('bump_visit').then(() => { const m = S.members[S.me.user_id]; if (m) m.visit_count = (m.visit_count || 0) + 1; }).catch(() => {});   // 방문 횟수 +1
+  DB.rpc.bumpVisit().then(() => { const m = S.members[S.me.user_id]; if (m) m.visit_count = (m.visit_count || 0) + 1; }).catch(() => {});   // 방문 횟수 +1
   _activeStart = Date.now(); setInterval(() => { if (document.visibilityState === 'visible') flushActive(); }, 60000);   // 체류 시간 집계
   setTimeout(maybeAskPush, 1200); renderBell(); clearSeenNotis(); refreshSections();   // 앱 실행 시 섹션 미확인/뱃지 갱신(리셋은 탭 방문/알림함 확인 때만)
   setTimeout(checkPendingInvites, 1500);   // 내 번호로 와있는 가족 초대(수락/거절)
@@ -217,19 +223,8 @@ async function startApp() {
 }
 
 // ===== 멀티 아기 =====
-async function loadBabies() {
-  const { data } = await sb.rpc('get_babies');
-  S.babies = Array.isArray(data) ? data : [];
-  try { const ps = S.babies.map(b => b.baby_photo).filter(Boolean); if (ps.length) await signUrls(ps); } catch (_) {}
-  const saved = LS.get('jia_babyId', null);
-  S.babyId = (S.babies.find(b => b.id === saved) ? saved : (S.babies[0] && S.babies[0].id)) || null;
-  mirrorBaby();
-}
-async function loadAllBabies() {   // 내가 속한 모든 가족의 아기 (전환 메뉴용)
-  try { const { data } = await sb.rpc('my_babies'); S.allBabies = Array.isArray(data) ? data : [];
-    const ps = S.allBabies.map(b => b.baby_photo).filter(Boolean); if (ps.length) await signUrls(ps);
-  } catch (_) { S.allBabies = []; }
-}
+async function loadBabies() { await FAMILY_DATA().loadBabies(LS.get('jia_babyId', null)); mirrorBaby(); }
+function loadAllBabies() { return FAMILY_DATA().loadAllBabies(); }   // 내가 속한 모든 가족의 아기 (전환 메뉴용)
 // 온보딩 전용: 아기 입력 모달(메모리에만 저장 → 가족 생성 시 일괄 반영)
 function openOnbBabyModal(onAdd) {
   openReactSheet('onbBaby', { key: 'obb' + Date.now(), isNew: true, baby: {}, defaultAvatar: { M: babyAvatarURI('M'), F: babyAvatarURI('F'), none: babyAvatarURI(null) },
@@ -253,14 +248,8 @@ function activeStoriesByPhone() {   // 전화번호별 활성 스토리(오래�
   Object.values(map).forEach(a => a.sort((x, y) => x.created_at.localeCompare(y.created_at)));
   return map;
 }
-async function loadGonggu() {
-  try { const { data } = await sb.from('gonggu').select('*').order('sort').order('created_at', { ascending: false });
-    const all = data || []; S.gg = all.filter(g => g.kind !== 'coupang');
-    S.cp = all.filter(g => g.kind === 'coupang' && g.image_url).map(g => [Math.random(), g]).sort((a, b) => a[0] - b[0]).map(x => x[1]);   // 접속마다 랜덤 순서
-    // 순서값이 음수(-1)인 상품 = '첫 광고 자리 1회 고정': 아직 안 본 사람에게만 맨 앞에 한 번
-    const seen = (LS.get('jia_cp_pin') || '').split(','), pin = S.cp.find(g => g.sort < 0 && !seen.includes(g.id));
-    if (pin) { S.cp = [pin, ...S.cp.filter(g => g !== pin)]; S.cpPin = pin.id; } else S.cpPin = null; }
-  catch (_) { S.gg = []; S.cp = []; }
+async function loadGonggu() {   // 공구·쿠팡 자리 (규칙은 feedData.splitShop)
+  await FEED_DATA().loadShop((LS.get('jia_cp_pin') || '').split(','));
   renderStories(); if (S.tab === 'album' && S.albumView !== 'grid') renderAlbum();
 }
 function describe(l) {   // 상세 내용 (수유 상세는 부모만)
@@ -283,7 +272,7 @@ function describe(l) {   // 상세 내용 (수유 상세는 부모만)
 function flushActive() {
   if (!S.me) return;
   const now = Date.now(), secs = Math.round((now - _activeStart) / 1000); _activeStart = now;
-  if (secs > 0 && secs < 7200) sb.rpc('add_active', { p_sec: secs }).then(() => { const m = S.members[S.me.user_id]; if (m) m.active_sec = (m.active_sec || 0) + secs; }).catch(() => {});
+  if (secs > 0 && secs < 7200) DB.rpc.addActive({ p_sec: secs }).then(() => { const m = S.members[S.me.user_id]; if (m) m.active_sec = (m.active_sec || 0) + secs; }).catch(() => {});
 }
 async function cropSquare(file, size) {
   let src;
@@ -341,34 +330,32 @@ async function loadMessages() {
   if (older.length) setTimeout(() => signUrls(older).then(() => { pickRoomMsgs(); renderChatAll(); cacheSave(); }).catch(() => {}), 1500);
 }
 async function loadOverview() {   // 내가 속한 모든 스페이스의 대화방 요약(통합 받은함용)
-  try { const { data } = await sb.rpc('my_chat_overview'); S.overview = Array.isArray(data) ? data : [];
+  try { const { data } = await DB.rpc.myChatOverview(); S.overview = Array.isArray(data) ? data : [];
     try { const av = S.overview.map(o => o.peer_avatar).filter(Boolean); if (av.length) await signUrls(av); } catch (_) {}
   } catch (_) { S.overview = []; }
 }
 async function loadReads() {
-  const { data } = await sb.from('chat_reads').select('user_id,room,last_read_id');
+  const { data } = await DB.chatReads.select();
   if (!data) return;   // 실패 시 캐시된 읽음 상태 유지
-  S.reads = {}; data.forEach(r => { (S.reads[r.room] ||= {})[r.user_id] = r.last_read_id; }); S.readsReady = true;
+  S.reads = GiaReact.chatData.readsIndex(data); S.readsReady = true;
 }
 async function loadReactions() {
   const ids = S.allMsgs.map(m => m.id); if (!ids.length) { S.rx = {}; return; }
-  const { data } = await sb.from('message_reactions').select('message_id,user_id,emoji').gte('message_id', Math.min(...ids));
-  S.rx = {}; (data || []).forEach(r => (S.rx[r.message_id] ||= []).push(r));
+  const { data } = await DB.messageReactions.selectByMessageIdGte(Math.min(...ids));
+  S.rx = GiaReact.chatData.reactionsIndex(data);
 }
 function scrollChat() {
   return GiaReact.chatBottom();
 }
 // 서버에 저장된 내 안읽은 알림 목록 → 알림함 목록 + 탭 빨간점 + 아이콘 뱃지(메시지 외)의 공통 소스
-async function refreshSections() {
-  try { if (!S.me) return; const { data } = await sb.rpc('my_notis'); S.notis = Array.isArray(data) ? data : []; recomputeUnseen(); } catch (_) {}
+function refreshSections() { return NOTI_DATA().refresh(); }
+// 알림함 데이터는 web-react/src/data/notiData.js 가 맡음
+function NOTI_DATA() {
+  return NOTI_DATA.v || (NOTI_DATA.v = GiaReact.notiData.createNotiData({ db: DB, st: S,
+    famId: () => VFAM || ACTIVE_FAM || (S.me && S.me.family_id) || '',
+    onChange: () => { renderSectionDots(); setNativeBadge(); try { renderBell(); } catch (_) {} } }));
 }
-function recomputeUnseen() {
-  const famId = VFAM || ACTIVE_FAM || (S.me && S.me.family_id) || '';
-  const u = {};
-  (S.notis || []).forEach(n => { if (n.family_id === famId) u[n.section] = (u[n.section] || 0) + 1; });
-  S.unseen = u; S.extra = (S.notis || []).length;   // 아이콘 뱃지 메시지 외 부분 = 안읽은 알림 개수(=알림함에 쌓인 메시지 외 항목 수)
-  renderSectionDots(); setNativeBadge(); try { renderBell(); } catch (_) {}
-}
+function recomputeUnseen() { NOTI_DATA().recompute(); }
 async function nativePickContact() {
   if (!isNative()) return null;
   const C = Cap.Plugins && Cap.Plugins.Contacts; if (!C) { toast('연락처 플러그인이 없어요 (앱 재빌드 필요)', 5000); return null; }
@@ -389,7 +376,7 @@ function routeHash() {
 }
 
 function subscribe() {
-  channel = sb.channel('family-room', { config: { presence: { key: S.me.user_id } } });
+  channel = DB.realtime.channel({ config: { presence: { key: S.me.user_id } } });
   channel
     .on('presence', { event: 'sync' }, debounce(() => { S.online = new Set(Object.keys(channel.presenceState())); renderPeople(); }, 300))
     .on('broadcast', { event: 'typing' }, ({ payload: t }) => { if (!t || t.uid === S.me?.user_id) return;
@@ -428,5 +415,5 @@ function subscribe() {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'members' }, async () => { await loadMembers(); renderHeader(); })
     .subscribe(async st => { if (st === 'SUBSCRIBED') await channel.track({ nickname: S.me.nickname, at: Date.now() }); });
 }
-async function touchSeen() { try { await sb.rpc('touch_seen'); } catch (_) {} }
+async function touchSeen() { try { await DB.rpc.touchSeen(); } catch (_) {} }
 function bootDone() { clearTimeout(BOOT_TIMER); const f = document.getElementById('bootFail'); if (f && !BOOT_HARD_FAIL) f.remove(); }

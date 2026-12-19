@@ -1,0 +1,69 @@
+/* 서버 요청 모음: 채팅·대화방·실시간
+   본체 코드(host)는 서버를 직접 부르지 않고 여기 이름 붙은 함수만 씀 → 어떤 요청이 있는지 한곳에서 보임.
+   (extract_db.js로 처음 만듦 — 이제 직접 고쳐도 됨) */
+export function createChat(sb) {
+  return {
+    // 표 chat_reads
+    chatReads: {
+      upsert: (a0) => sb().from('chat_reads').upsert(a0, { onConflict: 'family_id,user_id,room' }),
+      select: () => sb().from('chat_reads').select('user_id,room,last_read_id'),
+    },
+    // 표 chat_room_members
+    chatRoomMembers: {
+      select: () => sb().from('chat_room_members').select('room,phone'),
+    },
+    // 표 chat_rooms
+    chatRooms: {
+      select: () => sb().from('chat_rooms').select('*'),
+    },
+    // 표 chat_state
+    chatState: {
+      select: () => sb().from('chat_state').select('room,cleared_at'),
+    },
+    // 표 family_room_out
+    familyRoomOut: {
+      select: () => sb().from('family_room_out').select('phone,by_self'),
+    },
+    // 표 message_reactions
+    messageReactions: {
+      selectByMessageIdGte: (a0) => sb().from('message_reactions').select('message_id,user_id,emoji').gte('message_id', a0),
+      deleteByMessageIdUserId: (a0, a1) => sb().from('message_reactions').delete().eq('message_id', a0).eq('user_id', a1),
+      upsert: (a0) => sb().from('message_reactions').upsert(a0),
+    },
+    // 표 messages
+    messages: {
+      insertSingle: (a0) => sb().from('messages').insert(a0).select().single(),
+      insert: (a0) => sb().from('messages').insert(a0),
+      updateById: (a0, a1) => sb().from('messages').update(a0).eq('id', a1),
+      deleteById: (a0) => sb().from('messages').delete().eq('id', a0),
+    },
+    // 표 msg_votes
+    msgVotes: {
+      deleteByMessageIdOptionIdUserId: (a0, a1, a2) => sb().from('msg_votes').delete().eq('message_id', a0).eq('option_id', a1).eq('user_id', a2),
+      deleteByMessageIdUserId: (a0, a1) => sb().from('msg_votes').delete().eq('message_id', a0).eq('user_id', a1),
+      insert: (a0) => sb().from('msg_votes').insert(a0),
+      selectByMessageIdIn: (a0) => sb().from('msg_votes').select('message_id,option_id,user_id').in('message_id', a0),
+    },
+    // 실시간
+    realtime: {
+      channel: (a0) => sb().channel('family-room', a0),
+    },
+    // 서버 함수(rpc)
+    rpc: {
+      familyRoomRejoin: () => sb().rpc('family_room_rejoin'),
+      createRoom: (a0) => sb().rpc('create_room', a0),
+      readNotisSection: (a0) => sb().rpc('read_notis_section', a0),
+      myChatOverview: () => sb().rpc('my_chat_overview'),
+      familyRoomAdd: (a0) => sb().rpc('family_room_add', a0),
+      addRoomMembers: (a0) => sb().rpc('add_room_members', a0),
+      clearChat: (a0) => sb().rpc('clear_chat', a0),
+      familyRoomRemove: (a0) => sb().rpc('family_room_remove', a0),
+      removeRoomMember: (a0) => sb().rpc('remove_room_member', a0),
+      renameRoom: (a0) => sb().rpc('rename_room', a0),
+      familyRoomLeave: () => sb().rpc('family_room_leave'),
+      leaveRoom: (a0) => sb().rpc('leave_room', a0),
+      readAllNotis: () => sb().rpc('read_all_notis'),
+      readNoti: (a0) => sb().rpc('read_noti', a0),
+    },
+  };
+}

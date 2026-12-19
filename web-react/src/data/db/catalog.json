@@ -1,0 +1,217 @@
+{
+ "rpc": {
+  "phoneRegistered": ".rpc('phone_registered', a0)",
+  "joinByCode": ".rpc('join_by_code', a0)",
+  "mySpaces": ".rpc('my_spaces')",
+  "joinFamily": ".rpc('join_family', a0)",
+  "setNickname": ".rpc('set_nickname', a0)",
+  "familyRoomRejoin": ".rpc('family_room_rejoin')",
+  "setGod": ".rpc('set_god', a0)",
+  "createRoom": ".rpc('create_room', a0)",
+  "readNotisSection": ".rpc('read_notis_section', a0)",
+  "claimMyMemberships": ".rpc('claim_my_memberships')",
+  "reclaimIdentity": ".rpc('reclaim_identity')",
+  "myPhone": ".rpc('my_phone')",
+  "reclaimPhone": ".rpc('reclaim_phone', a0)",
+  "setGod2": ".rpc('set_god', { p_on: true })",
+  "logSmsSend": ".rpc('log_sms_send', a0)",
+  "markPhoneVerified": ".rpc('mark_phone_verified')",
+  "createFamily": ".rpc('create_family', a0)",
+  "updateFamily": ".rpc('update_family', a0)",
+  "updateBaby": ".rpc('update_baby', a0)",
+  "addBaby": ".rpc('add_baby', a0)",
+  "setProfile": ".rpc('set_profile', a0)",
+  "bumpVisit": ".rpc('bump_visit')",
+  "getBabies": ".rpc('get_babies')",
+  "myBabies": ".rpc('my_babies')",
+  "addActive": ".rpc('add_active', a0)",
+  "myChatOverview": ".rpc('my_chat_overview')",
+  "myNotis": ".rpc('my_notis')",
+  "touchSeen": ".rpc('touch_seen')",
+  "myPendingInvites": ".rpc('my_pending_invites')",
+  "acceptInvite": ".rpc('accept_invite', a0)",
+  "declineInvite": ".rpc('decline_invite', a0)",
+  "getFamily": ".rpc('get_family')",
+  "allSpaces": ".rpc('all_spaces')",
+  "uidPhoneMap": ".rpc('uid_phone_map')",
+  "myBlocks": ".rpc('my_blocks')",
+  "reportContent": ".rpc('report_content', a0)",
+  "unblockUser": ".rpc('unblock_user', a0)",
+  "blockUser": ".rpc('block_user', a0)",
+  "setProfile2": ".rpc('set_profile', { p_avatar_path: '', p_bio: null })",
+  "deleteBaby": ".rpc('delete_baby', a0)",
+  "setMemberScope": ".rpc('set_member_scope', a0)",
+  "listInviteCodes": ".rpc('list_invite_codes')",
+  "issueInviteCode": ".rpc('issue_invite_code', a0)",
+  "revokeInviteCode": ".rpc('revoke_invite_code', a0)",
+  "sendBroadcast": ".rpc('send_broadcast', a0)",
+  "deleteAccount": ".rpc('delete_account')",
+  "memberStats": ".rpc('member_stats')",
+  "gongguTrack": ".rpc('gonggu_track', a0)",
+  "pathsInUse": ".rpc('paths_in_use', a0)",
+  "familyRoomAdd": ".rpc('family_room_add', a0)",
+  "addRoomMembers": ".rpc('add_room_members', a0)",
+  "clearChat": ".rpc('clear_chat', a0)",
+  "familyRoomRemove": ".rpc('family_room_remove', a0)",
+  "removeRoomMember": ".rpc('remove_room_member', a0)",
+  "renameRoom": ".rpc('rename_room', a0)",
+  "familyRoomLeave": ".rpc('family_room_leave')",
+  "leaveRoom": ".rpc('leave_room', a0)",
+  "readAllNotis": ".rpc('read_all_notis')",
+  "readNoti": ".rpc('read_noti', a0)",
+  "savePushSub": ".rpc('save_push_sub', a0)"
+ },
+ "auth": {
+  "getSession": ".auth.getSession()",
+  "signInWithOtp": ".auth.signInWithOtp(a0)",
+  "verifyOtp": ".auth.verifyOtp(a0)",
+  "signOut": ".auth.signOut()"
+ },
+ "invites": {
+  "upsert": ".from('invites').upsert(a0)",
+  "deleteByPhoneFamilyId": ".from('invites').delete().eq('phone', a0).eq('family_id', a1)",
+  "selectByPhoneFamilyIdOne": ".from('invites').select('label').eq('phone', a0).eq('family_id', a1).maybeSingle()",
+  "select": ".from('invites').select('*')",
+  "updateByPhone": ".from('invites').update(a0).eq('phone', a1)",
+  "deleteByPhone": ".from('invites').delete().eq('phone', a0)"
+ },
+ "storage": {
+  "createSignedUrl": ".storage.from('photos').createSignedUrl(a0, a1)",
+  "createSignedUrl2": ".storage.from('photos').createSignedUrl(a0, a1, a2)",
+  "upload": ".storage.from('photos').upload(a0, a1, { contentType: 'image/jpeg', cacheControl: '31536000' })",
+  "createSignedUrls": ".storage.from('photos').createSignedUrls(a0, a1)",
+  "download": ".storage.from('photos').download(a0)",
+  "upload2": ".storage.from('photos').upload(a0, a1, a2)",
+  "remove": ".storage.from('photos').remove(a0)"
+ },
+ "babyEvents": {
+  "updateById": ".from('baby_events').update(a0).eq('id', a1)",
+  "deleteById": ".from('baby_events').delete().eq('id', a0)",
+  "select": ".from('baby_events').select('*').order('starts_at')",
+  "insert": ".from('baby_events').insert(a0)"
+ },
+ "chatReads": {
+  "upsert": ".from('chat_reads').upsert(a0, { onConflict: 'family_id,user_id,room' })",
+  "select": ".from('chat_reads').select('user_id,room,last_read_id')"
+ },
+ "babyLogs": {
+  "selectByKindIn": ".from('baby_logs').select('*').in('kind', a0).order('started_at', { ascending: false }).limit(40)",
+  "insert": ".from('baby_logs').insert(a0)",
+  "selectByStartedAtGteStartedAtLt": ".from('baby_logs').select('*').gte('started_at', a0).lt('started_at', a1).order('started_at')",
+  "selectByStartedAtGteStartedAtLt2": ".from('baby_logs').select('started_at').gte('started_at', a0).lt('started_at', a1)",
+  "selectByStartedAtGteStartedAtLt3": ".from('baby_logs').select('*').gte('started_at', a0).lt('started_at', a1).order('started_at', { ascending: true })",
+  "updateById": ".from('baby_logs').update(a0).eq('id', a1)",
+  "deleteById": ".from('baby_logs').delete().eq('id', a0)",
+  "selectByKindInStartedAtGteStartedAtLt": ".from('baby_logs').select('*').in('kind', a0).gte('started_at', a1).lt('started_at', a2).order('started_at', { ascending: false })"
+ },
+ "members": {
+  "selectByUserIdFamilyIdOne": ".from('members').select('*').eq('user_id', a0).eq('family_id', a1).maybeSingle()",
+  "select": ".from('members').select('user_id,nickname,role,chon,side,phone,avatar_path,bio,last_seen,visit_count,active_sec')"
+ },
+ "gonggu": {
+  "select": ".from('gonggu').select('*').order('sort').order('created_at', { ascending: false })"
+ },
+ "messageReactions": {
+  "selectByMessageIdGte": ".from('message_reactions').select('message_id,user_id,emoji').gte('message_id', a0)",
+  "deleteByMessageIdUserId": ".from('message_reactions').delete().eq('message_id', a0).eq('user_id', a1)",
+  "upsert": ".from('message_reactions').upsert(a0)"
+ },
+ "realtime": {
+  "channel": ".channel('family-room', a0)"
+ },
+ "pushSubscriptions": {
+  "updateByUserIdEndpointLike": ".from('push_subscriptions').update(a0).eq('user_id', a1).like('endpoint', 'native:%')",
+  "updateByEndpoint": ".from('push_subscriptions').update(a0).eq('endpoint', a1)",
+  "deleteByEndpoint": ".from('push_subscriptions').delete().eq('endpoint', a0)"
+ },
+ "edge": {
+  "sendInvite": ".functions.invoke('send-invite', a0)",
+  "linkPreview": ".functions.invoke('link-preview', a0)"
+ },
+ "posts": {
+  "select": ".from('posts').select('*, post_photos(*), post_likes(user_id), post_comments(count)')",
+  "deleteById": ".from('posts').delete().eq('id', a0)",
+  "updateById": ".from('posts').update(a0).eq('id', a1)",
+  "insertSingle": ".from('posts').insert(a0).select().single()"
+ },
+ "postVotes": {
+  "selectByPostIdIn": ".from('post_votes').select('post_id,option_id,user_id').in('post_id', a0)",
+  "deleteByPostIdOptionIdUserId": ".from('post_votes').delete().eq('post_id', a0).eq('option_id', a1).eq('user_id', a2)",
+  "deleteByPostIdUserId": ".from('post_votes').delete().eq('post_id', a0).eq('user_id', a1)",
+  "insert": ".from('post_votes').insert(a0)",
+  "deleteByPostId": ".from('post_votes').delete().eq('post_id', a0)"
+ },
+ "msgVotes": {
+  "deleteByMessageIdOptionIdUserId": ".from('msg_votes').delete().eq('message_id', a0).eq('option_id', a1).eq('user_id', a2)",
+  "deleteByMessageIdUserId": ".from('msg_votes').delete().eq('message_id', a0).eq('user_id', a1)",
+  "insert": ".from('msg_votes').insert(a0)",
+  "selectByMessageIdIn": ".from('msg_votes').select('message_id,option_id,user_id').in('message_id', a0)"
+ },
+ "postComments": {
+  "selectByPostId": ".from('post_comments').select('*').eq('post_id', a0).order('created_at')",
+  "insertSingle": ".from('post_comments').insert(a0).select().single()",
+  "updateById": ".from('post_comments').update(a0).eq('id', a1)",
+  "deleteById": ".from('post_comments').delete().eq('id', a0)"
+ },
+ "postLikes": {
+  "deleteByPostIdUserId": ".from('post_likes').delete().eq('post_id', a0).eq('user_id', a1)",
+  "insert": ".from('post_likes').insert(a0)"
+ },
+ "postPhotos": {
+  "deleteByIdIn": ".from('post_photos').delete().in('id', a0)",
+  "insert": ".from('post_photos').insert(a0)"
+ },
+ "messages": {
+  "insertSingle": ".from('messages').insert(a0).select().single()",
+  "insert": ".from('messages').insert(a0)",
+  "updateById": ".from('messages').update(a0).eq('id', a1)",
+  "deleteById": ".from('messages').delete().eq('id', a0)"
+ },
+ "stories": {
+  "selectByExpiresAtGt": ".from('stories').select('*').gt('expires_at', a0).order('created_at')",
+  "insert": ".from('stories').insert(a0)",
+  "deleteById": ".from('stories').delete().eq('id', a0)"
+ },
+ "storyViews": {
+  "selectByUserIdStoryIdIn": ".from('story_views').select('story_id').eq('user_id', a0).in('story_id', a1)",
+  "insert": ".from('story_views').insert(a0)"
+ },
+ "storyLikes": {
+  "selectByStoryIdIn": ".from('story_likes').select('story_id,user_id').in('story_id', a0)",
+  "deleteByStoryIdUserId": ".from('story_likes').delete().eq('story_id', a0).eq('user_id', a1)",
+  "insert": ".from('story_likes').insert(a0)"
+ },
+ "storyComments": {
+  "selectByStoryIdIn": ".from('story_comments').select('story_id').in('story_id', a0)",
+  "selectByStoryId": ".from('story_comments').select('*').eq('story_id', a0).order('created_at')",
+  "insert": ".from('story_comments').insert(a0)",
+  "deleteById": ".from('story_comments').delete().eq('id', a0)"
+ },
+ "visitLog": {
+  "selectByUserIdIn": ".from('visit_log').select('visited_at').in('user_id', a0).order('visited_at', { ascending: false }).limit(120)"
+ },
+ "chatRooms": {
+  "select": ".from('chat_rooms').select('*')"
+ },
+ "chatRoomMembers": {
+  "select": ".from('chat_room_members').select('room,phone')"
+ },
+ "chatState": {
+  "select": ".from('chat_state').select('room,cleared_at')"
+ },
+ "familyRoomOut": {
+  "select": ".from('family_room_out').select('phone,by_self')"
+ },
+ "babyGrowth": {
+  "select": ".from('baby_growth').select('*').order('measured_on', { ascending: false }).order('created_at', { ascending: false }).limit(60)",
+  "updateById": ".from('baby_growth').update(a0).eq('id', a1)",
+  "insert": ".from('baby_growth').insert(a0)",
+  "deleteById": ".from('baby_growth').delete().eq('id', a0)"
+ },
+ "healthRecords": {
+  "select": ".from('health_records').select('*').order('record_date', { ascending:false, nullsFirst:false }).order('created_at', { ascending:false })",
+  "updateById": ".from('health_records').update(a0).eq('id', a1)",
+  "insert": ".from('health_records').insert(a0)",
+  "selectByEventId": ".from('health_records').select('*').eq('event_id', a0).order('created_at')"
+ }
+}

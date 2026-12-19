@@ -135,42 +135,16 @@ async function shareMedia() {
 }
 
 // more=true면 다음 페이지를 서버에서 더 가져와 이어붙이고, 아니면 지금 불러온 만큼 다시 로드
+// 피드 데이터(페이지·좋아요·투표·댓글·통계)는 web-react/src/data/feedData.js 가 맡음. 여기는 화면 연결만
+function FEED_DATA() {
+  return FEED_DATA.v || (FEED_DATA.v = GiaReact.feedData.createFeedData({
+    db: DB, st: S, me: () => S.me, personOf, onChange: id => rerenderCard(id), toast,
+  }));
+}
 async function loadPosts(more = false) {
-  if (more && (S.loadingMore || !S.postsHasMore)) return;
-  const from = more ? (S.postsRaw?.length || 0) : 0;
-  const to = more ? from + POST_PAGE - 1 : Math.max(S.postsRaw?.length || 0, POST_PAGE) - 1;
-  if (more) S.loadingMore = true;
-  const _view = S.albumView || LS.get('jia_albumview', 'feed');
-  let _q = sb.from('posts').select('*, post_photos(*), post_likes(user_id), post_comments(count)');
-  _q = (_view === 'grid')
-    ? _q.order('taken_on', { ascending: false }).order('created_at', { ascending: false })   // 앨범=날짜(촬영일)순
-    : _q.order('created_at', { ascending: false });                                           // 피드=게시(업로드)순
-  const { data, error } = await _q.range(from, to);
-  if (more) S.loadingMore = false;
-  if (error) { console.error(error); return; }
-  const rows = data || [];
-  // 댓글은 인스타처럼 클릭 시 로드(초기 부하↓): 개수만 받고 본문은 비워둠
-  rows.forEach(p => { p._cmtN = (Array.isArray(p.post_comments) && p.post_comments[0] && typeof p.post_comments[0].count === 'number') ? p.post_comments[0].count : 0; p._cmtLoaded = false; p.post_comments = []; });
-  // 투표 집계는 별도 쿼리로 (임베드 스키마 캐시 의존 회피)
-  try {
-    const pollIds = rows.filter(p => p.poll).map(p => p.id);
-    if (pollIds.length) { const { data: vd } = await sb.from('post_votes').select('post_id,option_id,user_id').in('post_id', pollIds);
-      const byPost = {}; (vd || []).forEach(v => (byPost[v.post_id] ||= []).push({ option_id: v.option_id, user_id: v.user_id }));
-      rows.forEach(p => { p.post_votes = byPost[p.id] || []; });
-    } else rows.forEach(p => { p.post_votes = []; });
-  } catch (_) { rows.forEach(p => { p.post_votes = p.post_votes || []; }); }
-  if (more) {
-    const have = new Set((S.postsRaw || []).map(p => p.id));
-    S.postsRaw.push(...rows.filter(p => !have.has(p.id)));
-    S.postsHasMore = rows.length === POST_PAGE;
-  } else {
-    S.postsRaw = rows;
-    S.postsHasMore = rows.length === (to + 1);
-  }
-  if (!more) {   // 댓글 본문은 지연 로드하되, 사람별 댓글 수 통계는 가벼운 인덱스(작성자만)로 유지
-    // 사람별 댓글·게시물·좋아요·사진 수는 서버에서 집계해 숫자만 받음 (댓글 전체를 받지 않음, 불러온 글만이 아니라 전체 기준)
-    try { const { data: st, error: se } = await sb.rpc('member_stats'); if (se) throw se; S.mstats = st || null; S.cmtByUid = (st && st.cmt) || {}; } catch (_) { S.cmtByUid = S.cmtByUid || {}; }
-  }
+  const rows = await FEED_DATA().fetchPage({ more, view: S.albumView || LS.get('jia_albumview', 'feed') });
+  if (!rows) return;
+  if (!more) await FEED_DATA().loadStats();
   const allPaths = S.postsRaw.flatMap(p => p.post_photos.flatMap(ph => [ph.path, ph.poster].filter(Boolean)));
   const imgPaths = S.postsRaw.flatMap(p => p.post_photos.filter(ph => !isVid(ph)).map(ph => ph.path));
   await Promise.all([signUrls(allPaths), signThumbs(imgPaths, 800)]);   // 원본(전체화면용)+피드 썸네일 동시 서명
@@ -189,7 +163,7 @@ async function signUrls(paths) {
   const batches = [];
   for (let i = 0; i < need.length; i += 100) batches.push(need.slice(i, i + 100));
   await Promise.all(batches.map(async b => {   // 순차 → 병렬로 서명 요청(로딩 속도 개선)
-    const { data } = await sb.storage.from('photos').createSignedUrls(b, URL_TTL);
+    const { data } = await DB.storage.createSignedUrls(b, URL_TTL);
     (data || []).forEach(d => { if (d.signedUrl) S.urls[d.path] = { url: d.signedUrl, exp: now + URL_REUSE }; });
   }));
 }
@@ -204,7 +178,7 @@ async function signThumbs(paths, w) {
   const q = 72;   // 화질 우선(체감 속도 이득보다 화질 저하가 더 크게 느껴짐)
   const need = (paths || []).filter(p => p && (!S.urls[key(p)] || S.urls[key(p)].exp < now));
   await Promise.all(need.map(async p => {
-    try { const { data } = await sb.storage.from('photos').createSignedUrl(p, URL_TTL, { transform: { width: w, quality: q, resize: 'contain' } });
+    try { const { data } = await DB.storage.createSignedUrl2(p, URL_TTL, { transform: { width: w, quality: q, resize: 'contain' } });
       if (data && data.signedUrl) S.urls[key(p)] = { url: data.signedUrl, exp: now + URL_REUSE }; } catch (_) {}
   }));
 }
@@ -305,10 +279,10 @@ function ggFam() {
 }
 
 function ggTrackLater(id, kind, place) { const k = id + kind + place; if (_ggT.has(k)) return; _ggT.add(k);
-  setTimeout(() => { try { sb.rpc('gonggu_track', { p_item: id, p_kind: kind, p_place: place, p_family: ggFam() }); } catch (_) {} }, 400); }
+  setTimeout(() => { try { DB.rpc.gongguTrack({ p_item: id, p_kind: kind, p_place: place, p_family: ggFam() }); } catch (_) {} }, 400); }
 async function ggOpenLink(g, place) {
   if (!g || !g.link) return;
-  try { sb.rpc('gonggu_track', { p_item: g.id, p_kind: 'click', p_place: place, p_family: ggFam() }); } catch (_) {}
+  try { DB.rpc.gongguTrack({ p_item: g.id, p_kind: 'click', p_place: place, p_family: ggFam() }); } catch (_) {}
   try { if (isNative() && Cap.Plugins && Cap.Plugins.Browser) return await Cap.Plugins.Browser.open({ url: g.link }); } catch (_) {}
   window.open(g.link, '_blank');
 }
@@ -377,14 +351,14 @@ async function toggleChatVote(mid, optId) {
   const has = mineRows.some(v => v.option_id === optId);
   if (has) {
     m.msg_votes = m.msg_votes.filter(v => !(v.option_id === optId && personOf(v.user_id) === myP)); renderChat();
-    await sb.from('msg_votes').delete().eq('message_id', mid).eq('option_id', optId).eq('user_id', S.me.user_id); return;
+    await DB.msgVotes.deleteByMessageIdOptionIdUserId(mid, optId, S.me.user_id); return;
   }
   if (!m.poll.multi && mineRows.length) {
     m.msg_votes = m.msg_votes.filter(v => personOf(v.user_id) !== myP);
-    await sb.from('msg_votes').delete().eq('message_id', mid).eq('user_id', S.me.user_id);
+    await DB.msgVotes.deleteByMessageIdUserId(mid, S.me.user_id);
   }
   m.msg_votes.push({ option_id: optId, user_id: S.me.user_id }); renderChat();
-  const { error } = await sb.from('msg_votes').insert({ message_id: mid, option_id: optId });
+  const { error } = await DB.msgVotes.insert({ message_id: mid, option_id: optId });
   if (error) toast('투표 실패: ' + error.message);
 }
 /* ===== React 피드용 화면 모델: cardHTML과 같은 내용을 '데이터'로 만들어 React(web-react/src/Feed.jsx)에 넘김 ===== */
@@ -465,16 +439,7 @@ function findPost(pid) {
 }
 
 // 댓글 지연 로드: 클릭 시 그 게시물 댓글만 불러오기
-async function loadPostComments(pid) {
-  const p = findPost(pid); if (!p) return;
-  if (p._cmtLoaded) return;
-  if (p._cmtLoading) return; p._cmtLoading = true;
-  try {
-    const { data } = await sb.from('post_comments').select('*').eq('post_id', pid).order('created_at');
-    p.post_comments = data || []; p._cmtLoaded = true; p._cmtN = p.post_comments.length;
-  } catch (_) {} finally { p._cmtLoading = false; }
-  rerenderCard(pid);
-}
+function loadPostComments(pid) { return FEED_DATA().loadComments(findPost(pid)); }
 function applyLikeRT(payload) {
   const rec = (payload.new && Object.keys(payload.new).length) ? payload.new : payload.old; const pid = rec?.post_id;
   const post = pid && findPost(pid); if (!post) return;
@@ -509,33 +474,11 @@ function applyVoteRT(payload) {
   else if (!post.post_votes.some(same)) post.post_votes.push({ option_id: rec.option_id, user_id: rec.user_id });
   rerenderCard(pid);
 }
-async function toggleVote(pid, optId) {
-  const p = S.posts.find(x => x.id === pid); if (!p || !p.poll) return;
-  p.post_votes = p.post_votes || [];
-  const myP = S.me.phone, mineRows = p.post_votes.filter(v => personOf(v.user_id) === myP);
-  const has = mineRows.some(v => v.option_id === optId);
-  if (has) {   // 투표 취소
-    p.post_votes = p.post_votes.filter(v => !(v.option_id === optId && personOf(v.user_id) === myP)); rerenderCard(pid);
-    await sb.from('post_votes').delete().eq('post_id', pid).eq('option_id', optId).eq('user_id', S.me.user_id); return;
-  }
-  if (!p.poll.multi && mineRows.length) {   // 단일 선택: 기존 표 제거
-    p.post_votes = p.post_votes.filter(v => personOf(v.user_id) !== myP);
-    await sb.from('post_votes').delete().eq('post_id', pid).eq('user_id', S.me.user_id);
-  }
-  p.post_votes.push({ option_id: optId, user_id: S.me.user_id }); rerenderCard(pid);
-  const { error } = await sb.from('post_votes').insert({ post_id: pid, option_id: optId });
-  if (error) toast('투표 실패: ' + error.message);
-}
+function toggleVote(pid, optId) { return FEED_DATA().toggleVote(S.posts.find(x => x.id === pid), optId); }
 
 async function toggleLike(id, forceOn = false) {
   if (roGuard()) return;
-  const p = S.posts.find(x => x.id === id); if (!p) return;
-  const liked = iLiked(p.post_likes);   // 내 다른 기기에서 눌렀어도 '누름'으로 인식 → 중복 방지
-  if (liked && forceOn) return;
-  if (liked) { p.post_likes = p.post_likes.filter(l => personOf(l.user_id) !== S.me.phone); rerenderCard(id);
-    await sb.from('post_likes').delete().eq('post_id', id).eq('user_id', S.me.user_id); }
-  else { p.post_likes.push({ user_id: S.me.user_id }); rerenderCard(id);
-    await sb.from('post_likes').insert({ post_id: id }); }
+  return FEED_DATA().toggleLike(S.posts.find(x => x.id === id), forceOn);
 }
 
 function cmtModel(pid) {
@@ -574,7 +517,7 @@ function cmtActions(pid) {
       if (p) { p.post_comments = p.post_comments || []; p.post_comments.push({ id: tempId, post_id: pid, body, parent_id: parent, max_chon, vis_side, created_by: S.me.user_id, created_at: new Date().toISOString(), _pending: true }); }
       if (parent) S.openReplies.add(parent);
       rerenderCard(pid);
-      const { data, error } = await sb.from('post_comments').insert({ post_id: pid, body, parent_id: parent, max_chon, vis_side }).select().single();
+      const { data, error } = await DB.postComments.insertSingle({ post_id: pid, body, parent_id: parent, max_chon, vis_side });
       if (error) { if (p) p.post_comments = (p.post_comments || []).filter(c => c.id !== tempId); rerenderCard(pid); toast('댓글 실패: ' + error.message); return false; }
       if (!parent) saveCmtVisDefault(max_chon, vis_side);
       if (p) { p.post_comments = (p.post_comments || []).filter(c => c.id !== tempId); if (!p.post_comments.some(c => c.id === data.id)) p.post_comments.push(data); }
@@ -583,13 +526,13 @@ function cmtActions(pid) {
       let max_chon = max, vis_side = side || null; const edited_at = new Date().toISOString();
       if (c.parent_id) { const pc = p.post_comments.find(x => x.id === c.parent_id); if (pc) { max_chon = Math.min(max_chon, pc.max_chon ?? 99); if (pc.vis_side) vis_side = pc.vis_side; } }
       else if ((p.max_chon ?? 99) >= 0) { max_chon = Math.min(max_chon, p.max_chon ?? 99); if (p.vis_side) vis_side = p.vis_side; }
-      const { error } = await sb.from('post_comments').update({ body, max_chon, vis_side, edited_at }).eq('id', c.id);
+      const { error } = await DB.postComments.updateById({ body, max_chon, vis_side, edited_at }, c.id);
       if (error) { toast('수정 실패: ' + error.message); return false; }
       saveCmtVisDefault(max_chon, vis_side); Object.assign(c, { body, max_chon, vis_side, edited_at }); rerenderCard(pid); toast('댓글을 수정했어요'); return true; },
     del: async cid => { const p = P(), c = p && p.post_comments.find(x => x.id === cid); if (!c) return;
       const n = p.post_comments.filter(x => x.parent_id === c.id).length;
       if (!confirm(n ? `이 댓글과 답글 ${n}개를 삭제할까요?` : '이 댓글을 삭제할까요?')) return;
-      const { error } = await sb.from('post_comments').delete().eq('id', c.id); if (error) return toast('삭제 실패: ' + error.message);
+      const { error } = await DB.postComments.deleteById(c.id); if (error) return toast('삭제 실패: ' + error.message);
       p.post_comments = p.post_comments.filter(x => x.id !== c.id && x.parent_id !== c.id); rerenderCard(pid); toast('삭제했어요'); },
   };
 }
@@ -622,7 +565,7 @@ function openPostMenu(id) {
 async function deletePost(id) {
   const p0 = S.posts.find(x => x.id === id); if (!p0) return;
   if (!confirm(`이 게시물을 삭제할까요?\n사진·영상 ${p0.post_photos.length}개와 댓글·하트도 함께 삭제되고 되돌릴 수 없어요.`)) return;
-  const { error } = await sb.from('posts').delete().eq('id', id);
+  const { error } = await DB.posts.deleteById(id);
   if (error) return toast('삭제 실패: ' + error.message);
   removeUnshared(p0.post_photos.flatMap(ph => [ph.path, ph.poster]));
   S.posts = S.posts.filter(x => x.id !== id); renderAlbum(); closeModal(); toast('게시물을 삭제했어요');
@@ -637,20 +580,23 @@ function openPostEdit(id) {
     vis: { max: p0.max_chon ?? 99, side: p0.vis_side, peopleSel: (p0.allow_phones || []).length > 0 }, allow: p0.allow_phones || [], people: pickPeople(), poll: p0.poll, hadVotes: (p0.post_votes || []).length > 0 }, {
     toast, who: whoCanSee, editPhoto: f => new Promise(ok => openPhotoEditor(f, blob => ok(editedFile(blob)))), trimVideo: f => new Promise(ok => openVideoTrimmer(f, nf => ok(nf || null))),
     editExisting: pid => new Promise(async ok => { const ph = photos.find(p => p.id === pid); if (!ph) return ok(null);
-      if (isVid(ph)) openVideoTrimmer(async () => { const { data, error } = await sb.storage.from('photos').download(ph.path);
+      if (isVid(ph)) openVideoTrimmer(async () => { const { data, error } = await DB.storage.download(ph.path);
         if (error || !data) throw error || new Error('no data'); return new File([data], 'v.mp4', { type: data.type || 'video/mp4' }); }, nf => ok(nf || null));
-      else { toast('사진 불러오는 중…'); const { data, error } = await sb.storage.from('photos').download(ph.path);
+      else { toast('사진 불러오는 중…'); const { data, error } = await DB.storage.download(ph.path);
         if (error || !data) { toast('사진을 불러오지 못했어요'); return ok(null); } openPhotoEditor(data, blob => ok(editedFile(blob))); } }),
     save: async (d, setBtn) => {
       const { caption, taken_on, poll, category, tags } = d, removed = new Set(d.removed), addFiles = d.addFiles, hadVotes = (p0.post_votes || []).length > 0;
       const max_chon = d.vis.people ? -1 : d.vis.max_chon, vis_side = d.vis.people ? null : d.vis.vis_side, allow_phones = d.vis.people ? d.allow : [];
       try {
-        const { error } = await sb.from('posts').update({ caption, taken_on, max_chon, vis_side, allow_phones, category, tags, poll }).eq('id', id);
+        const { error } = await DB.posts.updateById(
+          { caption, taken_on, max_chon, vis_side, allow_phones, category, tags, poll },
+          id
+        );
         if (error) throw error;
-        if (!poll && hadVotes) await sb.from('post_votes').delete().eq('post_id', id);
+        if (!poll && hadVotes) await DB.postVotes.deleteByPostId(id);
         if (removed.size) {
           const gone = photos.filter(ph => removed.has(ph.id));
-          const { error: e2 } = await sb.from('post_photos').delete().in('id', [...removed]);
+          const { error: e2 } = await DB.postPhotos.deleteByIdIn([...removed]);
           if (e2) toast('사진 빼기 실패: ' + e2.message);
           else { removeUnshared(gone.flatMap(ph => [ph.path, ph.poster])); p0.post_photos = p0.post_photos.filter(ph => !removed.has(ph.id)); }
         }
@@ -667,17 +613,17 @@ function openPostEdit(id) {
               const vid = crypto.randomUUID(), path = `${dir}/${vid}.${ext}`;
               await uploadResumable(path, f, f.type || 'video/mp4', (a, t) => setBtn(`영상 ${i + 1}/${addFiles.length} · ${Math.floor(a / t * 100)}%`));
               let poster = null;
-              if (meta.blob) { poster = `${dir}/${vid}-poster.jpg`; const { error: pe } = await sb.storage.from('photos').upload(poster, meta.blob, { contentType: 'image/jpeg', cacheControl: '31536000' }); if (pe) poster = null; }
+              if (meta.blob) { poster = `${dir}/${vid}-poster.jpg`; const { error: pe } = await DB.storage.upload(poster, meta.blob); if (pe) poster = null; }
               newRows.push({ post_id: id, path, poster, kind: 'video', width: meta.w, height: meta.h, duration: meta.duration, sort: sort++ });
             } else {
               setBtn(`사진 올리는 중... ${i + 1}/${addFiles.length}`);
               const { blob, w, h } = await compress(f);
               const path = `${dir}/${crypto.randomUUID()}.jpg`;
-              const { error: ue } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' }); if (ue) throw ue;
+              const { error: ue } = await DB.storage.upload(path, blob); if (ue) throw ue;
               newRows.push({ post_id: id, path, kind: 'image', width: w, height: h, sort: sort++ });
             }
           }
-          const { error: ie } = await sb.from('post_photos').insert(newRows); if (ie) throw ie;
+          const { error: ie } = await DB.postPhotos.insert(newRows); if (ie) throw ie;
         }
       } catch (err) { return '수정 실패: ' + String(err.message || err); }
       Object.assign(p0, { caption, taken_on, max_chon, vis_side, allow_phones, category, tags, poll });
@@ -1027,8 +973,8 @@ function openAlbumCal() {
 }
 /* 큰 파일: 이어 올리기(TUS). 끊겨도 같은 파일을 다시 고르면 이어서 올라감 */
 async function uploadResumable(path, file, contentType, onProgress) {
-  if (!window.tus) { const { error } = await sb.storage.from('photos').upload(path, file, { contentType, cacheControl: '31536000' }); if (error) throw error; return; }
-  const { data: { session } } = await sb.auth.getSession();
+  if (!window.tus) { const { error } = await DB.storage.upload2(path, file, { contentType, cacheControl: '31536000' }); if (error) throw error; return; }
+  const { data: { session } } = await DB.auth.getSession();
   await new Promise((resolve, reject) => {
     const up = new tus.Upload(file, {
       endpoint: SUPABASE_URL.replace('.supabase.co', '.storage.supabase.co') + '/storage/v1/upload/resumable',
@@ -1069,20 +1015,22 @@ async function reactNewPost(d, setBtn) {
         const id = crypto.randomUUID(), path = `${dir}/${id}.${ext}`;
         await uploadResumable(path, f, f.type || 'video/mp4', (a, t) => setBtn(`영상 올리는 중 ${i + 1}/${files.length} · ${Math.floor(a / t * 100)}% (${fmtMB(a)} / ${fmtMB(t)})`));
         let poster = null;
-        if (meta.blob) { poster = `${dir}/${id}-poster.jpg`; const { error: pe } = await sb.storage.from('photos').upload(poster, meta.blob, { contentType: 'image/jpeg', cacheControl: '31536000' }); if (pe) poster = null; }
+        if (meta.blob) { poster = `${dir}/${id}-poster.jpg`; const { error: pe } = await DB.storage.upload(poster, meta.blob); if (pe) poster = null; }
         uploaded.push({ path, poster, kind: 'video', width: meta.w, height: meta.h, duration: meta.duration, sort: i });
       } else {
         setBtn(`사진 올리는 중... ${i + 1}/${files.length}`);
         const { blob, w, h } = await compress(f);
         const path = `${dir}/${crypto.randomUUID()}.jpg`;
-        const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' }); if (error) throw error;
+        const { error } = await DB.storage.upload(path, blob); if (error) throw error;
         uploaded.push({ path, kind: 'image', width: w, height: h, sort: i });
       }
     }
     const rv = d.vis, maxc = rv.people ? -1 : rv.max_chon, vside = rv.people ? null : rv.vis_side, allow = rv.people ? d.allow : [];
-    const { data: post, error: e1 } = await sb.from('posts').insert({ taken_on: date, category: d.category, tags: d.tags, caption: d.caption.trim() || null, max_chon: maxc, vis_side: vside, allow_phones: allow, poll }).select().single();
+    const { data: post, error: e1 } = await DB.posts.insertSingle(
+      { taken_on: date, category: d.category, tags: d.tags, caption: d.caption.trim() || null, max_chon: maxc, vis_side: vside, allow_phones: allow, poll }
+    );
     if (e1) throw e1;
-    if (uploaded.length) { const { error: e2 } = await sb.from('post_photos').insert(uploaded.map(u => ({ ...u, post_id: post.id }))); if (e2) throw e2; }
+    if (uploaded.length) { const { error: e2 } = await DB.postPhotos.insert(uploaded.map(u => ({ ...u, post_id: post.id }))); if (e2) throw e2; }
     LS.set('jia_vis', rv.people ? 99 : maxc); LS.set('jia_vis_side', rv.people ? null : vside);
     closeModal(); toast(uploaded.length ? '올렸어요 📷' : '올렸어요 ✍️'); S.albumFilter = 'all'; await loadPosts();
     mainScroll({ sel: '#d-' + date });
@@ -1200,7 +1148,7 @@ async function feedSaveFn() {
   if (hasBottle) { const botEnd = BT.B > 0 ? new Date(BT.start + Math.round(BT.B) * 1000).toISOString() : ended_at;
     rows.push({ max_chon: vis, kind: BT.botKind || 'formula', amount_ml: BT.botMl || null, started_at, ended_at: botEnd }); }
   if (S.babyId) rows.forEach(r => r.baby_id = S.babyId);
-  const { error } = await sb.from('baby_logs').insert(rows);
+  const { error } = await DB.babyLogs.insert(rows);
   if (error) return toast('저장 실패: ' + error.message);
   const parts = []; if (hasBreast) parts.push(`모유 ${hm((BT.L + BT.R) / 60)}`); if (hasBottle) parts.push(`${KINDS[BT.botKind || 'formula'].name}${BT.botMl ? ' ' + BT.botMl + 'ml' : ''}`);
   toast(`수유 완료 · ${parts.join(' + ')} 🍼`); BT = T0(); LS.set('jia_bf', BT); renderTimers(); renderBottleUI(); loadFeeds(); loadDay();
@@ -1263,25 +1211,23 @@ async function uploadHealthFiles(pend, onStep) {
     } else {
       const { blob } = await compress(p.file, 2048, 0.9);
       const path = `${S.me.user_id}/health/${crypto.randomUUID()}.jpg`;
-      const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
+      const { error } = await DB.storage.upload(path, blob);
       if (error) throw error;
       out.push({ path, name: p.name, type: 'image' });
     }
   }
   return out;
 }
-async function signPhoto(path, ttl = 6 * 3600) { try { const { data } = await sb.storage.from('photos').createSignedUrl(path, ttl); return data?.signedUrl || ''; } catch (_) { return ''; } }
+async function signPhoto(path, ttl = 6 * 3600) { try { const { data } = await DB.storage.createSignedUrl(path, ttl); return data?.signedUrl || ''; } catch (_) { return ''; } }
 
 function personOf(uid) {
     return S.members[uid]?.phone || (S.phoneOf && S.phoneOf[uid]) || uid;
 }
 
 // 좋아요를 '사람(전화번호)' 기준으로 중복 제거 — 한 사람이 기기 여러 대여도 1개로 집계
-function likeUids(pl) { const seen = new Set(), out = []; (pl || []).forEach(l => { const k = personOf(l.user_id); if (!seen.has(k)) { seen.add(k); out.push(l.user_id); } }); return out; }
+function likeUids(pl) { return FEED_DATA().likeUids(pl); }
 
-function iLiked(pl) {
-    return (pl || []).some(l => personOf(l.user_id) === S.me.phone);
-}
+function iLiked(pl) { return FEED_DATA().iLiked(pl); }
 
 function openPostShare(id) {
   const p = S.posts.find(x => x.id === id);if (!p) return;
@@ -1323,7 +1269,7 @@ async function sharePostLink(id, pidx) {
 async function sharePostTo(p, room) {
   const photos = [...p.post_photos].sort((a, b) => a.sort - b.sort), f = photos[0];
   const row = { room, kind: 'post', post_id: p.id, body: p.caption || '', media_path: f ? (isVid(f) ? (f.poster || f.path) : f.path) : null };
-  const { data, error } = await sb.from('messages').insert(row).select().single();
+  const { data, error } = await DB.messages.insertSingle(row);
   if (error) return toast('보내기 실패: ' + error.message);
   if (!S.allMsgs.some(m => m.id === data.id)) { S.allMsgs.push(data); await signMsgMedia([data]); }
   closeModal(); setTab('chat'); openRoom(room); toast('게시물을 보냈어요');
@@ -1342,9 +1288,9 @@ async function setAvatarFromUrl(src) {
     const blob = await (await fetch(src)).blob();
     const sq = await cropSquare(blob, 400);
     const path = `${S.me.user_id}/avatar/${crypto.randomUUID()}.jpg`;
-    const { error } = await sb.storage.from('photos').upload(path, sq, { contentType: 'image/jpeg', cacheControl: '31536000' });
+    const { error } = await DB.storage.upload(path, sq);
     if (error) throw error;
-    const { error: e2 } = await sb.rpc('set_profile', { p_avatar_path: path, p_bio: null });
+    const { error: e2 } = await DB.rpc.setProfile({ p_avatar_path: path, p_bio: null });
     if (e2) throw e2;
     await loadMembers(); (typeof refreshPeopleUI === 'function') && refreshPeopleUI(); renderHeader();
     closeModal(); toast('프로필 사진으로 설정했어요');
@@ -1358,7 +1304,7 @@ function pickPeople(exclude = []) {
 function firstUrlOf(raw) { const m = (raw || '').match(URL_RE); return m ? toHref(m[0].replace(/[.,!?)\]}]+$/, '')) : null; }
 async function getLinkPreview(url) {
   if (url in S_ogCache) return S_ogCache[url];
-  try { const { data, error } = await sb.functions.invoke('link-preview', { body: { url } }); S_ogCache[url] = error ? null : data; }
+  try { const { data, error } = await DB.edge.linkPreview({ body: { url } }); S_ogCache[url] = error ? null : data; }
   catch { S_ogCache[url] = null; }
   return S_ogCache[url];
 }

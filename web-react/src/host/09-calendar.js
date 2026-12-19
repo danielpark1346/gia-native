@@ -42,7 +42,7 @@ function devFilterEvents(rows) {
     return (!S.dev || isGod()) ? (rows || []) : (rows || []).filter(e => (e.vis_chon ?? 99) >= 0 && S.dev.chon <= (e.vis_chon ?? 99) && devSideOK(e.vis_side));
 }
 
-async function loadEvents() { const { data } = await sb.from('baby_events').select('*').order('starts_at'); S.events = devFilterEvents(data); renderCalTab(); }
+async function loadEvents() { const { data } = await DB.babyEvents.select(); S.events = devFilterEvents(data); renderCalTab(); }
 function milestones() {
   const b = S.fam.baby_birth; if (!b) return [];
   const out = [50, 100, 200, 300, 500, 1000].map(n => ({ k: addDays(b, n), t: `생후 ${n}일`, i: '🎉', big: true }));
@@ -74,7 +74,7 @@ function itemsOn(k) {
   return [...ms, ...ev, ...vx];
 }
 async function loadHealth() {
-  try { const { data } = await sb.from('health_records').select('*').order('record_date', { ascending:false, nullsFirst:false }).order('created_at', { ascending:false });
+  try { const { data } = await DB.healthRecords.select();
     S.health = Array.isArray(data) ? data : []; } catch (_) { S.health = []; }
   if (S.calView === 'health') renderHealth();
 }
@@ -106,8 +106,8 @@ function openHealthAdd(opt = {}) {
         const row = { title: f.title, kind: f.kind, record_date: f.date, files: [...f.existing, ...up], memo: f.memo,
           max_chon: f.vis_chon ?? 99, vis_side: f.vis_side || null, baby_id: S.babyId || null };
         if (ev) row.event_id = ev.id;
-        if (r.id) { const { error } = await sb.from('health_records').update(row).eq('id', r.id); if (error) throw error; }
-        else { row.family_id = VFAM || ACTIVE_FAM || S.me.family_id; const { error } = await sb.from('health_records').insert(row); if (error) throw error; }
+        if (r.id) { const { error } = await DB.healthRecords.updateById(row, r.id); if (error) throw error; }
+        else { row.family_id = VFAM || ACTIVE_FAM || S.me.family_id; const { error } = await DB.healthRecords.insert(row); if (error) throw error; }
         closeModal(); toast('건강기록을 저장했어요'); await loadHealth(); return true;
       } catch (err) { toast('저장 실패: ' + (err.message || err)); return false; } } });
 }
@@ -205,14 +205,14 @@ function openEventFormR({ e, editing, day, time, allDay, kind, rmin, vx }) {
       const starts_at = fromLocalInput(`${d}T${f.allDay ? '09:00' : (f.time || '10:00')}`).toISOString();
       const row = { title: f.title, kind: f.kind, starts_at, all_day: f.allDay, remind_min: f.remind === '' ? null : +f.remind, ...f.scope, vis_chon: f.vis_chon, vis_side: f.vis_side, memo: f.memo };
       if (editing) row.done = f.done; else if (vx) row.ref = vx.key;
-      const { error } = await (editing ? sb.from('baby_events').update(row).eq('id', e.id) : sb.from('baby_events').insert(row));
+      const { error } = await (editing ? DB.babyEvents.updateById(row, e.id) : DB.babyEvents.insert(row));
       if (error) return '저장 실패: ' + error.message;
       closeModal(); S.calSel = d; S.calYM = d.slice(0, 7); await loadEvents();
       toast(editing ? '일정을 수정했어요' : '일정을 추가했어요');
       if (row.remind_min != null && !(await pushActive())) setTimeout(() => toast('🔔 알림을 받으려면 위쪽 종 아이콘에서 알림을 켜주세요', 4000), 1200);
       return null; },
     del: async () => { if (!confirm('이 일정을 삭제할까요?')) return;
-      const { error } = await sb.from('baby_events').delete().eq('id', e.id);
+      const { error } = await DB.babyEvents.deleteById(e.id);
       if (error) return toast('삭제 실패: ' + error.message);
       closeModal(); await loadEvents(); toast('일정을 삭제했어요'); } });
 }
@@ -235,10 +235,10 @@ function openTodoForm(todo) {
     save: async r => {
       const row = { title: r.title, kind: 'todo', all_day: true, starts_at: editing ? t.starts_at : new Date().toISOString(), memo: r.memo, vis_chon: r.vis_chon, vis_side: r.vis_side, remind_min: null, notify_scope: 'all' };
       if (editing) row.done = t.done;
-      const { error } = await (editing ? sb.from('baby_events').update(row).eq('id', t.id) : sb.from('baby_events').insert(row));
+      const { error } = await (editing ? DB.babyEvents.updateById(row, t.id) : DB.babyEvents.insert(row));
       if (error) return '저장 실패: ' + error.message;
       closeModal(); await loadEvents(); toast(editing ? '수정했어요' : '할 일을 추가했어요'); return null; },
-    del: async () => { if (!confirm('이 할 일을 삭제할까요?')) return; await sb.from('baby_events').delete().eq('id', t.id); closeModal(); await loadEvents(); } });
+    del: async () => { if (!confirm('이 할 일을 삭제할까요?')) return; await DB.babyEvents.deleteById(t.id); closeModal(); await loadEvents(); } });
 }
 function openEventDetail(ev) {
   if (!ev) return;
@@ -264,17 +264,17 @@ function openEventDetail(ev) {
     return openReactSheet('calDetail', { key: 'ed' + ev.id + Date.now(), icon: k.i, kindName: k.n || '일정', color: k.c, title: ev.title, done: !!ev.done,
       rows: rr.map(([ic, l, v]) => ({ ic, l, v })), canEdit, hasDocs: ['vaccine', 'checkup', 'hospital'].includes(ev.kind),
       doneLabel: ev.done ? '↩️ ' + (isTodo ? '다시 할 일로' : '완료 취소') : (isTodo ? '✅ 완료' : '✅ 완료로 표시') }, {
-      toggleDone: async () => { const nd = !ev.done; const { error } = await sb.from('baby_events').update({ done: nd, done_at: nd ? new Date().toISOString() : null }).eq('id', ev.id);
+      toggleDone: async () => { const nd = !ev.done; const { error } = await DB.babyEvents.updateById({ done: nd, done_at: nd ? new Date().toISOString() : null }, ev.id);
         if (error) return toast('처리 실패: ' + error.message); closeModal(); toast(nd ? (isTodo ? '할 일 완료! 👏' : '완료로 표시했어요') : '다시 예정으로 바꿨어요'); await loadEvents(); },
       edit: () => { closeModal(); isTodo ? openTodoForm(ev) : openEventForm({ ev }); },
-      del: async () => { if (!confirm('정말 삭제할까요?')) return; await sb.from('baby_events').delete().eq('id', ev.id); closeModal(); toast('삭제했어요'); await loadEvents(); },
-      loadDocs: async () => { try { const { data } = await sb.from('health_records').select('*').eq('event_id', ev.id).order('created_at'); docs = data || [];
+      del: async () => { if (!confirm('정말 삭제할까요?')) return; await DB.babyEvents.deleteById(ev.id); closeModal(); toast('삭제했어요'); await loadEvents(); },
+      loadDocs: async () => { try { const { data } = await DB.healthRecords.selectByEventId(ev.id); docs = data || [];
           return docs.flatMap(d => (Array.isArray(d.files) ? d.files : []).map(f => ({ ...f, _d: d, canDel: !isGod() && (isParent() || isMyUid(d.created_by)) }))); } catch (_) { return null; } },
       delDoc: async r => { if (!r || !r.canDel || !confirm('이 서류를 삭제할까요?')) return false;
         const d = r._d, next = (d.files || []).filter(f => f.path !== r.path);
-        const { error } = await sb.from('health_records').update({ files: next }).eq('id', d.id);
+        const { error } = await DB.healthRecords.updateById({ files: next }, d.id);
         if (error) { toast('삭제 실패: ' + error.message); return false; }
-        d.files = next; try { await sb.storage.from('photos').remove([r.path]); } catch (_) {}
+        d.files = next; try { await DB.storage.remove([r.path]); } catch (_) {}
         toast('서류를 삭제했어요'); loadHealth && loadHealth(); return true; },
       addDoc: () => { closeModal(); const d = docs && (docs.find(x => (x.files || []).length) || docs[0]); d ? openHealthAdd({ rec: d }) : openHealthAdd({ event: ev }); },
       ...HD_ACT });

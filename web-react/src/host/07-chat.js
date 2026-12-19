@@ -38,7 +38,7 @@ function applyMsgVoteRT(payload) {
 async function loadMsgVotes() {
   const ids = S.allMsgs.filter(m => m.poll).map(m => m.id);
   const map = {};
-  if (ids.length) { const { data } = await sb.from('msg_votes').select('message_id,option_id,user_id').in('message_id', ids);
+  if (ids.length) { const { data } = await DB.msgVotes.selectByMessageIdIn(ids);
     (data || []).forEach(v => (map[v.message_id] ||= []).push({ option_id: v.option_id, user_id: v.user_id })); }
   S.allMsgs.forEach(m => { if (m.poll) m.msg_votes = map[m.id] || []; });
 }
@@ -96,8 +96,8 @@ function visibleMsg(m) { const c = S.cleared[m.room || 'family']; return !c || m
 
 async function loadRooms() {
   const [{ data: r }, { data: m }, { data: st }] = await Promise.all([
-    sb.from('chat_rooms').select('*'), sb.from('chat_room_members').select('room,phone'), sb.from('chat_state').select('room,cleared_at')]);
-  const { data: fo } = await sb.from('family_room_out').select('phone,by_self'); S.famOut = new Set((fo || []).map(x => x.phone));
+    DB.chatRooms.select(), DB.chatRoomMembers.select(), DB.chatState.select()]);
+  const { data: fo } = await DB.familyRoomOut.select(); S.famOut = new Set((fo || []).map(x => x.phone));
   S.famLeftSelf = (fo || []).some(x => x.phone === S.me.phone && (x.by_self || isParent()));
   S.rooms = Object.fromEntries((r || []).map(x => [x.id, { ...x, phones: [] }]));
   (m || []).forEach(x => S.rooms[x.room]?.phones.push(x.phone));
@@ -297,12 +297,12 @@ function inviteToRoom(room) {
   if (room === 'family') {
     const out = [...famOut()];
     return openReactSheet('roomInvite', { key: 'fam', mode: 'family', people: out.map(p => pickPerson(p, false)).filter(Boolean) }, {
-      go: async ps => { const { error } = await sb.rpc('family_room_add', { p_phones: ps }); if (error) { toast(error.message); return false; }
+      go: async ps => { const { error } = await DB.rpc.familyRoomAdd({ p_phones: ps }); if (error) { toast(error.message); return false; }
         await loadRooms(); renderChatAll(); closeModal(); toast(`${ps.length}명을 초대했어요`); return true; } });
   }
   if (!room.startsWith('r:')) return;
   return openReactSheet('roomInvite', { key: room, mode: 'room', roomName: roomName(room), people: pickPeople(roomPhones(room)) }, {
-    go: async ps => { const { error } = await sb.rpc('add_room_members', { p_room: room, p_phones: ps }); if (error) { toast(error.message); return false; }
+    go: async ps => { const { error } = await DB.rpc.addRoomMembers({ p_room: room, p_phones: ps }); if (error) { toast(error.message); return false; }
       await loadRooms(); renderChatAll(); closeModal(); toast(`${ps.length}명을 초대했어요`); return true; } });
 }
 /* ----- 대화방 정보: 멤버·추가·이름·삭제·나가기 ----- */
@@ -313,7 +313,7 @@ function openRoomInfo(room) {
   const defNm = fam ? '가족 대화방' : room === 'paternal' ? '친가 대화방' : room === 'maternal' ? '외가 대화방' : roomName(room);
   const members = roomPhones(room).map(personByPhone).filter(Boolean);
   {
-    const clear = async msg => { const { error } = await sb.rpc('clear_chat', { p_room: room }); if (error) return toast(error.message);
+    const clear = async msg => { const { error } = await DB.rpc.clearChat({ p_room: room }); if (error) return toast(error.message);
       S.cleared[room] = new Date().toISOString(); S.chatView = 'inbox'; pickRoomMsgs(); renderChatAll(); closeModal(); toast(msg); };
     return openReactSheet('roomInfo', { key: room + Date.now(), avatar: roomAvModel(room), title: roomName(room),
       sub: fam ? '가족 모두' : room === 'paternal' ? `친가 · ${members.length}명` : room === 'maternal' ? `외가 · ${members.length}명` : dm ? '1:1 메시지' : `단체방 · ${members.length}명`,
@@ -323,14 +323,14 @@ function openRoomInfo(room) {
       notes: { famOnlyParents: fam && !isParent(), kickRule: grp && !canKick(room), leaveRejoin: fam && !realParent(), parentManage: fam && realParent() } }, {
       profile: u => openProfile(u),
       kick: async ph => { const nm = personByPhone(ph)?.nickname || '가족'; if (!confirm(`${nm}님을 이 대화방에서 내보낼까요?`)) return;
-        const { error } = fam ? await sb.rpc('family_room_remove', { p_phone: ph }) : await sb.rpc('remove_room_member', { p_room: room, p_phone: ph }); if (error) return toast(error.message);
+        const { error } = fam ? await DB.rpc.familyRoomRemove({ p_phone: ph }) : await DB.rpc.removeRoomMember({ p_room: room, p_phone: ph }); if (error) return toast(error.message);
         await loadRooms(); renderChatAll(); toast(`${nm}님을 내보냈어요`); openRoomInfo(room); },
-      rename: async name => { const { error } = await sb.rpc('rename_room', { p_room: room, p_name: name }); if (error) return toast(error.message); await loadRooms(); renderChatAll(); closeModal(); toast('방 이름을 바꿨어요'); },
+      rename: async name => { const { error } = await DB.rpc.renameRoom({ p_room: room, p_name: name }); if (error) return toast(error.message); await loadRooms(); renderChatAll(); closeModal(); toast('방 이름을 바꿨어요'); },
       add: () => inviteToRoom(room),
       clear: () => { if (confirm('이 대화방의 지금까지 기록을 내 화면에서 지울까요?\n다른 사람에게는 그대로 보여요.')) clear('대화 기록을 지웠어요'); },
       del: () => { if (confirm('이 대화를 삭제할까요?\n내 목록에서 사라지고, 상대방에게는 그대로 남아요.')) clear('대화를 삭제했어요'); },
       leave: async () => { if (!confirm(fam ? '가족 대화방에서 나갈까요?\n메시지와 알림을 받지 않게 돼요.' : '이 단체방에서 나갈까요?')) return;
-        const { error } = fam ? await sb.rpc('family_room_leave') : await sb.rpc('leave_room', { p_room: room }); if (error) return toast(error.message);
+        const { error } = fam ? await DB.rpc.familyRoomLeave() : await DB.rpc.leaveRoom({ p_room: room }); if (error) return toast(error.message);
         if (fam) { await loadRooms(); S.allMsgs = S.allMsgs.filter(mm => (mm.room || 'family') !== 'family'); }
         delete S.rooms[room]; S.room = 'family'; S.chatView = 'inbox'; renderChatAll(); closeModal(); toast('대화방에서 나왔어요'); },
     });
@@ -456,10 +456,10 @@ function openMsgSheet(mid, focus) {
       reply: () => { startReply(mid); closeModal(); },
       copy: async () => { try { await navigator.clipboard.writeText(m.body); toast('복사했어요'); } catch { toast('복사할 수 없어요'); } closeModal(); },
       edit: () => openReactSheet('msgEdit', { key: mid, body: m.body }, { save: async body => { const edited_at = new Date().toISOString();
-        const { error } = await sb.from('messages').update({ body, edited_at }).eq('id', mid); if (error) return toast('수정 실패: ' + error.message);
+        const { error } = await DB.messages.updateById({ body, edited_at }, mid); if (error) return toast('수정 실패: ' + error.message);
         Object.assign(m, { body, edited_at }); renderChat(); closeModal(); toast('수정했어요'); } }),
       del: async () => { if (!confirm('이 메시지를 삭제할까요?\n모든 사람의 대화방에서 사라져요.')) return;
-        const { error } = await sb.from('messages').delete().eq('id', mid); if (error) return toast('삭제 실패: ' + error.message);
+        const { error } = await DB.messages.deleteById(mid); if (error) return toast('삭제 실패: ' + error.message);
         removeUnshared([m.media_path, m.media_poster]);
         S.allMsgs = S.allMsgs.filter(x => x.id !== mid); pickRoomMsgs(); renderChat(); closeModal(); toast('삭제했어요'); },
     });
@@ -480,7 +480,7 @@ function openChatPollCompose() {
   return openReactSheet('pollCompose', { key: 'cp' + Date.now() }, { toast,
     send: async poll => {
       const rf = replyTo ? { ...replyTo } : {}; clearReply();
-      const { data, error } = await sb.from('messages').insert({ kind: 'poll', body: '', room: S.room, poll, ...rf }).select().single();
+      const { data, error } = await DB.messages.insertSingle({ kind: 'poll', body: '', room: S.room, poll, ...rf });
       if (error) { toast('전송 실패: ' + error.message); return false; }
       data.msg_votes = []; if (!S.allMsgs.some(m => m.id === data.id)) { S.allMsgs.push(data); pickRoomMsgs(); renderChat(true); }
       closeModal(); return true; } });
@@ -503,12 +503,12 @@ async function sendChatFiles(files, rfOverride) {
         const ext = (f.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
         const path = `${dir}/${id}.${ext}`;
         await uploadResumable(path, f, f.type || 'video/mp4', (a, t) => pb.set(`영상 보내는 중${files.length > 1 ? ` ${i + 1}/${files.length}` : ''} · ${Math.floor(a / t * 100)}% (${fmtMB(a)} / ${fmtMB(t)})`, a / t * 100));
-        let poster = null; if (meta.blob) { poster = `${dir}/${id}-p.jpg`; const { error: pe } = await sb.storage.from('photos').upload(poster, meta.blob, { contentType: 'image/jpeg', cacheControl: '31536000' }); if (pe) poster = null; }
+        let poster = null; if (meta.blob) { poster = `${dir}/${id}-p.jpg`; const { error: pe } = await DB.storage.upload(poster, meta.blob); if (pe) poster = null; }
         row = { room, kind: 'video', body: '', media_path: path, media_poster: poster, width: meta.w, height: meta.h, ...(i === 0 ? rf : {}) };
       } else if (f.type.startsWith('image/')) {
         const { blob, w, h } = await compress(f, 1600, 0.85);
         const path = `${dir}/${id}.jpg`;
-        const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' }); if (error) throw error;
+        const { error } = await DB.storage.upload(path, blob); if (error) throw error;
         row = { room, kind: 'image', body: '', media_path: path, width: w, height: h, grp: grpId, ...(i === 0 ? rf : {}) };
       } else {
         const ext = (f.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin';
@@ -516,7 +516,7 @@ async function sendChatFiles(files, rfOverride) {
         await uploadResumable(path, f, f.type || 'application/octet-stream', (a, t) => pb.set(`파일 보내는 중${files.length > 1 ? ` ${i + 1}/${files.length}` : ''} · ${Math.floor(a / t * 100)}% (${fmtMB(a)} / ${fmtMB(t)})`, a / t * 100));
         row = { room, kind: 'file', body: '', media_path: path, file_name: f.name, file_size: f.size, ...(i === 0 ? rf : {}) };
       }
-      const { data, error } = await sb.from('messages').insert(row).select().single(); if (error) throw error;
+      const { data, error } = await DB.messages.insertSingle(row); if (error) throw error;
       await signMsgMedia([data]);
       if (!S.allMsgs.some(m => m.id === data.id)) { S.allMsgs.push(data); pickRoomMsgs(); renderChat(true); }
       pb.set('보냈어요 ✓', 100); pb.done();
@@ -527,7 +527,9 @@ async function markRoomRead(room) {
   const msgs = S.allMsgs.filter(m => (m.room || 'family') === room); if (!msgs.length || !S.me) return;
   const maxId = Math.max(...msgs.map(m => m.id));
   (S.reads[room] ||= {})[S.me.user_id] = maxId;
-  try { await sb.from('chat_reads').upsert({ family_id: VFAM || ACTIVE_FAM || S.me.family_id, user_id: S.me.user_id, room, last_read_id: maxId, updated_at: new Date().toISOString() }, { onConflict: 'family_id,user_id,room' }); } catch (_) {}
+  try { await DB.chatReads.upsert(
+    { family_id: VFAM || ACTIVE_FAM || S.me.family_id, user_id: S.me.user_id, room, last_read_id: maxId, updated_at: new Date().toISOString() }
+  ); } catch (_) {}
   renderBadge(); renderBell();
 }
 
@@ -542,13 +544,13 @@ async function chatSend(body) {
   if (imgs.length) { await sendChatFiles(imgs, rf); usedRf = true; }
   for (const id of stks) {
     const srf = usedRf ? {} : rf; usedRf = true;
-    const { data, error } = await sb.from('messages').insert({ kind: 'sticker', body: id, room: S.room, ...srf }).select().single();
+    const { data, error } = await DB.messages.insertSingle({ kind: 'sticker', body: id, room: S.room, ...srf });
     if (error) { toast('스티커 전송 실패: ' + error.message); } else if (!S.allMsgs.some(m => m.id === data.id)) { S.allMsgs.push(data); }
   }
   if (stks.length) { pickRoomMsgs(); renderChat(true); }
   if (!body) return true;
   const trf = usedRf ? {} : rf;
-  const { data, error } = await sb.from('messages').insert({ body, room: S.room, ...trf }).select().single();
+  const { data, error } = await DB.messages.insertSingle({ body, room: S.room, ...trf });
   if (error) { toast('전송 실패: ' + error.message); return false; }
   if (!S.allMsgs.some(m => m.id === data.id)) { S.allMsgs.push(data); pickRoomMsgs(); renderChat(true); }
   return true;

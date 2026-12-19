@@ -32,7 +32,7 @@ function setBoy(on) {
 function obRenderList() {
   const sideL = s => s === 'P' ? '아빠쪽' : s === 'M' ? '엄마쪽' : '양쪽';
   $('#obList').innerHTML = _obInv.map((v, i) => `<div class="ob-row"><b>${esc(v.label || fmtPhone(v.phone))}</b><small>${esc(fmtPhone(v.phone))} · ${CHON[v.chon] ? CHON[v.chon].n : '친척'}${v.chon === 0 ? '' : ' · ' + sideL(v.side)}</small><button type="button" data-rm="${i}">✕</button></div>`).join('');
-  $$('#obList [data-rm]').forEach(b => b.onclick = async () => { const v = _obInv[+b.dataset.rm]; try { await sb.from('invites').delete().eq('phone', v.phone).eq('family_id', S.me.family_id); } catch (e) {} _obInv.splice(+b.dataset.rm, 1); obRenderList(); });
+  $$('#obList [data-rm]').forEach(b => b.onclick = async () => { const v = _obInv[+b.dataset.rm]; try { await DB.invites.deleteByPhoneFamilyId(v.phone, S.me.family_id); } catch (e) {} _obInv.splice(+b.dataset.rm, 1); obRenderList(); });
 }
 
 function renderDevBar() {
@@ -48,7 +48,7 @@ async function setDev(patch) {
   else { const base = (S.dev && S.dev.chon !== 'god') ? S.dev : { chon: 99, side: 'B' };
     S.dev = { chon: base.chon ?? 99, side: base.side || 'B', ...patch }; }
   LS.set('jia_dev', S.dev);
-  if (wasGod !== isGod()) { const { error } = await sb.rpc('set_god', { p_on: isGod() }); if (error) toast('모든 권한 전환 실패: ' + error.message); }
+  if (wasGod !== isGod()) { const { error } = await DB.rpc.setGod({ p_on: isGod() }); if (error) toast('모든 권한 전환 실패: ' + error.message); }
   applyRoleUI(); renderDevBar(); renderHeader?.();
   await Promise.all([loadPosts(), loadDay(), loadFeeds(), loadEvents(), loadGrowth()]);
   setTab(S.tab);
@@ -209,7 +209,7 @@ function renderDay() {
  *  수유
  * ========================================================= */
 async function loadFeeds() {
-  const { data } = await byBaby(sb.from('baby_logs').select('*').in('kind', FEED).order('started_at', { ascending: false }).limit(40));
+  const { data } = await byBaby(DB.babyLogs.selectByKindIn(FEED));
   S.feeds = devFilter(data);
   renderFeedStatus(); renderFeedList(); renderGuide(); scheduleNotify();
 }
@@ -316,7 +316,7 @@ function openNewChat(pre = []) {
   return openReactSheet('newChat', { key: 'nc' + Date.now(), pre, people: pickPeople() }, {
     go: async (ps, name) => {
       if (ps.length === 1) { closeModal(); openRoom(dmRoom(ps[0])); return true; }
-      const { data, error } = await sb.rpc('create_room', { p_name: name, p_phones: ps });
+      const { data, error } = await DB.rpc.createRoom({ p_name: name, p_phones: ps });
       if (error) { toast('만들기 실패: ' + error.message); return false; }
       await loadRooms(); closeModal(); openRoom(data); toast('단체방을 만들었어요'); return true; } });
 }
@@ -340,16 +340,7 @@ function renderSectionDots() {
   try { renderTabsR(); } catch (_) {}return;
 }
 // 탭 방문 → 그 가족+섹션 알림 읽음(빨간점 + 알림함 항목 + 뱃지 해당분 함께 사라짐)
-async function clearSection(section) {
-  try {
-    if (!S.me || !section) return;
-    const famId = VFAM || ACTIVE_FAM || S.me.family_id;
-    const before = (S.notis || []).length;
-    S.notis = (S.notis || []).filter(n => !(n.family_id === famId && n.section === section));
-    recomputeUnseen();
-    if (S.notis.length !== before) { try { await sb.rpc('read_notis_section', { p_family: famId, p_section: section }); } catch (_) {} }
-  } catch (_) {}
-}
+function clearSection(section) { return NOTI_DATA().readSection(section); }
 function renderPendBar() {
   const bar = $('#pendBar');if (!bar) return;
   renderChatBars();updateSend();return;

@@ -42,25 +42,9 @@ function renderStories() {
     return;
   }
 }
-async function loadStories() {
-  if (!S.me) return;
-  try {
-    const { data } = await sb.from('stories').select('*').gt('expires_at', new Date().toISOString()).order('created_at');
-    S.stories = data || [];
-    const paths = [...new Set(S.stories.flatMap(s => [s.media_path, s.media_poster].filter(Boolean)))];
-    const imgPaths = S.stories.filter(s => s.kind !== 'video').map(s => s.media_path);
-    if (paths.length) await Promise.all([signUrls(paths), signThumbs(imgPaths, 1080)]);   // 썸네일로 빠르게
-    const ids = S.stories.map(s => s.id);
-    if (ids.length) { const { data: v } = await sb.from('story_views').select('story_id').eq('user_id', S.me.user_id).in('story_id', ids); S.storySeen = new Set((v || []).map(x => x.story_id)); }
-    else S.storySeen = new Set();
-    S.storyLikes = new Set(); S.storyLikeCnt = {}; S.storyCmtCnt = {};
-    if (ids.length) { try { const [{ data: lk }, { data: cm }] = await Promise.all([
-        sb.from('story_likes').select('story_id,user_id').in('story_id', ids),
-        sb.from('story_comments').select('story_id').in('story_id', ids)]);
-      (lk || []).forEach(x => { S.storyLikeCnt[x.story_id] = (S.storyLikeCnt[x.story_id] || 0) + 1; if (x.user_id === S.me.user_id) S.storyLikes.add(x.story_id); });
-      (cm || []).forEach(x => { S.storyCmtCnt[x.story_id] = (S.storyCmtCnt[x.story_id] || 0) + 1; }); } catch (_) {} }
-  } catch (_) { S.stories = S.stories || []; S.storySeen = S.storySeen || new Set(); S.storyLikes = S.storyLikes || new Set(); S.storyLikeCnt = S.storyLikeCnt || {}; S.storyCmtCnt = S.storyCmtCnt || {}; }
-}
+// 스토리 데이터는 web-react/src/data/storyData.js 가 맡음
+function STORY_DATA() { return STORY_DATA.v || (STORY_DATA.v = GiaReact.storyData.createStoryData({ db: DB, st: S, sign: signUrls, signThumbs })); }
+function loadStories() { return STORY_DATA().load(); }
 function pickStory() { storyCompose(); }
 function renderTextStory(text, grad) {
   const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
@@ -133,15 +117,15 @@ async function uploadStory(file, vis, caption, keepOpts) {
       const ext = (file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
       const path = `${dir}/${id}.${ext}`;
       await uploadResumable(path, file, file.type || 'video/mp4', (a, t) => pb.set(`스토리 올리는 중 · ${Math.floor(a / t * 100)}%`, a / t * 100));
-      let poster = null; if (meta.blob) { poster = `${dir}/${id}-p.jpg`; const { error: pe } = await sb.storage.from('photos').upload(poster, meta.blob, { contentType: 'image/jpeg', cacheControl: '31536000' }); if (pe) poster = null; }
+      let poster = null; if (meta.blob) { poster = `${dir}/${id}-p.jpg`; const { error: pe } = await DB.storage.upload(poster, meta.blob); if (pe) poster = null; }
       row = { media_path: path, media_poster: poster, kind: 'video', width: meta.w, height: meta.h, caption: caption || null, ...vis, ...keep };
     } else {
       const { blob, w, h } = await compress(file, 1440, 0.85);
       const path = `${dir}/${id}.jpg`;
-      const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' }); if (error) throw error;
+      const { error } = await DB.storage.upload(path, blob); if (error) throw error;
       row = { media_path: path, kind: 'image', width: w, height: h, caption: caption || null, ...vis, ...keep };
     }
-    const { error } = await sb.from('stories').insert(row); if (error) throw error;
+    const { error } = await DB.stories.insert(row); if (error) throw error;
     pb.set('올렸어요 ✓', 100); pb.done();
     LS.set('jia_story_vis', vis);
     await loadStories(); renderStories(); toast('스토리를 올렸어요 ✨');
@@ -151,7 +135,7 @@ async function markStorySeen(s) {
   if (!s || S.storySeen.has(s.id)) return;
   S.storySeen.add(s.id);
   const u = S.members[s.created_by]; if (u && u.phone === S.me.phone) return;   // 내 스토리는 기록 안 함
-  try { await sb.from('story_views').insert({ story_id: s.id }); } catch (_) {}
+  try { await DB.storyViews.insert({ story_id: s.id }); } catch (_) {}
 }
 function openStoryViewer(startPhone) {
   const map = activeStoriesByPhone();
@@ -174,15 +158,15 @@ function openStoryViewer(startPhone) {
       like: id => { const s = find(id); if (s) storyLike(s, null); }, react: (id, e) => { const s = find(id); if (s) storyReact(s, e, null); },
       reply: async (id, t) => { const s = find(id); if (!s) return; const author = S.members[s.created_by]; await storyReply(s, t); svClose(); if (author) { setTab('chat'); openRoom(dmRoom(author.phone)); } },
       del: async id => { const s = find(id); if (!s) return null;
-        try { await sb.from('stories').delete().eq('id', s.id); removeUnshared([s.media_path, s.media_poster]); } catch (_) {}
+        try { await DB.stories.deleteById(s.id); removeUnshared([s.media_path, s.media_poster]); } catch (_) {}
         S.stories = S.stories.filter(x => x.id !== s.id); toast('스토리를 삭제했어요'); return groupsOf(activeStoriesByPhone()); },
-      loadComments: async id => { let rows = []; try { const { data } = await sb.from('story_comments').select('*').eq('story_id', id).order('created_at'); rows = data || []; } catch (_) {}
+      loadComments: async id => { let rows = []; try { const { data } = await DB.storyComments.selectByStoryId(id); rows = data || []; } catch (_) {}
         S.storyCmtCnt[id] = rows.length;
         return rows.map(c => ({ id: c.id, av: avModel(c.created_by), name: nameOf(c.created_by), body: c.body, ago: shortAgo(c.created_at), canDel: c.created_by === S.me.user_id || isParent(),
           badge: (c.max_chon ?? 99) !== 99 || c.vis_side ? (c.max_chon === -1 ? { cls: 'vb-all', text: '🔐 나만' } : { cls: vbClass(c.vis_side), text: '🔒 ' + visShort(c.max_chon) }) : null })); },
-      addComment: async (id, t, r) => { try { const { error } = await sb.from('story_comments').insert({ story_id: id, body: t, max_chon: r.max_chon, vis_side: r.vis_side }); if (error) throw error; saveCmtVisDefault(r.max_chon, r.vis_side); return true; }
+      addComment: async (id, t, r) => { try { const { error } = await DB.storyComments.insert({ story_id: id, body: t, max_chon: r.max_chon, vis_side: r.vis_side }); if (error) throw error; saveCmtVisDefault(r.max_chon, r.vis_side); return true; }
         catch (err) { toast('댓글 실패: ' + (err.message || err)); return false; } },
-      delComment: async cid => { if (!confirm('댓글을 삭제할까요?')) return false; await sb.from('story_comments').delete().eq('id', cid); return true; } };
+      delComment: async cid => { if (!confirm('댓글을 삭제할까요?')) return false; await DB.storyComments.deleteById(cid); return true; } };
     LY.sv = [{ key: 's' + (++_lyN), kind: 'storyViewer', m: svModel, act: svAct }]; renderLayers();
     return;
   }
@@ -239,7 +223,7 @@ function svRender() {
   ov.querySelector('[data-nav="next"]').onclick = () => svGo(0, 1);
   const del = ov.querySelector('.sv-del'); if (del) del.onclick = async () => {
     if (!confirm('이 스토리를 삭제할까요?')) return; svClear();
-    try { await sb.from('stories').delete().eq('id', s.id); removeUnshared([s.media_path, s.media_poster]); } catch (_) {}
+    try { await DB.stories.deleteById(s.id); removeUnshared([s.media_path, s.media_poster]); } catch (_) {}
     S.stories = S.stories.filter(x => x.id !== s.id); toast('스토리를 삭제했어요');
     const nm = activeStoriesByPhone(); if (!nm[phone]) return svClose();
     svState.map = nm; if (svState.si >= (nm[phone] || []).length) svState.si = 0; svRender();
@@ -280,13 +264,15 @@ async function storyLike(s, btn) {
   else { S.storyLikes.add(s.id); S.storyLikeCnt[s.id] = (S.storyLikeCnt[s.id] || 0) + 1;
     if (btn) { const fx = document.createElement('span'); fx.className = 'sv-heartfx'; fx.textContent = '❤️'; btn.appendChild(fx); setTimeout(() => fx.remove(), 800); } }
   if (btn) { btn.classList.toggle('on', S.storyLikes.has(s.id)); btn.firstChild && (btn.childNodes[0].textContent = S.storyLikes.has(s.id) ? '❤️' : '🤍'); }
-  try { if (liked) await sb.from('story_likes').delete().eq('story_id', s.id).eq('user_id', S.me.user_id);
-    else await sb.from('story_likes').insert({ story_id: s.id }); } catch (_) {}
+  try { if (liked) await DB.storyLikes.deleteByStoryIdUserId(s.id, S.me.user_id);
+    else await DB.storyLikes.insert({ story_id: s.id }); } catch (_) {}
 }
 async function storyReply(s, text) {
   const author = S.members[s.created_by]; if (!author) return;
   const thumb = (s.kind === 'video' ? s.media_poster : s.media_path) || s.media_path;   // 스토리 썸네일 첨부
-  try { const { error } = await sb.from('messages').insert({ kind: 'storyreply', body: text, room: dmRoom(author.phone), media_path: thumb }); if (error) throw error; }
+  try { const { error } = await DB.messages.insert(
+    { kind: 'storyreply', body: text, room: dmRoom(author.phone), media_path: thumb }
+  ); if (error) throw error; }
   catch (err) { toast('전송 실패: ' + (err.message || err)); }
 }
 // 스토리 자체 댓글 (게시물 댓글처럼 · 공개 범위 설정 가능)
@@ -303,19 +289,19 @@ function openStoryComments(s, ov) {
   ov.appendChild(panel);
   panel.querySelector('.sc-x').onclick = () => { panel.remove(); svRender(); };
   const load = async () => {
-    let rows = []; try { const { data } = await sb.from('story_comments').select('*').eq('story_id', s.id).order('created_at'); rows = data || []; } catch (_) {}
+    let rows = []; try { const { data } = await DB.storyComments.selectByStoryId(s.id); rows = data || []; } catch (_) {}
     S.storyCmtCnt[s.id] = rows.length;
     const list = panel.querySelector('#scList'); if (!list) return;
     list.innerHTML = rows.length ? rows.map(c => `<div class="sc-item">${avHTML(c.created_by, 'av-m')}
       <div class="sc-bd"><b>${esc(nameOf(c.created_by))}</b> <span class="sc-tx">${esc(c.body)}</span><div><small>${shortAgo(c.created_at)} 전${(c.max_chon ?? 99) !== 99 || c.vis_side ? ' · ' + visBadge(c.max_chon, c.vis_side) : ''}</small></div></div>
       ${(c.created_by === S.me.user_id || isParent()) ? `<button class="sc-del" data-cd="${c.id}">🗑</button>` : ''}</div>`).join('')
       : '<p class="muted" style="padding:14px 2px">아직 댓글이 없어요. 첫 댓글을 남겨보세요!</p>';
-    list.querySelectorAll('[data-cd]').forEach(b => b.onclick = async () => { if (!confirm('댓글을 삭제할까요?')) return; await sb.from('story_comments').delete().eq('id', b.dataset.cd); load(); });
+    list.querySelectorAll('[data-cd]').forEach(b => b.onclick = async () => { if (!confirm('댓글을 삭제할까요?')) return; await DB.storyComments.deleteById(b.dataset.cd); load(); });
     list.scrollTop = list.scrollHeight;
   };
   load();
   const send = async () => { const inp = panel.querySelector('#scIn'), t = inp.value.trim(); if (!t) return; const r = readVis('sc');
-    inp.value = ''; try { const { error } = await sb.from('story_comments').insert({ story_id: s.id, body: t, max_chon: r.max_chon, vis_side: r.vis_side }); if (error) throw error; saveCmtVisDefault(r.max_chon, r.vis_side); } catch (err) { toast('댓글 실패: ' + (err.message || err)); inp.value = t; return; } load(); };
+    inp.value = ''; try { const { error } = await DB.storyComments.insert({ story_id: s.id, body: t, max_chon: r.max_chon, vis_side: r.vis_side }); if (error) throw error; saveCmtVisDefault(r.max_chon, r.vis_side); } catch (err) { toast('댓글 실패: ' + (err.message || err)); inp.value = t; return; } load(); };
   panel.querySelector('#scSend').onclick = send;
   panel.querySelector('#scIn').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); send(); } };
 }
@@ -323,12 +309,14 @@ async function storyReact(s, emoji, ov) {
   if (ov) { const fx = document.createElement('div'); fx.className = 'sv-rxfx'; fx.textContent = emoji; (ov.querySelector('.sv-media') || ov).appendChild(fx); setTimeout(() => fx.remove(), 1100); }
   const author = S.members[s.created_by]; if (!author) return;
   const thumb = (s.kind === 'video' ? s.media_poster : s.media_path) || s.media_path;
-  try { await sb.from('messages').insert({ kind: 'storyreply', body: emoji, room: dmRoom(author.phone), media_path: thumb }); toast(emoji + ' 보냈어요'); } catch (_) {}
+  try { await DB.messages.insert(
+    { kind: 'storyreply', body: emoji, room: dmRoom(author.phone), media_path: thumb }
+  ); toast(emoji + ' 보냈어요'); } catch (_) {}
 }
 function openGonggu(start = 0) {
   const L = S.gg || [];if (!L.length) return;
   try { localStorage.setItem(ggSeenKey(), ggNewest()); } catch (_) {}
-  try { sb.rpc('gonggu_track', { p_item: null, p_kind: 'open', p_place: 'story', p_family: ggFam() }); } catch (_) {}
+  try { DB.rpc.gongguTrack({ p_item: null, p_kind: 'open', p_place: 'story', p_family: ggFam() }); } catch (_) {}
   {
     const items = L.map(g => { const off = g.orig_price && g.price != null && g.orig_price > g.price ? Math.round((1 - g.price / g.orig_price) * 100) : 0;
       return { img: g.image_url || '', dday: ggDday(g), brand: g.brand || '', title: g.title, descr: g.descr || '', price: g.price == null ? null : { off, now: ggWon(g.price), orig: ggWon(g.orig_price) } }; });
@@ -342,10 +330,10 @@ async function removeUnshared(paths) {
   paths = [...new Set((paths || []).filter(Boolean))]; if (!paths.length) return;
   try {
     // 서버가 공개범위와 상관없이 전체에서 확인 (내가 못 보는 글이 쓰는 파일도 지키기)
-    const { data: inUse, error } = await sb.rpc('paths_in_use', { p_paths: paths }); if (error) throw error;
+    const { data: inUse, error } = await DB.rpc.pathsInUse({ p_paths: paths }); if (error) throw error;
     const used = new Set(inUse || []);
     const gone = paths.filter(p => !used.has(p));
-    if (gone.length) await sb.storage.from('photos').remove(gone);
+    if (gone.length) await DB.storage.remove(gone);
   } catch (e) { console.warn('removeUnshared', e); }   // 확인이 안 되면 지우지 않음(안전 쪽)
 }
 // 화면 아래 진행률 표시
@@ -387,7 +375,7 @@ async function openVisitHistory(uids, m) {
     return openReactSheet('visitHistory', { key: m.phone + ':' + Date.now(), nick: m.nickname || '가족', temp, band, badges, visits, dur: fmtDur(active), rank }, {
       open: u => { const mm = S.members[u]; if (mm) openVisitHistory(samePerson(u), mm); },
       load: async () => {
-        let rows = []; try { const { data } = await sb.from('visit_log').select('visited_at').in('user_id', uids).order('visited_at', { ascending: false }).limit(120); rows = data || []; } catch (_) {}
+        let rows = []; try { const { data } = await DB.visitLog.selectByUserIdIn(uids); rows = data || []; } catch (_) {}
         const now = Date.now();
         const d7 = rows.filter(r => now - new Date(r.visited_at) < 7 * 864e5).length, d14 = rows.filter(r => { const g = now - new Date(r.visited_at); return g >= 7 * 864e5 && g < 14 * 864e5; }).length;
         const note = daysAway != null && daysAway >= 7 ? { t: `🥀 ${daysAway}일째 안 왔어요 · 지아가 보고 싶대요`, c: '#E8893B' } : d7 >= 3 && d7 > d14 ? { t: '🔥 요즘 자주 와요!', c: '#FF5FA2' }
@@ -401,8 +389,8 @@ async function openVisitHistory(uids, m) {
 async function react(mid, emoji) {
   const list = (S.rx[mid] ||= []); const mine = list.find(r => r.user_id === S.me.user_id);
   if (mine && mine.emoji === emoji) { S.rx[mid] = list.filter(r => r !== mine); renderChat();
-    await sb.from('message_reactions').delete().eq('message_id', mid).eq('user_id', S.me.user_id); return; }
+    await DB.messageReactions.deleteByMessageIdUserId(mid, S.me.user_id); return; }
   if (mine) mine.emoji = emoji; else list.push({ message_id: mid, user_id: S.me.user_id, emoji });
   renderChat();
-  await sb.from('message_reactions').upsert({ message_id: mid, user_id: S.me.user_id, emoji });
+  await DB.messageReactions.upsert({ message_id: mid, user_id: S.me.user_id, emoji });
 }

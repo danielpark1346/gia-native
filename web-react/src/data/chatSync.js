@@ -14,6 +14,11 @@ export function mergeMsgs(base, add) {
 }
 export function sameEdit(a, b) { return (a ? Date.parse(a) : 0) === (b ? Date.parse(b) : 0); }
 
+// 읽음 표: 방 → { uid: 마지막으로 읽은 id }
+export function readsIndex(rows) { const r = {}; (rows || []).forEach(x => { (r[x.room] ||= {})[x.user_id] = x.last_read_id; }); return r; }
+// 반응 표: 메시지 id → [반응들]
+export function reactionsIndex(rows) { const r = {}; (rows || []).forEach(x => (r[x.message_id] ||= []).push(x)); return r; }
+
 /** deps: { sb: () => supabase, st: 상태객체, onOlder(list): 이전 메시지 받은 뒤(서명·방 다시 고르기), onProbed(room, more), toast(msg) } */
 export function createChatSync(deps) {
   const { st } = deps, sb = () => deps.sb();

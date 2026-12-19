@@ -78,13 +78,9 @@ function notiItems() {
   return (S.notis || []).map(n => ({ title: n.title || '알림', body: n.body || '', timestamp: new Date(n.created_at).getTime(), data: { url: n.url || './', target: n.target || '', room: '' }, nid: n.id }));
 }
 // 알림함 "모두 지우기" → 내 모든 알림 읽음
-async function clearAllSections() {
-  try { if (!S.me) return; S.notis = []; recomputeUnseen(); try { await sb.rpc('read_all_notis'); } catch (_) {} } catch (_) {}
-}
+function clearAllSections() { return NOTI_DATA().readAll(); }
 // 알림 1건 읽음 (알림함 개별 클릭/지우기)
-async function readOneNoti(id) {
-  try { if (id == null) return; S.notis = (S.notis || []).filter(n => n.id !== id); recomputeUnseen(); try { await sb.rpc('read_noti', { p_id: id }); } catch (_) {} } catch (_) {}
-}
+function readOneNoti(id) { return NOTI_DATA().readOne(id); }
 
 function pushSupported() {
     return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
@@ -101,14 +97,16 @@ async function subscribePush(ask) {
   const j = sub.toJSON();
   const pf = prefs();
   // 이 기기를 다른 계정·가족에서 쓰던 기록이 있어도 지금 로그인한 사람 것으로 넘겨받음 (예전엔 403으로 실패)
-  const { error } = await sb.rpc('save_push_sub', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_prefs: pf });
+  const { error } = await DB.rpc.savePushSub(
+    { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_prefs: pf }
+  );
   if (error) throw new Error('서버 저장 실패 (' + error.message + ')');
   LS.set('jia_push', true); LS.set('jia_noti', true);
   return 'granted';
 }
 async function unsubscribePush() {
   try { const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription();
-    if (sub) { await sb.from('push_subscriptions').delete().eq('endpoint', sub.endpoint); await sub.unsubscribe(); } } catch {}
+    if (sub) { await DB.pushSubscriptions.deleteByEndpoint(sub.endpoint); await sub.unsubscribe(); } } catch {}
   LS.set('jia_push', false);
 }
 async function pushActive() {
@@ -192,7 +190,9 @@ async function initNativePush() {
       _pushRegistered = true; if (_clearAfterReg) { _clearAfterReg = false; clearNativeBadge(); }
       try {
         const pf = prefs();
-        const { error: se } = await sb.rpc('save_push_sub', { p_endpoint: 'native:' + tok.value, p_native_token: tok.value, p_platform: nativePlatform(), p_prefs: pf });
+        const { error: se } = await DB.rpc.savePushSub(
+          { p_endpoint: 'native:' + tok.value, p_native_token: tok.value, p_platform: nativePlatform(), p_prefs: pf }
+        );
         if (se) throw se;
         LS.set('jia_push', true); renderBell && renderBell();
       } catch (e) { console.warn('native token save', e); window.giaLogError && giaLogError('push', '푸시 토큰 저장 실패: ' + (e && e.message || e), e && e.stack, nativePlatform()); }
