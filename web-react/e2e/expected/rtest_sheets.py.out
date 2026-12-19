@@ -1,0 +1,70 @@
+dom:pm:mine SAME 137 137
+dom:pm:other SAME 193 193
+dom:likers:p1 SAME 322 322
+dom:likers:p0 SAME 135 135
+dom:msg:text-mine SAME 768 768
+dom:msg:text-other SAME 828 828
+dom:msg:image SAME 704 704
+dom:msg:sticker SAME 525 525
+dom:msg:file SAME 769 769
+dom:room:family SAME 1156 1156
+dom:room:grp SAME 1290 1290
+dom:room:dm SAME 803 803
+editDom SAME 199 199
+editExists | [True, 'modal', '100,101,102,103,104,105,106,107,108,109,110,111,112,113,114'] | [True, 'modal', '100,101,102,103,104,105,106,107,108,109,110,111,112,113,114']
+hidden | [False, False, False, False, False, True, True, True, True, False, False, True, True, True] | [False, False, False, False, False, True, True, True, True, False, False, True, True, True]
+afterEdit | 수정된 메시지 | 수정된 메시지
+errors | [] | []
+log same: False
+ = == openPostMenu('p0') #pmEdit                                            
+ = postEdit:p0                                                              
+ = == openPostMenu('p0') #pmDel                                             
+ = delPost:p0                                                               
+ = == openPostMenu('p1') #pmReport                                          
+ = report:post,p1,01033334444,이 게시물                                         
+ = == openPostMenu('p1') #pmBlock                                           
+ = block:01033334444,엄마                                                     
+ = == openLikers('p1') #sheet .prow                                         
+ = profile:u-mom                                                            
+ = == openMsgSheet(115) #sheet .rxbar button                                
+ = react:115,❤️                                                             
+ = == openMsgSheet(115) #mReply                                             
+ = startReply:115                                                           
+ = == openMsgSheet(115) #mCopy                                              
+ = copy:마지막 내 메시지                                                           
+ = toast:복사했어요                                                              
+ = == openMsgSheet(115) #mDel                                               
+ = from:messages                                                            
+ = messages.delete([])                                                      
+ = messages.delete.eq(["id",115])                                           
+ ≠ toast:삭제했어요                                                              from:messages
+ ≠ == openRoomInfo('r:abc') #sheet [data-kick]                              messages.select(["id"])
+ ≠ rpc:remove_room_member:{"p_room":"r:abc","p_phone":"01033334444"}        messages.select.eq(["room","family"])
+ ≠ toast:엄마님을 내보냈어요                                                         messages.select.eq.lt(["id",100])
+ ≠ == openRoomInfo('r:abc') #riAdd                                          messages.select.eq.lt.limit([1])
+ ≠ inviteToRoom:r:abc                                                       toast:삭제했어요
+ ≠ == openRoomInfo('r:abc') #riLeave                                        == openRoomInfo('r:abc') #sheet [data-kick]
+ ≠ rpc:leave_room:{"p_room":"r:abc"}                                        rpc:remove_room_member:{"p_room":"r:abc","p_phone":"01033334444"}
+ ≠ toast:대화방에서 나왔어요                                                         from:messages
+ ≠ == openRoomInfo('dm:01011112222-01033334444') #riDel                     messages.select(["id"])
+ ≠ rpc:clear_chat:{"p_room":"dm:01011112222-01033334444"}                   messages.select.eq(["room","r:abc"])
+ ≠ toast:대화를 삭제했어요                                                          messages.select.eq.lt(["id",200])
+ ≠ == openRoomInfo('family') #riClear                                       messages.select.eq.lt.limit([1])
+ ≠ rpc:clear_chat:{"p_room":"family"}                                       toast:엄마님을 내보냈어요
+ ≠ toast:대화 기록을 지웠어요                                                        == openRoomInfo('r:abc') #riAdd
+ ≠ from:messages                                                            inviteToRoom:r:abc
+ ≠ messages.update([{"body":"수정된 메시지","edited_at":"2026-12-19T12:00:24.08   == openRoomInfo('r:abc') #riLeave
+ ≠ messages.update.eq(["id",102])                                           rpc:leave_room:{"p_room":"r:abc"}
+ ≠ toast:수정했어요                                                              toast:대화방에서 나왔어요
+ ≠ rpc:rename_room:{"p_room":"r:abc","p_name":"우리끼리"}                       == openRoomInfo('dm:01011112222-01033334444') #riDel
+ ≠ toast:방 이름을 바꿨어요                                                         rpc:clear_chat:{"p_room":"dm:01011112222-01033334444"}
+ ≠ ∅                                                                        toast:대화를 삭제했어요
+ ≠ ∅                                                                        == openRoomInfo('family') #riClear
+ ≠ ∅                                                                        rpc:clear_chat:{"p_room":"family"}
+ ≠ ∅                                                                        toast:대화 기록을 지웠어요
+ ≠ ∅                                                                        from:messages
+ ≠ ∅                                                                        messages.update([{"body":"수정된 메시지","edited_at":"2026-12-19T12:00:33.84
+ ≠ ∅                                                                        messages.update.eq(["id",102])
+ ≠ ∅                                                                        toast:수정했어요
+ ≠ ∅                                                                        rpc:rename_room:{"p_room":"r:abc","p_name":"우리끼리"}
+ ≠ ∅                                                                        toast:방 이름을 바꿨어요

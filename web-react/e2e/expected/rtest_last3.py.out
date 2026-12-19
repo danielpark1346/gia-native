@@ -1,0 +1,23 @@
+form0 SAME | <form class="chat-f" id="chatForm"><button class="cmedia plus" id="chatPlus" title="첨부" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"></path></svg></button><input accept="image/*,video/*" hidden="" id | 
+ph SAME | ['', '가족에게 메시지...', 'none', 'pendbar hidden'] | 
+typed SAME | ['안녕 가족', '가족에게 메시지...', 'shown', 'pendbar hidden'] | 
+sent SAME | ['', '가족에게 메시지...', 'none', 'pendbar hidden'] | 
+multiline SAME | ['줄1\n줄2', '가족에게 메시지...', 'shown', 'pendbar hidden'] | 
+sent2 SAME | ['', '가족에게 메시지...', 'none', 'pendbar hidden'] | 
+failed DIFF | ['실패할 글', '가족에게 메시지...', 'none', 'pendbar hidden'] | ['실패할 글', '가족에게 메시지...', 'shown', 'pendbar hidden']
+withFile SAME | ['', '가족에게 메시지...', 'shown', 'pendbar'] | 
+withStk SAME | ['', '가족에게 메시지...', 'shown', 'pendbar'] | 
+sentPend SAME | ['', '가족에게 메시지...', 'none', 'pendbar hidden'] | 
+attach SAME | 첨부 | 
+ph2 SAME | ['', '엄마, 외할머니에게 메시지...', 'none', 'pendbar hidden'] | 
+panes0 SAME | p-album:v,p-today:h,p-cal:h,p-feed:h | 
+panes-today SAME | p-album:h,p-today:v,p-cal:h,p-feed:h | 
+panes-cal SAME | p-album:h,p-today:h,p-cal:v,p-feed:h | 
+panes-feed SAME | p-album:h,p-today:h,p-cal:h,p-feed:v | 
+panes-album SAME | p-album:v,p-today:h,p-cal:h,p-feed:h | 
+todayInner SAME | True | 
+swipeLeft SAME | grid | 
+swipeRight SAME | feed | 
+shortSwipe SAME | feed | 
+log SAME | ['typing', 'typing', 'typing', 'typing', 'typing', 'messages.insert({"body":"안녕 가족","room":"family"})', 'typing', 'typing', 'typing', 'typing', 'typing', 'messages.insert({"body":"줄1\\n줄2","room":"family"})', 'typing', 'typing', ' | 
+errs SAME | [] | 

@@ -1,0 +1,9 @@
+pageerrors []
+OK  1 bootstrap 
+OK  2 delta sync 
+OK  3 truncated->bootstrap 
+OK  4 legacy once 
+OK  5 older keyset 
+OK  6 reply jump load 
+OK  7 unread uses server count 
+OK  8 probe unknown room once 

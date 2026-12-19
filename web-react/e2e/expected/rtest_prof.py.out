@@ -1,0 +1,30 @@
+dom:u-me SAME 1699 1699
+dom:u-mom DIFF 1730 1713
+  orig : ");><i>▶</i></button><button class=gi  data-id=p4 style=ar=0.0000;background-image:url("https://x/t4.jpg");><i>▶</i></button><button class=gi gi-text data-id=p7 style=ar=0.0000;><span>오늘 지아 7 #일상</span></button><button class=gi  data-id=p10 style=ar=0.0000;background-image:url("https://x/t10.jpg");><i>▶</i></button><bu
+  react: ");><i>▶</i></button><button class=gi  data-id=p4 style=ar=0.0000;background-image:url("https://x/t4.jpg");><i>▶</i></button><button class=gi gi-text data-id=p7><span>오늘 지아 7 #일상</span></button><button class=gi  data-id=p10 style=ar=0.0000;background-image:url("https://x/t10.jpg");><i>▶</i></button><button class=gi  da
+dom:u-gm SAME 1666 1666
+tall:u-me | True | True
+modalHiddenAfterGoPost | True | True
+bioEditor | True | True
+bioRpc | set_profile:{"p_avatar_path":null,"p_bio":"새 소개"} | set_profile:{"p_avatar_path":null,"p_bio":"새 소개"}
+closed | True | True
+legacyAfterReact | 예전 시트 | 예전 시트
+reactAfterLegacy | 외할머니 친척 | 외할머니 친척
+errors | [] | []
+calls same: True
+   --#prVhist                       --#prVhist
+   visits:                          visits:
+   --#prDM                          --#prDM
+   dm:u-mom                         dm:u-mom
+   --#prMore                        --#prMore
+   more:01033334444,엄마              more:01033334444,엄마
+   --#sheet .prof-av img            --#sheet .prof-av img
+   missing                          missing
+   --#sheet .gi                     --#sheet .gi
+   tab:album                        tab:album
+   --#prPhoto                       --#prPhoto
+   photo:                           photo:
+   --#prPhoto2                      --#prPhoto2
+   photo:                           photo:
+   --#prName                        --#prName
+   rename:                          rename:

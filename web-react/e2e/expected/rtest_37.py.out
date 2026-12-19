@@ -1,0 +1,11 @@
+hasAds SAME | [True, False] | 
+shell SAME | ['<b class="wordmark" id="babyName" title="박지아">Gia</b>', '<span id="myName">아빠</span>', '<span class="js-today">지아의 하루</span>', '<button aria-label="사진·영상 올리기" class="icon" id="btnAdd" title="사진·영상 올리기"><svg class="i" viewBox="0 0 24 24"><rect height="18" rx= | 
+add-chat SAME | <button aria-label="대화상대 초대" class="icon" id="btnAdd" title="대화상대 초대"><svg class="i" viewBox="0 0 24 24"><circle cx="9.5" cy="8" r="4"></circle><path d="M2.5 20.5c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5M19 8v6M16 11h6"></path></svg></button> | 
+add-today SAME | <button aria-label="기록 추가" class="icon" id="btnAdd" title="기록 추가"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"></circle><path d="M12 8v8M8 12h8"></path></svg></button> | 
+add-feed SAME | <button aria-label="수유 기록" class="icon" id="btnAdd" title="수유 기록"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"></circle><path d="M12 8v8M8 12h8"></path></svg></button> | 
+add-cal SAME | <button aria-label="일정 추가" class="icon" id="btnAdd" title="일정 추가"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" width="18" x="3" y="4.5"></rect><path d="M3 9.5h18M8 2.5v4M16 2.5v4M12 12.5v6M9 15.5h6"></path></svg></button> | 
+add-album SAME | <button aria-label="사진·영상 올리기" class="icon" id="btnAdd" title="사진·영상 올리기"><svg class="i" viewBox="0 0 24 24"><rect height="18" rx="5.5" width="18" x="3" y="3"></rect><path d="M12 8v8M8 12h8"></path></svg></button> | 
+badge-n SAME | <span class="badge" id="chatBadge">21</span> | 
+addClick SAME | 새 게시물 | 
+log DIFF | ['rpc:gonggu_track:{"p_item":"g1","p_kind":"view","p_place":"feed","p_family":"f1"}', 'ggOpen:g1:feed', 'gonggu:0', 'MISSING #feed .cp-row .cp-t', 'media:p1:u/p21.jpg', 'profile:u-mom'] | ['rpc:gonggu_track:{"p_item":"g1","p_kind":"view","p_place":"feed","p_family":"f1"}', 'ggOpen:g1:feed', 'gonggu:0', 'MISSING #feed .cp-row .cp-t', 'media:p1:u/p21.jpg', 'profile:u-mom', 'from:messages', 'messages.select(["id"])', 'messages.select.eq(["room","f
+errs SAME | [] | 

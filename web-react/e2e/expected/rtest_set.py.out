@@ -1,0 +1,55 @@
+dom:menu SAME 1945 1945
+form:menu SAME 0 0
+dom:babies SAME 3856 3856
+form:babies SAME 0 0
+dom:baby:b1 SAME 2933 2933
+form:baby:b1 SAME 59 59
+dom:baby:b2 SAME 2933 2933
+form:baby:b2 SAME 49 49
+dom:baby:new SAME 2833 2833
+form:baby:new SAME 46 46
+dom:invite DIFF 3579 3438
+  orig : 한 사람만 들어올 수 있어요. 초대받은 가족은 본인 번호 인증으로 입장해요.</p><div class=row><input id=iPhone inputmode=numeric placeholder=010-0000-0000 type=tel></input><button class=ghost id=iPick style=ar=0.0000;flex:00auto;padding:0px14px;font-size:20px;display:none; title=연락처에서 불러오기 type=button>📇</button></div><div class=row
+  react: 한 사람만 들어올 수 있어요. 초대받은 가족은 본인 번호 인증으로 입장해요.</p><div class=row><input id=iPhone inputmode=numeric placeholder=010-0000-0000 type=tel></input></div><div class=row style=ar=0.0000;margin-top:6px;><input id=iLabel placeholder=관계·호칭 (예: 외할머니)></input></div><label>공개 단계 (볼 수 있는 사진이 달라져요)</label><select id=
+form:invite SAME 98 98
+dom:invitecode SAME 2009 2009
+form:invitecode SAME 30 30
+dom:broadcast SAME 985 985
+form:broadcast SAME 27 27
+dom:blocks SAME 450 450
+form:blocks SAME 0 0
+dom:install SAME 276 276
+form:install SAME 0 0
+boyClass | False | False
+sideHidden | none | none
+bcErr | 제목을 입력해주세요. | 제목을 입력해주세요.
+errors | [] | []
+log same: False
+ ≠ toast:가족 · 엄마쪽(으)로 바꿨어요                                                       from:messages
+ ≠ == scope @💌 가족 초대                                                             messages.select(["id"])
+ ≠ shareInvite:01055556666                                                       messages.select.eq(["room","family"])
+ ≠ from:invites                                                                  messages.select.eq.lt(["id",100])
+ ≠ invites.delete([])                                                            messages.select.eq.lt.limit([1])
+ ≠ invites.delete.eq(["phone","01099998888"])                                    toast:가족 · 엄마쪽(으)로 바꿨어요
+ ≠ from:invites                                                                  == scope @💌 가족 초대
+ ≠ invites.select(["*"])                                                         shareInvite:01055556666
+ ≠ toast:초대를 삭제했어요                                                               from:invites
+ ≠ == deleted @💌 가족 초대                                                           invites.delete([])
+ ≠ rpc:list_invite_codes:{}                                                      invites.delete.eq(["phone","01099998888"])
+ ≠ rpc:issue_invite_code:{"p_chon":2,"p_side":"M","p_label":"고모"}                toast:초대를 삭제했어요
+ ≠ toast:코드 NEW123 발급·복사됨 (친척 · 엄마쪽),3500                                        from:invites
+ ≠ rpc:list_invite_codes:{}                                                      invites.select(["*"])
+ ≠ == issued @🔗 초대코드                                                             == deleted @💌 가족 초대
+ ≠ rpc:revoke_invite_code:{"p_code":"Q7XK21"}                                    rpc:list_invite_codes:{}
+ ≠ rpc:list_invite_codes:{}                                                      rpc:issue_invite_code:{"p_chon":2,"p_side":"M","p_label":"고모"}
+ ≠ == revoked @🔗 초대코드                                                            toast:코드 NEW123 발급·복사됨 (친척 · 엄마쪽),3500
+ ≠ rpc:send_broadcast:{"p_title":"공지","p_body":"내용","p_url":"./"}                rpc:list_invite_codes:{}
+ ≠ toast:공지를 보냈어요 📢,3000                                                         == issued @🔗 초대코드
+ ≠ == broadcast @⚙️ 설정                                                           rpc:revoke_invite_code:{"p_code":"Q7XK21"}
+ ≠ rpc:unblock_user:{"p_phone":"01077778888"}                                    rpc:list_invite_codes:{}
+ ≠ == unblocked @🚫 차단 목록                                                         == revoked @🔗 초대코드
+ ≠ ∅                                                                             rpc:send_broadcast:{"p_title":"공지","p_body":"내용","p_url":"./"}
+ ≠ ∅                                                                             toast:공지를 보냈어요 📢,3000
+ ≠ ∅                                                                             == broadcast @⚙️ 설정
+ ≠ ∅                                                                             rpc:unblock_user:{"p_phone":"01077778888"}
+ ≠ ∅                                                                             == unblocked @🚫 차단 목록

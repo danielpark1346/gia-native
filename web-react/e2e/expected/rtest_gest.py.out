@@ -1,0 +1,34 @@
+same calls: False | flash True True | errors [] []
+   --text tap                               --text tap
+ ≠ sheet:102                                sheet:102,undefined
+   --text long                              --text long
+ ≠ sheet:102                                sheet:102,undefined
+   --img tap                                --img tap
+   viewer:url:                              viewer:url:
+   --img dbl                                --img dbl
+   react:103,❤️                             react:103,❤️
+   --grid cell2                             --grid cell2
+   viewer:gal3:2                            viewer:gal3:2
+   --video vx                               --video vx
+   viewer:url::video                        viewer:url::video
+   --post                                   --post
+   post:p1                                  post:p1
+   --link                                   --link
+ ≠ sheet:100                                sheet:100,undefined
+   --poll opt                               --poll opt
+   vote:110,y                               vote:110,y
+   --voters                                 --voters
+   voters:110                               voters:110
+   --rx                                     --rx
+   sheet:100,rx                             sheet:100,rx
+   --seen                                   --seen
+   sheet:115,seen                           sheet:115,seen
+   --qr                                     --qr
+   --swipe                                  --swipe
+   reply:102                                reply:102
+   --inbox tap                              --inbox tap
+   openRoom:r:abc                           openRoom:r:abc
+   --inbox long                             --inbox long
+   roomInfo:r:abc                           roomInfo:r:abc
+   --xspace tap                             --xspace tap
+   xroom:fx,family,유나                       xroom:fx,family,유나

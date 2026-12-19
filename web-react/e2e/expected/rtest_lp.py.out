@@ -1,0 +1,7 @@
+feed SAME
+feed-rerender SAME
+chat SAME
+chat-rerender SAME
+calls SAME
+errors SAME
+counts {'feed': 2, 'feed-rerender': 2, 'chat': 2, 'chat-rerender': 2, 'calls': 5, 'errors': 0}

@@ -1,0 +1,53 @@
+SAME init 
+SAME back-home 
+SAME today 
+SAME back-today 
+SAME room 
+SAME back-room 
+SAME back-chatinbox 
+SAME sheet 
+SAME viewer-over 
+SAME back-v 
+SAME back-s 
+SAME back-exit 
+SAME cmt 
+SAME back-cmt 
+SAME ped 
+SAME ped-text 
+SAME back-ped1 
+SAME back-ped2 
+SAME kb-show 
+SAME kb-did 
+SAME kb-hide 
+SAME app-bg 
+SAME app-fg 
+SAME pop-room 
+SAME hash-cal 
+SAME hash-room 
+errs O ["Cannot read properties of undefined (reading 'catch')"]
+init {"tab": "album", "cv": "inbox", "modal": false, "viewer": false, "cmt": false, "ped": false, "pin": false, "sv": false, "exit": 0, "kb": "", "body": "", "rs": 0, "nb": 0, "listeners": "appStateChange:1 backButton:1 keyboardDidShow:1 keyboardWillHide:1 keyboardWillShow:1"}
+back-home {"tab": "album", "cv": "inbox", "modal": false, "viewer": false, "cmt": false, "ped": false, "pin": false, "sv": false, "exit": 1, "kb": "", "body": "", "rs": 0, "nb": 0, "listeners": "appStateChange:1 backButton:1 keyboardDidShow:1 keyboardWillHide:1 keyboardWillShow:1"}
+today {"tab": "today", "cv": "inbox", "modal": false, "viewer": false, "cmt": false, "ped": false, "pin": false, "sv": false, "exit": 1, "kb": "", "body": "", "rs": 0, "nb": 1, "listeners": "appStateChange:1 backButton:1 keyboardDidShow:1 keyboardWillHide:1 keyboardWillShow:1"}
+back-today {"tab": "album", "cv": "inbox", "modal": false, "viewer": false, "cmt": false, "ped": false, "pin": false, "sv": false, "exit": 1, "kb": "", "body": "", "rs": 0, "nb": 2, "listeners": "appStateChange:1 backButton:1 keyboardDidShow:1 keyboardWillHide:1 keyboardWillShow:1"}
+room {"tab": "chat", "cv": "room", "modal": false, "viewer": false, "cmt": false, "ped": false, "pin": false, "sv": false, "exit": 1, "kb": "", "body": "", "rs": 0, "nb": 2, "listeners": "appStateChange:1 backButton:1 keyboardDidShow:1 keyboardWillHide:1 keyboardWillShow:1"}
+back-room {"tab": "chat", "cv": "inbox", "modal": false, "viewer": false, "cmt": false, "ped": false, "pin": false, "sv": false, "exit": 1, "kb": "", "body": "", "rs": 0, "nb": 2, "listeners": "appStateChange:1 backButton:1 keyboardDidShow:1 keyboardWillHide:1 keyboardWillShow:1"}
+back-chatinbox {"tab": "album", "cv": "inbox", "modal": false, "viewer": false, "cmt": false, "ped": false, "pin": false, "sv": false, "exit": 1, "kb": "", "body": "", "rs": 0, "nb": 3, "listeners": "appStateChange:1 backButton:1 keyboardDidShow:1 keyboardWillHide:1 keyboardWillShow:1"}
+sheet {"tab": "album", "cv": "inbox", "modal": true, "viewer": false, "cmt": false, "ped": false, "pin": false, "sv": false, "exit": 1, "kb": "", "body": "", "rs": 0, "nb": 3, "listeners": "appStateChange:1 backButton:1 keyboardDidShow:1 keyboardWillHide:1 keyboardWillShow:1"}
+viewer-over {"tab": "album", "cv": "inbox", "modal": true, "viewer": true, "cmt": false, "ped": false, "pin": false, "sv": false, "exit": 1, "kb": "", "body": "", "rs": 0, "nb": 3, "listeners": "appStateChange:1 backButton:1 keyboardDidShow:1 keyboardWillHide:1 keyboardWillShow:1"}
+back-v {"tab": "album", "cv": "inbox", "modal": true, "viewer": false, "cmt": false, "ped": false, "pin": false, "sv": false, "exit": 1, "kb": "", "body": "", "rs": 0, "nb": 3, "listeners": "appStateChange:1 backButton:1 keyboardDidShow:1 keyboardWillHide:1 keyboardWillShow:1"}
+back-s {"tab": "album", "cv": "inbox", "modal": false, "viewer": false, "cmt": false, "ped": false, "pin": false, "sv": false, "exit": 1, "kb": "", "body": "", "rs": 0, "nb": 3, "listeners": "appStateChange:1 backButton:1 keyboardDidShow:1 keyboardWillHide:1 keyboardWillShow:1"}
+back-exit {"tab": "album", "cv": "inbox", "modal": false, "viewer": false, "cmt": false, "ped": false, "pin": false, "sv": false, "exit": 2, "kb": "", "body": "", "rs": 0, "nb": 3, "listeners": "appStateChange:1 backButton:1 keyboardDidShow:1 keyboardWillHide:1 keyboardWillShow:1"}
+cmt {"tab": "album", "cv": "inbox", "modal": false, "viewer": false, "cmt": true, "ped": false, "pin": false, "sv": false, "exit": 2, "kb": "", "body": "", "rs": 0, "nb": 3, "listeners": "appStateChange:1 backButton:1 keyboardDidShow:1 keyboardWillHide:1 keyboardWillShow:1"}
+back-cmt {"tab": "album", "cv": "inbox", "modal": false, "viewer": false, "cmt": false, "ped": false, "pin": false, "sv": false, "exit": 2, "kb": "", "body": "", "rs": 0, "nb": 3, "listeners": "appStateChange:1 backButton:1 keyboardDidShow:1 keyboardWillHide:1 keyboardWillShow:1"}
+ped {"tab": "album", "cv": "inbox", "modal": false, "viewer": false, "cmt": false, "ped": true, "pin": false, "sv": false, "exit": 2, "kb": "", "body": "", "rs": 0, "nb": 3, "listeners": "appStateChange:1 backButton:1 keyboardDidShow:1 keyboardWillHide:1 keyboardWillShow:1"}
+ped-text {"tab": "album", "cv": "inbox", "modal": false, "viewer": false, "cmt": false, "ped": true, "pin": true, "sv": false, "exit": 2, "kb": "", "body": "", "rs": 0, "nb": 3, "listeners": "appStateChange:1 backButton:1 keyboardDidShow:1 keyboardWillHide:1 keyboardWillShow:1"}
+back-ped1 {"tab": "album", "cv": "inbox", "modal": false, "viewer": false, "cmt": false, "ped": true, "pin": false, "sv": false, "exit": 2, "kb": "", "body": "", "rs": 0, "nb": 3, "listeners": "appStateChange:1 backButton:1 keyboardDidShow:1 keyboardWillHide:1 keyboardWillShow:1"}
+back-ped2 {"tab": "album", "cv": "inbox", "modal": false, "viewer": false, "cmt": false, "ped": false, "pin": false, "sv": false, "exit": 2, "kb": "", "body": "", "rs": 0, "nb": 3, "listeners": "appStateChange:1 backButton:1 keyboardDidShow:1 keyboardWillHide:1 keyboardWillShow:1"}
+kb-show {"tab": "album", "cv": "inbox", "modal": false, "viewer": false, "cmt": false, "ped": false, "pin": false, "sv": false, "exit": 2, "kb": "300px", "body": "kb-open,kb-android", "rs": 0, "nb": 3, "listeners": "appStateChange:1 backButton:1 keyboardDidShow:1 keyboardWillHide:1 keyboardWillShow:1"}
+kb-did {"tab": "album", "cv": "inbox", "modal": false, "viewer": false, "cmt": false, "ped": false, "pin": false, "sv": false, "exit": 2, "kb": "300px", "body": "kb-open,kb-android", "rs": 0, "nb": 3, "listeners": "appStateChange:1 backButton:1 keyboardDidShow:1 keyboardWillHide:1 keyboardWillShow:1"}
+kb-hide {"tab": "album", "cv": "inbox", "modal": false, "viewer": false, "cmt": false, "ped": false, "pin": false, "sv": false, "exit": 2, "kb": "0px", "body": "", "rs": 0, "nb": 3, "listeners": "appStateChange:1 backButton:1 keyboardDidShow:1 keyboardWillHide:1 keyboardWillShow:1"}
+app-bg {"tab": "album", "cv": "inbox", "modal": false, "viewer": false, "cmt": false, "ped": false, "pin": false, "sv": false, "exit": 2, "kb": "0px", "body": "", "rs": 0, "nb": 4, "listeners": "appStateChange:1 backButton:1 keyboardDidShow:1 keyboardWillHide:1 keyboardWillShow:1"}
+app-fg {"tab": "album", "cv": "inbox", "modal": false, "viewer": false, "cmt": false, "ped": false, "pin": false, "sv": false, "exit": 2, "kb": "0px", "body": "", "rs": 1, "nb": 4, "listeners": "appStateChange:1 backButton:1 keyboardDidShow:1 keyboardWillHide:1 keyboardWillShow:1"}
+pop-room {"tab": "chat", "cv": "inbox", "modal": false, "viewer": false, "cmt": false, "ped": false, "pin": false, "sv": false, "exit": 2, "kb": "0px", "body": "", "rs": 1, "nb": 4, "listeners": "appStateChange:1 backButton:1 keyboardDidShow:1 keyboardWillHide:1 keyboardWillShow:1"}
+hash-cal {"tab": "cal", "cv": "inbox", "modal": false, "viewer": false, "cmt": false, "ped": false, "pin": false, "sv": false, "exit": 2, "kb": "0px", "body": "", "rs": 1, "nb": 5, "listeners": "appStateChange:1 backButton:1 keyboardDidShow:1 keyboardWillHide:1 keyboardWillShow:1"}
+hash-room {"tab": "chat", "cv": "room", "modal": false, "viewer": false, "cmt": false, "ped": false, "pin": false, "sv": false, "exit": 2, "kb": "0px", "body": "", "rs": 1, "nb": 5, "listeners": "appStateChange:1 backButton:1 keyboardDidShow:1 keyboardWillHide:1 keyboardWillShow:1"}

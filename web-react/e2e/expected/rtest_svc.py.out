@@ -1,0 +1,10 @@
+cmts DIFF
+  orig : nt-size: 12px;">공개 범위</span><div class="vispick"><select id="scVis"><option>🔒 엄마·아빠만</option><option>👨‍👩‍👧 가족까지</option><option>👪 친척까지</option><option selected="">🌏 친구까지 (모두 공개)</option></select><select id="scSide"><option selected="">👪 양쪽 (아빠·엄마쪽)</option><option>👨 아빠쪽만</option><option>👩 엄마쪽만</option></select></div></div><div class="sc-inrow"><inp
+  react: nt-size: 12px;">공개 범위</span><div class="vispick"><select id="scVis"><option>🔒 엄마·아빠만</option><option>👨‍👩‍👧 가족까지</option><option>👪 친척까지</option><option>🌏 친구까지 (모두 공개)</option></select><select id="scSide"><option>👪 양쪽 (아빠·엄마쪽)</option><option>👨 아빠쪽만</option><option>👩 엄마쪽만</option></select></div></div><div class="sc-inrow"><input enterkeyhint="send" i
+closedPanel SAME
+mine SAME
+afterDel SAME
+log DIFF
+  orig : nts.select(["*"])', 'story_comments.eq(["story_id","s3"])', 'story_comments.order(["created_at"])', 'stories.delete([])', 'stories.eq(["id","s4"])', 'post_photos.select(["path"])', 'post_photos.in(["path",["u/mine.jpg"]])', 'post_photos.select(["poster"])', 'post_photos.in(["poster",["u/mine.jpg"]])', 'messages.select(["media_path"])', 'messages.in
+  react: nts.select(["*"])', 'story_comments.eq(["story_id","s3"])', 'story_comments.order(["created_at"])', 'stories.delete([])', 'stories.eq(["id","s4"])', 'rpc:paths_in_use:{"p_paths":["u/mine.jpg"]}', 'toast:스토리를 삭제했어요', 'rm:u/mine.jpg']
+errs SAME

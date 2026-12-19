@@ -1,0 +1,38 @@
+SAME init
+SAME scroll-then-tab
+SAME back-album
+SAME goToPost
+SAME hl-gone
+SAME grid
+SAME gridText
+DIFF filter-top {'card7': ('', 'transition: box-shadow 0.3s; box-shadow: 0 0 0 3px var(--accent2);'), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
+DIFF filter-all {'card7': ('', 'transition: box-shadow 0.3s;'), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
+DIFF chat-open {'card7': ('', 'transition: box-shadow 0.3s;'), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
+DIFF chat-up {'card7': ('', 'transition: box-shadow 0.3s;'), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
+DIFF chat-newmsg {'card7': ('', 'transition: box-shadow 0.3s;'), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
+DIFF chat-force {'card7': ('', 'transition: box-shadow 0.3s;'), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
+DIFF chat-newmsg2 {'card7': ('', 'transition: box-shadow 0.3s;'), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
+DIFF jump {'card7': ('', 'transition: box-shadow 0.3s;'), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
+DIFF jump-after {'card7': ('', 'transition: box-shadow 0.3s;'), 'flash': ('102', ''), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
+DIFF older {'card7': ('', 'transition: box-shadow 0.3s;'), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
+DIFF older-click {'card7': ('', 'transition: box-shadow 0.3s;'), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
+DIFF attach {'card7': ('', 'transition: box-shadow 0.3s;'), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
+DIFF attach-close {'card7': ('', 'transition: box-shadow 0.3s;'), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
+DIFF cmt-open {'card7': ('', 'transition: box-shadow 0.3s;'), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
+DIFF cvis-open {'card7': ('', 'transition: box-shadow 0.3s;'), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
+DIFF cvis-ok {'card7': ('', 'transition: box-shadow 0.3s;'), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
+DIFF cvis-cancel {'card7': ('', 'transition: box-shadow 0.3s;'), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
+DIFF cmt-close {'card7': ('', 'transition: box-shadow 0.3s;'), 'cs': ('cmtSheet:cs-ov', '-:cs-ov'), 'cvis': ('🔒 가족', ''), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
+DIFF cmt-gone {'card7': ('', 'transition: box-shadow 0.3s;'), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
+DIFF cmt-reopen-fast {'card7': ('', 'transition: box-shadow 0.3s;'), 'cs': ('cmtSheet:cs-ov cmtSheet:cs-ov open', '-:cs-ov cmtSheet:cs-ov open'), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
+DIFF cmt-close2 {'card7': ('', 'transition: box-shadow 0.3s;'), 'cs': ('cmtSheet:cs-ov open', ''), 'cvis': ('👪 전체', ''), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
+DIFF prog {'card7': ('', 'transition: box-shadow 0.3s;'), 'cs': ('cmtSheet:cs-ov open', ''), 'cvis': ('👪 전체', ''), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
+DIFF prog-done {'card7': ('', 'transition: box-shadow 0.3s;'), 'cs': ('cmtSheet:cs-ov open', ''), 'cvis': ('👪 전체', ''), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
+DIFF prog-again {'card7': ('', 'transition: box-shadow 0.3s;'), 'cs': ('cmtSheet:cs-ov open', ''), 'cvis': ('👪 전체', ''), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
+DIFF dev-on {'card7': ('', 'transition: box-shadow 0.3s;'), 'cs': ('cmtSheet:cs-ov open', ''), 'cvis': ('👪 전체', ''), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
+DIFF dev-god {'card7': ('', 'transition: box-shadow 0.3s;'), 'cs': ('cmtSheet:cs-ov open', ''), 'cvis': ('👪 전체', ''), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
+DIFF dev-off {'card7': ('', 'transition: box-shadow 0.3s;'), 'cs': ('cmtSheet:cs-ov open', ''), 'cvis': ('👪 전체', ''), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
+DIFF role {'card7': ('', 'transition: box-shadow 0.3s;'), 'cs': ('cmtSheet:cs-ov open', ''), 'cvis': ('👪 전체', ''), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
+DIFF boy {'card7': ('', 'transition: box-shadow 0.3s;'), 'cs': ('cmtSheet:cs-ov open', ''), 'cvis': ('👪 전체', ''), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
+DIFF girl {'card7': ('', 'transition: box-shadow 0.3s;'), 'cs': ('cmtSheet:cs-ov open', ''), 'cvis': ('👪 전체', ''), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
+errs ["Cannot read properties of undefined (reading 'catch')"] ["Cannot read properties of undefined (reading 'catch')"]

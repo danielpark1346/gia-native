@@ -1,0 +1,18 @@
+SAME swipe-left todo|- | todo|-
+SAME swipe-left2 health|- | health|-
+SAME swipe-left3 health|- | health|-
+SAME swipe-right todo|- | todo|-
+SAME swipe-vert todo|- | todo|-
+SAME to-health health|- | health|-
+SAME card-noswipe health|🧪 청력 검사편집 | health|🧪 청력 검사편집
+SAME close health|- | health|-
+SAME card-swipe-edit health|건강기록 수정 | health|건강기록 수정
+SAME close2 health|- | health|-
+SAME hold-rec health|건강기록 수정 | health|건강기록 수정
+SAME close3 health|- | health|-
+SAME hold-ev health|건강기록 수정 | health|건강기록 수정
+SAME close4 health|- | health|-
+SAME hold-other health|건강기록 수정 | health|건강기록 수정
+SAME close5 health|- | health|-
+SAME tap-other health|📄 남의 기록편집 | health|📄 남의 기록편집
+[] []

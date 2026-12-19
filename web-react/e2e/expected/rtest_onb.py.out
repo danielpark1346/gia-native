@@ -1,0 +1,51 @@
+SAME gate
+SAME g-send-empty
+SAME g-send
+SAME g-wrong
+SAME g-ok
+SAME g-badcode
+DIFF g-join
+    dom at 1252
+      O: e="margin-top: 8px;"><div class="ok-line">✅ 인증되었습니다</div></div><div class="err" id="gErr"></div><button class="primary" disabled="" style="margin-top: 10px;">들어가기</button></form><div class="gate-or"><span>또는</span></div><button class="ghost gate-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin
+      R: e="margin-top: 8px;"><div class="ok-line">✅ 인증되었습니다</div></div><div class="err" id="gErr"></div><button class="primary" style="margin-top: 10px;">들어가기</button></form><div class="gate-or"><span>또는</span></div><button class="ghost gate-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin-top: 20px; 
+DIFF legal-p
+    dom at 1252
+      O: e="margin-top: 8px;"><div class="ok-line">✅ 인증되었습니다</div></div><div class="err" id="gErr"></div><button class="primary" disabled="" style="margin-top: 10px;">들어가기</button></form><div class="gate-or"><span>또는</span></div><button class="ghost gate-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin
+      R: e="margin-top: 8px;"><div class="ok-line">✅ 인증되었습니다</div></div><div class="err" id="gErr"></div><button class="primary" style="margin-top: 10px;">들어가기</button></form><div class="gate-or"><span>또는</span></div><button class="ghost gate-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin-top: 20px; 
+DIFF legal-t
+    dom at 1252
+      O: e="margin-top: 8px;"><div class="ok-line">✅ 인증되었습니다</div></div><div class="err" id="gErr"></div><button class="primary" disabled="" style="margin-top: 10px;">들어가기</button></form><div class="gate-or"><span>또는</span></div><button class="ghost gate-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin
+      R: e="margin-top: 8px;"><div class="ok-line">✅ 인증되었습니다</div></div><div class="err" id="gErr"></div><button class="primary" style="margin-top: 10px;">들어가기</button></form><div class="gate-or"><span>또는</span></div><button class="ghost gate-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin-top: 20px; 
+SAME create
+SAME c-empty
+SAME c-norole
+SAME c-noverify
+SAME c-verify
+SAME c-noagree
+SAME welcome
+SAME w-chip
+SAME w-empty
+SAME baby
+SAME b-sheet
+SAME b-add1
+SAME b-add2
+SAME b-add3
+SAME b-rm
+SAME b-back
+SAME b-again
+SAME create-go
+SAME i-empty
+SAME i-parent
+SAME i-add
+SAME i-add2
+SAME i-dup
+SAME i-rm
+SAME i-done
+SAME nick
+SAME n-noreal
+SAME n-save
+DIFF newspace
+    dom at 766
+      O: 나는</label><div class="segpick" id="cRole"><button class="spk" data-r="mom" type="button">🤱 엄마</button><button class="spk on" data-r="dad" type="button">🧑 아빠</button></div><label>내 전화번호 <span class="muted" style="font-weight: 400;">(인증 필요)</span></label><div class="pwbox"><input id="cPhone" inputmode="numeric" placehold
+      R: 나는</label><div class="segpick" id="cRole"><button class="spk" data-r="mom" type="button">🤱 엄마</button><button class="spk" data-r="dad" type="button">🧑 아빠</button></div><label>내 전화번호 <span class="muted" style="font-weight: 400;">(인증 필요)</span></label><div class="pwbox"><input id="cPhone" inputmode="numeric" placeholder=
+errs ["Cannot set properties of null (setting 'disabled')", "Cannot set properties of null (setting 'disabled')"] []

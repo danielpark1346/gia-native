@@ -1,0 +1,27 @@
+init #tabs SAME | <nav class="tabs" id="tabs"><button data-tab="today"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"></circle><path d="M12 2.5v2.2M | 
+init .me SAME | <div class="me"><button class="icon" id="btnSettings" title="설정"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M1 | 
+init .bar SAME | <div class="bar"><div class="seg albumseg" id="albumView"><button class="on" data-v="feed" type="button"><svg class="i" viewBox="0 0 24 24"><rect heig | 
+init #fab SAME | <button class="fab hidden" id="fab" title="사진·영상 올리기">＋</button> | 
+tab-today #tabs SAME | <nav class="tabs" id="tabs"><button class="on" data-tab="today"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"></circle><path d="M | 
+tab-today #btnAdd SAME | <button aria-label="기록 추가" class="icon" id="btnAdd" title="기록 추가"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"></circle><path d= | 
+tab-chat #tabs DIFF 2360 2360
+  orig : M12 9.5v4l2.6 2.2M9.5 2.5h5M19 5.5l-1.4 1.4"></path></svg><span>수유</span><i class="tab-dot"></i></button><button class="t-chat on" data-tab="chat"><svg class="i" viewBox="0 0 24 24"><path d="M21.5 3 10.6 13.9M21.5 3l-6.8 18.5-4.1-7.6L3 9.8z"></path></svg><span>대화</span><span clas
+  react: M12 9.5v4l2.6 2.2M9.5 2.5h5M19 5.5l-1.4 1.4"></path></svg><span>수유</span><i class="tab-dot"></i></button><button class="on t-chat" data-tab="chat"><svg class="i" viewBox="0 0 24 24"><path d="M21.5 3 10.6 13.9M21.5 3l-6.8 18.5-4.1-7.6L3 9.8z"></path></svg><span>대화</span><span clas
+tab-chat #btnAdd SAME | <button aria-label="대화상대 초대" class="icon" id="btnAdd" title="대화상대 초대"><svg class="i" viewBox="0 0 24 24"><circle cx="9.5" cy="8" r="4"></circle><path  | 
+dots #tabs DIFF 2366 2366
+  orig : M12 9.5v4l2.6 2.2M9.5 2.5h5M19 5.5l-1.4 1.4"></path></svg><span>수유</span><i class="tab-dot"></i></button><button class="t-chat on" data-tab="chat"><svg class="i" viewBox="0 0 24 24"><path d="M21.5 3 10.6 13.9M21.5 3l-6.8 18.5-4.1-7.6L3 9.8z"></path></svg><span>대화</span><span clas
+  react: M12 9.5v4l2.6 2.2M9.5 2.5h5M19 5.5l-1.4 1.4"></path></svg><span>수유</span><i class="tab-dot"></i></button><button class="on t-chat" data-tab="chat"><svg class="i" viewBox="0 0 24 24"><path d="M21.5 3 10.6 13.9M21.5 3l-6.8 18.5-4.1-7.6L3 9.8z"></path></svg><span>대화</span><span clas
+tab-album #tabs DIFF 2360 2360
+  orig : 12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01"></path></svg><span>캘린더</span><i class="tab-dot"></i></button><button class="home-tab on" data-tab="album"><span class="home-ic"><svg aria-hidden="true" viewBox="0 0 100 100"><defs><radialGradient cx="50%" cy="38%" id="htg" r="62%"><stop
+  react: 12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01"></path></svg><span>캘린더</span><i class="tab-dot"></i></button><button class="on home-tab" data-tab="album"><span class="home-ic"><svg aria-hidden="true" viewBox="0 0 100 100"><defs><radialGradient cx="50%" cy="38%" id="htg" r="62%"><stop
+tab-album #btnAdd SAME | <button aria-label="사진·영상 올리기" class="icon" id="btnAdd" title="사진·영상 올리기"><svg class="i" viewBox="0 0 24 24"><rect height="18" rx="5.5" width="18" x=" | 
+bell #btnBell SAME | <button class="icon" id="btnBell" title="알림 설정"><svg class="i" viewBox="0 0 24 24"><path d="M18 8.5a6 6 0 1 0-12 0c0 6.5-2.8 8.3-2.8 8.3h17.6S18 15 18 | 
+grid .bar SAME | <div class="bar"><div class="seg albumseg" id="albumView"><button data-v="feed" type="button"><svg class="i" viewBox="0 0 24 24"><rect height="7" rx=" | 
+feed .bar SAME | <div class="bar"><div class="seg albumseg" id="albumView"><button class="on" data-v="feed" type="button"><svg class="i" viewBox="0 0 24 24"><rect heig | 
+calOpen SAME | 📅 날짜로 보기 | 
+addOpen SAME | 새 게시물 | 
+fab #fab SAME | <button class="fab hidden" id="fab" title="사진·영상 올리기">＋</button> | 
+fabOpen SAME | 새 게시물 | 
+view SAME | feed | 
+log DIFF | ['rpc:gonggu_track:{"p_item":"g1","p_kind":"view","p_place":"feed","p_family":"f1"}', 'nav:menu', 'profile:u-me', 'from:posts', 'posts.select(["*, pos | ['rpc:gonggu_track:{"p_item":"g1","p_kind":"view","p_place":"feed","p_family":"f1"}', 'from:messages', 'messages.select(["id"])', 'messages.select.eq(
+errs SAME | [] | 

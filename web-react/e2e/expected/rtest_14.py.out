@@ -1,0 +1,145 @@
+header #babyChip SAME 1500 1500
+header #babyAge SAME | <small class="bage" id="babyAge">생후 11일</small> | 
+header #myAv SAME 178 178
+babymenu #babyMenu DIFF 4941 4939
+  orig : <div class="babymenu" id="babyMenu"><div class="bm-sp">지아네 <span class="muted">· 내 가족</span></div><button class="bm on" data-bid="b1" type="button"><img alt="" src="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3
+  react: <div class="babymenu" id="babyMenu"><div class="bm-sp">지아네<span class="muted">· 내 가족</span></div><button class="bm on" data-bid="b1" type="button"><img alt="" src="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A
+babysel #babyMenu DIFF 4948 49
+  orig : <div class="babymenu hidden" id="babyMenu"><div class="bm-sp">지아네 <span class="muted">· 내 가족</span></div><button class="bm on" data-bid="b1" type="button"><img alt="" src="data:image/svg+xml,%3C
+  react: <div class="babymenu hidden" id="babyMenu"></div>
+stories #stories SAME 865 865
+filter #albumFilter DIFF 359 353
+  orig : <div class="filt" id="albumFilter"><button class="on" data-f="all">#전체 <small>14</small></button><button data-f="baby">#지아 <small>11</small></button><button data-f="t:목욕">#목욕 <small>4</small></button><button data-f="t:첫날
+  react: <div class="filt" id="albumFilter"><button class="on" data-f="all">#전체<small>14</small></button><button data-f="baby">#지아<small>11</small></button><button data-f="t:목욕">#목욕<small>4</small></button><button data-f="t:첫날">#
+filter-pick #albumFilter DIFF 359 353
+  orig : <div class="filt" id="albumFilter"><button data-f="all">#전체 <small>14</small></button><button data-f="baby">#지아 <small>11</small></button><button data-f="t:목욕">#목욕 <small>4</small></button><button data-f="t:첫날
+  react: <div class="filt" id="albumFilter"><button data-f="all">#전체<small>14</small></button><button data-f="baby">#지아<small>11</small></button><button data-f="t:목욕">#목욕<small>4</small></button><button data-f="t:첫날">#
+cal #sheet SAME 2558 2558
+cal-prev #sheet SAME 1774 1774
+share #sheet SAME 2105 2105
+prog #upProg SAME | <div class="upprog" id="upProg"><span>올리는 중 · 42%</span><i><b style="width: 42%;"></b></i></div> | 
+devbar #devBar SAME | <button id="devBar">🛠 개발자 모드 · <b>가족 · 엄마쪽</b>(으)로 보는 중 <small>바꾸기</small></button> | 
+devbar-god #devBar SAME | <button id="devBar">👑 개발자 모드 · <b>모든 권한</b><small>바꾸기</small></button> | 
+devbar-off #devBar SAME | NONE | 
+inbox-head #chatHead DIFF 524 786
+  orig : nboxTabs"><button class="on" data-if="all" type="button">전체</button><button data-if="unread" type="button">안읽음 <i>17</i></button><button data-if="xspace" type="button">외부채팅</button></span><button class="icon ch-new desk-only" id="chNew" title="새 대화"><svg class
+  react: nboxTabs"><button class="on" data-if="all" type="button">전체</button><button data-if="unread" type="button">안읽음<i>17</i></button><button data-if="xspace" type="button">외부채팅</button></span><button class="icon ch-new desk-only" id="chNew" title="새 대화"><svg class=
+inbox-tab #chatHead DIFF 524 786
+  orig : nboxTabs"><button data-if="all" type="button">전체</button><button class="on" data-if="unread" type="button">안읽음 <i>17</i></button><button data-if="xspace" type="button">외부채팅</button></span><button class="icon ch-new desk-only" id="chNew" title="새 대화"><svg class
+  react: nboxTabs"><button data-if="all" type="button">전체</button><button class="on" data-if="unread" type="button">안읽음<i>17</i></button><button data-if="xspace" type="button">외부채팅</button></span><button class="icon ch-new desk-only" id="chNew" title="새 대화"><svg class=
+room-head #chatHead DIFF 737 752
+  orig : ="prof" data-u="u-mom">엄</span></span></span><div class="ch-tt" id="chInfo3"><b>가족 대화방</b><small id="onTitle"></small></div><span class="ch-acts"><button class="icon ch-info" id="chInv" title="대화상대 초대"><svg class="i" viewBox="0 0 24 24"><circle cx="9.5" cy="8"
+  react: ="prof" data-u="u-mom">엄</span></span></span><div class="ch-tt" id="chInfo3"><b>가족 대화방</b><small id="onTitle">가족 3명 · 접속 중 1명</small></div><span class="ch-acts"><button class="icon ch-info" id="chInv" title="대화상대 초대"><svg class="i" viewBox="0 0 24 24"><circle 
+reply #replyBar SAME 182 182
+reply-x #replyBar SAME | <div class="rbar hidden" id="replyBar"></div> | 
+typing #typingBar DIFF | <div class="typing-bar" id="typingBar"><span class="td"><i></i><i></i><i></i></span> 엄마, 외할머니 외 1명님이 입력 중</div> | <div class="typing-bar" id="typingBar"><span class="td"><i></i><i></i><i></i></span>엄마, 외할머니 외 1명님이 입력 중</div>
+typing-off #typingBar SAME | <div class="typing-bar hidden" id="typingBar"></div> | 
+stk #stkPanel DIFF 2829 2814
+  orig : <div class="stkpanel" data-ready="1" id="stkPanel"><button data-s="01" type="button"><img alt="스티커 01" loading="lazy" src="stickers/01.webp"></button><button data-s="02" ty
+  react: <div class="stkpanel" id="stkPanel"><button data-s="01" type="button"><img alt="스티커 01" loading="lazy" src="stickers/01.webp"></button><button data-s="02" type="button"><im
+stk-pick #stkPanel DIFF 2836 2821
+  orig : <div class="stkpanel hidden" data-ready="1" id="stkPanel"><button data-s="01" type="button"><img alt="스티커 01" loading="lazy" src="stickers/01.webp"></button><button data-s="02" ty
+  react: <div class="stkpanel hidden" id="stkPanel"><button data-s="01" type="button"><img alt="스티커 01" loading="lazy" src="stickers/01.webp"></button><button data-s="02" type="button"><im
+stk-pick #pendBar SAME 234 234
+dm-head #chatHead SAME 808 808
+viewer #viewer SAME 782 782
+viewer-next #viewer DIFF 852 1002
+  orig : ass="viewer" id="viewer"><div class="viewer-box" id="viewerBox"><video autoplay="" controls="" playsinline="" poster="https://x/v21.jpg" src="https://x/p21.jpg"></video><div class="viewer-date">12월 17일 (목)</div></div><div id="viewerNav"><button class="vnav pre
+  react: ass="viewer" id="viewer"><div class="viewer-box" id="viewerBox"><video autoplay="" controls="" playsinline="" src="https://x/p21.jpg" style="max-height: calc(100dvh - 140px - var(--safe-t, 0px) - var(--safe-b, 0px)); margin-top: calc(56px + var(--safe-t, 0px))
+viewer-x #viewer DIFF 712 45
+  orig : <div class="viewer hidden" id="viewer"><div class="viewer-box" id="viewerBox"></div><div id="viewerNav"><button class="vnav prev" id="vPrev">‹</button><button class="vnav next" disabled="" i
+  react: <div class="viewer hidden" id="viewer"></div>
+viewer2 #viewer SAME 602 602
+viewer-bg #viewer DIFF 573 45
+  orig : <div class="viewer hidden" id="viewer"><div class="viewer-box" id="viewerBox"></div><div id="viewerNav"></div><div class="viewer-bar"><button id="viewerSave">⬇ 저장</button><button id="viewerS
+  react: <div class="viewer hidden" id="viewer"></div>
+sv .sv-ov SAME 1142 1142
+sv-liked DIFF 686 724
+  orig : 3 9.8z"></path></svg></button><button class="sv-cmtbtn ic" title="댓글">💬<i>1</i></button><button class="sv-like" title="좋아요">🤍</button></div></div>
+  react: 3 9.8z"></path></svg></button><button class="sv-cmtbtn ic" title="댓글">💬<i>1</i></button><button class="sv-like on" title="좋아요">❤️<span class="sv-heartfx">❤️</span></button></div></div>
+sv-next DIFF 1088 1122
+  orig : </path></svg></button><button class="sv-cmtbtn ic" title="댓글">💬</button><button class="sv-like" title="좋아요">🤍</button></div></div></div>
+  react: </path></svg></button><button class="sv-cmtbtn ic" title="댓글">💬</button><button class="sv-like" title="좋아요">🤍<span class="sv-heartfx">❤️</span></button></div></div></div>
+sv-next2 SAME 1047 1047
+sv-prev SAME 1088 1088
+sv-closed SAME | True | 
+errors SAME | [] | 
+log same: False
+ ≠ == inbox-tab
+     from:messages
+ ≠ == room-head
+     messages.select(["id"])
+ ≠ == room-info
+     messages.select.eq(["room","family"])
+ ≠ roomInfo:family
+     messages.select.eq.lt(["id",100])
+ ≠ roomInfo:family
+     messages.select.eq.lt.limit([1])
+ ≠ from:chat_reads
+     == inbox-tab
+ ≠ chat_reads.upsert([{"family_id":"f1","user_id":"u-me","room":"family","last_read_id":115,"updated_)
+     == room-head
+ ≠ == reply
+     == room-info
+ ≠ == reply-x
+     roomInfo:family
+ ≠ == typing
+     roomInfo:family
+ ≠ == typing-off
+     from:chat_reads
+ ≠ == stk
+     chat_reads.upsert([{"family_id":"f1","user_id":"u-me","room":"family","last_read_id":115,"updated_)
+ ≠ == stk-pick
+     == reply
+ ≠ == dm-head
+     == reply-x
+ ≠ == viewer
+     == typing
+ ≠ == viewer-next
+     == typing-off
+ ≠ == viewer-save
+     == stk
+ ≠ == viewer-x
+     == stk-pick
+ ≠ == viewer2
+     == dm-head
+ ≠ == viewer-bg
+     from:messages
+ ≠ == sv
+     messages.select(["id"])
+ ≠ seen:s1
+     messages.select.eq(["room","dm:01011112222-01033334444"])
+ ≠ like:s1
+     messages.select.eq.lt(["id",201])
+ ≠ react:s1🔥
+     messages.select.eq.lt.limit([1])
+ ≠ seen:s2
+     == viewer
+ ≠ seen:s3
+     == viewer-next
+ ≠ seen:s2
+     == viewer-save
+ ≠ ∅
+     saveMedia:1
+ ≠ ∅
+     shareMedia:1
+ ≠ ∅
+     == viewer-x
+ ≠ ∅
+     == viewer2
+ ≠ ∅
+     == viewer-bg
+ ≠ ∅
+     == sv
+ ≠ ∅
+     seen:s1
+ ≠ ∅
+     like:s1
+ ≠ ∅
+     react:s1🔥
+ ≠ ∅
+     seen:s2
+ ≠ ∅
+     seen:s3
+ ≠ ∅
+     seen:s2

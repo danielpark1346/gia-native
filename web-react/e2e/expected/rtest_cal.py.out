@@ -1,0 +1,81 @@
+SAME tab
+SAME sel+3
+SAME next
+SAME prev
+SAME today
+SAME detail-e1
+SAME edit
+SAME kind+allday
+SAME scope-people
+SAME uncheck
+SAME remind-none
+SAME vis-me
+SAME title-empty
+SAME save-err
+SAME save
+SAME detail-e2
+SAME doc-open
+SAME doc-del
+SAME adddoc
+SAME close
+SAME e2-ro
+SAME e2-ro-back
+DIFF todo-check
+    log at 83
+      O: ['from:baby_events', 'baby_events.update([{"done":true,"done_at":"2026-12-19T11:55:30.362Z"}])', 'baby_events.update.eq(["id","t1"])', 'toast:할 일 완료! 👏', 'loadEvents']
+      R: ['from:baby_events', 'baby_events.update([{"done":true,"done_at":"2026-12-19T11:55:55.960Z"}])', 'baby_events.update.eq(["id","t1"])', 'toast:할 일 완료! 👏', 'loadEvents']
+SAME todo-row
+DIFF todo-done-btn
+    log at 83
+      O: ['from:baby_events', 'baby_events.update([{"done":true,"done_at":"2026-12-19T11:55:31.113Z"}])', 'baby_events.update.eq(["id","t3"])', 'toast:할 일 완료! 👏', 'loadEvents']
+      R: ['from:baby_events', 'baby_events.update([{"done":true,"done_at":"2026-12-19T11:55:56.704Z"}])', 'baby_events.update.eq(["id","t3"])', 'toast:할 일 완료! 👏', 'loadEvents']
+SAME todo-new
+SAME todo-err
+SAME todo-vis
+DIFF todo-save
+    log at 118
+      O: ['from:baby_events', 'baby_events.insert([{"title":"분유 사기","kind":"todo","all_day":true,"starts_at":"2026-12-19T11:55:32.611Z","memo":"3통","vis_chon":1,"vis_side":"M","remind_min":null,"notify_scope":")', 'loadEvents', 'toast:할 일을 추가했어요']
+      R: ['from:baby_events', 'baby_events.insert([{"title":"분유 사기","kind":"todo","all_day":true,"starts_at":"2026-12-19T11:55:58.186Z","memo":"3통","vis_chon":1,"vis_side":"M","remind_min":null,"notify_scope":")', 'loadEvents', 'toast:할 일을 추가했어요']
+SAME todo-edit
+SAME todo-del
+SAME done-del
+DIFF vx-all
+    #cmDay at 1022
+      O: s="vis"><span class="vbadge vb-dad">🔒 가족</span></small></span><span aria-hidden="true" class="td-edit">›</span></div></div><details class="done-todos"><summary>✓ 완료한 할 일 1개</summary><div class="todo done" data-td="t2"><input class="tdck-done" data-td="t2" type="checkbox"><span class="ttx"><b style="text-decoration: line-through; opacity: 0.55;">출생신고</b></span><button class="td-del" data-tddel="t2"
+      R: s="vis"><span class="vbadge vb-dad">🔒 가족</span></small></span><span aria-hidden="true" class="td-edit">›</span></div></div><details class="done-todos" open=""><summary>✓ 완료한 할 일 1개</summary><div class="todo done" data-td="t2"><input class="tdck-done" data-td="t2" type="checkbox"><span class="ttx"><b style="text-decoration: line-through; opacity: 0.55;">출생신고</b></span><button class="td-del" data-td
+DIFF vx-all2
+    #cmDay at 1022
+      O: s="vis"><span class="vbadge vb-dad">🔒 가족</span></small></span><span aria-hidden="true" class="td-edit">›</span></div></div><details class="done-todos"><summary>✓ 완료한 할 일 1개</summary><div class="todo done" data-td="t2"><input class="tdck-done" data-td="t2" type="checkbox"><span class="ttx"><b style="text-decoration: line-through; opacity: 0.55;">출생신고</b></span><button class="td-del" data-tddel="t2"
+      R: s="vis"><span class="vbadge vb-dad">🔒 가족</span></small></span><span aria-hidden="true" class="td-edit">›</span></div></div><details class="done-todos" open=""><summary>✓ 완료한 할 일 1개</summary><div class="todo done" data-td="t2"><input class="tdck-done" data-td="t2" type="checkbox"><span class="ttx"><b style="text-decoration: line-through; opacity: 0.55;">출생신고</b></span><button class="td-del" data-td
+SAME vx-add
+SAME vx-save
+SAME up-click
+SAME e4-edit
+SAME e4-del
+SAME seg-todo
+DIFF tv-check
+    log at 81
+      O: ['from:baby_events', 'baby_events.update([{"done":true,"done_at":"2026-12-19T11:55:36.994Z"}])', 'baby_events.update.eq(["id","t3"])', 'toast:할 일 완료! 👏', 'loadEvents']
+      R: ['from:baby_events', 'baby_events.update([{"done":true,"done_at":"2026-12-19T11:56:02.591Z"}])', 'baby_events.update.eq(["id","t3"])', 'toast:할 일 완료! 👏', 'loadEvents']
+SAME tv-uncheck
+SAME tv-row
+SAME tv-add
+SAME seg-health
+SAME hr-open
+SAME hd-img
+SAME hd-pdf
+SAME hd-edit
+SAME ha-chip
+SAME ha-save
+SAME hr-ev
+SAME hr-ev-add
+SAME hr-new
+SAME hr-new-err
+SAME hr-new-save
+SAME hr-empty
+SAME hr-load
+SAME seg-cal
+SAME nobirth
+SAME birth
+SAME goto
+errs [] []
