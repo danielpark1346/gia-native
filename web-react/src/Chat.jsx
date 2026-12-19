@@ -43,8 +43,8 @@ const fallbackTo = url => e => { const im = e.currentTarget; if (url && im.src !
 /* ----- 영상 썸네일: 없거나 못 불러오면 첫 장면을 떠서 씀 (공통 장치 frames.js) ----- */
 function ChatVideo({ b }) {
   const ref = useRef(null), thumb = useVideoThumb(b.src, b.poster, ref);
-  // 장면을 아직 못 떴으면 0.1초 지점을 가리켜 첫 장면이라도 보이게
-  return <video ref={ref} src={thumb ? b.src : b.src + '#t=0.1'} poster={thumb || undefined} style={{ aspectRatio: b.ar }} controls playsInline preload="metadata" />;
+  // 영상 주소는 절대 바꾸지 않음(아이폰은 주소가 바뀌면 다시 불러오다 '재생할 수 없음'이 뜸) — 썸네일 그림(poster)만 바뀜
+  return <video ref={ref} src={b.src} poster={thumb || undefined} style={{ aspectRatio: b.ar }} controls playsInline preload="metadata" />;
 }
 
 /* ----- 말풍선 ----- */

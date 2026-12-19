@@ -87,7 +87,7 @@ function FeedVideo({ s, id, idx }) {
   const toggle = e => { e.stopPropagation(); const v = ref.current; v.muted = !v.muted; if (!v.muted) v.play().catch(() => {}); setMuted(v.muted); };
   return (
     <div className="vid">
-      <video ref={ref} className="feedvid" src={thumb ? s.src : s.src + '#t=0.1'} poster={thumb || undefined} controls muted loop playsInline preload="metadata" />
+      <video ref={ref} className="feedvid" src={s.src} poster={thumb || undefined} controls muted loop playsInline preload="metadata" />
       <span className="vmute" aria-hidden="true" onClick={toggle}>{muted ? '🔇' : '🔊'}</span>
       {s.dur ? <span className="dur">▶ {s.dur}</span> : null}
       <button type="button" className="vx" data-vexp={s.src} title="크게 보기 · 저장" onClick={e => { e.preventDefault(); e.stopPropagation(); act.openViewer(id, idx); }}>⤢</button>

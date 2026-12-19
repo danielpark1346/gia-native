@@ -45,7 +45,8 @@ async function idbPut(k, data) {
 function legacyGet(k) { try { const st = JSON.parse(localStorage.getItem('gia_vframes') || '{}'); return (st[k] && st[k].d) || null; } catch (_) { return null; } }
 
 let running = 0; const queue = [];
-function slot() { return new Promise(res => { if (running < 2) { running++; res(); } else queue.push(res); }); }
+const MAXRUN = /iP(hone|ad|od)/.test(navigator.userAgent) ? 1 : 2;   // 아이폰은 영상 디코더가 적어 한 번에 하나만
+function slot() { return new Promise(res => { if (running < MAXRUN) { running++; res(); } else queue.push(res); }); }
 function release() { const n = queue.shift(); if (n) n(); else running--; }
 
 function capture(src) {
