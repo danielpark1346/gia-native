@@ -214,7 +214,7 @@ async function openVisitHistory(uids, m) {
         let rows = []; try { const { data } = await DB.visitLog.selectByUserIdIn(uids); rows = data || []; } catch (_) {}
         const now = Date.now();
         const d7 = rows.filter(r => now - new Date(r.visited_at) < 7 * 864e5).length, d14 = rows.filter(r => { const g = now - new Date(r.visited_at); return g >= 7 * 864e5 && g < 14 * 864e5; }).length;
-        const note = daysAway != null && daysAway >= 7 ? { t: `🥀 ${daysAway}일째 안 왔어요 · 지아가 보고 싶대요`, c: '#E8893B' } : d7 >= 3 && d7 > d14 ? { t: '🔥 요즘 자주 와요!', c: '#FF5FA2' }
+        const note = daysAway != null && daysAway >= 7 ? { t: `🥀 ${daysAway}일째 안 왔어요 · ${GiaReact.withIga ? GiaReact.withIga(shortName()) : shortName() + '가'} 보고 싶대요`, c: '#E8893B' } : d7 >= 3 && d7 > d14 ? { t: '🔥 요즘 자주 와요!', c: '#FF5FA2' }
           : d14 > 0 && d7 < d14 ? { t: '📉 요즘 좀 뜸해졌어요', c: '#E8893B' } : { t: '🙂 꾸준히 오고 있어요', c: '#49C17A' };
         const byDay = {}; rows.forEach(r => { const k = dkey(r.visited_at); byDay[k] = (byDay[k] || 0) + 1; });
         const days = Object.keys(byDay).sort().reverse().slice(0, 30).map(k => { const d = new Date(k + 'T00:00:00+09:00'); return { label: `${d.getMonth() + 1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]})`, n: byDay[k] }; });

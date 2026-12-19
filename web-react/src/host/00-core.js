@@ -68,14 +68,21 @@ const DIAPER = { pee:'소변', poo:'대변', both:'소변+대변' };
 let sb, channel, deferredInstall = null;
 const FAM_CH = {};
 const INST = { open: false };   // 웹 '앱 설치' 안내 열림 여부 (시작할 때 바로 쓰이므로 여기서 선언)   // 가족별 비공개 실시간 채널 (접속중·입력중)
-const S = { me:null, members:{}, babies:[], babyId:null, fam:{ baby_name:'박지아', baby_first:'지아', baby_surname:'박', baby_gender:null, emoji_set:{}, baby_birth:null, feed_interval_min:180 },
+const S = { me:null, members:{}, babies:[], babyId:null, fam:{ baby_name:'', baby_first:'', baby_surname:'', baby_gender:null, emoji_set:{}, baby_birth:null, feed_interval_min:180 },
   posts:[], urls:{}, stories:[], storySeen:new Set(), storyLikes:new Set(), storyLikeCnt:{}, storyCmtCnt:{}, logDate: dkey(new Date()), logs:[], feeds:[], msgs:[], online:new Set(),
   tab:'album', unread:0, calMonth:null, extra:0, unseen:{}, notis:[], godView:null, health:null, bottle:{ kind:'formula', ml:60, mode:'timer', start:null } };
 /* ----- 로컬 데이터 캐시: 앱 열면 마지막 데이터를 즉시 보여주고 백그라운드로 갱신 (인스타식) ----- */
 const CKEY = 'gia_cache_v2';   // v2: 가족ID(famId) 포함 + god/크로스테넌트 잔상 방지 (기존 v1 캐시는 자동 폐기)
 const cacheSave = debounce(saveCache, 1500);
 /* ----- 개발자 모드 (아빠 전용): 다른 촌수로 보기 ----- */
-const DEV_PHONE = '01030130317';
+// 개발자 여부는 서버(admin_ok: 로그인한 전화번호)가 판단. 앱에는 번호를 두지 않음.
+// 시작 땐 지난번 결과로 바로 쓰고, 뒤에서 서버에 다시 물어 바뀌면 화면 갱신
+function isDev() { return !!S.isDev; }
+function refreshDev() {
+  if (!S.me) return; const k = 'jia_isdev_' + S.me.user_id;
+  S.isDev = !!LS.get(k, false);
+  DB.rpc.amDev().then(({ data }) => { const v = data === true; LS.set(k, v); if (v !== !!S.isDev) { S.isDev = v; try { renderHeader(); renderBabyNav(); } catch (_) {} } }).catch(() => {});
+}
 // React 로그인·가입·첫 설정 화면: 지금 화면 · 초대받은 사람 닉네임 기본값 · 새 가족 처음부터(reset) · 초대 명단 비우기(inviteN)
 const SCR = { cur: null, nick: null, reset: 0, inviteN: 0 };
 const SCREEN_ACT = {
@@ -679,7 +686,7 @@ const STK_N = 28;
 const VAPID_PUBLIC = 'BDeGadkhm587baex4vs8JORBE9keKFiwt4w9mu5Ixx9dqLqO3T_4pFuf8SW_SOrxFjRWyX1S4Dk08Fhh5r8XF9c';
 const PREF_UI = [
   ['feed', '🍼', '수유 시간 알림', () => `마지막 수유 후 ${hm(intervalMin())}이 지나면 알려드려요`],
-  ['log', '📋', '오늘의 지아 알림', () => '수유·기저귀·메모 등 새 기록이 올라오면'],
+  ['log', '📋', '오늘 탭 기록 알림', () => '수유·기저귀·메모 등 새 기록이 올라오면'],
   ['msg', '💬', '메시지 알림', () => '가족 대화방에 새 메시지가 오면'],
   ['cmt', '💭', '댓글 알림', () => '내 게시물이나 내가 댓글 단 게시물에 새 댓글이 달리면'],
   ['post', '📷', '새 게시물 알림', () => '가족이 사진·영상을 올리면'],

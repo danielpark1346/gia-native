@@ -26,8 +26,8 @@ CHAT = r"""() => {
   S.rooms = { 'r:abc': { id: 'r:abc', name: '', phones: ['01011112222', '01033334444', '01055556666'] } };
   S.allMsgs.push({ id: 200, room: 'r:abc', created_by: gm, created_at: T(100), body: '단체방 첫 메시지' });
   S.allMsgs.push({ id: 201, room: 'dm:01011112222-01033334444', created_by: mom, created_at: T(101), kind: 'image', media_path: 'u/p7.jpg' });
-  S.overview = [{ family_id: 'fx', room: 'family', room_name: '가족 대화방', space_name: '박유나', unread: 3, last_id: 9, last_body: '안녕하세요', last_by: 'zz', last_at: T(50) },
-                { family_id: 'fx', room: 'dm:010-011', room_name: '이모', space_name: '박유나', unread: 0, last_id: 8, last_kind: 'image', last_at: T(40) }];
+  S.overview = [{ family_id: 'fx', room: 'family', room_name: '가족 대화방', space_name: '유나', unread: 3, last_id: 9, last_body: '안녕하세요', last_by: 'zz', last_at: T(50) },
+                { family_id: 'fx', room: 'dm:010-011', room_name: '이모', space_name: '유나', unread: 0, last_id: 8, last_kind: 'image', last_at: T(40) }];
   pickRoomMsgs();
 }"""
 NORM = open('/tmp/rtest_run.py').read().split('NORM = r"""')[1].split('"""')[0]

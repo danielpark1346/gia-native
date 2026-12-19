@@ -98,6 +98,28 @@ async function pushActive() {
     return pushSupported() && Notification.permission === 'granted' && !!(await (await navigator.serviceWorker.ready).pushManager.getSubscription());
   } catch { return false; }
 }
+/* 약관·광고 동의: 기록이 없으면(초대로 들어온 사람·예전 가입자) 한 번 받는 창. 필수 동의 전엔 닫을 수 없음 */
+async function checkConsents() {
+  if (!S.me || isGod()) return;
+  try { const { data } = await DB.rpc.myConsents(); S.consents = data || {}; } catch (_) { return; }
+  if (S.consents.terms_at) return;
+  openConsentSheet();
+}
+function openConsentSheet() {
+  S._modalLock = true;   // 필수 동의 전엔 바깥 누르기·뒤로가기로 안 닫힘
+  openReactSheet('consent', { key: 'cs' }, {
+    legal: doc => { S._modalLock = false; S._afterModal = openConsentSheet; openLegal(doc); },   // 약관 보고 닫으면 동의 창으로 돌아옴
+    save: async v => {
+      try { const { data, error } = await DB.rpc.setConsents({ p_terms: true, p_privacy: true, p_marketing: !!v.agAd }); if (error) throw error;
+        S.consents = data; S._modalLock = false; if (v.agAd) setPref('news', true).catch(() => {}); closeModal(); toast('동의했어요'); return null; }
+      catch (e) { return '저장하지 못했어요. 다시 시도해주세요.'; } } });
+}
+// 광고성 정보 받기(선택) 켜기/끄기 — 계정 단위(모든 휴대폰). 켜면 이 휴대폰의 '소식·이벤트 알림'도 켬
+async function setMarketing(on) {
+  const { data, error } = await DB.rpc.setConsents({ p_marketing: !!on }); if (error) { toast('바꾸지 못했어요'); return null; }
+  S.consents = data; if (on) await setPref('news', true).catch(() => {});
+  toast(on ? `광고성 정보 받기에 동의했어요 (${fmtDate(dkey(new Date()))})` : '광고성 정보 받기를 껐어요'); return data;
+}
 async function openNotiSettings() {
   const native = isNative();
   const active = await pushActive(), p = prefs();
@@ -108,7 +130,8 @@ async function openNotiSettings() {
   const iosWeb = isIOS() && !isStandalone() && !native;
   {
     const rows = PREF_UI.filter(x => x[0] !== 'feed' || isParent()).map(([k, ic, t, d]) => ({ k, ic, t, d: d(), checked: !!(active && p[k]) }));
-    return openReactSheet('notiSettings', { key: 'ns' + Date.now(), msg: !supported ? (iosWeb ? 'iosWeb' : 'unsupported') : blocked ? 'blocked' : active ? 'active' : 'off', rows, disabled: !supported || blocked, active }, {
+    return openReactSheet('notiSettings', { key: 'ns' + Date.now(), msg: !supported ? (iosWeb ? 'iosWeb' : 'unsupported') : blocked ? 'blocked' : active ? 'active' : 'off', rows, disabled: !supported || blocked, active, ad: { on: !!(S.consents && S.consents.marketing), at: S.consents && S.consents.marketing_at ? fmtDate(dkey(new Date(S.consents.marketing_at))) : '' } }, {
+      ad: v => setMarketing(v),
       toggle: async (k, v) => { const ok = await setPref(k, v);
         if (!ok) toast('알림이 허용되지 않았어요'); else { toast(`${PREF_UI.find(x => x[0] === k)[2]} ${v ? '켬' : '끔'}`); if (!active) openNotiSettings(); }
         renderBell(); renderNoti(); return ok; },

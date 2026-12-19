@@ -19,7 +19,7 @@ export function createChat(deps) {
     if (unreadOnly) xs = xs.filter(o => o.unread);
     xs = xs.sort((a, b) => (b.last_id || 0) - (a.last_id || 0));
     return xs.map(o => {
-      const sp = String(o.space_name || '가족').replace(/^박/, ''), mine = o.last_by && o.last_by === D.S.me.user_id;
+      const sp = String(o.space_name || '가족'), mine = o.last_by && o.last_by === D.S.me.user_id;
       const gb = (D.S.allBabies || []).find(x => x.family_id === o.family_id);
       const gc = gb && gb.baby_gender === 'M' ? 'boy' : gb && gb.baby_gender === 'F' ? 'girl' : '';
       const isDm = String(o.room).startsWith('dm:'), nm = o.room_name || D.roomLabelGeneric(o.room);

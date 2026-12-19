@@ -2,6 +2,7 @@ import { useVideoThumb } from './frames.js';
 import { useState, useRef, Fragment } from 'react';
 import { useActions } from './actions.js';
 import { Avatar } from './Feed.jsx';
+import { babyName } from './babyName.js';
 
 // 프로필 바텀시트 (기존 openProfile과 같은 화면·동작)
 // 프로필 게시물 칸: 첫 장이 영상이고 썸네일이 없거나 못 불러오면 첫 장면으로
@@ -45,7 +46,7 @@ export function Profile({ m }) {
         </div>
       </div>
       <button className="temp-card" id="prVhist" style={{ '--gc': m.temp.color }} onClick={() => act.visitHistory()}>
-        <div className="tc-top">🌡️ 지아 관심온도</div>
+        <div className="tc-top">🌡️ {babyName()} 관심온도</div>
         {m.kings.length ? <div className="tc-kings">{m.kings.map(k => <Fragment key={k.cls}>{' '}<span className={'king ' + k.cls}>{k.icon} {k.label}</span></Fragment>)}</div> : null}
         <div className="tc-row"><span className="tc-deg">{m.temp.deg}°</span><span className="tc-emo">{m.temp.icon}</span><span className="tc-bn">{m.temp.text}{m.wilt ? ' 🥀' : ''}</span></div>
         <div className="tc-bar"><span style={{ width: m.temp.deg + '%' }} /></div>
@@ -54,7 +55,7 @@ export function Profile({ m }) {
       <p className="bio" id="prBioTxt">
         {editBio ? (
           <>
-            <textarea id="bioIn" maxLength={150} placeholder="예: 지아 외할머니예요 🌸 텃밭 가꾸는 게 취미" value={bio} autoFocus onChange={e => setBio(e.target.value)} />
+            <textarea id="bioIn" maxLength={150} placeholder="예: 외할머니예요 🌸 텃밭 가꾸는 게 취미" value={bio} autoFocus onChange={e => setBio(e.target.value)} />
             <button className="primary" id="bioOk" style={{ marginTop: 6 }} onClick={() => act.saveBio(bio)}>소개 저장</button>
           </>
         ) : m.bio ? m.bio : (m.mine ? <span className="muted">소개를 적어보세요</span> : null)}

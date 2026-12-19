@@ -47,7 +47,7 @@ STEPS = [
   ('pending', "checkPendingInvites()"), ('visit', "const u=Object.keys(S.members)[1]; openVisitHistory([u], S.members[u])"),
   ('radio', "openRadio()"), ('rd-fav', "document.querySelectorAll('#rdList .rd-fav')[0].click()"), ('rd-kr', "document.querySelector('#rdChips [data-k=\"kr\"]').click()"),
   ('rd-del', "document.querySelectorAll('#rdList .rd-del')[0].click()"), ('rd-favtab', "document.querySelector('#rdChips [data-k=\"fav\"]').click()"), ('rd-play', "document.querySelector('#rdList .rd-st').click()"),
-  ('dev', "S.me.phone = DEV_PHONE; openDevPicker()"),
+  ('dev', "S.isDev = true; openDevPicker()"),
 ]
 res = {}
 with sync_playwright() as p:

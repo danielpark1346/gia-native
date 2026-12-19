@@ -9,7 +9,7 @@ with sync_playwright() as p:
         pg.evaluate("() => { setDev = async d => { window._log.push('setDev:' + JSON.stringify(d)); S.dev = d; }; openDevPicker = () => window._log.push('devPicker'); window._log = []; }")
         out = {}
         pg.evaluate("() => { S.me.phone = '01099990000'; renderHeader(); for (let i = 0; i < 5; i++) document.getElementById('babyName').click(); }")
-        pg.evaluate("() => { S.me.phone = DEV_PHONE; renderHeader(); for (let i = 0; i < 4; i++) document.getElementById('babyName').click(); }"); pg.wait_for_timeout(1700)
+        pg.evaluate("() => { S.isDev = true; renderHeader(); for (let i = 0; i < 4; i++) document.getElementById('babyName').click(); }"); pg.wait_for_timeout(1700)
         pg.evaluate("() => { document.getElementById('babyName').click(); }")
         pg.evaluate("() => { for (let i = 0; i < 5; i++) document.getElementById('babyName').click(); }")
         pg.evaluate("() => { S.dev = { chon: 1 }; for (let i = 0; i < 5; i++) document.getElementById('babyName').click(); }")

@@ -13,7 +13,7 @@ export function createFamily(deps) {
     const groups = []; const byFam = {};
     all.forEach(x => { if (!byFam[x.family_id]) { byFam[x.family_id] = { fid: x.family_id, name: x.space_name || '가족', mine: x.my_role === 'parent', babies: [] }; groups.push(byFam[x.family_id]); }
       byFam[x.family_id].babies.push({ id: x.id, img: D.babyAvatarFor(x), first: x.baby_first, on: x.id === D.S.babyId }); });
-    return { key: 'bn', age, hasMenu, hasOwn, parent: D.isParent(), dev: !!(D.S.me && D.S.me.phone === D.DEV_PHONE), godView: !!D.S.godView, baby: { img: D.babyAvatarFor(b), first: b.baby_first }, groups };
+    return { key: 'bn', age, hasMenu, hasOwn, parent: D.isParent(), dev: !!(D.S.me && D.isDev()), godView: !!D.S.godView, baby: { img: D.babyAvatarFor(b), first: b.baby_first }, groups };
   }
   return { babyNavModel };
 }

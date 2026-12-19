@@ -6,14 +6,20 @@ react cvis-ok Page.evaluate: TypeError: Cannot set properties of null (setting '
     at eval (eval at evaluate (:311:30), <anonymous>:1:58)
     at UtilityScript.evaluate (<anonymous>:318:18)
     at UtilitySc
-newchat SAME 730 730
-nc-search SAME 737 737
-nc-pick2 SAME 712 712
+newchat DIFF 730 727
+  orig : </i></label></div><div class=hidden id=ncNameBox><label>단체방 이름 (선택)</label><input id=ncName maxlength=30 placeholder=예: 지아 외가 식구들></input></div><button class=primary disabled= id=ncGo style=ar=0.0000;margin-top:14px;>대화 상대를 골라주세요</button>
+  react: </i></label></div><div class=hidden id=ncNameBox><label>단체방 이름 (선택)</label><input id=ncName maxlength=30 placeholder=예: 외가 식구들></input></div><button class=primary disabled= id=ncGo style=ar=0.0000;margin-top:14px;>대화 상대를 골라주세요</button>
+nc-search DIFF 737 734
+  orig : </i></label></div><div class=hidden id=ncNameBox><label>단체방 이름 (선택)</label><input id=ncName maxlength=30 placeholder=예: 지아 외가 식구들></input></div><button class=primary disabled= id=ncGo style=ar=0.0000;margin-top:14px;>대화 상대를 골라주세요</button>
+  react: </i></label></div><div class=hidden id=ncNameBox><label>단체방 이름 (선택)</label><input id=ncName maxlength=30 placeholder=예: 외가 식구들></input></div><button class=primary disabled= id=ncGo style=ar=0.0000;margin-top:14px;>대화 상대를 골라주세요</button>
+nc-pick2 DIFF 712 709
+  orig : ><i class=ck></i></label></div><div id=ncNameBox><label>단체방 이름 (선택)</label><input id=ncName maxlength=30 placeholder=예: 지아 외가 식구들></input></div><button class=primary id=ncGo style=ar=0.0000;margin-top:14px;>단체방 만들기 (나 포함 3명)</button>
+  react: ><i class=ck></i></label></div><div id=ncNameBox><label>단체방 이름 (선택)</label><input id=ncName maxlength=30 placeholder=예: 외가 식구들></input></div><button class=primary id=ncGo style=ar=0.0000;margin-top:14px;>단체방 만들기 (나 포함 3명)</button>
 nc-go SAME | |hidden | 
-newchat-pre DIFF 811 820
+newchat-pre DIFF 811 817
   orig : ct=prof data-u=u-mom>엄</span><span><b>엄마</b><small>엄마·아빠</small></span><i class=ck></i></label><label class=pick><input type=checkbox></input><span class=av-m data-act=prof data-u=u-gm>외</span><span><b>외할머니</b><small>친척</small></span><i class=ck></i></label></div><div c
   react: ct=prof data-u=u-mom>엄</span><span><b>엄마</b><small>엄마·아빠</small></span><i class=ck></i></label><label class=pick><input checked= type=checkbox></input><span class=av-m data-act=prof data-u=u-gm>외</span><span><b>외할머니</b><small>친척</small></span><i class=ck></i></label></d
-nc-go1 DIFF 829 838
+nc-go1 DIFF 829 835
   orig : ct=prof data-u=u-mom>엄</span><span><b>엄마</b><small>엄마·아빠</small></span><i class=ck></i></label><label class=pick><input type=checkbox></input><span class=av-m data-act=prof data-u=u-gm>외</span><span><b>외할머니</b><small>친척</small></span><i class=ck></i></label></div><div c
   react: ct=prof data-u=u-mom>엄</span><span><b>엄마</b><small>엄마·아빠</small></span><i class=ck></i></label><label class=pick><input checked= type=checkbox></input><span class=av-m data-act=prof data-u=u-gm>외</span><span><b>외할머니</b><small>친척</small></span><i class=ck></i></label></d
 inv-fam SAME 602 602
@@ -25,9 +31,15 @@ poll-mid SAME 960 960
 poll-ready SAME | False | 
 poll SAME 856 856
 poll-voters SAME 535 535
-noti-set SAME 1766 1766
-noti-tog SAME 1766 1766
-noti-tog-fail SAME 1766 1766
+noti-set DIFF 1766 2034
+  orig : cked= class=sw data-k=feed type=checkbox></input></label><label class=nrow><span class=nic>📋</span><span class=ntx><b>오늘의 지아 알림</b><small>수유·기저귀·메모 등 새 기록이 올라오면</small></span><input checked= class=sw data-k=log type=checkbox></input></label><label class=nrow><span class
+  react: cked= class=sw data-k=feed type=checkbox></input></label><label class=nrow><span class=nic>📋</span><span class=ntx><b>오늘 탭 기록 알림</b><small>수유·기저귀·메모 등 새 기록이 올라오면</small></span><input checked= class=sw data-k=log type=checkbox></input></label><label class=nrow><span clas
+noti-tog DIFF 1766 2034
+  orig : cked= class=sw data-k=feed type=checkbox></input></label><label class=nrow><span class=nic>📋</span><span class=ntx><b>오늘의 지아 알림</b><small>수유·기저귀·메모 등 새 기록이 올라오면</small></span><input checked= class=sw data-k=log type=checkbox></input></label><label class=nrow><span class
+  react: cked= class=sw data-k=feed type=checkbox></input></label><label class=nrow><span class=nic>📋</span><span class=ntx><b>오늘 탭 기록 알림</b><small>수유·기저귀·메모 등 새 기록이 올라오면</small></span><input checked= class=sw data-k=log type=checkbox></input></label><label class=nrow><span clas
+noti-tog-fail DIFF 1766 2034
+  orig : cked= class=sw data-k=feed type=checkbox></input></label><label class=nrow><span class=nic>📋</span><span class=ntx><b>오늘의 지아 알림</b><small>수유·기저귀·메모 등 새 기록이 올라오면</small></span><input checked= class=sw data-k=log type=checkbox></input></label><label class=nrow><span class
+  react: cked= class=sw data-k=feed type=checkbox></input></label><label class=nrow><span class=nic>📋</span><span class=ntx><b>오늘 탭 기록 알림</b><small>수유·기저귀·메모 등 새 기록이 올라오면</small></span><input checked= class=sw data-k=log type=checkbox></input></label><label class=nrow><span clas
 noti-inbox SAME 899 899
 ni-x SAME 727 727
 ni-open SAME | |hidden | 
@@ -52,8 +64,12 @@ join SAME 583 583
 ios SAME 954 954
 push SAME 246 246
 push-later SAME | |hidden | 
-pending SAME 667 667
-pending-again SAME 667 667
+pending DIFF 667 668
+  orig : /button></div><div class=sec style=ar=0.0000;text-align:center;><p style=ar=0.0000;font-size:16px;margin:10px0px4px;><b>하윤네 가족 앨범</b>에서<br></br>당신을<b style=ar=0.0000;color:var(--accent);>친척</b>(으)로 초대했어요.</p><p class=muted style=ar=0.0000;font-size:13px;>수락하면 상단 전환 메뉴에서
+  react: /button></div><div class=sec style=ar=0.0000;text-align:center;><p style=ar=0.0000;font-size:16px;margin:10px0px4px;><b>박하윤네 가족 앨범</b>에서<br></br>당신을<b style=ar=0.0000;color:var(--accent);>친척</b>(으)로 초대했어요.</p><p class=muted style=ar=0.0000;font-size:13px;>수락하면 상단 전환 메뉴에
+pending-again DIFF 667 668
+  orig : /button></div><div class=sec style=ar=0.0000;text-align:center;><p style=ar=0.0000;font-size:16px;margin:10px0px4px;><b>하윤네 가족 앨범</b>에서<br></br>당신을<b style=ar=0.0000;color:var(--accent);>친척</b>(으)로 초대했어요.</p><p class=muted style=ar=0.0000;font-size:13px;>수락하면 상단 전환 메뉴에서
+  react: /button></div><div class=sec style=ar=0.0000;text-align:center;><p style=ar=0.0000;font-size:16px;margin:10px0px4px;><b>박하윤네 가족 앨범</b>에서<br></br>당신을<b style=ar=0.0000;color:var(--accent);>친척</b>(으)로 초대했어요.</p><p class=muted style=ar=0.0000;font-size:13px;>수락하면 상단 전환 메뉴에
 visit SAME 1526 1526
 radio SAME 3991 3991
 rd-fav SAME 3995 3995
@@ -202,10 +218,10 @@ log same: False
  ≠ from:baby_logs
      baby_logs.select(["*"])
  ≠ baby_logs.select(["*"])
-     baby_logs.select.gte(["started_at","2026-12-18T15:00:00.000Z"])
- ≠ baby_logs.select.gte(["started_at","2026-12-18T15:00:00.000Z"])
-     baby_logs.select.gte.lt(["started_at","2026-12-19T15:00:00.000Z"])
- ≠ baby_logs.select.gte.lt(["started_at","2026-12-19T15:00:00.000Z"])
+     baby_logs.select.gte(["started_at","2026-12-19T15:00:00.000Z"])
+ ≠ baby_logs.select.gte(["started_at","2026-12-19T15:00:00.000Z"])
+     baby_logs.select.gte.lt(["started_at","2026-12-20T15:00:00.000Z"])
+ ≠ baby_logs.select.gte.lt(["started_at","2026-12-20T15:00:00.000Z"])
      baby_logs.select.gte.lt.order(["started_at"])
  ≠ baby_logs.select.gte.lt.order(["started_at"])
      baby_logs.select.gte.lt.order.eq(["baby_id","b1"])
@@ -246,14 +262,14 @@ log same: False
  ≠ post_comments.select(["created_by"])
      baby_logs.select.in(["kind",["breast","formula","pumped"]])
  ≠ from:baby_logs
-     baby_logs.select.in.gte(["started_at","2026-12-12T15:00:00.000Z"])
+     baby_logs.select.in.gte(["started_at","2026-12-13T15:00:00.000Z"])
  ≠ baby_logs.select(["*"])
-     baby_logs.select.in.gte.lt(["started_at","2026-12-19T15:00:00.000Z"])
+     baby_logs.select.in.gte.lt(["started_at","2026-12-20T15:00:00.000Z"])
  ≠ baby_logs.select.in(["kind",["breast","formula","pumped"]])
      baby_logs.select.in.gte.lt.order(["started_at",{"ascending":false}])
- ≠ baby_logs.select.in.gte(["started_at","2026-12-12T15:00:00.000Z"])
+ ≠ baby_logs.select.in.gte(["started_at","2026-12-13T15:00:00.000Z"])
      baby_logs.select.in.gte.lt.order.eq(["baby_id","b1"])
- ≠ baby_logs.select.in.gte.lt(["started_at","2026-12-19T15:00:00.000Z"])
+ ≠ baby_logs.select.in.gte.lt(["started_at","2026-12-20T15:00:00.000Z"])
      rpc:member_stats:{}
  ≠ baby_logs.select.in.gte.lt.order(["started_at",{"ascending":false}])
      from:posts
@@ -268,12 +284,12 @@ log same: False
  ≠ posts.select.order.range([0,23])
      baby_logs.select(["*"])
  ≠ from:baby_logs
-     baby_logs.select.gte(["started_at","2026-12-18T15:00:00.000Z"])
+     baby_logs.select.gte(["started_at","2026-12-19T15:00:00.000Z"])
  ≠ baby_logs.select(["*"])
-     baby_logs.select.gte.lt(["started_at","2026-12-19T15:00:00.000Z"])
- ≠ baby_logs.select.gte(["started_at","2026-12-18T15:00:00.000Z"])
+     baby_logs.select.gte.lt(["started_at","2026-12-20T15:00:00.000Z"])
+ ≠ baby_logs.select.gte(["started_at","2026-12-19T15:00:00.000Z"])
      baby_logs.select.gte.lt.order(["started_at"])
- ≠ baby_logs.select.gte.lt(["started_at","2026-12-19T15:00:00.000Z"])
+ ≠ baby_logs.select.gte.lt(["started_at","2026-12-20T15:00:00.000Z"])
      baby_logs.select.gte.lt.order.eq(["baby_id","b1"])
  ≠ baby_logs.select.gte.lt.order(["started_at"])
      from:baby_logs
@@ -312,16 +328,16 @@ log same: False
  ≠ from:post_comments
      baby_logs.select.in(["kind",["breast","formula","pumped"]])
  ≠ post_comments.select(["created_by"])
-     baby_logs.select.in.gte(["started_at","2026-12-12T15:00:00.000Z"])
+     baby_logs.select.in.gte(["started_at","2026-12-13T15:00:00.000Z"])
  ≠ from:baby_logs
-     baby_logs.select.in.gte.lt(["started_at","2026-12-19T15:00:00.000Z"])
+     baby_logs.select.in.gte.lt(["started_at","2026-12-20T15:00:00.000Z"])
  ≠ baby_logs.select(["*"])
      baby_logs.select.in.gte.lt.order(["started_at",{"ascending":false}])
  ≠ baby_logs.select.in(["kind",["breast","formula","pumped"]])
      baby_logs.select.in.gte.lt.order.eq(["baby_id","b1"])
- ≠ baby_logs.select.in.gte(["started_at","2026-12-12T15:00:00.000Z"])
+ ≠ baby_logs.select.in.gte(["started_at","2026-12-13T15:00:00.000Z"])
      rpc:member_stats:{}
- ≠ baby_logs.select.in.gte.lt(["started_at","2026-12-19T15:00:00.000Z"])
+ ≠ baby_logs.select.in.gte.lt(["started_at","2026-12-20T15:00:00.000Z"])
      from:posts
  ≠ baby_logs.select.in.gte.lt.order(["started_at",{"ascending":false}])
      posts.select(["*, post_photos(*), post_likes(user_id), post_comments(count)"])
@@ -334,14 +350,14 @@ log same: False
  ≠ posts.select.order(["created_at",{"ascending":false}])
      baby_logs.select(["*"])
  ≠ posts.select.order.range([0,23])
-     baby_logs.select.gte(["started_at","2026-12-18T15:00:00.000Z"])
+     baby_logs.select.gte(["started_at","2026-12-19T15:00:00.000Z"])
  ≠ from:baby_logs
-     baby_logs.select.gte.lt(["started_at","2026-12-19T15:00:00.000Z"])
+     baby_logs.select.gte.lt(["started_at","2026-12-20T15:00:00.000Z"])
  ≠ baby_logs.select(["*"])
      baby_logs.select.gte.lt.order(["started_at"])
- ≠ baby_logs.select.gte(["started_at","2026-12-18T15:00:00.000Z"])
+ ≠ baby_logs.select.gte(["started_at","2026-12-19T15:00:00.000Z"])
      baby_logs.select.gte.lt.order.eq(["baby_id","b1"])
- ≠ baby_logs.select.gte.lt(["started_at","2026-12-19T15:00:00.000Z"])
+ ≠ baby_logs.select.gte.lt(["started_at","2026-12-20T15:00:00.000Z"])
      from:baby_logs
  ≠ baby_logs.select.gte.lt.order(["started_at"])
      baby_logs.select(["*"])
@@ -378,18 +394,18 @@ log same: False
  ≠ baby_growth.select.order.order.limit.eq(["baby_id","b1"])
      baby_logs.select.in(["kind",["breast","formula","pumped"]])
  ≠ from:post_comments
-     baby_logs.select.in.gte(["started_at","2026-12-12T15:00:00.000Z"])
+     baby_logs.select.in.gte(["started_at","2026-12-13T15:00:00.000Z"])
  ≠ post_comments.select(["created_by"])
-     baby_logs.select.in.gte.lt(["started_at","2026-12-19T15:00:00.000Z"])
+     baby_logs.select.in.gte.lt(["started_at","2026-12-20T15:00:00.000Z"])
  ≠ from:baby_logs
      baby_logs.select.in.gte.lt.order(["started_at",{"ascending":false}])
  ≠ baby_logs.select(["*"])
      baby_logs.select.in.gte.lt.order.eq(["baby_id","b1"])
  ≠ baby_logs.select.in(["kind",["breast","formula","pumped"]])
      rpc:member_stats:{}
- ≠ baby_logs.select.in.gte(["started_at","2026-12-12T15:00:00.000Z"])
+ ≠ baby_logs.select.in.gte(["started_at","2026-12-13T15:00:00.000Z"])
      ∅
- ≠ baby_logs.select.in.gte.lt(["started_at","2026-12-19T15:00:00.000Z"])
+ ≠ baby_logs.select.in.gte.lt(["started_at","2026-12-20T15:00:00.000Z"])
      ∅
  ≠ baby_logs.select.in.gte.lt.order(["started_at",{"ascending":false}])
      ∅

@@ -94,11 +94,11 @@ async function afterAuth() {
   if (meErr && isNetErr(meErr)) return bootFail(meErr);
   if (!me) return show('gate');
   BOOT_STEP = '화면 준비';
-  S.me = me;
+  S.me = me; refreshDev();
   // 👑 개발자 god 뷰: 내가 멤버가 아닌 가족을 읽기 전용으로 둘러보기 (S.me는 홈 정체성 유지, 활성가족만 전환)
   try {
     const godFam = localStorage.getItem('jia_godfam');
-    if (godFam && me.phone === DEV_PHONE && !S.spaces.find(s => s.family_id === godFam)) {
+    if (godFam && isDev() && !S.spaces.find(s => s.family_id === godFam)) {
       S.godView = godFam;
       S.dev = { chon: 'god' }; LS.set('jia_dev', S.dev);
       try { await DB.rpc.setGod2(); } catch (_) {}
@@ -124,7 +124,7 @@ async function otpVerify(phone, code) { const { data, error } = await DB.auth.ve
   { phone: toE164(phone), token: (code || '').replace(/\D/g, ''), type: 'sms' }
 ); if (error) throw error; try { await DB.rpc.markPhoneVerified(); } catch (_) {}  /* OTP 인증 번호를 서버 join 체크용으로 기록 */ return { verified: !!(data && data.session) }; }
 // 가족 만들기 (서버): 첫 아기로 가족 생성 → 닉네임·실명 → 본인 프로필 사진 → 아기 사진 → 추가 아기들. 실패하면 throw
-async function createFamilyFlow({ phone, role, real, nick, av, babies: list }) {
+async function createFamilyFlow({ phone, role, real, nick, av, babies: list, marketing }) {
   const uploadBabyPhoto = async (file, apply) => { try {
     const blob = await cropSquare(file, 400);
     const path = `${(await DB.auth.getSession()).data.session.user.id}/baby/${crypto.randomUUID()}.jpg`;
@@ -142,6 +142,8 @@ async function createFamilyFlow({ phone, role, real, nick, av, babies: list }) {
     if (cf && cf.family_id) setActiveFam(cf.family_id);
     const { data: me } = await DB.members.selectByUserIdFamilyIdOne(session.user.id, cf && cf.family_id);
     S.me = me; await loadFamily(); await loadBabies();
+    // 가입 화면에서 받은 동의 저장 (필수 2개 + 선택 광고 수신). 동의 시각은 서버가 기록
+    try { const { data: c } = await DB.rpc.setConsents({ p_terms: true, p_privacy: true, p_marketing: !!marketing }); S.consents = c; if (marketing) setPref('news', true).catch(() => {}); } catch (_) {}
     // 2단계에서 정한 닉네임·실명 저장
     try { const nk = nick || (first.first + ' ' + (role === 'dad' ? '아빠' : '엄마'));
       await DB.rpc.setNickname({ p_nickname: nk, p_real_name: real || null }); if (S.me) S.me.nickname = nk; } catch (_) {}
@@ -195,8 +197,8 @@ async function startApp() {
   await Promise.all([loadFamily(), loadMembers(), loadBlocks()]);
   await loadBabies();
   loadAllBabies();
-  if (S.me.phone === DEV_PHONE) { const d = LS.get('jia_dev', null); if (d && d.chon != null) { S.dev = d; applyRoleUI(); renderDevBar(); if (isGod()) DB.rpc.setGod2(); } }
-  renderHeader();
+  if (isDev()) { const d = LS.get('jia_dev', null); if (d && d.chon != null) { S.dev = d; applyRoleUI(); renderDevBar(); if (isGod()) DB.rpc.setGod2(); } }
+  renderHeader(); checkConsents();
   setTab(S.tab);
   if (started) return; started = true;
   renderChatAll();

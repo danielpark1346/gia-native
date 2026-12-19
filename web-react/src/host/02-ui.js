@@ -55,7 +55,7 @@ function openDevPicker() {
 function renderTabsR() {   // 탭 바 (Shell.jsx Tabs)
   try { void SEC_TABS; } catch (_) { return; }   // 스크립트가 아직 다 안 읽혔으면 다음 기회에
   GiaReact.live($('#tabs'), 'tabs', { get: () => ({ key: 'tb', badge: S.me ? totalUnread() : 0, tabs: SHELL_ICONS.tabs.map(x => ({ ...x,
-    label: x.t === 'today' ? `${S.fam ? shortName() : '지아'}의 하루` : x.label, on: S.tab === x.t,
+    label: x.t === 'today' ? `${S.fam ? shortName() : '아기'}의 하루` : x.label, on: S.tab === x.t,
     dot: SEC_TABS.includes(x.t) ? ((S.unseen?.[x.t] || 0) > 0 && S.tab !== x.t) : null })) }) }, { go: t => setTab(t) });
 }
 function renderTopRight() {   // 상단 오른쪽 (Shell.jsx TopRight)
@@ -88,9 +88,9 @@ function renderFab(hidden) {
 }   // 떠 있는 ＋ (Shell.jsx Fab)
 
 function renderHeader() {
-  applyRoleUI();
+  applyRoleUI(); GiaReact.setBabyName(shortName());   // React 화면 문구용 아기 이름
   const n = ageDays(dkey(new Date()));
-  GiaReact.live($('#babyWrap'), 'wordmark', { get: () => ({ key: 'w', text: 'Gia', title: S.fam.baby_name, dev: S.me?.phone === DEV_PHONE }) }, { devToggle: () => { if (S.dev) setDev(null); else openDevPicker(); } });
+  GiaReact.live($('#babyWrap'), 'wordmark', { get: () => ({ key: 'w', text: 'Gia', title: S.fam.baby_name, dev: isDev() }) }, { devToggle: () => { if (S.dev) setDev(null); else openDevPicker(); } });
   applyBabyTheme();
   renderTopRight();renderTabsR();renderFeedR();
   document.title = 'Gia';
@@ -115,11 +115,14 @@ function setTab(t) {
   mainTop();
 }
 function closeModal() {
+  if (S._modalLock) return;   // 꼭 답해야 하는 창(약관 동의)
+  const after = S._afterModal; S._afterModal = null; if (after) setTimeout(after, 0);   // 닫은 뒤 다시 열 창(약관 보기 → 동의 창)
   if (_modalThemeRestore) { try { _modalThemeRestore(); } catch (_) {} _modalThemeRestore = null; }
   RF.modal = { open: false, tall: false };renderModalFrame();GiaReact.unmountSheet($('#sheet'));
 }
 // React 바텀시트 열기 (web-react/src/*.jsx). 닫기·바깥 누르기는 기존 모달과 동일
 function openReactSheet(kind, model, actions, tall) {
+  if (kind !== 'consent') S._modalLock = false;   // 다른 창이 덮으면 잠금 해제(동의는 다음에 다시 물음)
   _modalThemeRestore = null;
   RF.modal = { open: true, tall: !!tall }; renderModalFrame();   // 키 큰 시트 표시는 ModalFrame이
   GiaReact.openSheet($('#sheet'), kind, model, { ...actions, close: closeModal });

@@ -60,7 +60,10 @@
     "readAllNotis": ".rpc('read_all_notis')",
     "readNoti": ".rpc('read_noti', a0)",
     "savePushSub": ".rpc('save_push_sub', a0)",
-    "albumMonth": ".rpc('album_month')"
+    "albumMonth": ".rpc('album_month')",
+    "amDev": ".rpc('admin_ok')",
+    "setConsents": ".rpc('set_consents')",
+    "myConsents": ".rpc('my_consents')"
   },
   "auth": {
     "getSession": ".auth.getSession()",

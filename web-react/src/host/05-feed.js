@@ -38,7 +38,7 @@ function devCommentVis(c) {
 }
 
 function shortName() {
-    return (S.fam.baby_first || (S.fam.baby_name || '아기').replace(/^박/, ''));
+    return S.fam.baby_first || S.fam.baby_name || '아기';   // 저장된 이름 그대로 (성 떼기 같은 추측 안 함)
 }
 
 // 태어난 날 = 생후 0일
@@ -129,7 +129,7 @@ async function shareMedia() {
   try {
     if (f && navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f] }); return; } // 웹: 파일 즉시 공유(제스처 유지)
   } catch (e) { if (e.name === 'AbortError') return; }
-  await nativeShare({ url: it.src, title: 'Gia 가족 앨범', text: it.video ? '지아 영상' : '지아 사진' });   // 네이티브/폴백
+  await nativeShare({ url: it.src, title: 'Gia 가족 앨범', text: `${shortName()} ${it.video ? '영상' : '사진'}` });   // 네이티브/폴백
 }
 
 // more=true면 다음 페이지를 서버에서 더 가져와 이어붙이고, 아니면 지금 불러온 만큼 다시 로드
@@ -234,7 +234,7 @@ function babyTagName() {
 }
 
 function isBabyTag(t) {
-    return t === babyTagName() || t === '지아';
+    return t === babyTagName();
 }
 
 function captionTags(s) {

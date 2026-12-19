@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, Fragment } from 'react';
 import { useActions } from './actions.js';
 import { VisPicker } from './Forms.jsx';
+import { babyName } from './babyName.js';
 
 // 오늘(아기의 하루) 탭 + 바텀시트들: 날짜별 달력, 성장 곡선, 키·몸무게 기록, 주간 생활 패턴, 기록 입력, 기록 고르기.
 // 계산은 앱이 모델로 넘기고(날짜·요약·타임라인), 그리기·누르기·차트는 여기서.
@@ -77,7 +78,7 @@ export function TodayCal({ m }) {
   for (let d = 1; d <= days; d++) { const k = `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`, n = data.byDay[k] || 0;
     cells.push(<div key={k} className={['d', n ? 'has' : '', k === m.today ? 'today' : '', k === m.sel ? 'sel' : ''].filter(Boolean).join(' ')} data-k={k} {...(n ? { 'data-n': n + '건' } : {})} onClick={() => act.pick(k)}>{d}</div>); }
   return <div id="tcBox">
-    <Head>📋 오늘의 지아 · 날짜별</Head>
+    <Head>📋 오늘의 {babyName()} · 날짜별</Head>
     <div className="cal-h"><button id="tcPrev" onClick={() => go(-1)}>‹</button><b>{`${y}년 ${mo}월`}</b><button id="tcNext" onClick={() => go(1)}>›</button></div>
     <div className="cal">{m.wd.map((w, i) => <div key={'w' + i} className="wd">{w}</div>)}{Array.from({ length: first }, (_, i) => <div key={'b' + i} className="d blank" />)}{cells}</div>
     <p className="muted" style={{ textAlign: 'center' }}>기록이 있는 날을 누르면 그 날로 이동해요</p>

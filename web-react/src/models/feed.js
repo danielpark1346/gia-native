@@ -75,7 +75,7 @@ export function createFeed(deps) {
     return { key: pid, pid, rev: ++D._cmtRev, loaded: !!p._cmtLoaded, comments, env: D.reactEnv(), me: D.personM(D.S.me.user_id), defVis: { max: dcv.max_chon, side: dcv.vis_side || null } };
   }
   function feedTabModel() {
-    let parent = null, cf = null, name = '지아'; try { if (D.S.me) { parent = D.isParent(); cf = D.canFeed(); } name = D.shortName(); } catch (_) {}
+    let parent = null, cf = null, name = '아기'; try { if (D.S.me) { parent = D.isParent(); cf = D.canFeed(); } name = D.shortName(); } catch (_) {}
     const m = { key: 'feedtab', parent, canFeed: cf, babyName: name, wd: D.WD.split(''), lullaby: D.Lullaby.current, radio: D.Radio.current ? { name: D.Radio.current.name, loading: D.RADIO_LOADING } : null,
       pet: null, hint: null, sides: null, timer: null, sleep: null, bot: null, week: null, guide: null };
     if (!D.S.me) return m;

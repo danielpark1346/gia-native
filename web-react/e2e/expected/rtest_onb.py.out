@@ -16,12 +16,30 @@ DIFF legal-t
     dom at 1252
       O: e="margin-top: 8px;"><div class="ok-line">✅ 인증되었습니다</div></div><div class="err" id="gErr"></div><button class="primary" disabled="" style="margin-top: 10px;">들어가기</button></form><div class="gate-or"><span>또는</span></div><button class="ghost gate-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin
       R: e="margin-top: 8px;"><div class="ok-line">✅ 인증되었습니다</div></div><div class="err" id="gErr"></div><button class="primary" style="margin-top: 10px;">들어가기</button></form><div class="gate-or"><span>또는</span></div><button class="ghost gate-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin-top: 20px; 
-SAME create
-SAME c-empty
-SAME c-norole
-SAME c-noverify
-SAME c-verify
-SAME c-noagree
+DIFF create
+    dom at 1363
+      O: button class="pweye" id="cVerify" type="button">확인</button></div><small class="muted" id="cCodeHint"></small></div><div style="margin-top: 14px; display: flex; flex-direction: column; gap: 8px;"><label style="display: flex; align-items: center; gap: 8px; font-weight: 400; font-size: 13px; cursor: pointer; margin: 0px;"
+      R: button class="pweye" id="cVerify" type="button">확인</button></div><small class="muted" id="cCodeHint"></small></div><div class="ag-box"><label class="ag-row ag-all"><input id="agAll" type="checkbox"><span><b>전체 동의</b><small class="muted">(선택 항목 포함)</small></span></label><label class="ag-row"><input id="agPriv" type="che
+DIFF c-empty
+    dom at 1363
+      O: button class="pweye" id="cVerify" type="button">확인</button></div><small class="muted" id="cCodeHint"></small></div><div style="margin-top: 14px; display: flex; flex-direction: column; gap: 8px;"><label style="display: flex; align-items: center; gap: 8px; font-weight: 400; font-size: 13px; cursor: pointer; margin: 0px;"
+      R: button class="pweye" id="cVerify" type="button">확인</button></div><small class="muted" id="cCodeHint"></small></div><div class="ag-box"><label class="ag-row ag-all"><input id="agAll" type="checkbox"><span><b>전체 동의</b><small class="muted">(선택 항목 포함)</small></span></label><label class="ag-row"><input id="agPriv" type="che
+DIFF c-norole
+    dom at 1363
+      O: button class="pweye" id="cVerify" type="button">확인</button></div><small class="muted" id="cCodeHint"></small></div><div style="margin-top: 14px; display: flex; flex-direction: column; gap: 8px;"><label style="display: flex; align-items: center; gap: 8px; font-weight: 400; font-size: 13px; cursor: pointer; margin: 0px;"
+      R: button class="pweye" id="cVerify" type="button">확인</button></div><small class="muted" id="cCodeHint"></small></div><div class="ag-box"><label class="ag-row ag-all"><input id="agAll" type="checkbox"><span><b>전체 동의</b><small class="muted">(선택 항목 포함)</small></span></label><label class="ag-row"><input id="agPriv" type="che
+DIFF c-noverify
+    dom at 1366
+      O: button class="pweye" id="cVerify" type="button">확인</button></div><small class="muted" id="cCodeHint"></small></div><div style="margin-top: 14px; display: flex; flex-direction: column; gap: 8px;"><label style="display: flex; align-items: center; gap: 8px; font-weight: 400; font-size: 13px; cursor: pointer; margin: 0px;"
+      R: button class="pweye" id="cVerify" type="button">확인</button></div><small class="muted" id="cCodeHint"></small></div><div class="ag-box"><label class="ag-row ag-all"><input id="agAll" type="checkbox"><span><b>전체 동의</b><small class="muted">(선택 항목 포함)</small></span></label><label class="ag-row"><input id="agPriv" type="che
+DIFF c-verify
+    dom at 1361
+      O: (232, 137, 59);">이미 이 번호로 만든 가족이 있어요. 새로 만들면 또 다른 가족이 생겨요. 기존 가족으로 들어가려면 <b>‹ 이미 초대받았어요(참여하기)</b>를 눌러주세요.</p></div><div style="margin-top: 14px; display: flex; flex-direction: column; gap: 8px;"><label style="display: flex; align-items: center; gap: 8px; font-weight: 400; font-size: 13px; cursor: pointer; margin: 0px;"
+      R: (232, 137, 59);">이미 이 번호로 만든 가족이 있어요. 새로 만들면 또 다른 가족이 생겨요. 기존 가족으로 들어가려면 <b>‹ 이미 초대받았어요(참여하기)</b>를 눌러주세요.</p></div><div class="ag-box"><label class="ag-row ag-all"><input id="agAll" type="checkbox"><span><b>전체 동의</b><small class="muted">(선택 항목 포함)</small></span></label><label class="ag-row"><input id="agPriv" type="che
+DIFF c-noagree
+    dom at 1361
+      O: (232, 137, 59);">이미 이 번호로 만든 가족이 있어요. 새로 만들면 또 다른 가족이 생겨요. 기존 가족으로 들어가려면 <b>‹ 이미 초대받았어요(참여하기)</b>를 눌러주세요.</p></div><div style="margin-top: 14px; display: flex; flex-direction: column; gap: 8px;"><label style="display: flex; align-items: center; gap: 8px; font-weight: 400; font-size: 13px; cursor: pointer; margin: 0px;"
+      R: (232, 137, 59);">이미 이 번호로 만든 가족이 있어요. 새로 만들면 또 다른 가족이 생겨요. 기존 가족으로 들어가려면 <b>‹ 이미 초대받았어요(참여하기)</b>를 눌러주세요.</p></div><div class="ag-box"><label class="ag-row ag-all"><input id="agAll" type="checkbox"><span><b>전체 동의</b><small class="muted">(선택 항목 포함)</small></span></label><label class="ag-row"><input id="agPriv" type="che
 SAME welcome
 SAME w-chip
 SAME w-empty
@@ -33,7 +51,10 @@ SAME b-add3
 SAME b-rm
 SAME b-back
 SAME b-again
-SAME create-go
+DIFF create-go
+    log at 283
+      O: from:members', 'members.select(["*"])', 'members.eq(["user_id","u-new"])', 'members.eq(["family_id","fnew"])', 'rpc:set_nickname:{"p_nickname":"지아아빠","p_real_name":"박지훈"}', 'rpc:add_baby:{"p_first":"하준","p_surname":null,"p_gender":"M","p_birth":null,"p_feed_interval_min":180}']
+      R: from:members', 'members.select(["*"])', 'members.eq(["user_id","u-new"])', 'members.eq(["family_id","fnew"])', 'rpc:set_consents:{"p_terms":true,"p_privacy":true,"p_marketing":false}', 'rpc:set_nickname:{"p_nickname":"지아아빠","p_real_name":"박지훈"}', 'rpc:add_baby:{"p_first":"하준","p_surname":null,"p_gender":"M","p_birth":n
 SAME i-empty
 SAME i-parent
 SAME i-add
@@ -41,7 +62,10 @@ SAME i-add2
 SAME i-dup
 SAME i-rm
 SAME i-done
-SAME nick
+DIFF nick
+    log at 209
+      O: ces:{}', 'from:members', 'members.select(["*"])', 'members.eq(["user_id","u-new"])', 'members.eq(["family_id","f1"])', 'startApp']
+      R: ces:{}', 'from:members', 'members.select(["*"])', 'members.eq(["user_id","u-new"])', 'members.eq(["family_id","f1"])', 'rpc:admin_ok:{}', 'startApp']
 SAME n-noreal
 SAME n-save
 DIFF newspace

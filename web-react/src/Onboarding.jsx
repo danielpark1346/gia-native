@@ -65,6 +65,35 @@ function AvPick({ id, file, setFile }) {
     <span id={id + 'AvPrev'}>{url ? <img src={url} alt="" /> : '＋'}</span></button><small>프로필 사진 (선택)</small>
     <input type="file" id={id + 'AvFile'} accept="image/*" hidden ref={ref} onChange={e => { const f = e.target.files[0]; if (f) setFile(f); }} /></div>;
 }
+/* 약관 동의 묶음: 전체 동의 + 필수 2개 + 선택 1개(광고성 정보 수신). 가입 화면과 '처음 들어왔을 때 동의' 창에서 같이 씀
+   v: { agPriv, agTerms, agAd }, set(patch), legal(doc) */
+export function ConsentBox({ v, set, legal, idp = '' }) {
+  const all = v.agPriv && v.agTerms && v.agAd;
+  const row = (id, k, label, doc, need) => <label key={k} className="ag-row">
+    <input type="checkbox" id={idp + id} checked={!!v[k]} onChange={e => set({ [k]: e.target.checked })} />
+    <span>{need ? <b className="ag-need">[필수]</b> : <b className="ag-opt">[선택]</b>} {doc
+      ? <><span id={idp + id + 'Link'} className="ag-link" onClick={e => { e.preventDefault(); e.stopPropagation(); legal(doc); }}>{label}</span>에 동의합니다</>
+      : label}</span></label>;
+  return <div className="ag-box">
+    <label className="ag-row ag-all"><input type="checkbox" id={idp + 'agAll'} checked={all} onChange={e => { const c = e.target.checked; set({ agPriv: c, agTerms: c, agAd: c }); }} /><span><b>전체 동의</b> <small className="muted">(선택 항목 포함)</small></span></label>
+    {row('agPriv', 'agPriv', '개인정보처리방침', 'privacy', true)}
+    {row('agTerms', 'agTerms', '이용약관', 'terms', true)}
+    {row('agAd', 'agAd', '광고성 정보(이벤트·공동구매 소식) 푸시 알림 받기', null, false)}
+    <p className="muted ag-note">선택 항목은 동의하지 않아도 가입할 수 있고, 설정 › 알림에서 언제든 바꿀 수 있어요.</p>
+  </div>;
+}
+// 처음 들어왔을 때 동의 기록이 없으면(초대로 들어온 사람·예전 가입자) 한 번 받는 창
+export function ConsentSheet({ m }) {
+  const act = useActions();
+  const [v, setV] = useState({ agPriv: false, agTerms: false, agAd: false }), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  const ok = async () => { if (!v.agPriv || !v.agTerms) { setErr('필수 항목에 동의해주세요.'); return; } setBusy(true); const e = await act.save(v); if (e) { setErr(e); setBusy(false); } };
+  return <div id="consentBox"><div className="sheet-h"><h3>📄 서비스 이용 동의</h3></div>
+    <p className="muted" style={{ marginTop: 0 }}>Gia를 계속 쓰려면 아래 필수 항목에 동의해주세요.</p>
+    <ConsentBox v={v} set={p => setV(o => ({ ...o, ...p }))} legal={act.legal} idp="cs" />
+    <div className="err">{err}</div>
+    <button className="primary" id="csOk" disabled={busy} onClick={ok}>동의하고 계속하기</button></div>;
+}
+
 const Sec = ({ id, cur, children }) => <section id={'s-' + id} className={'screen' + (cur === id ? '' : ' hidden')}>{children}</section>;
 
 /* ===== 초대 입장 (로그인) ===== */
@@ -103,7 +132,7 @@ function Gate({ cur, onCreate }) {
 }
 
 /* ===== 새 가족 만들기: 1단계 본인 → 2단계 닉네임·프로필 → 3단계 아기 → 가족 초대 ===== */
-const FRESH = () => ({ real: '', role: null, agPriv: false, agTerms: false, nick: '', av: null, babies: [] });
+const FRESH = () => ({ real: '', role: null, agPriv: false, agTerms: false, agAd: false, nick: '', av: null, babies: [] });
 function CreateFlow({ cur, resetN }) {
   const act = useActions();
   const [f, setF] = useState(FRESH), set = o => setF(s => ({ ...s, ...o }));
@@ -117,7 +146,7 @@ function CreateFlow({ cur, resetN }) {
     if (!real) { setErr('본인 실명을 입력해주세요.'); return; }
     if (!f.role) { setErr('엄마·아빠 중에서 선택해주세요.'); return; }
     if (!v.st.verified) { setErr('전화번호 인증을 먼저 해주세요.'); return; }
-    if (!f.agPriv || !f.agTerms) { setErr('개인정보처리방침과 이용약관에 동의해주세요.'); return; }
+    if (!f.agPriv || !f.agTerms) { setErr('필수 항목(개인정보처리방침·이용약관)에 동의해주세요.'); return; }
     if (!f.nick.trim()) set({ nick: f.role === 'dad' ? '아빠' : '엄마' });
     act.show('welcome');
   };
@@ -127,7 +156,7 @@ function CreateFlow({ cur, resetN }) {
     if (!v.st.verified) { setErr2('전화번호 인증을 먼저 해주세요.'); return; }
     if (!f.babies.length) { setErr2('＋ 아기 추가를 눌러 한 명 이상 등록해주세요.'); return; }
     setBusy(true); setErr2('');
-    const r = await act.createFamily({ phone: v.phone(), role: f.role, real: f.real.trim() || null, nick: f.nick.trim(), av: f.av, babies: f.babies });
+    const r = await act.createFamily({ phone: v.phone(), role: f.role, real: f.real.trim() || null, nick: f.nick.trim(), av: f.av, babies: f.babies, marketing: !!f.agAd });
     if (r && r.error != null) { const m = String(r.error);
       setErr2(m.includes('already_has_space') ? '이미 내 스페이스가 있어요. 기존 스페이스에서 아기를 추가해주세요.' : m.includes('already_member') ? '이미 가족에 속해 있어요.' :
         m.includes('phone_not_verified') ? '전화번호 인증을 먼저 해주세요.' : m.includes('need_real_name') ? '본인 실명을 입력해주세요.' : m.includes('need_name') ? '아기 이름을 입력해주세요.' : '가족 생성 실패: ' + m);
@@ -138,9 +167,6 @@ function CreateFlow({ cur, resetN }) {
   const regNote = n => <p className="muted" style={{ fontSize: 12, marginTop: 6, color: '#E8893B' }}>{n === 'space'
     ? <>이미 이 번호로 만든 가족이 있어요. 새로 만들면 또 다른 가족이 생겨요. 기존 가족으로 들어가려면 <b>‹ 이미 초대받았어요(참여하기)</b>를 눌러주세요.</>
     : <>이미 가입된 번호예요. 초대받은 가족으로 들어가려면 <b>‹ 참여하기</b>를 눌러주세요.</>}</p>;
-  const agree = (id, k, text, doc) => <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 400, fontSize: 13, cursor: 'pointer', margin: 0 }}>
-    <input type="checkbox" id={id} style={{ width: 18, height: 18, flex: 'none', accentColor: 'var(--accent)' }} checked={f[k]} onChange={e => set({ [k]: e.target.checked })} />
-    <span><span id={id + 'Link'} style={{ textDecoration: 'underline' }} onClick={e => { e.preventDefault(); e.stopPropagation(); act.legal(doc); }}>{text}</span>에 동의합니다</span></label>;
   return <>
     <Sec id="create" cur={cur}><div className="gate">
       <img src="icons/gia-192.png" alt="Gia" style={{ width: 84, height: 84, borderRadius: 21, marginBottom: 14, boxShadow: '0 10px 36px rgba(255,79,139,.34)' }} />
@@ -154,10 +180,7 @@ function CreateFlow({ cur, resetN }) {
         </div>
         <label>내 전화번호 <span className="muted" style={{ fontWeight: 400 }}>(인증 필요)</span></label>
         <PhoneVerify v={v} ids={{ phone: 'cPhone', send: 'cSend', wrap: 'cCodeWrap', code: 'cCode', verify: 'cVerify', hint: 'cCodeHint' }} notes={regNote} />
-        <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {agree('agPriv', 'agPriv', '개인정보처리방침', 'privacy')}
-          {agree('agTerms', 'agTerms', '이용약관', 'terms')}
-        </div>
+        <ConsentBox v={f} set={set} legal={act.legal} />
         <div className="err" id="cErr">{err}</div>
         <button className="primary" id="cNext1" style={{ marginTop: 12 }}>다음</button>
         <button type="button" className="ghost" id="cBack" style={{ marginTop: 8 }} onClick={() => act.show('gate')}>← 이미 초대받았어요 (참여하기)</button>

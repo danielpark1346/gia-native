@@ -41,7 +41,7 @@ export function NewChat({ m }) {
       {m.pre.length ? <p className="muted" style={{ margin: '0 0 6px' }}>1:1 대화는 그대로 두고, 같이 대화할 사람을 더 골라 새 단체방을 만들어요.</p> : null}
       <input id="ncSearch" placeholder="이름 검색" style={{ margin: '6px 0 10px' }} value={q} onChange={e => setQ(e.target.value)} />
       {m.people.length ? <PickList id="ncList" people={m.people} sel={sel} setSel={setSel} q={q.trim()} /> : <div className="picks" id="ncList">{EMPTY_PICK}</div>}
-      <div id="ncNameBox" className={n < 2 ? 'hidden' : ''}><label>단체방 이름 (선택)</label><input id="ncName" maxLength={30} placeholder="예: 지아 외가 식구들" value={name} onChange={e => setName(e.target.value)} /></div>
+      <div id="ncNameBox" className={n < 2 ? 'hidden' : ''}><label>단체방 이름 (선택)</label><input id="ncName" maxLength={30} placeholder="예: 외가 식구들" value={name} onChange={e => setName(e.target.value)} /></div>
       <button className="primary" id="ncGo" disabled={!n || busy} style={{ marginTop: 14 }} onClick={go}>{!n ? '대화 상대를 골라주세요' : n === 1 ? '채팅하기' : `단체방 만들기 (나 포함 ${n + 1}명)`}</button>
     </>
   );

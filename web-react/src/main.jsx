@@ -11,7 +11,7 @@ import * as Album from './Album.jsx';
 import * as Shell from './Shell.jsx';
 import * as Frame from './Frame.jsx';
 import { Install } from './Install.jsx';
-import { Screens, Legal } from './Onboarding.jsx';
+import { Screens, Legal, ConsentSheet } from './Onboarding.jsx';
 import * as ChatBits from './ChatBits.jsx';
 import { Viewer } from './Viewer.jsx';
 import { ActionsCtx } from './actions.js';
@@ -75,7 +75,7 @@ const SHEETS = { profile: Profile, settings: L('settings', 'Settings'), postMenu
   text: Shell.Text, chatBadge: Shell.ChatBadge, addBtn: Shell.AddBtn, wordmark: Shell.Wordmark,
   tabs: Shell.Tabs, topRight: Shell.TopRight, albumBar: Shell.AlbumBar, fab: Shell.Fab, panes: Shell.Panes, chatInput: Shell.ChatInput,
   modalFrame: Frame.ModalFrame, viewerFrame: Frame.ViewerFrame, chatBars: Frame.ChatBars, toasts: Frame.Toasts, appEnv: Frame.AppEnv,
-  screens: Screens, legal: Legal, install: Install,
+  screens: Screens, legal: Legal, consent: ConsentSheet, install: Install,
   todayTab: L('today', 'TodayTab'), todayCal: L('today', 'TodayCal'), growthHistory: L('today', 'GrowthHistory'), growthForm: L('today', 'GrowthForm'), weekPattern: L('today', 'WeekPattern'), logForm: L('today', 'LogForm'), logPicker: L('today', 'LogPicker'),
   feedTab: L('feedTab', 'FeedTab'), feedPicker: L('feedTab', 'FeedPicker'), bottle: L('feedTab', 'Bottle'), calTab: L('calendar', 'CalTab'), calTodo: L('calendar', 'TodoForm'), calDetail: L('calendar', 'EventDetail'), calEvent: L('calendar', 'EventForm'), healthAdd: L('calendar', 'HealthAdd'), healthDetail: L('calendar', 'HealthDetail') };
 // 화면 위에 뜨는 층들: 개발자 바 · 올리기 진행 바 · 스토리 보기 · 댓글 시트 · 사진/영상 편집기.
@@ -131,6 +131,7 @@ export function live(container, kind, o, actions) {
 // 화면을 한꺼번에 다시 그리기(본체 상태를 크게 바꾼 뒤): 모든 살아 있는 화면에 신호
 export function bumpAll() { for (let i = 1; i <= liveSeq; i++) bump('live' + i); }
 export { bump };
+export { setBabyName, withIga } from './babyName.js';
 export function unmountSheet(container) {
   const root = roots.get(container); if (!root) return;
   flushSync(() => root.unmount()); roots.delete(container);
@@ -140,7 +141,7 @@ export { setProfileOpener } from './profile.js';
 export { parseHash } from './Frame.jsx';
 export { runBack } from './backstack.js';
 export { chatBottom } from './chatShared.jsx';
-export const version = 'react-33';
+export const version = 'react-34';
 export * as chatData from './data/chatSync.js';   // 채팅 데이터 계층 (host.js에서 GiaReact.chatData로 씀)
 export * as feedData from './data/feedData.js';   // 피드 데이터 계층
 export * as familyData from './data/familyData.js';   // 가족 데이터 계층

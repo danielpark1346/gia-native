@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useLayoutEffect, Fragment } from 'react';
 import { useActions } from './actions.js';
 import { Avatar } from './Feed.jsx';
 import { VisPicker } from './Forms.jsx';
+import { babyName } from './babyName.js';
 
 // 알림·기타 바텀시트: 알림 설정·알림함, 신고·차단, 이름 변경, 프로필 사진, 댓글 공개범위, 공구,
 // 초대코드, 아이폰 안내, 알림 권유, 초대 수락, 관심온도, 모든 가족, 개발자 모드, 라디오
@@ -33,9 +34,21 @@ export function NotiSettings({ m }) {
       <div className="nlist">{m.rows.map(r => (
         <label key={r.k} className="nrow"><span className="nic">{r.ic}</span><span className="ntx"><b>{r.t}</b><small>{r.d}</small></span>
           <input type="checkbox" className="sw" data-k={r.k} checked={!!on[r.k]} disabled={m.disabled || !!busy[r.k]} onChange={e => toggle(r.k, e.target.checked)} /></label>))}</div>
+      {m.ad ? <AdConsent m={m.ad} /> : null}
       {m.active ? <button className="ghost danger" id="nAllOff" style={{ width: '100%', marginTop: 14 }} onClick={() => act.allOff()}>이 휴대폰 알림 모두 끄기</button> : null}
     </>
   );
+}
+
+// 광고성 정보 받기(선택) — 계정 단위 동의. 동의/철회 날짜를 보여줌(법: 동의 사실 확인)
+function AdConsent({ m }) {
+  const act = useActions();
+  const [on, setOn] = useState(m.on), [at, setAt] = useState(m.at), [busy, setBusy] = useState(false);
+  const flip = async v => { setOn(v); setBusy(true); const r = await act.ad(v); setBusy(false);
+    if (!r) setOn(!v); else { setOn(!!r.marketing); setAt(r.marketing_at ? new Date(r.marketing_at).toLocaleDateString('ko-KR') : ''); } };
+  return <div className="nlist" style={{ marginTop: 14 }}><label className="nrow" id="adRow"><span className="nic">🎁</span>
+    <span className="ntx"><b>광고성 정보 받기 <small className="muted">(선택)</small></b><small>공동구매·이벤트 등 광고 알림을 받아요{at ? ` · ${on ? '동의' : '철회'} ${at}` : ''}</small></span>
+    <input type="checkbox" className="sw" id="adSw" checked={!!on} disabled={busy} onChange={e => flip(e.target.checked)} /></label></div>;
 }
 
 /* ----- 알림함 ----- */
@@ -251,7 +264,7 @@ export function VisitHistory({ m }) {
   useEffect(() => { let dead = false; act.load().then(d => { if (!dead) setData(d); }); return () => { dead = true; }; }, []);
   return (
     <>
-      <H>🌡️ {m.nick}님의 지아 관심온도</H>
+      <H>🌡️ {m.nick}님의 {babyName()} 관심온도</H>
       <div className="vh-temp" style={{ '--gc': m.band.c }}><div className="vh-deg">{m.temp}°</div><div className="vh-band">{m.band.i} {m.band.t}</div><div className="vh-bar"><span style={{ width: m.temp + '%' }} /></div></div>
       {m.badges.length ? <div className="kings" style={{ justifyContent: 'center' }}>{m.badges.map(b => <Fragment key={b.cls}>{' '}<span className={'king ' + b.cls}>{b.i} {b.t}</span></Fragment>)}</div> : null}
       <div className="vh-stat"><div><b>{m.visits}</b><small>방문 횟수</small></div><div><b>{m.dur}</b><small>머문 시간</small></div></div>

@@ -39,7 +39,7 @@ async function checkPendingInvites() {   // 내 번호로 온, 아직 수락 안
     const list = Array.isArray(data) ? data : [];
     if (!list.length) return;
     const inv = list[0];
-    const fname = String(inv.baby_name || '가족').replace(/^박/, '');
+    const fname = String(inv.baby_first || inv.baby_name || '가족');
     const roleTxt = (inv.label || '').trim() || (inv.role === 'parent' ? '부모' : ((CHON[inv.chon ?? 99] && CHON[inv.chon ?? 99].n) || '가족'));
     return openReactSheet('pendingInvite', { key: inv.family_id, fname, role: roleTxt, count: list.length }, {
       accept: async () => { const { error } = await DB.rpc.acceptInvite({ p_family_id: inv.family_id });
@@ -105,7 +105,7 @@ function renderBabyNav() {
 }
 // 👑 모든 가족(테넌트) 목록에서 선택해 읽기 전용으로 진입
 async function openGodFamilies() {
-  if (!S.me || S.me.phone !== DEV_PHONE) return;
+  if (!S.me || !isDev()) return;
   // god 모드 켜기(서버 RLS 읽기 허용) — 아직 꺼져있으면
   if (!isGod()) { S.dev = { chon: 'god' }; LS.set('jia_dev', S.dev); try { await DB.rpc.setGod2(); } catch (_) {} applyRoleUI(); renderDevBar(); }
   return openReactSheet('godFamilies', { key: 'gf' }, {
@@ -488,7 +488,7 @@ async function reactSettings(page, arg) {
     m.page = 'menu';
     Object.assign(m, { nickname: S.me.nickname, phoneText: fmtPhone(S.me.phone), chonName: CHON[S.me.chon ?? 99].n,
       roleText: parent ? '부모 (모든 사진 보기·기록·사진 올리기)' : `${CHON[S.me.chon ?? 99].n}에게 공개된 사진을 볼 수 있어요`,
-      parent, babySub: S.babies.length > 1 ? `아기 ${S.babies.length}명` : S.fam.baby_name, admin: S.me.phone === '01030130317', standalone });
+      parent, babySub: S.babies.length > 1 ? `아기 ${S.babies.length}명` : S.fam.baby_name, admin: isDev(), standalone });
     Object.assign(A, {
       profile: () => openProfile(S.me.user_id), noti: () => openNotiSettings(),
       version: async () => isNative() ? { text: APP_VERSION, native: true } : { text: (await getSwVersion()) || APP_VERSION || '알 수 없음' },
@@ -555,5 +555,5 @@ function FAMILY_M() { return _FAMILY_M || (_FAMILY_M = GiaReact.models.createFam
     get isParent() { return isParent; },
     get ACTIVE_FAM() { return ACTIVE_FAM; }, set ACTIVE_FAM(v) { ACTIVE_FAM = v; },
     get babyAvatarFor() { return babyAvatarFor; },
-    get DEV_PHONE() { return DEV_PHONE; } })); }
+    get isDev() { return isDev; } })); }
 function babyNavModel(...a) { return FAMILY_M().babyNavModel(...a); }

@@ -15,7 +15,7 @@ for a in "$@"; do if [ "$a" = "--update" ]; then UPDATE=1; else ONLY+=("$a"); fi
 rm -rf /tmp/rtest; mkdir -p /tmp/rtest/react
 cp "$E2E"/fixtures/* /tmp/rtest/ 2>/dev/null; cp -r "$E2E/fixtures/stickers" /tmp/rtest/ 2>/dev/null
 cp -r "$WWW/icons" /tmp/rtest/icons; [ -d /tmp/rtest/stickers ] || cp -r "$WWW/stickers" /tmp/rtest/stickers
-cp "$APP/index.html" /tmp/rtest/react.html; cp "$APP/host.js" "$APP/host.js.map" /tmp/rtest/
+cp "$APP/index.html" /tmp/rtest/react.html; sed -i "s|\(<script defer src=\"host.js[^>]*></script>\)|\1<script defer src=\"testfam.js\"></script>|" /tmp/rtest/react.html; cp "$APP/host.js" "$APP/host.js.map" /tmp/rtest/
 cp "$APP/react/gia-react.js" /tmp/rtest/react/; cp -r "$APP/react/chunks" /tmp/rtest/react/chunks; cp -r "$APP/vendor" /tmp/rtest/vendor
 cp "$E2E/chrome.sh" /tmp/rtest/chrome.sh
 for t in "$E2E"/tests/rtest_*.py; do sed "s#executable_path='/usr/bin/google-chrome'#executable_path='/tmp/rtest/chrome.sh'#g" "$t" > "/tmp/$(basename "$t")"; done
