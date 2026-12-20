@@ -113,18 +113,15 @@ workflows:
         XCODE_WORKSPACE: "ios/App/App.xcworkspace"
         XCODE_SCHEME: "App"
       node: 20
-      # Xcode 26으로 고정 (2026-12-20 심사 거절: iPadOS 27.3 실행 즉시 종료)
-      # latest가 Xcode 27로 바뀌었는데, iOS 27 SDK로 빌드한 앱은 UIScene 생명주기를 안 쓰면 iOS 27에서 실행 즉시 꺼짐(애플 TN3187).
-      # Xcode 26으로 빌드하면 iOS 27에서도 예전처럼 실행됨. 애플이 Xcode 27 제출을 의무화하기 전에 UIScene(SceneDelegate)으로 옮겨야 함
-      xcode: 26.4
+      # Xcode 27(latest). iOS 27 SDK로 빌드한 앱은 UIScene 생명주기를 써야 켜짐(애플 TN3187) → 아래 'UIScene 적용' 단계가 처리
+      # (2026-12-20 심사 거절 원인: Xcode 27 빌드인데 UIScene 없음 → iPadOS 27.3에서 실행 즉시 종료)
+      xcode: latest
       cocoapods: default
     scripts:
       - name: npm install
         script: npm install
-      - name: "Xcode 버전 확인 (26이어야 함)"
-        script: |
-          xcodebuild -version
-          xcodebuild -version | head -1 | grep -q "Xcode 26" || { echo "Xcode 26이 아님 → iOS 27에서 실행 즉시 꺼질 수 있어 중단"; exit 1; }
+      - name: "Xcode 버전 확인"
+        script: xcodebuild -version
       - name: Add iOS platform
         script: npx cap add ios || true
       - name: Bump iOS deployment target to 15.0 (cap sync의 pod install 전에 필수)
@@ -195,6 +192,54 @@ workflows:
             perl -0pi -e 's/(var window: UIWindow\?)/$1\n\n    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {\n        NotificationCenter.default.post(name: .capacitorDidRegisterForRemoteNotifications, object: deviceToken)\n    }\n\n    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {\n        NotificationCenter.default.post(name: .capacitorDidFailToRegisterForRemoteNotifications, object: error)\n    }/' "$AD"
           fi
           echo "--- AppDelegate push 메서드 수(2여야 정상) ---"; grep -c "RemoteNotifications" "$AD"
+      - name: "UIScene 적용 (Xcode 27 필수 — 없으면 iOS 27에서 켜자마자 꺼짐)"
+        script: |
+          # 화면 담당(SceneDelegate) 추가: 새 파일 대신 AppDelegate.swift 끝에 붙임(프로젝트 파일 목록을 안 건드려도 됨)
+          AD="ios/App/App/AppDelegate.swift"
+          if ! grep -q "class SceneDelegate" "$AD"; then
+            cat >> "$AD" <<'SWIFT'
+
+          // UIScene 생명주기 (iOS 27 SDK 필수). 화면(Main.storyboard의 Capacitor 화면)은 Info.plist 설정으로 자동으로 붙음.
+          // 링크로 앱 열기·유니버설 링크가 이제 여기로 오므로 Capacitor(App 플러그인)에 그대로 넘김
+          class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+              var window: UIWindow?
+
+              func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
+                  if let url = connectionOptions.urlContexts.first?.url {
+                      _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, open: url, options: [:])
+                  }
+                  if let activity = connectionOptions.userActivities.first {
+                      _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, continue: activity, restorationHandler: { _ in })
+                  }
+              }
+
+              func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+                  for ctx in URLContexts {
+                      _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, open: ctx.url, options: [:])
+                  }
+              }
+
+              func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+                  _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, continue: userActivity, restorationHandler: { _ in })
+              }
+          }
+          SWIFT
+          fi
+          # Info.plist: 화면 하나짜리 장면 설정 (Main 스토리보드 = Capacitor 화면)
+          PLIST="ios/App/App/Info.plist"
+          /usr/libexec/PlistBuddy -c "Delete :UIApplicationSceneManifest" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :UIApplicationSceneManifest dict" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :UIApplicationSceneManifest:UIApplicationSupportsMultipleScenes bool false" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :UIApplicationSceneManifest:UISceneConfigurations dict" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :UIApplicationSceneManifest:UISceneConfigurations:UIWindowSceneSessionRoleApplication array" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :UIApplicationSceneManifest:UISceneConfigurations:UIWindowSceneSessionRoleApplication:0 dict" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :UIApplicationSceneManifest:UISceneConfigurations:UIWindowSceneSessionRoleApplication:0:UISceneConfigurationName string Default Configuration" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :UIApplicationSceneManifest:UISceneConfigurations:UIWindowSceneSessionRoleApplication:0:UISceneDelegateClassName string \$(PRODUCT_MODULE_NAME).SceneDelegate" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :UIApplicationSceneManifest:UISceneConfigurations:UIWindowSceneSessionRoleApplication:0:UISceneStoryboardFile string Main" "$PLIST"
+          echo "--- 확인 ---"
+          /usr/libexec/PlistBuddy -c "Print :UIApplicationSceneManifest" "$PLIST"
+          grep -n "class SceneDelegate\|func scene(" "$AD"
+          grep -q "class SceneDelegate" "$AD" || { echo "SceneDelegate 없음 → 중단"; exit 1; }
       - name: Pods
         script: cd ios/App && pod install
       - name: Set up code signing (인증서·프로파일 자동 생성)

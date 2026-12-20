@@ -128,6 +128,7 @@ async function serve(req, env, ctx, path, url) {
   const h = new Headers(r.headers);
   for (const [k, v] of Object.entries(CORS)) h.set(k, v);
   h.set('Cache-Control', 'private, max-age=31536000, immutable'); h.delete('Cache-Tag');
+  h.set('Accept-Ranges', 'bytes');   // 캐시가 잘라 준 답(206)에는 빠져 있음 → 아이폰 영상 컨트롤이 '오류'를 띄우지 않게 항상 붙임
   h.set('X-Media-Cache', r.headers.get('cf-cache-status') || 'NONE');   // 확인용: HIT면 캐시에서 줌
   return new Response(req.method === 'HEAD' ? null : r.body, { status: r.status, headers: h });
 }
