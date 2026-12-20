@@ -13,4 +13,4 @@
 - 안쪽(`export class Media`)은 경로 기준으로 1년 캐시(`public, max-age=31536000, immutable`), `Cache-Tag` = sha1(path).
 - 배포 metadata: `exports: { default: {type:'worker', cache:{enabled:false}}, Media: {type:'worker', cache:{enabled:true}} }`, `cache: {enabled:false, cross_version_cache:true}`.
 - 폰에는 `private` 로 바꿔서 줌. 응답 헤더 `X-Media-Cache: HIT|MISS` 로 확인.
-- Range(영상 건너뛰기)는 캐시가 전체 파일에서 잘라서 줌(206). `/admin/delete` 는 R2 삭제 + 캐시 purge(tag).
+- Range(영상 건너뛰기)는 캐시가 전체 파일에서 잘라서 줌(206). `/admin/delete` 는 R2 삭제 + 캐시 purge(tag). purge 는 반드시 캐시를 가진 Media 안에서 불러야 함(앞단에서 부르면 효과 없음) → `ctx.exports.Media.purge(paths)`. 2026-12-20 실제 삭제 시험 통과.

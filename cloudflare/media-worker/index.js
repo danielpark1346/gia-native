@@ -79,6 +79,11 @@ export class Media extends WorkerEntrypoint {
       'Content-Type': obj.httpMetadata?.contentType || typeOf(path), 'Content-Length': String(obj.size), ETag: obj.httpEtag,
       'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=31536000, immutable', 'Cache-Tag': await tagOf(path) } });
   }
+  // 캐시 지우기는 캐시를 가진 이 안쪽에서 불러야 효과가 있음(앞단에서 부르면 아무 일도 안 일어남)
+  async purge(paths) {
+    const r = await this.ctx.cache.purge({ tags: await Promise.all(paths.map(tagOf)) });
+    return { success: !!r?.success, errors: r?.errors || [] };
+  }
 }
 
 // 앞단: 서명 확인 → 안쪽 호출(캐시 거침) → 폰에는 '나만 1년 보관'으로
@@ -130,8 +135,16 @@ export default {
         if (!env.ADMIN_KEY || req.headers.get('X-Admin') !== env.ADMIN_KEY) return fail(403, 'forbidden');
         if (seg[1] === 'delete' && req.method === 'POST') {
           const { paths } = await req.json(); const ok = (paths || []).filter(okPath).slice(0, 1000);
-          if (ok.length) { await env.MEDIA.delete(ok); try { await ctx.cache.purge({ tags: await Promise.all(ok.map(tagOf)) }); } catch (_) {} }   // 캐시에서도 지움
-          return json({ deleted: ok.length });
+          let purged = null;
+          if (ok.length) {
+            await env.MEDIA.delete(ok);
+            purged = { success: true, errors: [] };   // 캐시에서도 지움 (태그는 한 번에 30개씩)
+            for (let i = 0; i < ok.length; i += 30) {
+              try { const r = await ctx.exports.Media.purge(ok.slice(i, i + 30)); if (!r.success) { purged = r; console.error('purge_fail', JSON.stringify(r.errors)); } }
+              catch (e) { purged = { success: false, errors: [String(e && e.message || e)] }; console.error('purge_fail', String(e)); }
+            }
+          }
+          return json({ deleted: ok.length, purged });
         }
         if (seg[1] === 'copy' && req.method === 'POST') {
           const { paths } = await req.json(); const res = { copied: 0, had: 0, missing: [] };
