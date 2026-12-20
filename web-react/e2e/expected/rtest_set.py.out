@@ -3,16 +3,16 @@ form:menu SAME 0 0
 dom:babies SAME 3856 3856
 form:babies SAME 0 0
 dom:baby:b1 DIFF 2933 2955
-  orig : option><option>2시간 30분</option><option>3시간</option><option>3시간 30분</option><option>4시간</option><option>4시간 30분</option><option>5시간</option></select><button class=primary id=fSave style=ar=0.0000;margin-top:12px;>저장</button><button class=danger id=bDel style=ar=0.0000;width:100%;margin-top:8px;paddin
-  react: option><option>2시간 30분</option><option>3시간</option><option>3시간 30분</option><option>4시간</option><option>4시간 30분</option><option>5시간</option><option>알림 없음</option></select><button class=primary id=fSave style=ar=0.0000;margin-top:12px;>저장</button><button class=danger id=bDel style=ar=0.0000;width:100%
+  orig : 0.0000;font-weight:400;font-size:12px;>(선택)</span></label><input id=fBirth type=date></input><label>수유 알림 간격</label><select id=fInt><option>2시간</option><option>2시간 30분</option><option>3시간</option><option>3시간 30분</option><option>4시간</option><option>4시간 30분</option><option>5시간</option></select><button
+  react: 0.0000;font-weight:400;font-size:12px;>(선택)</span></label><input id=fBirth type=date></input><label>수유 알림 간격</label><select id=fInt><option>알림 없음</option><option>2시간</option><option>2시간 30분</option><option>3시간</option><option>3시간 30분</option><option>4시간</option><option>4시간 30분</option><option>5시간</o
 form:baby:b1 SAME 59 59
 dom:baby:b2 DIFF 2933 2955
-  orig : option><option>2시간 30분</option><option>3시간</option><option>3시간 30분</option><option>4시간</option><option>4시간 30분</option><option>5시간</option></select><button class=primary id=fSave style=ar=0.0000;margin-top:12px;>저장</button><button class=danger id=bDel style=ar=0.0000;width:100%;margin-top:8px;paddin
-  react: option><option>2시간 30분</option><option>3시간</option><option>3시간 30분</option><option>4시간</option><option>4시간 30분</option><option>5시간</option><option>알림 없음</option></select><button class=primary id=fSave style=ar=0.0000;margin-top:12px;>저장</button><button class=danger id=bDel style=ar=0.0000;width:100%
+  orig : 0.0000;font-weight:400;font-size:12px;>(선택)</span></label><input id=fBirth type=date></input><label>수유 알림 간격</label><select id=fInt><option>2시간</option><option>2시간 30분</option><option>3시간</option><option>3시간 30분</option><option>4시간</option><option>4시간 30분</option><option>5시간</option></select><button
+  react: 0.0000;font-weight:400;font-size:12px;>(선택)</span></label><input id=fBirth type=date></input><label>수유 알림 간격</label><select id=fInt><option>알림 없음</option><option>2시간</option><option>2시간 30분</option><option>3시간</option><option>3시간 30분</option><option>4시간</option><option>4시간 30분</option><option>5시간</o
 form:baby:b2 SAME 49 49
 dom:baby:new DIFF 2833 2855
-  orig : option><option>2시간 30분</option><option>3시간</option><option>3시간 30분</option><option>4시간</option><option>4시간 30분</option><option>5시간</option></select><button class=primary id=fSave style=ar=0.0000;margin-top:12px;>추가</button></div>
-  react: option><option>2시간 30분</option><option>3시간</option><option>3시간 30분</option><option>4시간</option><option>4시간 30분</option><option>5시간</option><option>알림 없음</option></select><button class=primary id=fSave style=ar=0.0000;margin-top:12px;>추가</button></div>
+  orig : 0.0000;font-weight:400;font-size:12px;>(선택)</span></label><input id=fBirth type=date></input><label>수유 알림 간격</label><select id=fInt><option>2시간</option><option>2시간 30분</option><option>3시간</option><option>3시간 30분</option><option>4시간</option><option>4시간 30분</option><option>5시간</option></select><button
+  react: 0.0000;font-weight:400;font-size:12px;>(선택)</span></label><input id=fBirth type=date></input><label>수유 알림 간격</label><select id=fInt><option>알림 없음</option><option>2시간</option><option>2시간 30분</option><option>3시간</option><option>3시간 30분</option><option>4시간</option><option>4시간 30분</option><option>5시간</o
 form:baby:new SAME 46 46
 dom:invite DIFF 3579 3438
   orig : 한 사람만 들어올 수 있어요. 초대받은 가족은 본인 번호 인증으로 입장해요.</p><div class=row><input id=iPhone inputmode=numeric placeholder=010-0000-0000 type=tel></input><button class=ghost id=iPick style=ar=0.0000;flex:00auto;padding:0px14px;font-size:20px;display:none; title=연락처에서 불러오기 type=button>📇</button></div><div class=row

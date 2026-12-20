@@ -1,7 +1,9 @@
-options      : 2시간,2시간 30분,3시간,3시간 30분,4시간,4시간 30분,5시간,알림 없음
+options      : 알림 없음,2시간,2시간 30분,3시간,3시간 30분,4시간,4시간 30분,5시간
 before       : 180
 sent         : [0]
 reopen       : 0
 alarm on?    : False | 간격 표시용 180
 back on      : 210 | sent [0,210] | alarm True
+onb options  : 알림 없음,2시간,2시간 30분,3시간,3시간 30분,4시간,4시간 30분,5시간 | 기본 180
+onb feed     : 0
 errors []

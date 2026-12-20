@@ -155,10 +155,13 @@ async function createFamilyFlow({ phone, role, real, nick, av, babies: list, mar
         { p_baby_name: S.fam.baby_name, p_baby_birth: S.fam.baby_birth || null, p_feed_interval_min: intervalMin(), p_baby_gender: S.fam.baby_gender, p_baby_photo: path }
       );
       if (S.babies[0]) await DB.rpc.updateBaby({ p_id: S.babies[0].id, p_photo: path }); await loadFamily(); await loadBabies(); }); }
+    // 첫 아기 수유 알림 간격(가족 만들 때는 늘 3시간으로 만들어져서 여기서 반영. 0 = 알림 없음)
+    if (first.feed != null && first.feed !== 180) { try { if (!S.babies[0]) await loadBabies();
+      if (S.babies[0]) { await DB.rpc.updateBaby({ p_id: S.babies[0].id, p_feed_interval_min: first.feed }); await loadBabies(); } } catch (_) {} }
     // 추가 아기들
     for (const ex of list.slice(1)) { try {
       const { data: nid } = await DB.rpc.addBaby(
-        { p_first: ex.first, p_surname: ex.sur || null, p_gender: ex.gender, p_birth: ex.birth, p_feed_interval_min: ex.feed || 180 }
+        { p_first: ex.first, p_surname: ex.sur || null, p_gender: ex.gender, p_birth: ex.birth, p_feed_interval_min: ex.feed ?? 180 }
       );
       if (ex.photo && nid) await uploadBabyPhoto(ex.photo, path => DB.rpc.updateBaby({ p_id: nid, p_photo: path }));
     } catch (_) {} }
@@ -228,10 +231,10 @@ function loadAllBabies() { return FAMILY_DATA().loadAllBabies(); }   // 내가 �
 // 온보딩 전용: 아기 입력 모달(메모리에만 저장 → 가족 생성 시 일괄 반영)
 function openOnbBabyModal(onAdd) {
   openReactSheet('onbBaby', { key: 'obb' + Date.now(), isNew: true, baby: {}, defaultAvatar: { M: babyAvatarURI('M'), F: babyAvatarURI('F'), none: babyAvatarURI(null) },
-    intervals: [120, 150, 180, 210, 240, 270, 300].map(v => ({ v: String(v), t: hm(v) })) }, {
+    intervals: feedIntervals() }, {
     previewTheme: g => setBoy(g === 'M'),
     save: v => { if (!v.first) return toast('아기 이름을 입력해주세요');
-      const b = { first: v.first, sur: v.surname, gender: v.gender, birth: v.birth, photo: v.newFile, feed: v.interval || 180, img: v.newFile ? URL.createObjectURL(v.newFile) : babyAvatarURI(v.gender) };
+      const b = { first: v.first, sur: v.surname, gender: v.gender, birth: v.birth, photo: v.newFile, feed: v.interval ?? 180, img: v.newFile ? URL.createObjectURL(v.newFile) : babyAvatarURI(v.gender) };
       closeModal(); if (onAdd) onAdd(b); } });
   _modalThemeRestore = () => setBoy(false);   // 닫으면 테마 원복
   return;

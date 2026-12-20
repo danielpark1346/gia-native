@@ -13,6 +13,8 @@ function cmtBadge(max, side) {
     return max === -1 ? { cls: 'vb-all', text: '🔐 나만' } : { cls: vbClass(side), text: '🔒 ' + visShort(max) };
 }
 
+// 수유 알림 간격 목록 (아기 프로필·온보딩 공용). 0 = 알림 없음(간격은 서버에 그대로 남음)
+function feedIntervals() { return [{ v: '0', t: '알림 없음' }, ...[120, 150, 180, 210, 240, 270, 300].map(v => ({ v: String(v), t: hm(v) }))]; }
 function feedAlarmOn() { const b = currentBaby(); return !(b && b.feed_alarm === false); }
 function intervalMin() {
     return S.fam.feed_interval_min || 180;

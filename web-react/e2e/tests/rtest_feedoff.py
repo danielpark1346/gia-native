@@ -20,4 +20,10 @@ with sync_playwright() as p:
     pg.select_option('#fInt', '210'); pg.evaluate("() => document.querySelector('#fSave').click()"); pg.wait_for_timeout(300)
     pg.evaluate("() => settingsNav('baby', 'b1')"); pg.wait_for_timeout(300)
     print('back on      :', val(), '| sent', pg.evaluate("() => JSON.stringify(window._rpc.map(a => a.p_feed_interval_min))"), '| alarm', pg.evaluate("() => feedAlarmOn()"))
+    # 온보딩 아기 입력도 같은 목록 + '알림 없음' 고르면 0으로 넘어감
+    pg.evaluate("() => { closeModal(); window._onb = null; openOnbBabyModal(b => { window._onb = b.feed; }); }"); pg.wait_for_timeout(400)
+    print('onb options  :', opts(), '| 기본', val())
+    pg.fill('#fFirst', '하늘', force=True); pg.select_option('#fInt', '0')
+    pg.evaluate("() => { const x = document.querySelector('#fSave') || [...document.querySelectorAll('#sheet button.primary')].pop(); x && x.click(); }"); pg.wait_for_timeout(300)
+    print('onb feed     :', pg.evaluate("() => window._onb"))
     print('errors', errs[:3]); b.close()

@@ -44,7 +44,10 @@ SAME welcome
 SAME w-chip
 SAME w-empty
 SAME baby
-SAME b-sheet
+DIFF b-sheet
+    sheet at 2566
+      O: 0; font-size: 12px;">(선택)</span></label><input id="fBirth" type="date"><label>수유 알림 간격</label><select id="fInt"><option>2시간</option><option>2시간 30분</option><option>3시간</option><option>3시간 30분</option><option>4시간</option><option>4시간 30분</option><option>5시간</option></select><button class="primary" id="obbSave" style="mar
+      R: 0; font-size: 12px;">(선택)</span></label><input id="fBirth" type="date"><label>수유 알림 간격</label><select id="fInt"><option>알림 없음</option><option>2시간</option><option>2시간 30분</option><option>3시간</option><option>3시간 30분</option><option>4시간</option><option>4시간 30분</option><option>5시간</option></select><button class="primary" i
 SAME b-add1
 SAME b-add2
 SAME b-add3
