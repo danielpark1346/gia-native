@@ -133,6 +133,15 @@ async function removeUnshared(paths) {
   } catch (e) { console.warn('removeUnshared', e); }   // 확인이 안 되면 지우지 않음(안전 쪽)
 }
 // (← 06-story.js)
+function isIosApp() { try { const C = window.Capacitor; return !!(C && C.isNativePlatform && C.isNativePlatform() && C.getPlatform && C.getPlatform() === 'ios'); } catch (_) { return false; } }
+// 앨범 올리기 파일 고르기: 아이폰 앱(iOS 17+)은 원본(HEIC)을 받도록 → iOS가 JPEG로 바꾸면서 '찍은 날짜'를 지우는 걸 막음.
+// (iOS 17부터 앱 안에서 HEIC를 그대로 그릴 수 있음. 올릴 때는 지금처럼 JPEG로 줄여서 올림 → 화질·용량 같음)
+function mediaAccept() {
+  if (!isIosApp() || LS.get('gia_noheic', false)) return 'image/*,video/*';   // 이 폰에서 원본(HEIC)을 못 연 적이 있으면 예전 방식
+  const v = /OS (\d+)_/.exec(navigator.userAgent || ''); return v && +v[1] >= 17 ? 'image/*,image/heic,image/heif,video/*' : 'image/*,video/*';
+}
+// 편집·자르기로 새 파일이 되면 찍은 시각 정보가 사라지므로 원래 파일에서 읽어 붙여둠
+async function keepTaken(orig, nf) { if (!nf || !orig) return nf; try { nf._takenAt = orig._takenAt ?? await GiaReact.mediaTime.captureTime(orig); } catch (_) {} return nf; }
 // 채팅방에서는 진행 바를 입력창 바로 위에 붙임 → 키보드가 올라오고 내려갈 때 같이 움직임(키보드 뒤로 숨지 않게)
 function placeUpProg() {
   try {
@@ -159,7 +168,8 @@ function thumbPath(p) { return String(p).replace(/\.jpe?g$/i, '') + '-t.jpg'; }
 async function compress(file, max = 1600, q = 0.85, filter = '') {
   let src;
   try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
-  catch { src = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(file); }); }
+  catch { try { src = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(file); }); }
+    catch (e) { if (/hei[cf]/i.test(file.type || file.name || '')) { LS.set('gia_noheic', true); throw new Error('이 사진(HEIC)을 열 수 없어요. 사진을 다시 골라주세요'); } throw e; } }
   const sw = src.width, sh = src.height, r = Math.min(1, max / Math.max(sw, sh));
   const w = Math.round(sw * r), h = Math.round(sh * r);
   const c = document.createElement('canvas'); c.width = w; c.height = h;

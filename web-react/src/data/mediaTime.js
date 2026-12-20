@@ -51,6 +51,29 @@ export function exifTimeFromBytes(buf) {
   return null;
 }
 
+// 영상(아이폰): 'com.apple.quicktime.creationdate' 메타데이터 = 진짜 촬영 시각 (예: 2026-12-19T20:57:43+0900).
+// 아이폰은 앱에 영상을 넘길 때 복사본을 만들어 mvhd 시각이 '넘긴 시각'이 되므로 이걸 먼저 봄
+export function qtCreationDateFromBytes(buf) {
+  const key = 'com.apple.quicktime.creationdate', k0 = key.charCodeAt(0);
+  let found = false;
+  for (let i = 0; i + key.length < buf.length && !found; i++) {
+    if (buf[i] !== k0) continue; let j = 1; while (j < key.length && buf[i + j] === key.charCodeAt(j)) j++; if (j === key.length) found = true;
+  }
+  if (!found) return null;
+  // 메타데이터 값들 중 날짜 모양 글자(YYYY-MM-DDTHH:MM:SS±HHMM)를 찾음
+  let s = ''; for (let i = 0; i < buf.length; i++) { const c = buf[i]; s += c >= 32 && c < 127 ? String.fromCharCode(c) : '\u0001'; }
+  const re = /(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(Z|[+-]\d{2}:?\d{2})?/g; let m;
+  while ((m = re.exec(s))) {
+    const [y, mo, d, h, mi, se] = m.slice(1, 7).map(Number), z = m[7];
+    let t;
+    if (!z) t = new Date(y, mo - 1, d, h, mi, se).getTime();
+    else if (z === 'Z') t = Date.UTC(y, mo - 1, d, h, mi, se);
+    else { const o = /^([+-])(\d{2}):?(\d{2})$/.exec(z); t = Date.UTC(y, mo - 1, d, h, mi, se) - (o[1] === '-' ? -1 : 1) * (+o[2] * 60 + +o[3]) * 60000; }
+    if (ok(t)) return t;
+  }
+  return null;
+}
+
 // 영상: 'mvhd' 상자 찾기 → creation_time
 export function mvhdTimeFromBytes(buf) {
   const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
@@ -74,11 +97,13 @@ export async function captureTime(file) {
     const isVid = type.startsWith('video/') || /\.(mp4|mov|m4v|3gp)$/.test(name);
     if (isVid) {
       const head = await slice(file, 0, Math.min(file.size, 1 << 20));
-      let t = mvhdTimeFromBytes(head);
-      if (!t && file.size > 1 << 20) t = mvhdTimeFromBytes(await slice(file, Math.max(0, file.size - (4 << 20)), file.size));   // moov가 뒤에 있는 파일
-      return t;
+      const tail = file.size > 1 << 20 ? await slice(file, Math.max(0, file.size - (4 << 20)), file.size) : null;   // moov가 뒤에 있는 파일
+      return qtCreationDateFromBytes(head) ?? (tail && qtCreationDateFromBytes(tail)) ?? mvhdTimeFromBytes(head) ?? (tail && mvhdTimeFromBytes(tail)) ?? null;
     }
-    return exifTimeFromBytes(await slice(file, 0, Math.min(file.size, 256 << 10)));
+    const head = await slice(file, 0, Math.min(file.size, 256 << 10));
+    let t = exifTimeFromBytes(head);
+    if (!t && file.size > head.length && file.size <= 24 << 20) t = exifTimeFromBytes(await slice(file, 0, file.size));   // HEIC 등 정보가 뒤에 있는 사진
+    return t;
   } catch (_) { return null; }
 }
 

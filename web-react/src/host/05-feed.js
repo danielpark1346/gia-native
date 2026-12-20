@@ -45,7 +45,7 @@ function loadMorePosts() {
 
 
 // 찍은 시각(ISO) 또는 null
-async function takenAtOf(f) { try { const t = await GiaReact.mediaTime.captureTime(f); return t ? new Date(t).toISOString() : null; } catch (_) { return null; } }
+async function takenAtOf(f) { try { const t = (f && f._takenAt) || await GiaReact.mediaTime.captureTime(f); return t ? new Date(t).toISOString() : null; } catch (_) { return null; } }
 
 
 
@@ -256,10 +256,10 @@ function openPostEdit(id) {
   const p0 = S.posts.find(x => x.id === id);if (!p0) return;
   const photos = [...p0.post_photos].sort((a, b) => a.sort - b.sort);
   const removed = new Set();
-  return openReactSheet('postEdit', { key: 'pe' + id, photos: photos.map(ph => ({ id: ph.id, thumb: thumbOf(ph), vid: isVid(ph) })), date: p0.taken_on, today: dkey(new Date()),
+  return openReactSheet('postEdit', { key: 'pe' + id, photos: photos.map(ph => ({ id: ph.id, thumb: thumbOf(ph), vid: isVid(ph) })), date: p0.taken_on, today: dkey(new Date()), accept: mediaAccept(),
     caption: p0.caption || '', baby: (p0.category || 'baby') === 'baby', tags: p0.tags || [], tagEnv: reactTagEnv(), visEnv: VIS_ENV, maxVideoMB: MAX_VIDEO_MB,
     vis: { max: p0.max_chon ?? 99, side: p0.vis_side, peopleSel: (p0.allow_phones || []).length > 0 }, allow: p0.allow_phones || [], people: pickPeople(), poll: p0.poll, hadVotes: (p0.post_votes || []).length > 0 }, {
-    toast, who: whoCanSee, editPhoto: f => new Promise(ok => openPhotoEditor(f, blob => ok(editedFile(blob)))), trimVideo: f => new Promise(ok => openVideoTrimmer(f, nf => ok(nf || null))),
+    toast, who: whoCanSee, editPhoto: f => new Promise(ok => openPhotoEditor(f, blob => keepTaken(f, editedFile(blob)).then(ok))), trimVideo: f => new Promise(ok => openVideoTrimmer(f, nf => (nf ? keepTaken(f, nf) : Promise.resolve(null)).then(ok))),
     editExisting: pid => new Promise(async ok => { const ph = photos.find(p => p.id === pid); if (!ph) return ok(null);
       if (isVid(ph)) openVideoTrimmer(async () => { const { data, error } = await DB.storage.download(ph.path);
         if (error || !data) throw error || new Error('no data'); return new File([data], 'v.mp4', { type: data.type || 'video/mp4' }); }, nf => ok(nf || null));
@@ -275,6 +275,11 @@ function openPostEdit(id) {
         );
         if (error) throw error;
         if (!poll && hadVotes) await DB.postVotes.deleteByPostId(id);
+        // 날짜를 직접 바꿨으면 그 날짜가 우선: 사진별 찍은 시각을 비워서 앨범에서도 고른 날짜에 보이게
+        if (d.manualDate && photos.some(ph => ph.taken_at)) {
+          const { error: et } = await DB.rpc.clearPostTaken({ p_post: id });
+          if (et) toast('사진 날짜 바꾸기 실패: ' + et.message); else p0.post_photos.forEach(ph => { ph.taken_at = null; });
+        }
         if (removed.size) {
           const gone = photos.filter(ph => removed.has(ph.id));
           const { error: e2 } = await DB.postPhotos.deleteByIdIn([...removed]);
@@ -289,7 +294,7 @@ function openPostEdit(id) {
             const f = addFiles[i];
             if (f.type.startsWith('video/')) {
               setBtn(`영상 올리는 중... ${i + 1}/${addFiles.length}`);
-              const meta = await videoPoster(f), taken_at = await takenAtOf(f);
+              const meta = await videoPoster(f), taken_at = d.manualDate ? null : await takenAtOf(f);
               const ext = (f.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
               const vid = crypto.randomUUID(), path = `${dir}/${vid}.${ext}`;
               await uploadResumable(path, f, f.type || 'video/mp4', (a, t) => setBtn(`영상 ${i + 1}/${addFiles.length} · ${Math.floor(a / t * 100)}%`));
@@ -298,7 +303,7 @@ function openPostEdit(id) {
               newRows.push({ post_id: id, path, poster, kind: 'video', width: meta.w, height: meta.h, duration: meta.duration, sort: sort++, taken_at });
             } else {
               setBtn(`사진 올리는 중... ${i + 1}/${addFiles.length}`);
-              const path = `${dir}/${crypto.randomUUID()}.jpg`, taken_at = await takenAtOf(f);
+              const path = `${dir}/${crypto.randomUUID()}.jpg`, taken_at = d.manualDate ? null : await takenAtOf(f);
               const { w, h } = await uploadImage(f, path);
               newRows.push({ post_id: id, path, kind: 'image', width: w, height: h, sort: sort++, taken_at });
             }
@@ -374,9 +379,9 @@ function goToDay(k) {
 function openNewPost() {
   // 새 게시물 시트
   if (roGuard()) return;
-  return openReactSheet('newPost', { key: 'np' + Date.now(), today: dkey(new Date()), maxVideoMB: MAX_VIDEO_MB, capPh: `${shortName()}의 오늘, 우리 집 이야기를 남겨주세요 (#태그 가능)`,
+  return openReactSheet('newPost', { key: 'np' + Date.now(), today: dkey(new Date()), maxVideoMB: MAX_VIDEO_MB, accept: mediaAccept(), capPh: `${shortName()}의 오늘, 우리 집 이야기를 남겨주세요 (#태그 가능)`,
     tagEnv: reactTagEnv(), visEnv: VIS_ENV, vis: { max: LS.get('jia_vis', 99), side: LS.get('jia_vis_side', null) }, people: pickPeople(), allow: [] },
-    { toast, who: whoCanSee, visShort, dkey, editPhoto: f => new Promise(ok => openPhotoEditor(f, blob => ok(editedFile(blob)))), trimVideo: f => new Promise(ok => openVideoTrimmer(f, nf => ok(nf || null))), submit: reactNewPost });
+    { toast, who: whoCanSee, visShort, dkey, editPhoto: f => new Promise(ok => openPhotoEditor(f, blob => keepTaken(f, editedFile(blob)).then(ok))), trimVideo: f => new Promise(ok => openVideoTrimmer(f, nf => (nf ? keepTaken(f, nf) : Promise.resolve(null)).then(ok))), submit: reactNewPost });
 }
 // React 새 게시물 올리기 (기존 #upGo와 같은 순서·같은 문구). 실패하면 오류 문구를 돌려줌
 async function reactNewPost(d, setBtn) {
@@ -390,7 +395,7 @@ async function reactNewPost(d, setBtn) {
       const f = files[i];
       if (f.type.startsWith('video/')) {
         setBtn(`영상 준비 중... ${i + 1}/${files.length}`);
-        const meta = await videoPoster(f), taken_at = await takenAtOf(f);
+        const meta = await videoPoster(f), taken_at = d.manualDate ? null : await takenAtOf(f);
         const ext = (f.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
         const id = crypto.randomUUID(), path = `${dir}/${id}.${ext}`;
         await uploadResumable(path, f, f.type || 'video/mp4', (a, t) => setBtn(`영상 올리는 중 ${i + 1}/${files.length} · ${Math.floor(a / t * 100)}% (${fmtMB(a)} / ${fmtMB(t)})`));
@@ -399,7 +404,7 @@ async function reactNewPost(d, setBtn) {
         uploaded.push({ path, poster, kind: 'video', width: meta.w, height: meta.h, duration: meta.duration, sort: i, taken_at });
       } else {
         setBtn(`사진 올리는 중... ${i + 1}/${files.length}`);
-        const path = `${dir}/${crypto.randomUUID()}.jpg`, taken_at = await takenAtOf(f);
+        const path = `${dir}/${crypto.randomUUID()}.jpg`, taken_at = d.manualDate ? null : await takenAtOf(f);
         const { w, h } = await uploadImage(f, path);
         uploaded.push({ path, kind: 'image', width: w, height: h, sort: i, taken_at });
       }

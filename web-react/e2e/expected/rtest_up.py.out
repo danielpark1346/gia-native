@@ -32,9 +32,13 @@ E0 SAME 312 312
 F0 SAME 477 477
 F1 SAME 355 355
 F2 SAME | pendbar hidden | 
-G0 SAME 2780 2780
+G0 DIFF 2780 2802
+  orig : t-weight:400;font-size:12px;>(선택)</span></label><input id=fBirth type=date></input><label>수유 알림 간격</label><select id=fInt><option>2시간</option><option>2시간 30분</option><option>3시간</option><option>3시간 30분</option><option>4시간</option><option>4시간 30분</option><option>5시간</option></select><button class=pri
+  react: t-weight:400;font-size:12px;>(선택)</span></label><input id=fBirth type=date></input><label>수유 알림 간격</label><select id=fInt><option>알림 없음</option><option>2시간</option><option>2시간 30분</option><option>3시간</option><option>3시간 30분</option><option>4시간</option><option>4시간 30분</option><option>5시간</option></se
 Gboy SAME | True | 
-G1 SAME 2783 2783
+G1 DIFF 2783 2805
+  orig : t-weight:400;font-size:12px;>(선택)</span></label><input id=fBirth type=date></input><label>수유 알림 간격</label><select id=fInt><option>2시간</option><option>2시간 30분</option><option>3시간</option><option>3시간 30분</option><option>4시간</option><option>4시간 30분</option><option>5시간</option></select><button class=pri
+  react: t-weight:400;font-size:12px;>(선택)</span></label><input id=fBirth type=date></input><label>수유 알림 간격</label><select id=fInt><option>알림 없음</option><option>2시간</option><option>2시간 30분</option><option>3시간</option><option>3시간 30분</option><option>4시간</option><option>4시간 30분</option><option>5시간</option></se
 Gboy2 SAME | False | 
 errors SAME | [] | 
 log same: False

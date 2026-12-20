@@ -397,7 +397,6 @@ function addPendFiles(e) { const files = [...e.target.files].slice(0, 10); e.tar
 // → 열기 전에 권한을 확인해서, 꺼져 있으면 설정으로 안내. 처음이면 이때 아이폰 권한 창이 뜸.
 // 확인이 끝난 뒤엔(이번 실행 동안) 바로 엶. 확인을 기다리는 사이 아이폰이 촬영 화면을 막으면 한 번 더 누르면 열림
 let _camOk = false;
-function isIosApp() { try { const C = window.Capacitor; return !!(C && C.isNativePlatform && C.isNativePlatform() && C.getPlatform && C.getPlatform() === 'ios'); } catch (_) { return false; } }
 async function openChatCam() {
   const open = () => $('#chatCam').click();
   if (_camOk || !isIosApp() || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) return open();

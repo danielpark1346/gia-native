@@ -120,15 +120,14 @@ export function NewPost({ m }) {
       const known = ts.filter(Boolean);
       if (dsrc === 'edit') return;   // 직접 고른 날짜는 그대로
       if (known.length) { setDate(act.dkey(Math.min(...known))); setDsrc('exif'); return; }
-      const oldest = Math.min(...fs.map(f => f.lastModified || Date.now()));
-      if (oldest < Date.now() - 864e5) { setDate(act.dkey(oldest)); setDsrc('file'); } else { setDate(m.today); setDsrc('today'); }
+      setDate(m.today); setDsrc('today');   // 찍은 날짜 정보가 없으면(스크린캡처·받은 사진 등) 올린 날
     });
   };
   const dropFile = i => { const fs = files.filter((_, j) => j !== i); setFiles(fs); autoDate(fs); };   // ✕: 이 사진·영상은 안 올림
   const go = async () => {
     setBtn(''); setErr('');
     const tags = tagRef.current.get(cap);
-    const e = await act.submit({ files, caption: cap, date: files.length ? date : m.today, poll: readPoll(poll), vis, allow: m.people.filter(p => sel.includes(p.phone)).map(p => p.phone), ...tags }, t => setBtn(t));
+    const e = await act.submit({ files, caption: cap, date: files.length ? date : m.today, manualDate: dsrc === 'edit', poll: readPoll(poll), vis, allow: m.people.filter(p => sel.includes(p.phone)).map(p => p.phone), ...tags }, t => setBtn(t));
     if (e) { setErr(e); setBtn(null); setFailed(true); }
   };
   const who = vis.people
@@ -141,7 +140,7 @@ export function NewPost({ m }) {
   return (
     <>
       <div className="sheet-h"><h3>새 게시물</h3><Close /></div>
-      <label className="drop">📷 🎬 사진·영상 선택 (선택 · 여러 개 가능)<input id="upFiles" type="file" accept="image/*,video/*" multiple hidden onChange={pick} /></label>
+      <label className="drop">📷 🎬 사진·영상 선택 (선택 · 여러 개 가능)<input id="upFiles" type="file" accept={m.accept || 'image/*,video/*'} multiple hidden onChange={pick} /></label>
       <p className="muted" style={{ margin: '6px 2px 0' }}>사진·영상 없이 <b>글만</b> 올려도 돼요 ✍️</p>
       <FilePrev id="upPrev" files={files} attr="data-ei" onEdit={editFile} onX={dropFile} />
       <p className="muted" style={{ margin: '6px 2px 0' }}>영상 크기 제한 없어요. 큰 영상은 올라가는 데 시간이 걸리니 <b>와이파이</b>에서 올려주세요. 중간에 끊기면 같은 영상을 다시 고르면 이어서 올라가요.</p>
@@ -196,7 +195,7 @@ export function PostEdit({ m }) {
     const allow = m.people.filter(p => sel.includes(p.phone)).map(p => p.phone);
     if (vis.people && !allow.length) return setErr('볼 사람을 한 명 이상 선택해주세요');
     setBtn('');
-    const e = await act.save({ caption, taken_on: date || m.date, poll: pv, removed: [...removed], addFiles: add, vis, allow, ...tagRef.current.get(caption || '') }, t => setBtn(t));
+    const e = await act.save({ caption, taken_on: date || m.date, manualDate: dsrc === 'edit' && (date || m.date) !== m.date, poll: pv, removed: [...removed], addFiles: add, vis, allow, ...tagRef.current.get(caption || '') }, t => setBtn(t));
     if (e) { setErr(e); setBtn(null); }
   };
   const who = vis.people ? `선택한 ${sel.length}명만 볼 수 있어요: ${pickedNames(m, sel).join(', ') || '아직 없음'}`
@@ -212,7 +211,7 @@ export function PostEdit({ m }) {
           </div>))}</div>
         <p className="muted" style={{ margin: '6px 2px 0' }}>✕를 누르면 그 사진·영상만 게시물에서 빠져요.</p>
       </> : null}
-      <label className="drop" style={{ marginTop: 10 }}>➕ 사진·영상 추가 (여러 개 가능)<input id="peAdd" type="file" accept="image/*,video/*" multiple hidden onChange={pick} /></label>
+      <label className="drop" style={{ marginTop: 10 }}>➕ 사진·영상 추가 (여러 개 가능)<input id="peAdd" type="file" accept={m.accept || 'image/*,video/*'} multiple hidden onChange={pick} /></label>
       <FilePrev id="peAddPrev" files={add} attr="data-ai" onEdit={editAdd} onX={i => setAdd(a => a.filter((_, j) => j !== i))} />
       {(m.photos || []).length - removed.size + add.length > 0
         ? <DateLine id="peDate" date={date} setDate={setDate} max={m.today} src={dsrc} onPick={() => setDsrc('edit')} />

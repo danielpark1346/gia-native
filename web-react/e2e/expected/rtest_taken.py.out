@@ -1,0 +1,9 @@
+웹                새 글: image/*,video/*                          수정: image/*,video/*
+안드로이드 앱          새 글: image/*,video/*                          수정: image/*,video/*
+아이폰 앱 iOS18      새 글: image/*,image/heic,image/heif,video/*    수정: image/*,image/heic,image/heif,video/*
+아이폰 앱 iOS16      새 글: image/*,video/*                          수정: image/*,video/*
+찍은 시각 → {'original': '2026-11-03T05:05:09.000Z', 'edited': '2026-11-03T05:05:09.000Z', 'editedWithoutKeep': None}
+못 그림 → 이 사진(HEIC)을 열 수 없어요. 사진을 다시 골라주세요
+accept 전: image/*,image/heic,image/heif,video/* / 후: image/*,video/*
+날짜 안 바꾸고 저장 → []
+날짜 직접 바꾸고 저장 → ['rpc:clear_post_taken:{"p_post":"p0"}']
