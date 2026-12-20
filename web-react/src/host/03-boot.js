@@ -22,7 +22,8 @@ function hydrateCache() {
     if (Array.isArray(snap.overview)) S.overview = snap.overview;             // 다른 가족 스페이스 대화방
     if (Array.isArray(snap.famOut)) { S.famOut = new Set(snap.famOut); S.famLeftSelf = !!snap.famLeftSelf; }
     if (Array.isArray(snap.feeds)) S.feeds = snap.feeds;
-    if (snap.urls) S.urls = { ...snap.urls, ...S.urls };
+    // 저장해 둔 주소 복원 — 단, 옛 Supabase 저장소 주소는 버림(사진·영상은 이제 R2에서 받음. 옛 주소는 용량 초과로 막힐 수 있음)
+    if (snap.urls) { const keep = {}; for (const [k, v] of Object.entries(snap.urls)) if (v && !String(v.url || '').includes('/storage/v1/')) keep[k] = v; S.urls = { ...keep, ...S.urls }; }
     return true;
   } catch { return false; }
 }
@@ -394,7 +395,16 @@ const _readsNow = debounce(async () => { if (VFAM) return; await loadReads(); re
 const _rxNow = debounce(async () => { if (VFAM) return; await loadReactions(); renderChat(); }, 300);
 const _storiesNow = debounce(async () => { await loadStories(); if (!svState) renderStories(); }, 400);
 const _storyMetaNow = debounce(async () => { await loadStories(); }, 600);
-const _membersNow = debounce(async () => { await loadMembers(); renderHeader(); }, 400);
+// 가족이 새로 들어오거나 바뀌면: 명단 다시 받고 머리줄·피드(이름·좋아요 표시)도 다시 그림
+const _membersNow = debounce(async () => { await loadMembers(); renderHeader(); if (S.tab === 'album') renderAlbum(); }, 400);
+// 화면에 모르는 사람(명단에 없는 id)이 보이면 명단을 다시 받음 (백그라운드 중에 가족이 들어온 경우 등). 30초에 한 번까지
+function isMemberUid(u) { return !!(S.members && S.members[u]); }
+let _unknownAt = 0;
+function noteUnknownPeople(uids) {
+  if (!S.members || !uids || !uids.some(u => u && !S.members[u])) return false;
+  if (Date.now() - _unknownAt < 30000) return true;
+  _unknownAt = Date.now(); _membersNow(); return true;
+}
 const _cmtTimers = {};
 function onCmtPing(pid, tries = 0) {   // 그 게시물 댓글만 다시 받기(권한 검사됨) — 개수·펼친 목록 둘 다 맞춰짐
   const post = findPost(pid); if (!post) return;
@@ -436,7 +446,7 @@ function onFamPing(fid, p) {
 }
 function onFamRejoin(fid) {   // 연결이 끊긴 동안 놓쳤을 수 있는 것 다시 받기
   if (fid !== ACTIVE_FAM) { _overviewNow(); return; }
-  _msgSyncNow(); _readsNow(); _rxNow(); reloadPosts(); reloadLogs(); reloadEvents(); _storiesNow(); secSyncRT();
+  _msgSyncNow(); _readsNow(); _rxNow(); reloadPosts(); reloadLogs(); reloadEvents(); _storiesNow(); secSyncRT(); _membersNow();   // 끊긴 동안 들어온 가족도
 }
 function famTrack(meta) { Object.values(FAM_CH).forEach(ch => { try { ch.track(meta); } catch (_) {} }); }
 

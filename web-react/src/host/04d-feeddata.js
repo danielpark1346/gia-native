@@ -68,6 +68,8 @@ function FEED_M() { return _FEED_M || (_FEED_M = GiaReact.models.createFeed({
     get captionTags() { return captionTags; },
     get avUrl() { return avUrl; },
     get fmtTime() { return fmtTime; },
+    get noteUnknownPeople() { return noteUnknownPeople; },
+    get isMember() { return isMemberUid; },
     get canEdit() { return canEdit; },
     get vbClass() { return vbClass; },
     get visShort() { return visShort; },

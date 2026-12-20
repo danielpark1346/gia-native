@@ -181,15 +181,17 @@ const URL_TTL = 7 * 24 * 3600, URL_REUSE = 6 * 864e5;
 const _resigned = new Set();
 document.addEventListener('error', async e => {
   const el = e.target; if (!el || !(el.tagName === 'IMG' || el.tagName === 'VIDEO' || el.tagName === 'SOURCE')) return;
-  const src = el.currentSrc || el.getAttribute('src') || ''; const m = /\/storage\/v1\/(?:object|render\/image)\/sign\/photos\/([^?]+)/.exec(src);
+  const src = el.currentSrc || el.getAttribute('src') || '';
+  // 옛 Supabase 저장소 주소, 또는 R2(미디어 서버) 주소 /o/<경로>?e=..&s=..
+  const m = /\/storage\/v1\/(?:object|render\/image)\/sign\/photos\/([^?]+)/.exec(src) || /\/o\/([^?]+)\?e=\d+&s=/.exec(src);
   if (!m || !sb) return;
   let path = decodeURIComponent(m[1]); const wasThumb = /-t\.jpg$/i.test(path); if (wasThumb) path = path.replace(/-t\.jpg$/i, '.jpg');   // 썸네일이 깨졌으면 원본으로
   const keys = Object.keys(S.urls).filter(k => S.urls[k] && S.urls[k].url === src);
   const once = path + (wasThumb || src.includes('/render/image/') ? '|t' : '|o'); if (_resigned.has(once)) return; _resigned.add(once);   // 같은 파일·종류는 한 번만 (무한 반복 방지)
   try {
     const { data, error } = await DB.storage.createSignedUrl(path, URL_TTL);
-    if (error || !data || !data.signedUrl) {   // 파일 없음: 빈 주소로 두어 다시 부르지 않음 (영상은 첫 장면으로 대체됨)
-      keys.forEach(k => { S.urls[k] = { url: '', exp: Date.now() + 864e5 }; });
+    if (error || !data || !data.signedUrl) {   // 못 받음: 잠깐(10분) 빈 주소로 두어 같은 주소를 계속 부르지 않음 → 그 뒤엔 다시 시도 (일시적 서버 문제일 수 있음)
+      keys.forEach(k => { S.urls[k] = { url: '', exp: Date.now() + 600e3 }; }); setTimeout(() => _resigned.delete(once), 600e3);
       window.giaLogError && giaLogError('media', '파일 없음: ' + path, '', el.tagName); return;
     }
     const now = Date.now(); let fresh = data.signedUrl;

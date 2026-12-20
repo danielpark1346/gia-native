@@ -427,9 +427,11 @@ async function reactNewPost(d, setBtn) {
 
 
 
-function openLikers(pid) {
+async function openLikers(pid) {
   const p = S.posts.find(x => x.id === pid);if (!p) return;
-  const uids = likeUids(p.post_likes).filter(u => S.members[u]);
+  const all = likeUids(p.post_likes);
+  if (all.some(u => !S.members[u])) { try { await loadMembers(); renderHeader(); } catch (_) {} }   // 새로 들어온 가족이 명단에 없으면 먼저 받아옴
+  const uids = all.filter(u => S.members[u]);
   return openReactSheet('likers', { people: uids.map(personM) }, { profile: u => openProfile(u) });
 }
 

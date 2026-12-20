@@ -8,7 +8,10 @@ export function createFeed(deps) {
     const cmts = [...p.post_comments].filter(D.devCommentVis).sort((a, b) => a.created_at.localeCompare(b.created_at));
     const name = D.nameOf(p.created_by);
     const f = photos[0]; const ar = f?.width && f?.height ? Math.min(1.91, Math.max(0.8, f.width / f.height)) : 0.8;
-    const likeU = D.likeUids(p.post_likes); const likers = likeU.map(u => D.nameOf(u));
+    // 좋아요는 지금 가족 명단에 있는 사람만 셈·표시 (가족을 나간 사람·손님 계정은 '가족님'으로 안 보이게).
+    // 명단에 없는 사람이 있으면 명단을 다시 받음 → 방금 들어온 가족은 곧 이름으로 보임
+    const allLikeU = D.likeUids(p.post_likes); D.noteUnknownPeople(allLikeU);
+    const likeU = allLikeU.filter(u => D.isMember(u)); const likers = likeU.map(u => D.nameOf(u));
     const cat = p.category || 'baby';
     const capTags = D.captionTags(p.caption);
     const v = {
