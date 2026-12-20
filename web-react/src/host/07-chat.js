@@ -171,11 +171,13 @@ function openMsgSheet(mid, focus) {
   {
     const preview = text ? { kind: 'text', body: m.body } : m.kind === 'sticker' ? { kind: 'sticker', src: `stickers/${String(m.body || '01').replace(/[^0-9]/g, '').padStart(2, '0')}.webp` }
       : m.kind === 'file' ? { kind: 'file', name: m.file_name || '파일', size: m.file_size ? fmtMB(m.file_size) : '' } : { kind: 'media', src: m.kind === 'image' ? urlOf(m.media_path) : urlOf(m.media_poster) };
-    return openReactSheet('msgSheet', { key: mid, focus, mine, text, preview, meta: `${nameOf(m.created_by)} · ${fmtDate(dkey(m.created_at))} ${fmtTime(m.created_at)}${m.edited_at ? ' · 수정됨' : ''}`,
+    const fwd = canForward(m);
+    return openReactSheet('msgSheet', { key: mid, focus, mine, text, fwd, preview, meta: `${nameOf(m.created_by)} · ${fmtDate(dkey(m.created_at))} ${fmtTime(m.created_at)}${m.edited_at ? ' · 수정됨' : ''}`,
       emojis: RX, myRx, rx: rx.map(r => ({ ...personM(r.user_id), emoji: r.emoji })), seen: seen.map(personM), unseen: unseen.map(personM) }, {
       profile: u => openProfile(u),
       react: e => { react(mid, e); closeModal(); },
       reply: () => { startReply(mid); closeModal(); },
+      forward: () => { closeModal(); openForward(mid); },
       copy: async () => { try { await navigator.clipboard.writeText(m.body); toast('복사했어요'); } catch { toast('복사할 수 없어요'); } closeModal(); },
       edit: () => openReactSheet('msgEdit', { key: mid, body: m.body }, { save: async body => { const edited_at = new Date().toISOString();
         const { error } = await DB.messages.updateById({ body, edited_at }, mid); if (error) return toast('수정 실패: ' + error.message);
@@ -187,6 +189,32 @@ function openMsgSheet(mid, focus) {
     });
   }
 }
+
+// 전달하기 (카톡처럼): 원본 파일을 그대로 다시 씀 → 다시 올리지 않고 화질도 그대로.
+// 원본 메시지를 지워도 다른 메시지가 쓰는 파일은 지우지 않음(removeUnshared/서버 paths_in_use) → 전달된 사진은 안 깨짐
+const FWD_KINDS = ['text', 'image', 'video', 'file', 'sticker', 'post'];
+function canForward(m) { return !VFAM && !!m && FWD_KINDS.includes(m.kind || 'text') && !(m.kind === 'text' && !m.body) && !m.poll; }
+function forwardRow(m, room) {
+  const k = m.kind || 'text', row = { room, body: m.body || '' }; if (k !== 'text') row.kind = k;   // 글은 보낼 때처럼 kind 없이
+  if (k === 'image' || k === 'video' || k === 'file' || k === 'post') Object.assign(row, { media_path: m.media_path || null, media_poster: m.media_poster || null, width: m.width || null, height: m.height || null });
+  if (k === 'file') Object.assign(row, { file_name: m.file_name || null, file_size: m.file_size || null });
+  if (k === 'post') row.post_id = m.post_id || null;
+  if (row.media_poster == null) delete row.media_poster;
+  return row;
+}
+function openForward(mid) {
+  const m = S.allMsgs.find(x => x.id === mid) || S.msgs.find(x => x.id === mid); if (!canForward(m)) return;
+  return openReactSheet('postShare', { key: 'fw' + mid, title: '어디로 전달할까요?', rows: sendTargetRows(m.room), sendSvg: SVG.send }, { send: room => forwardTo(m, room) });
+}
+async function forwardTo(m, room) {
+  if (roGuard()) return;
+  closeModal();
+  const { data, error } = await DB.messages.insertSingle(forwardRow(m, room));
+  if (error) return toast('전달 실패: ' + (/media_not_allowed/.test(error.message) ? '이 파일은 전달할 수 없어요' : error.message));
+  if (!S.allMsgs.some(x => x.id === data.id)) { S.allMsgs.push(data); await signMsgMedia([data]); pickRoomMsgs(); renderChat(); }
+  toast(`${roomTitleOf(room)}(으)로 전달했어요`);
+}
+function roomTitleOf(room) { if (room.startsWith('dm:')) { const p = roomPeer(room); return p ? (p.nickname || '가족') : '대화방'; } return roomName(room); }
 
 function msgSnip(m) {
     return (m.kind === 'poll' || m.poll) ? ('📊 ' + (m.poll?.q || '투표')) : m.kind === 'image' ? '📷 사진' : m.kind === 'video' ? '🎬 영상' : m.kind === 'post' ? '📷 게시물' : m.kind === 'sticker' ? '😊 스티커' : m.kind === 'file' ? ('📄 ' + (m.file_name || '파일')) : m.kind === 'storyreply' ? ('💬 ' + (m.body || '스토리 답장')) : (m.body || '').slice(0, 100);

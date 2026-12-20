@@ -145,6 +145,18 @@ async function markRoomRead(room) {
 function pollModel(...a) { return CHAT_M().pollModel(...a); }
 // (← 07-chat.js)
 function roomAvModel(...a) { return CHAT_M().roomAvModel(...a); }
+// (← 05-feed.js)
+function avModel(...a) { return CHAT_M().avModel(...a); }
+// 보낼 곳 목록 (게시물 공유·메시지 전달 공용) — 채팅방 목록과 같은 순서(최근순·가족/사이드 우선), 아직 대화 안 한 가족은 1:1로 뒤에
+function sendTargetRows(exceptRoom) {
+  const subtitleOf = room => room === 'family' ? '가족 모두' : room === 'paternal' ? '친가(아빠쪽)' : room === 'maternal' ? '외가(엄마쪽)' : `단체방 · ${roomPhones(room).length}명`;
+  const rows = [], seen = new Set();
+  const dmRow = ph => { const m = personByPhone(ph); if (!m) return; seen.add(ph); const target = dmRoom(ph); if (target === exceptRoom) return; const name = m.nickname || '가족'; rows.push({ phone: ph, target, av: avModel(m.user_id), name, sub: '1:1 메시지', text: name + '1:1 메시지' }); };
+  inboxRooms().forEach(x => { if (x.room.startsWith('dm:')) { const peer = roomPeer(x.room); if (peer) dmRow(peer.phone); }
+    else if (x.room !== exceptRoom) { const name = roomName(x.room), sub = subtitleOf(x.room); rows.push({ room: x.room, target: x.room, roomAv: roomAvModel(x.room), name, sub, text: name + sub }); } });
+  otherPhones().filter(ph => !seen.has(ph)).forEach(dmRow);
+  return rows;
+}
 // (← 07-chat.js)
 function canSeeSideRoom(s) {
     return myChonEff() <= 1 && ((S.dev && !isGod()) ? (S.dev.chon === 0 || (S.dev.side || 'B') === 'B' || S.dev.side === s) : (realParent() || S.me?.side === 'B' || S.me?.side === s));

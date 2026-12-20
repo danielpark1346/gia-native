@@ -433,16 +433,7 @@ function openLikers(pid) {
 
 function openPostShare(id) {
   const p = S.posts.find(x => x.id === id);if (!p) return;
-  const ordered = inboxRooms();   // 채팅방 목록과 동일한 정렬(최근순·가족/사이드 우선)
-  const subtitleOf = room => room === 'family' ? '가족 모두' : room === 'paternal' ? '친가(아빠쪽)' : room === 'maternal' ? '외가(엄마쪽)' : `단체방 · ${roomPhones(room).length}명`;
-  {   // React 공유 시트 (Album.jsx PostShare) — 위와 같은 순서
-    const rows = [], seen = new Set();
-    const dmRow = ph => { const m = personByPhone(ph); if (!m) return; seen.add(ph); const name = m.nickname || '가족'; rows.push({ phone: ph, target: dmRoom(ph), av: avModel(m.user_id), name, sub: '1:1 메시지', text: name + '1:1 메시지' }); };
-    ordered.forEach(x => { if (x.room.startsWith('dm:')) { const peer = roomPeer(x.room); if (peer) dmRow(peer.phone); }
-      else { const name = roomName(x.room), sub = subtitleOf(x.room); rows.push({ room: x.room, target: x.room, roomAv: roomAvModel(x.room), name, sub, text: name + sub }); } });
-    otherPhones().filter(ph => !seen.has(ph)).forEach(dmRow);
-    return openReactSheet('postShare', { key: 'ps' + id, rows, sendSvg: SVG.send }, { send: room => sharePostTo(p, room) });
-  }
+  return openReactSheet('postShare', { key: 'ps' + id, rows: sendTargetRows(), sendSvg: SVG.send }, { send: room => sharePostTo(p, room) });
 }
 async function sharePostTo(p, room) {
   const photos = [...p.post_photos].sort((a, b) => a.sort - b.sort), f = photos[0];
@@ -547,8 +538,6 @@ function activeStoriesByPhone() {   // 전화번호별 활성 스토리(오래�
 // (← 05-feed.js)
 function popularTags() { const c = {}; S.posts.forEach(p => (p.tags || []).forEach(t => c[t] = (c[t] || 0) + 1)); return Object.entries(c).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko')).map(x => x[0]); }
 // (← 04b-people.js)
-// (← 07-chat.js)
-function avModel(...a) { return CHAT_M().avModel(...a); }
 // (← 04g-sheets.js)
 // (← 07-chat.js)
 function openPollVoters(pid) {

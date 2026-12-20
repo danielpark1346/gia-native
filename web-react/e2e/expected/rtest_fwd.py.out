@@ -1,0 +1,8 @@
+115 text OK 어디로 전달할까요? 5 {"room": "dm:01011112222-01033334444", "body": "마지막 내 메시지"}
+100 text OK 어디로 전달할까요? 5 {"room": "dm:01011112222-01033334444", "body": "안녕 지아 사진 봐 https://example.com/a. 좋다"}
+103 image OK 어디로 전달할까요? 5 {"room": "dm:01011112222-01033334444", "body": "", "kind": "image", "media_path": "u/p1.jpg", "width": 1080, "height": 1350}
+108 sticker OK 어디로 전달할까요? 5 {"room": "dm:01011112222-01033334444", "body": "7", "kind": "sticker"}
+109 file OK 어디로 전달할까요? 5 {"room": "dm:01011112222-01033334444", "body": "", "kind": "file", "media_path": "u/p5.jpg", "width": null, "height": null, "file_name": "출생신고서.pdf", "file_size
+poll btn False
+vfam btn False
+errors []

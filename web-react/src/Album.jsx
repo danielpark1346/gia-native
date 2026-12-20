@@ -115,7 +115,7 @@ export function PostShare({ m }) {
   const t = q.trim();
   return (
     <>
-      <div className="sheet-h"><h3>누구에게 보낼까요?</h3><button data-close="" onClick={() => act.close()}>✕</button></div>
+      <div className="sheet-h"><h3>{m.title || '누구에게 보낼까요?'}</h3><button data-close="" onClick={() => act.close()}>✕</button></div>
       <input id="psSearch" placeholder="이름 검색" style={{ margin: '6px 0 10px' }} value={q} onChange={e => setQ(e.target.value)} />
       <div className="picks sendlist" id="psList">
         {m.rows.map(r => (
