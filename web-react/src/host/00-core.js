@@ -178,6 +178,17 @@ const secSyncRT = debounce(() => { if (S.me) refreshSections(); }, 3500);   // �
 const URL_TTL = 7 * 24 * 3600, URL_REUSE = 6 * 864e5;
 /* 사진·영상 링크가 깨졌을 때(서명 만료·키 교체로 400) 한 번만 새로 서명해서 다시 붙임 — 화면 어디서든.
    파일이 정말 없으면 다시 요청하지 않게 표시(같은 깨진 주소를 계속 부르는 것 방지) */
+// 영상의 휴대폰 자체 전체화면(안드로이드 ⛶ / 아이폰 전체화면) 대신 우리 크게 보기로: 날짜·위치·저장이 보이고, 컨트롤이 내비게이션 바에 안 가림
+function _nativeFsToViewer(v) {
+  if (!v || v.tagName !== 'VIDEO') return;
+  try { if (document.fullscreenElement) document.exitFullscreen(); } catch (_) {}
+  try { if (v.webkitDisplayingFullscreen && v.webkitExitFullscreen) v.webkitExitFullscreen(); } catch (_) {}
+  if (v.closest('#viewer')) return;                                   // 이미 크게 보기 안이면 그대로 둠
+  const btn = v.closest('.vid') && v.closest('.vid').querySelector('.vx');
+  if (btn) setTimeout(() => btn.click(), 50);
+}
+document.addEventListener('fullscreenchange', () => { const el = document.fullscreenElement; if (el && el.tagName === 'VIDEO') _nativeFsToViewer(el); });
+document.addEventListener('webkitbeginfullscreen', e => _nativeFsToViewer(e.target), true);   // 아이폰: 영상 전체화면 시작
 const _resigned = new Set();
 document.addEventListener('error', async e => {
   const el = e.target; if (!el || !(el.tagName === 'IMG' || el.tagName === 'VIDEO' || el.tagName === 'SOURCE')) return;

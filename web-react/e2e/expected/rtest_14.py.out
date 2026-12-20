@@ -1,5 +1,5 @@
 header #babyChip SAME 1500 1500
-header #babyAge SAME | <small class="bage" id="babyAge">생후 12일</small> | 
+header #babyAge SAME | <small class="bage" id="babyAge">생후 13일</small> | 
 header #myAv SAME 178 178
 babymenu #babyMenu DIFF 4941 4939
   orig : <div class="babymenu" id="babyMenu"><div class="bm-sp">지아네 <span class="muted">· 내 가족</span></div><button class="bm on" data-bid="b1" type="button"><img alt="" src="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3
@@ -47,9 +47,9 @@ dm-head #chatHead SAME 808 808
 viewer #viewer DIFF 782 788
   orig : d="viewer"><div class="viewer-box" id="viewerBox"><img alt="" src="https://x/p1.jpg"><div class="viewer-date">12월 17일 (목)</div></div><div id="viewerNav"><button class="vnav prev" disabled="" id="vPrev">‹</button><button class="vnav next" id="vNext">›</button><
   react: d="viewer"><div class="viewer-box" id="viewerBox"><img alt="" src="https://x/p1.jpg"><div class="viewer-date">2026년 12월 17일 (목)</div></div><div id="viewerNav"><button class="vnav prev" disabled="" id="vPrev">‹</button><button class="vnav next" id="vNext">›</bu
-viewer-next #viewer DIFF 852 1008
-  orig : ass="viewer" id="viewer"><div class="viewer-box" id="viewerBox"><video autoplay="" controls="" playsinline="" poster="https://x/v21.jpg" src="https://x/p21.jpg"></video><div class="viewer-date">12월 17일 (목)</div></div><div id="viewerNav"><button class="vnav pre
-  react: ass="viewer" id="viewer"><div class="viewer-box" id="viewerBox"><video autoplay="" controls="" playsinline="" src="https://x/p21.jpg" style="max-height: calc(100dvh - 140px - var(--safe-t, 0px) - var(--safe-b, 0px)); margin-top: calc(56px + var(--safe-t, 0px))
+viewer-next #viewer DIFF 852 1080
+  orig : <div class="viewer" id="viewer"><div class="viewer-box" id="viewerBox"><video autoplay="" controls="" playsinline="" poster="https://x/v21.jpg" src="https://x/p21.jpg"></video><div class="viewer-date">12월 17일 (목)</div></div><div id="viewerNav"><button 
+  react: <div class="viewer" id="viewer"><div class="viewer-box" id="viewerBox"><video autoplay="" controls="" controlslist="nofullscreen noremoteplayback" disablepictureinpicture="" playsinline="" src="https://x/p21.jpg" style="max-height: calc(100dvh - 140px 
 viewer-x #viewer DIFF 712 45
   orig : <div class="viewer hidden" id="viewer"><div class="viewer-box" id="viewerBox"></div><div id="viewerNav"><button class="vnav prev" id="vPrev">‹</button><button class="vnav next" disabled="" i
   react: <div class="viewer hidden" id="viewer"></div>

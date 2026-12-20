@@ -9,7 +9,7 @@ import { useBack, BACK } from './backstack.js';
 const VID_FIT = { maxHeight: 'calc(100dvh - 140px - var(--safe-t, 0px) - var(--safe-b, 0px))', marginTop: 'calc(56px + var(--safe-t, 0px))', marginBottom: 'calc(84px + var(--safe-b, 0px))' };
 function VideoFull({ it }) {   // 크게 보기 영상: 썸네일 없으면 첫 장면으로
   const thumb = useVideoThumb(it.src, it.poster, null);
-  return <video key={it.src} src={it.src} poster={thumb || undefined} controls autoPlay playsInline style={VID_FIT} />;
+  return <video key={it.src} src={it.src} poster={thumb || undefined} controls controlsList="nofullscreen noremoteplayback" disablePictureInPicture autoPlay playsInline style={VID_FIT} />;   // 이미 크게 보기라 휴대폰 자체 전체화면(날짜·위치가 안 보이고 컨트롤이 내비바에 가림)은 안 씀
 }
 export function Viewer({ m }) {
   const act = useActions();
