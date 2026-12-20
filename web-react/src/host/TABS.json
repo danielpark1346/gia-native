@@ -1,0 +1,6 @@
+{
+  "album": ["05-feed.js", "06-story.js"],
+  "chat": ["07-chat.js"],
+  "today": ["08-today.js"],
+  "cal": ["09-calendar.js"]
+}

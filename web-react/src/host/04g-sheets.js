@@ -1,0 +1,149 @@
+// (← 05-feed.js)
+function renderViewerFrame() { GiaReact.live(document.getElementById('viewerSlot'), 'viewerFrame', { get: () => ({ key: 'vf', ...RF.viewer }) }, RF.viewerAct); }
+// (← 05-feed.js)
+function openViewer(src, opt = {}) {
+  const items = Array.isArray(src) ? src : [{ src, video: opt.video || false, name: opt.name || 'gia', poster: opt.poster || '' }];
+  S.viewed = { items, idx: Math.max(0, Math.min(items.length - 1, opt.idx || 0)) };
+  // React 뷰어 (web-react/src/Viewer.jsx)
+  RF.viewer = { open: true, v: { key: 'v' + Date.now(), idx: S.viewed.idx, items: items.map(it => ({ ...it, dateText: it.date ? fmtDate(it.date) : '' })) } };
+  RF.viewerAct = { shown: i => { S.viewed.idx = i; prefetchViewed(); }, save: () => saveMedia(), share: () => shareMedia(), close: () => closeViewer() };
+  renderViewerFrame();
+  return;
+}
+// (← 05-feed.js)
+function openPhotoEditor(src, onSave) {
+  const img = new Image(); img.crossOrigin = 'anonymous';
+  const objUrl = typeof src === 'string' ? null : URL.createObjectURL(src);
+  img.onload = () => (buildReact());
+  img.onerror = () => { toast('사진을 불러오지 못했어요'); if (objUrl) URL.revokeObjectURL(objUrl); };
+  img.src = typeof src === 'string' ? src : objUrl;
+
+  // React 편집기 (web-react/src/PhotoEditor.jsx)
+  function buildReact() {
+    const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img, 0, 0);
+    if (objUrl) URL.revokeObjectURL(objUrl);
+    const stickers = Array.from({ length: STK_N }, (_, i) => 'stickers/' + String(i + 1).padStart(2, '0') + '.webp');
+    const it = { key: 'p' + (++_lyN), kind: 'photoEditor', m: { key: 'pe', base: c, emoji: PED_EMOJI, colors: PED_COLORS, filters: PED_FILTERS, stickers },
+      act: { toast, save: onSave, close: () => { LY.ped = LY.ped.filter(x => x !== it); renderLayers(); } } };
+    LY.ped.push(it); renderLayers();   // 그릇(.ped)은 main.jsx Layers
+  }
+}
+// (← 05-feed.js)
+function editedFile(blob) {
+    return new File([blob], 'edit_' + Date.now() + '.jpg', { type: 'image/jpeg' });
+}
+// (← 05-feed.js)
+function pickPeople(exclude = []) {
+    return otherPhones().filter(p => !exclude.includes(p)).map(p => pickPerson(p)).filter(Boolean);
+}
+// (← 06-story.js)
+async function openVisitHistory(uids, m) {
+  const visits = uids.reduce((a, u) => a + (S.members[u]?.visit_count || 0), 0);
+  const active = uids.reduce((a, u) => a + (S.members[u]?.active_sec || 0), 0);
+  const seenTs = uids.map(u => S.members[u]?.last_seen).filter(Boolean).sort().pop();
+  const daysAway = seenTs ? Math.floor((Date.now() - seenTs) / 864e5) : null;
+  const pc = S.mstats ? mstat('posts', uids) : S.posts.filter(p => uids.includes(p.created_by)).length;
+  const cc = uids.reduce((a, u) => a + ((S.cmtByUid || {})[u] || 0), 0);
+  const lk = S.mstats ? mstat('likeGave', uids) : S.posts.reduce((a, p) => a + (p.post_likes || []).filter(l => uids.includes(l.user_id)).length, 0);
+  const sc = (S.stories || []).filter(s => uids.includes(s.created_by)).length;
+  const temp = giaTemp(visits, active, daysAway, pc, cc, lk, sc), band = tempBand(temp);
+  const lead = familyLeaders(), vk = lead.visitKing === m.phone, tk = lead.timeKing === m.phone;
+  {
+    const badges = FAM_BADGES.filter(d => m.phone && lead[d[0]] === m.phone).map(d => ({ cls: d[3], i: d[1], t: d[2] }));
+    const rank = giaRanking().map(r => ({ uid: r.uid, url: avUrl(r.uid) || '', av: nameOf(r.uid), name: r.nick || '가족', mine: r.phone === m.phone, temp: r.temp, band: tempBand(r.temp) }));
+    return openReactSheet('visitHistory', { key: m.phone + ':' + Date.now(), nick: m.nickname || '가족', temp, band, badges, visits, dur: fmtDur(active), rank }, {
+      open: u => { const mm = S.members[u]; if (mm) openVisitHistory(samePerson(u), mm); },
+      load: async () => {
+        let rows = []; try { const { data } = await DB.visitLog.selectByUserIdIn(uids); rows = data || []; } catch (_) {}
+        const now = Date.now();
+        const d7 = rows.filter(r => now - new Date(r.visited_at) < 7 * 864e5).length, d14 = rows.filter(r => { const g = now - new Date(r.visited_at); return g >= 7 * 864e5 && g < 14 * 864e5; }).length;
+        const note = daysAway != null && daysAway >= 7 ? { t: `🥀 ${daysAway}일째 안 왔어요 · ${GiaReact.withIga ? GiaReact.withIga(shortName()) : shortName() + '가'} 보고 싶대요`, c: '#E8893B' } : d7 >= 3 && d7 > d14 ? { t: '🔥 요즘 자주 와요!', c: '#FF5FA2' }
+          : d14 > 0 && d7 < d14 ? { t: '📉 요즘 좀 뜸해졌어요', c: '#E8893B' } : { t: '🙂 꾸준히 오고 있어요', c: '#49C17A' };
+        const byDay = {}; rows.forEach(r => { const k = dkey(r.visited_at); byDay[k] = (byDay[k] || 0) + 1; });
+        const days = Object.keys(byDay).sort().reverse().slice(0, 30).map(k => { const d = new Date(k + 'T00:00:00+09:00'); return { label: `${d.getMonth() + 1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]})`, n: byDay[k] }; });
+        return { note, days }; } }, true);
+  }
+}
+// (← 05-feed.js)
+function closeViewer() {
+  RF.viewer = { open: false };renderViewerFrame();S.mediaCache = {};
+}
+// (← 05-feed.js)
+async function saveMedia() {
+  const it = S.viewed.items[S.viewed.idx];
+  toast('저장 중...');
+  const CapP = window.Capacitor && window.Capacitor.Plugins;
+  const isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  const hasMedia = !!(isNative && CapP && CapP.Media && CapP.Filesystem);
+  try {
+    const f = await viewedFile();
+    if (hasMedia) {
+      // 네이티브: 캐시에 파일로 쓰고 → 갤러리에 저장. savePhoto가 끝난 뒤에만 성공 처리.
+      const b64 = await fileToB64(f);
+      const ext = it.video ? 'mp4' : 'jpg';
+      const w = await CapP.Filesystem.writeFile({ path: 'gia_' + Date.now() + '.' + ext, data: String(b64).split(',')[1], directory: 'CACHE' });
+      const albumIdentifier = await galleryAlbumId(CapP.Media);   // 안드로이드는 저장할 앨범을 꼭 정해야 함(없으면 'Album identifier required')
+      const opt = { path: w.uri, ...(albumIdentifier ? { albumIdentifier } : {}) };
+      if (it.video) await CapP.Media.saveVideo(opt);
+      else await CapP.Media.savePhoto({ ...opt, fileName: 'gia_' + Date.now() });
+      CapP.Filesystem.deleteFile({ path: w.uri.split('/').pop(), directory: 'CACHE' }).catch(() => {});
+      toast(it.video ? '영상을 갤러리에 저장했어요' : '사진을 갤러리에 저장했어요');
+      return;
+    }
+    if (isNative) {
+      // Media 플러그인이 없는 구버전 빌드 → 안내
+      toast('사진 저장은 최신 버전 앱에서 돼요. 앱을 업데이트해주세요.');
+      return;
+    }
+    // 웹: 다운로드
+    const u = URL.createObjectURL(f);
+    const a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 8000); toast('저장했어요');
+  } catch (e) {
+    console.error('[saveMedia]', e);
+    toast('저장 실패: ' + (e && e.message ? e.message : '다시 시도해주세요'));
+  }
+}
+// (← 05-feed.js)
+async function shareMedia() {
+  const it = S.viewed.items[S.viewed.idx];
+  if (it.post) return sharePostLink(it.post, it.pidx);   // 게시물 사진이면 바깥 공유버튼과 동일하게 공개 링크(그 사진 선택)로
+  const f = S.mediaCache[it.src];       // 미리 받아둔 파일 (null=진행중, false=실패, File=완료)
+  try {
+    if (f && navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f] }); return; } // 웹: 파일 즉시 공유(제스처 유지)
+  } catch (e) { if (e.name === 'AbortError') return; }
+  await nativeShare({ url: it.src, title: 'Gia 가족 앨범', text: `${shortName()} ${it.video ? '영상' : '사진'}` });   // 네이티브/폴백
+}
+// (← 07-chat.js)
+function reactPollVoters(key, poll, votes) {
+  const opts = poll.options.map(o => ({ text: o.text, people: [...new Map(votes.filter(v => v.option_id === o.id).map(v => [personOf(v.user_id), v.user_id])).values()].filter(u => S.members[u]).map(personM) }));
+  openReactSheet('pollVoters', { key, q: poll.q, opts }, { profile: u => openProfile(u) }, true);
+}
+// (← 05-feed.js)
+async function viewedFile() {
+  const { src, video, name } = S.viewed.items[S.viewed.idx];
+  if (S.mediaCache[src]) return S.mediaCache[src];
+  const blob = await (await fetch(src)).blob();
+  const ext = video ? (/webm/.test(blob.type) ? 'webm' : /quicktime|mov/.test(blob.type) ? 'mov' : 'mp4') : (/png/.test(blob.type) ? 'png' : 'jpg');
+  return (S.mediaCache[src] = new File([blob], `${(name || 'gia').replace(/[^\w.-]+/g, '_')}.${ext}`, { type: blob.type || (video ? 'video/mp4' : 'image/jpeg') }));
+}
+// (← 05-feed.js)
+async function galleryAlbumId(Media) {
+  if (!(window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'android')) return null;
+  if (_galleryAlbum) return _galleryAlbum;
+  const { path } = await Media.getAlbumsPath();
+  try { await Media.createAlbum({ name: 'Gia' }); } catch (_) {}   // 이미 있으면 실패해도 괜찮음
+  _galleryAlbum = String(path).replace(/\/$/, '') + '/Gia';
+  return _galleryAlbum;
+}
+// (← 05-feed.js)
+async function sharePostLink(id, pidx) {
+  const p = S.posts.find(x => x.id === id);
+  const url = WEB_ORIGIN + '/share.html?id=' + id + (pidx != null ? '&p=' + pidx : '');   // 비가족도 이 게시물만 볼 수 있는 공개 링크(선택 사진 포함)
+  const text = p?.caption ? p.caption : `${shortName()} 가족 앨범`;
+  await nativeShare({ title: `${shortName()} 가족 앨범`, text, url });
+}
+// (← 05-feed.js)
+// 갤러리 저장용 앨범: 안드로이드는 저장할 폴더를 꼭 정해야 함 → 앱 미디어 폴더 아래 'Gia' 폴더(없으면 만듦).
+// (플러그인 기본 모드에선 앨범 = getAlbumsPath() 아래 폴더, 저장 후 갤러리에 등록됨). 아이폰은 필요 없음(null)
+let _galleryAlbum = null;

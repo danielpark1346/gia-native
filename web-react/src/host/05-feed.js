@@ -1,8 +1,19 @@
 /* 피드·앨범 (게시물·사진/영상 링크·댓글·좋아요·업로드·공구) */
+// (← 00-core.js)
+const CAT = { baby: { tag: () => '#' + shortName(), name: () => shortName() }, daily: { tag: () => '#일상', name: () => '가족 일상' } };
+// (← 00-core.js)
+const STORY_BGS = [['#FF5FA2', '#B44CFF'], ['#FF9F40', '#FF5A2E'], ['#5AA9FF', '#7EDCE8'], ['#3DDC84', '#1FA2A8'], ['#FFD24A', '#FF8FA3'], ['#2b2b2b', '#555']];
+// (← 00-core.js)
+const STORY_RX = ['❤️', '😂', '😮', '😢', '👏', '🔥'];
+// (← 00-core.js)
+/* ===== 댓글 바텀시트 (인스타식: 올라와서 댓글 보고 맨 아래서 입력) ===== */
+let _cmtSheetPid = null;
+// (← 00-core.js)
+/* 사진·영상 올리기 (가족 누구나) */
+const MAX_VIDEO_MB = Infinity; // 앱 쪽 제한 없음 (실제 한도는 Supabase 저장소 설정)
 function focusCard(pid, block, hl) {
   FEED_FOCUS = { pid, block, hl, n: (FEED_FOCUS ? FEED_FOCUS.n : 0) + 1 };renderAlbum();return;
 }
-function renderViewerFrame() { GiaReact.live(document.getElementById('viewerSlot'), 'viewerFrame', { get: () => ({ key: 'vf', ...RF.viewer }) }, RF.viewerAct); }
 
 // 짧은 표시 라벨
 function visLabel(max_chon, vis_side) {
@@ -10,199 +21,33 @@ function visLabel(max_chon, vis_side) {
   return vis_side === 'P' ? (max_chon >= 99 ? '아빠쪽만' : `아빠쪽 ${base}`) : vis_side === 'M' ? (max_chon >= 99 ? '엄마쪽만' : `엄마쪽 ${base}`) : base;
 }
 
-function whoCanSee(maxChon, visSide) {
-  const byPhone = {};
-  Object.values(S.members).forEach(m => {
-    const ok = m.role === 'parent' || (m.chon <= maxChon && (!visSide || m.side === 'B' || m.side === visSide));
-    if (ok) byPhone[m.phone] = m.nickname || '새 가족';
-  });
-  return Object.values(byPhone);
-}
-// 👑 개발자 모드 = 읽기 전용: 어떤 쓰기도 막음(실수 전송 방지). 서버 정책도 타 가족 쓰기를 차단함.
-function roGuard() { if (isGod()) { try { toast('👑 보기 전용 모드예요 · 개발자 모드에선 작성·수정·삭제가 불가해요'); } catch (_) {} return true; } return false; }
 
-function canFeed() {
-    return isParent() || isGod() || ((S.dev && S.dev.chon !== 'god' ? S.dev.chon : (S.me?.chon ?? 99)) <= 2);
-}
 
-function isParent() {
-    return realParent() && !(S.dev && S.dev.chon !== 0 && !isGod());
-}
 
-function devVis(mc, vs) {
-    return !S.dev || isGod() || ((mc ?? 99) >= S.dev.chon && devSideOK(vs));
-}
 
-function devCommentVis(c) {
-    return !isBlockedUid(c.created_by) && (!S.dev || isGod() || devVis(c.max_chon, c.vis_side));
-}
 
-function shortName() {
-    return S.fam.baby_first || S.fam.baby_name || '아기';   // 저장된 이름 그대로 (성 떼기 같은 추측 안 함)
-}
 
-// 태어난 날 = 생후 0일
-function ageDays(k) {
-    return S.fam.baby_birth ? Math.round((Date.parse(String(k).slice(0,10)+'T00:00:00Z') - Date.parse(String(S.fam.baby_birth).slice(0,10)+'T00:00:00Z')) / 864e5) : null;
-}
 
 function renderAlbumBar() {   // 앨범 위쪽 줄 (Shell.jsx AlbumBar)
   GiaReact.live($('#albumBar'), 'albumBar', { get: () => ({ key: 'ab', view: S.albumView === 'grid' ? 'grid' : 'feed' }) }, { view: v => { S.albumView = v; LS.set('jia_albumview', v); renderAlbum(); reloadPosts(); mainTop(); }, cal: () => openAlbumCal() });
 }
-function focusChatIn() {
-  _chatFocusN++;renderChatInput();
-}   // 채팅 입력칸에 커서 (React는 ChatInput이 스스로)
 
 function postGallery(p) {
     return [...p.post_photos].sort((a, b) => a.sort - b.sort).map((ph, i) => ({ src: urlOf(ph.path), video: isVid(ph), poster: ph.poster ? urlOf(ph.poster) : '', name: 'gia_' + (p.taken_on || ''), date: p.taken_on, post: p.id, pidx: i }));
 }
 
-function openViewer(src, opt = {}) {
-  const items = Array.isArray(src) ? src : [{ src, video: opt.video || false, name: opt.name || 'gia', poster: opt.poster || '' }];
-  S.viewed = { items, idx: Math.max(0, Math.min(items.length - 1, opt.idx || 0)) };
-  // React 뷰어 (web-react/src/Viewer.jsx)
-  RF.viewer = { open: true, v: { key: 'v' + Date.now(), idx: S.viewed.idx, items: items.map(it => ({ ...it, dateText: it.date ? fmtDate(it.date) : '' })) } };
-  RF.viewerAct = { shown: i => { S.viewed.idx = i; prefetchViewed(); }, save: () => saveMedia(), share: () => shareMedia(), close: () => closeViewer() };
-  renderViewerFrame();
-  return;
-}
-function closeViewer() {
-  RF.viewer = { open: false };renderViewerFrame();S.mediaCache = {};
-}
-async function viewedFile() {
-  const { src, video, name } = S.viewed.items[S.viewed.idx];
-  if (S.mediaCache[src]) return S.mediaCache[src];
-  const blob = await (await fetch(src)).blob();
-  const ext = video ? (/webm/.test(blob.type) ? 'webm' : /quicktime|mov/.test(blob.type) ? 'mov' : 'mp4') : (/png/.test(blob.type) ? 'png' : 'jpg');
-  return (S.mediaCache[src] = new File([blob], `${(name || 'gia').replace(/[^\w.-]+/g, '_')}.${ext}`, { type: blob.type || (video ? 'video/mp4' : 'image/jpeg') }));
-}
-// 갤러리 저장용 앨범: 안드로이드는 저장할 폴더를 꼭 정해야 함 → 앱 미디어 폴더 아래 'Gia' 폴더(없으면 만듦).
-// (플러그인 기본 모드에선 앨범 = getAlbumsPath() 아래 폴더, 저장 후 갤러리에 등록됨). 아이폰은 필요 없음(null)
-let _galleryAlbum = null;
-async function galleryAlbumId(Media) {
-  if (!(window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'android')) return null;
-  if (_galleryAlbum) return _galleryAlbum;
-  const { path } = await Media.getAlbumsPath();
-  try { await Media.createAlbum({ name: 'Gia' }); } catch (_) {}   // 이미 있으면 실패해도 괜찮음
-  _galleryAlbum = String(path).replace(/\/$/, '') + '/Gia';
-  return _galleryAlbum;
-}
-async function saveMedia() {
-  const it = S.viewed.items[S.viewed.idx];
-  toast('저장 중...');
-  const CapP = window.Capacitor && window.Capacitor.Plugins;
-  const isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-  const hasMedia = !!(isNative && CapP && CapP.Media && CapP.Filesystem);
-  try {
-    const f = await viewedFile();
-    if (hasMedia) {
-      // 네이티브: 캐시에 파일로 쓰고 → 갤러리에 저장. savePhoto가 끝난 뒤에만 성공 처리.
-      const b64 = await fileToB64(f);
-      const ext = it.video ? 'mp4' : 'jpg';
-      const w = await CapP.Filesystem.writeFile({ path: 'gia_' + Date.now() + '.' + ext, data: String(b64).split(',')[1], directory: 'CACHE' });
-      const albumIdentifier = await galleryAlbumId(CapP.Media);   // 안드로이드는 저장할 앨범을 꼭 정해야 함(없으면 'Album identifier required')
-      const opt = { path: w.uri, ...(albumIdentifier ? { albumIdentifier } : {}) };
-      if (it.video) await CapP.Media.saveVideo(opt);
-      else await CapP.Media.savePhoto({ ...opt, fileName: 'gia_' + Date.now() });
-      CapP.Filesystem.deleteFile({ path: w.uri.split('/').pop(), directory: 'CACHE' }).catch(() => {});
-      toast(it.video ? '영상을 갤러리에 저장했어요' : '사진을 갤러리에 저장했어요');
-      return;
-    }
-    if (isNative) {
-      // Media 플러그인이 없는 구버전 빌드 → 안내
-      toast('사진 저장은 최신 버전 앱에서 돼요. 앱을 업데이트해주세요.');
-      return;
-    }
-    // 웹: 다운로드
-    const u = URL.createObjectURL(f);
-    const a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(u), 8000); toast('저장했어요');
-  } catch (e) {
-    console.error('[saveMedia]', e);
-    toast('저장 실패: ' + (e && e.message ? e.message : '다시 시도해주세요'));
-  }
-}
-async function shareMedia() {
-  const it = S.viewed.items[S.viewed.idx];
-  if (it.post) return sharePostLink(it.post, it.pidx);   // 게시물 사진이면 바깥 공유버튼과 동일하게 공개 링크(그 사진 선택)로
-  const f = S.mediaCache[it.src];       // 미리 받아둔 파일 (null=진행중, false=실패, File=완료)
-  try {
-    if (f && navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f] }); return; } // 웹: 파일 즉시 공유(제스처 유지)
-  } catch (e) { if (e.name === 'AbortError') return; }
-  await nativeShare({ url: it.src, title: 'Gia 가족 앨범', text: `${shortName()} ${it.video ? '영상' : '사진'}` });   // 네이티브/폴백
-}
 
-// more=true면 다음 페이지를 서버에서 더 가져와 이어붙이고, 아니면 지금 불러온 만큼 다시 로드
-// 피드 데이터(페이지·좋아요·투표·댓글·통계)는 web-react/src/data/feedData.js 가 맡음. 여기는 화면 연결만
-function FEED_DATA() {
-  return FEED_DATA.v || (FEED_DATA.v = GiaReact.feedData.createFeedData({
-    db: DB, st: S, me: () => S.me, personOf, onChange: id => rerenderCard(id), toast,
-  }));
-}
-async function loadPosts(more = false) {
-  const rows = await FEED_DATA().fetchPage({ more, view: S.albumView || LS.get('jia_albumview', 'feed') });
-  if (!rows) return;
-  if (!more) await FEED_DATA().loadStats();
-  const allPaths = S.postsRaw.flatMap(p => p.post_photos.flatMap(ph => [ph.path, ph.poster].filter(Boolean)));
-  const imgPaths = S.postsRaw.flatMap(p => p.post_photos.filter(ph => !isVid(ph)).map(ph => ph.path));
-  await Promise.all([signUrls(allPaths), signThumbs(imgPaths, 800)]);   // 원본(전체화면용)+피드 썸네일 동시 서명
-  S.posts = devFilter(S.postsRaw);
-  renderAlbum();
-  cacheSave();
-}
 
 function loadMorePosts() {
     return loadPosts(true);
 }
 
-async function signUrls(paths) {
-  const now = Date.now();
-  const need = [...new Set(paths.filter(p => !S.urls[p] || S.urls[p].exp < now))];
-  const batches = [];
-  for (let i = 0; i < need.length; i += 100) batches.push(need.slice(i, i + 100));
-  await Promise.all(batches.map(async b => {   // 순차 → 병렬로 서명 요청(로딩 속도 개선)
-    const { data } = await DB.storage.createSignedUrls(b, URL_TTL);
-    (data || []).forEach(d => { if (d.signedUrl) S.urls[d.path] = { url: d.signedUrl, exp: now + URL_REUSE }; });
-  }));
-}
 
-function urlOf(p) {
-    return S.urls[p]?.url || '';
-}
 
-// 피드·앨범·채팅 썸네일: 올릴 때 폰에서 만든 작은 사진(<원본>-t.jpg)을 서명해서 씀.
-// (예전엔 Supabase 이미지 변환을 써서 사용량 한도를 넘었음 → v362부터 변환 안 씀)
-// 썸네일이 없는 예전 사진은 원본으로 보임(dispUrl). 없다는 결과도 하루 기억해서 다시 묻지 않음.
-function thumbPath(p) { return String(p).replace(/\.jpe?g$/i, '') + '-t.jpg'; }
-async function signThumbs(paths, w) {
-  const now = Date.now(), key = p => `t${w}:${p}`;
-  const need = [...new Set((paths || []).filter(p => p && (!S.urls[key(p)] || S.urls[key(p)].exp < now)))];
-  for (let i = 0; i < need.length; i += 100) {
-    const b = need.slice(i, i + 100);
-    try {
-      const { data } = await DB.storage.createSignedUrls(b.map(thumbPath), URL_TTL);
-      const got = new Map((data || []).map(d => [d.path, d.signedUrl]));
-      b.forEach(p => { const u = got.get(thumbPath(p)); S.urls[key(p)] = u ? { url: u, exp: now + URL_REUSE } : { url: '', exp: now + 864e5 }; });
-    } catch (_) {}
-  }
-}
-// 사진 한 장 올리기: 원본(긴 변 max) + 썸네일(800px). 썸네일 실패는 무시(원본으로 보임)
-async function uploadImage(f, path, max = 1600, q = 0.85) {
-  const { blob, w, h } = await compress(f, max, q);
-  const { error } = await DB.storage.upload(path, blob); if (error) throw error;
-  try { const t = await compress(f, 800, 0.82); await DB.storage.upload(thumbPath(path), t.blob); } catch (_) {}
-  return { w, h };
-}
 // 찍은 시각(ISO) 또는 null
 async function takenAtOf(f) { try { const t = await GiaReact.mediaTime.captureTime(f); return t ? new Date(t).toISOString() : null; } catch (_) { return null; } }
 
-function dispUrl(p, w) {
-    return S.urls[`t${w}:${p}`]?.url || urlOf(p);
-}   // 썸네일 아직/실패면 원본
 
-function isVid(ph) {
-    return ph.kind === 'video';
-}
 
 function thumbOf(ph) {
     return isVid(ph) ? (ph.poster ? urlOf(ph.poster) : '') : urlOf(ph.path);
@@ -229,36 +74,13 @@ function normTag(t) {
     return String(t || '').replace(/^#+/, '').replace(/\s+/g, '').replace(/[^\p{L}\p{N}_]/gu, '').slice(0, 20);
 }
 
-function babyTagName() {
-    return shortName();
-}
 
-function isBabyTag(t) {
-    return t === babyTagName();
-}
 
-function captionTags(s) {
-    return [...String(s || '').matchAll(/#([\p{L}\p{N}_]{1,20})/gu)].map(m => m[1]);
-}
 
-function popularTags() { const c = {}; S.posts.forEach(p => (p.tags || []).forEach(t => c[t] = (c[t] || 0) + 1)); return Object.entries(c).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko')).map(x => x[0]); }
 
-function ggWon(n) {
-    return n == null ? '' : Number(n).toLocaleString('ko-KR') + '원';
-}
 
-function ggDday(g) {
-  if (!g.ends_at) return ''; const ms = new Date(g.ends_at) - Date.now(); if (ms <= 0) return '';
-  const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5);
-  return d >= 1 ? `D-${d}` : h >= 1 ? `${h}시간 남음` : '곧 마감';
-}
 
-function ggFam() {
-    return (typeof ACTIVE_FAM !== 'undefined' && ACTIVE_FAM) || S.me?.family_id || null;
-}
 
-function ggTrackLater(id, kind, place) { const k = id + kind + place; if (_ggT.has(k)) return; _ggT.add(k);
-  setTimeout(() => { try { DB.rpc.gongguTrack({ p_item: id, p_kind: kind, p_place: place, p_family: ggFam() }); } catch (_) {} }, 400); }
 async function ggOpenLink(g, place) {
   if (!g || !g.link) return;
   try { DB.rpc.gongguTrack({ p_item: g.id, p_kind: 'click', p_place: place, p_family: ggFam() }); } catch (_) {}
@@ -300,65 +122,18 @@ function albumModel() {
   return feedModel(groups, feedView ? 'feed' : 'grid');
 }
 
-// 앨범 보기: 사진마다 찍은 날(taken_at, 없으면 게시물 날짜)로 나눠 날짜 칸에 넣음.
-// 같은 날 안에서는 찍은 시각 순(최근 먼저), 찍은 시각을 모르면 게시물 순서. 피드 보기는 그대로 게시물 단위.
-function albumByShot(list) {
-  const dayOf = (p, ph) => ph.taken_at ? dkey(new Date(ph.taken_at)) : p.taken_on;
-  const parts = [];
-  for (const p of list) {
-    const photos = [...(p.post_photos || [])].sort((a, b) => a.sort - b.sort);
-    if (!photos.length) { parts.push({ p, day: p.taken_on, t: '', photos }); continue; }
-    const byDay = new Map();
-    photos.forEach(ph => { const d = dayOf(p, ph); if (!byDay.has(d)) byDay.set(d, []); byDay.get(d).push(ph); });
-    for (const [day, phs] of byDay) {
-      phs.sort((a, b) => (a.taken_at && b.taken_at) ? b.taken_at.localeCompare(a.taken_at) : 0);   // 최근에 찍은 것 먼저 (앨범 전체와 같은 방향)
-      parts.push({ p, day, t: phs.reduce((m, x) => (x.taken_at && x.taken_at > m ? x.taken_at : m), ''), photos: phs });
-    }
-  }
-  parts.sort((a, b) => (b.day || '').localeCompare(a.day || '') || b.t.localeCompare(a.t) || (b.p.created_at || '').localeCompare(a.p.created_at || ''));
-  // 한 게시물 전체가 한 날이면 원래 게시물 그대로, 나뉜 경우만 그 날 사진만 담은 복사본
-  return parts.map(x => x.photos.length === (x.p.post_photos || []).length && x.day === x.p.taken_on && !x.photos.some(ph => ph.taken_at)
-    ? x.p : { ...x.p, taken_on: x.day, post_photos: x.photos.map((ph, i) => ({ ...ph, sort: i, osort: ph.sort })) });
-}
 
-function isMyUid(uid) {
-    return personOf(uid) === S.me.phone;
-}
 
 function cvisText(max, side) {
     return (max === 99 && !side) ? '👪 전체' : max === 0 ? '🔒 엄마·아빠' : '🔒 ' + visLabel(max, side);
 }
 
-// 댓글 기본 공개범위: 최근 쓴 설정 → 없으면 내가 속한 쪽(아빠쪽/엄마쪽), 부부·양쪽은 전체
-function defaultCmtVis() {
-  // 처음엔 양가 전체. 한 번 바꾸면 그 뒤로는 본인이 고른 설정(범위·쪽)을 그대로 기억
-  const m = LS.get('jia_cmt_vis', null);
-  if (m !== null) return { max_chon: m, vis_side: LS.get('jia_cmt_vis_side', null) };
-  return { max_chon: 99, vis_side: null };
-}
 function saveCmtVisDefault(max, side) { LS.set('jia_cmt_vis', max); LS.set('jia_cmt_vis_side', side || null); }
 // React 댓글 공개범위 시트: 상한(원댓글·게시물)보다 넓은 선택지는 빼고 보여줌. 확인하면 ok(r)
 function openCommentVisR({ max, side, isReply, ceil }, ok) {
   let range = VIS_RANGE, sideL = VIS_SIDE, mx = max, sd = side;
   if (ceil) { range = VIS_RANGE.filter(o => !(+o.v > ceil.max)); if (mx > ceil.max) mx = ceil.max; if (ceil.side) { sideL = VIS_SIDE.filter(([v]) => v === ceil.side); sd = ceil.side; } }
   return openReactSheet('commentVis', { key: 'cv' + Date.now(), isReply, max: mx, side: sd, visEnv: { range, side: sideL } }, { who: whoCanSee, ok: r => { ok(r); closeModal(); } });
-}
-async function toggleChatVote(mid, optId) {
-  const m = S.allMsgs.find(x => x.id === mid); if (!m || !m.poll) return;
-  m.msg_votes = m.msg_votes || [];
-  const myP = S.me.phone, mineRows = m.msg_votes.filter(v => personOf(v.user_id) === myP);
-  const has = mineRows.some(v => v.option_id === optId);
-  if (has) {
-    m.msg_votes = m.msg_votes.filter(v => !(v.option_id === optId && personOf(v.user_id) === myP)); renderChat();
-    await DB.msgVotes.deleteByMessageIdOptionIdUserId(mid, optId, S.me.user_id); return;
-  }
-  if (!m.poll.multi && mineRows.length) {
-    m.msg_votes = m.msg_votes.filter(v => personOf(v.user_id) !== myP);
-    await DB.msgVotes.deleteByMessageIdUserId(mid, S.me.user_id);
-  }
-  m.msg_votes.push({ option_id: optId, user_id: S.me.user_id }); renderChat();
-  const { error } = await DB.msgVotes.insert({ message_id: mid, option_id: optId });
-  if (error) toast('투표 실패: ' + error.message);
 }
 /* ===== React 피드용 화면 모델: cardHTML과 같은 내용을 '데이터'로 만들어 React(web-react/src/Feed.jsx)에 넘김 ===== */
 function rerenderCard(id) {
@@ -373,21 +148,9 @@ function rerenderCard(id) {
   }
 }
 
-// 실시간 좋아요/댓글: 전체 리로드 대신 해당 게시물만 증분 업데이트 (동시접속 많아도 가벼움)
-function findPost(pid) {
-    return (S.postsRaw || []).find(x => x.id === pid) || S.posts.find(x => x.id === pid);
-}
 
 // 댓글 지연 로드: 클릭 시 그 게시물 댓글만 불러오기
 function loadPostComments(pid) { return FEED_DATA().loadComments(findPost(pid)); }
-function applyLikeRT(payload) {
-  const rec = (payload.new && Object.keys(payload.new).length) ? payload.new : payload.old; const pid = rec?.post_id;
-  const post = pid && findPost(pid); if (!post) return;
-  post.post_likes = post.post_likes || [];
-  if (payload.eventType === 'DELETE') post.post_likes = post.post_likes.filter(l => l.user_id !== rec.user_id);
-  else if (!post.post_likes.some(l => l.user_id === rec.user_id)) post.post_likes.push({ user_id: rec.user_id });
-  rerenderCard(pid);
-}
 function applyCommentRT(payload) {
   const rec = (payload.new && Object.keys(payload.new).length) ? payload.new : payload.old; const pid = rec?.post_id;
   const post = pid && findPost(pid); if (!post) return;
@@ -403,15 +166,6 @@ function applyCommentRT(payload) {
     if (post.post_comments.some(c => c._pending && c.body === rec.body && (c.parent_id || null) === (rec.parent_id || null) && c.created_by === rec.created_by)) return;
     const ex = post.post_comments.find(c => c.id === rec.id); if (ex) Object.assign(ex, rec); else post.post_comments.push(rec);
   }
-  rerenderCard(pid);
-}
-function applyVoteRT(payload) {
-  const rec = (payload.new && Object.keys(payload.new).length) ? payload.new : payload.old; const pid = rec?.post_id;
-  const post = pid && findPost(pid); if (!post) return;
-  post.post_votes = post.post_votes || [];
-  const same = v => v.option_id === rec.option_id && v.user_id === rec.user_id;
-  if (payload.eventType === 'DELETE') post.post_votes = post.post_votes.filter(v => !same(v));
-  else if (!post.post_votes.some(same)) post.post_votes.push({ option_id: rec.option_id, user_id: rec.user_id });
   rerenderCard(pid);
 }
 function toggleVote(pid, optId) { return FEED_DATA().toggleVote(S.posts.find(x => x.id === pid), optId); }
@@ -560,27 +314,7 @@ function openPostEdit(id) {
       setTimeout(() => focusCard(id, 'center', 0), 100);
       return null; } });
 }
-function openPhotoEditor(src, onSave) {
-  const img = new Image(); img.crossOrigin = 'anonymous';
-  const objUrl = typeof src === 'string' ? null : URL.createObjectURL(src);
-  img.onload = () => (buildReact());
-  img.onerror = () => { toast('사진을 불러오지 못했어요'); if (objUrl) URL.revokeObjectURL(objUrl); };
-  img.src = typeof src === 'string' ? src : objUrl;
 
-  // React 편집기 (web-react/src/PhotoEditor.jsx)
-  function buildReact() {
-    const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img, 0, 0);
-    if (objUrl) URL.revokeObjectURL(objUrl);
-    const stickers = Array.from({ length: STK_N }, (_, i) => 'stickers/' + String(i + 1).padStart(2, '0') + '.webp');
-    const it = { key: 'p' + (++_lyN), kind: 'photoEditor', m: { key: 'pe', base: c, emoji: PED_EMOJI, colors: PED_COLORS, filters: PED_FILTERS, stickers },
-      act: { toast, save: onSave, close: () => { LY.ped = LY.ped.filter(x => x !== it); renderLayers(); } } };
-    LY.ped.push(it); renderLayers();   // 그릇(.ped)은 main.jsx Layers
-  }
-}
-
-function editedFile(blob) {
-    return new File([blob], 'edit_' + Date.now() + '.jpg', { type: 'image/jpeg' });
-}
 
 /* =========================================================
  *  영상 자르기 (앞뒤 트리밍) — 선택 구간을 재생하며 녹화해 저장
@@ -637,26 +371,6 @@ function goToDay(k) {
   };
   setTimeout(tryScroll, 50);
 }
-/* 큰 파일: 이어 올리기(TUS). 끊겨도 같은 파일을 다시 고르면 이어서 올라감 */
-async function uploadResumable(path, file, contentType, onProgress) {
-  if (!window.tus) { const { error } = await DB.storage.upload2(path, file, { contentType, cacheControl: '31536000' }); if (error) throw error; return; }
-  const { data: { session } } = await DB.auth.getSession();
-  await new Promise((resolve, reject) => {
-    const up = new tus.Upload(file, {
-      endpoint: SUPABASE_URL.replace('.supabase.co', '.storage.supabase.co') + '/storage/v1/upload/resumable',
-      retryDelays: [0, 2000, 5000, 10000, 20000, 30000],
-      headers: { authorization: `Bearer ${session.access_token}`, apikey: SUPABASE_ANON_KEY },
-      uploadDataDuringCreation: true, removeFingerprintOnSuccess: true,
-      metadata: { bucketName: 'photos', objectName: path, contentType, cacheControl: '31536000' },
-      chunkSize: 6 * 1024 * 1024,
-      onError: err => { const st = err?.originalResponse?.getStatus?.(); const body = err?.originalResponse?.getBody?.() || '';
-        reject(new Error(st === 413 || /size|exceed|too large/i.test(body) ? 'TOO_LARGE' : (body || err.message || String(err)))); },
-      onProgress: (sent, total) => onProgress && onProgress(sent, total),
-      onSuccess: resolve,
-    });
-    up.findPreviousUploads().then(prev => { if (prev.length) up.resumeFromPreviousUpload(prev[0]); up.start(); });
-  });
-}
 function openNewPost() {
   // 새 게시물 시트
   if (roGuard()) return;
@@ -705,100 +419,17 @@ async function reactNewPost(d, setBtn) {
     return '업로드 실패: ' + (/TOO_LARGE|size|large|413/i.test(m) ? tooLargeMsg : /mime|type/i.test(m) ? '지원하지 않는 형식이에요 (mp4·mov·webm, jpg·png)' : m);
   }
 }
-// 영상 첫 장면을 썸네일로
-function videoPoster(file) {
-  return new Promise(resolve => {
-    const v = document.createElement('video'); const url = URL.createObjectURL(file);
-    let done = false; const finish = r => { if (done) return; done = true; URL.revokeObjectURL(url); resolve(r); };
-    v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
-    setTimeout(() => finish({ w: v.videoWidth || 720, h: v.videoHeight || 1280, duration: v.duration || null }), 8000);
-    v.onloadedmetadata = () => { v.currentTime = Math.min(0.5, (v.duration || 1) / 3); };
-    v.onloadeddata = () => setTimeout(() => { if (!done && v.videoWidth) v.onseeked(); }, 2500);   // 일부 안드로이드: 장면 이동(seeked)이 안 와서 썸네일이 빠지던 문제 → 지금 장면으로라도
-    v.onseeked = () => {
-      try {
-        const r = Math.min(1, 1080 / Math.max(v.videoWidth, v.videoHeight));
-        const c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * r); c.height = Math.round(v.videoHeight * r);
-        c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
-        c.toBlob(b => finish({ blob: b, w: v.videoWidth, h: v.videoHeight, duration: v.duration }), 'image/jpeg', 0.8);
-      } catch { finish({ w: v.videoWidth, h: v.videoHeight, duration: v.duration }); }
-    };
-    v.onerror = () => finish({ w: 720, h: 1280, duration: null });
-  });
-}
-async function compress(file, max = 1600, q = 0.85, filter = '') {
-  let src;
-  try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
-  catch { src = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(file); }); }
-  const sw = src.width, sh = src.height, r = Math.min(1, max / Math.max(sw, sh));
-  const w = Math.round(sw * r), h = Math.round(sh * r);
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const ctx = c.getContext('2d');
-  if (filter) { try { ctx.filter = filter; } catch (_) {} }   // 선택한 필터를 사진에 구워넣기
-  ctx.drawImage(src, 0, 0, w, h);
-  const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', q));
-  return { blob, w, h };
-}
 
-function feedStartFn() { if (!BT.start) { BT.start = Date.now(); BT.lastAt = Date.now(); LS.set('jia_bf', BT); renderTimers(); renderBottleUI(); } }
-function feedResetFn() { if (BT.start && !confirm('진행 중인 수유를 취소할까요?')) return; BT = T0(); LS.set('jia_bf', BT); renderTimers(); renderBottleUI(); }
-async function feedSaveFn() {
-  commitSide();
-  const hasBreast = BT.L + BT.R >= 5, hasBottle = BT.botOn || BT.B >= 5;
-  if (!hasBreast && !hasBottle) { BT = T0(); LS.set('jia_bf', BT); renderTimers(); renderBottleUI(); openFeedPicker(); return; }
-  const started_at = new Date(BT.start).toISOString(), ended_at = new Date().toISOString(), vis = 99; // 수유는 가족 모두 공개(상세만 비공개)
-  const rows = [];
-  if (hasBreast) rows.push({ max_chon: vis, kind: 'breast', started_at, ended_at, left_sec: Math.round(BT.L), right_sec: Math.round(BT.R), detail: BT.last });
-  if (hasBottle) { const botEnd = BT.B > 0 ? new Date(BT.start + Math.round(BT.B) * 1000).toISOString() : ended_at;
-    rows.push({ max_chon: vis, kind: BT.botKind || 'formula', amount_ml: BT.botMl || null, started_at, ended_at: botEnd }); }
-  if (S.babyId) rows.forEach(r => r.baby_id = S.babyId);
-  const { error } = await DB.babyLogs.insert(rows);
-  if (error) return toast('저장 실패: ' + error.message);
-  const parts = []; if (hasBreast) parts.push(`모유 ${hm((BT.L + BT.R) / 60)}`); if (hasBottle) parts.push(`${KINDS[BT.botKind || 'formula'].name}${BT.botMl ? ' ' + BT.botMl + 'ml' : ''}`);
-  toast(`수유 완료 · ${parts.join(' + ')} 🍼`); BT = T0(); LS.set('jia_bf', BT); renderTimers(); renderBottleUI(); loadFeeds(); loadDay();
-}
 
-/* =========================================================
- *  프로필 (인스타 스타일)
- * ========================================================= */
-function avUrl(uid) { const ph = S.members[uid]?.phone || (S.phoneOf && S.phoneOf[uid]); let m = S.members[uid] || (ph && S.memByPhone && S.memByPhone[ph]); let p = m?.avatar_path;
-  if (!p && ph) p = Object.values(S.members).find(x => x.phone === ph && x.avatar_path)?.avatar_path;
-  return p ? urlOf(p) : ''; }
 
 function openLikers(pid) {
   const p = S.posts.find(x => x.id === pid);if (!p) return;
   const uids = likeUids(p.post_likes).filter(u => S.members[u]);
   return openReactSheet('likers', { people: uids.map(personM) }, { profile: u => openProfile(u) });
 }
-function fullness() { const last = S.feeds[0]; if (!last) return 0;
-  const r = (Date.now() - new Date(last.started_at)) / 6e4 / intervalMin(); return Math.max(0, Math.min(100, Math.round((1 - r / 1.2) * 100))); }
-async function uploadHealthFiles(pend, onStep) {
-  const out = [];
-  for (let i = 0; i < pend.length; i++) {
-    const p = pend[i]; onStep && onStep(i + 1, pend.length);
-    if (p.type === 'pdf') {
-      const path = `${S.me.user_id}/health/${crypto.randomUUID()}.pdf`;
-      await uploadResumable(path, p.file, 'application/pdf');
-      out.push({ path, name: p.name, type: 'pdf' });
-    } else {
-      const { blob } = await compress(p.file, 2048, 0.9);
-      const path = `${S.me.user_id}/health/${crypto.randomUUID()}.jpg`;
-      const { error } = await DB.storage.upload(path, blob);
-      if (error) throw error;
-      out.push({ path, name: p.name, type: 'image' });
-    }
-  }
-  return out;
-}
-async function signPhoto(path, ttl = 6 * 3600) { try { const { data } = await DB.storage.createSignedUrl(path, ttl); return data?.signedUrl || ''; } catch (_) { return ''; } }
 
-function personOf(uid) {
-    return S.members[uid]?.phone || (S.phoneOf && S.phoneOf[uid]) || uid;
-}
 
-// 좋아요를 '사람(전화번호)' 기준으로 중복 제거 — 한 사람이 기기 여러 대여도 1개로 집계
-function likeUids(pl) { return FEED_DATA().likeUids(pl); }
 
-function iLiked(pl) { return FEED_DATA().iLiked(pl); }
 
 function openPostShare(id) {
   const p = S.posts.find(x => x.id === id);if (!p) return;
@@ -812,21 +443,6 @@ function openPostShare(id) {
     otherPhones().filter(ph => !seen.has(ph)).forEach(dmRow);
     return openReactSheet('postShare', { key: 'ps' + id, rows, sendSvg: SVG.send }, { send: room => sharePostTo(p, room) });
   }
-}
-// 통합 공유: ①Capacitor Share 플러그인(네이티브 공유시트, 재빌드 후) → ②웹 공유 API → ③클립보드 복사
-async function nativeShare({ title, text, url }) {
-  try { if (isNative()) { const SH = Cap.Plugins && Cap.Plugins.Share; if (SH && SH.share) { await SH.share({ title, text, url, dialogTitle: '공유' }); return true; } } }
-  catch (e) { if (e && /cancel|abort/i.test((e.message || '') + (e.name || ''))) return true; }
-  try { if (navigator.share) { await navigator.share({ title, text, url }); return true; } }
-  catch (e) { if (e && e.name === 'AbortError') return true; }
-  try { if (url) { await navigator.clipboard.writeText(url); toast('링크를 복사했어요 📋 붙여넣어 공유하세요', 4000); return true; } } catch (_) {}
-  toast('이 기기는 공유를 지원하지 않아요'); return false;
-}
-async function sharePostLink(id, pidx) {
-  const p = S.posts.find(x => x.id === id);
-  const url = WEB_ORIGIN + '/share.html?id=' + id + (pidx != null ? '&p=' + pidx : '');   // 비가족도 이 게시물만 볼 수 있는 공개 링크(선택 사진 포함)
-  const text = p?.caption ? p.caption : `${shortName()} 가족 앨범`;
-  await nativeShare({ title: `${shortName()} 가족 앨범`, text, url });
 }
 async function sharePostTo(p, room) {
   const photos = [...p.post_photos].sort((a, b) => a.sort - b.sort), f = photos[0];
@@ -859,17 +475,7 @@ async function setAvatarFromUrl(src) {
   } catch (e) { toast('실패: ' + (e.message || e)); }
 }
 
-function pickPeople(exclude = []) {
-    return otherPhones().filter(p => !exclude.includes(p)).map(p => pickPerson(p)).filter(Boolean);
-}
 
-function firstUrlOf(raw) { const m = (raw || '').match(URL_RE); return m ? toHref(m[0].replace(/[.,!?)\]}]+$/, '')) : null; }
-async function getLinkPreview(url) {
-  if (url in S_ogCache) return S_ogCache[url];
-  try { const { data, error } = await DB.edge.linkPreview({ body: { url } }); S_ogCache[url] = error ? null : data; }
-  catch { S_ogCache[url] = null; }
-  return S_ogCache[url];
-}
 // 알림을 눌러 들어왔을 때 해당 탭으로
 // 특정 게시물로 이동 + 강조 (피드에 없으면 더 불러오며 찾기)
 function goToPost(pid, openCmt) {
@@ -882,71 +488,96 @@ function goToPost(pid, openCmt) {
   setTimeout(tryScroll, 300);
 }
 
-/* 화면 계산 feed → src/models/feed.js (처음 쓸 때 한 번 만듦) */
-var _FEED_M = null;   // var: 시작 직후 다른 파일에서 먼저 불려도 되게
-function FEED_M() { return _FEED_M || (_FEED_M = GiaReact.models.createFeed({
-    get S() { return S; },
-    get reactEnv() { return reactEnv; },
-    get FEED_FOCUS() { return FEED_FOCUS; }, set FEED_FOCUS(v) { FEED_FOCUS = v; },
-    get ageDays() { return ageDays; },
-    get fmtDate() { return fmtDate; },
-    get ageLabel() { return ageLabel; },
-    get isVid() { return isVid; },
-    get urlOf() { return urlOf; },
-    get dispUrl() { return dispUrl; },
-    get FEED_SLOT_EVERY() { return FEED_SLOT_EVERY; },
-    get devCommentVis() { return devCommentVis; },
-    get nameOf() { return nameOf; },
-    get likeUids() { return likeUids; },
-    get captionTags() { return captionTags; },
-    get avUrl() { return avUrl; },
-    get fmtTime() { return fmtTime; },
-    get canEdit() { return canEdit; },
-    get vbClass() { return vbClass; },
-    get visShort() { return visShort; },
-    get babyTagName() { return babyTagName; },
-    get clock() { return clock; },
-    get firstUrlOf() { return firstUrlOf; },
-    get pollModel() { return pollModel; },
-    get iLiked() { return iLiked; },
-    get isMyUid() { return isMyUid; },
-    get isGod() { return isGod; },
-    get personM() { return personM; },
-    get shortAgo() { return shortAgo; },
-    get isParent() { return isParent; },
-    get cmtBadge() { return cmtBadge; },
-    get defaultCmtVis() { return defaultCmtVis; },
-    get _cmtRev() { return _cmtRev; }, set _cmtRev(v) { _cmtRev = v; },
-    get canFeed() { return canFeed; },
-    get shortName() { return shortName; },
-    get WD() { return WD; },
-    get Lullaby() { return Lullaby; },
-    get Radio() { return Radio; },
-    get RADIO_LOADING() { return RADIO_LOADING; }, set RADIO_LOADING(v) { RADIO_LOADING = v; },
-    get FT() { return FT; },
-    get petState() { return petState; },
-    get PET() { return PET; },
-    get fullness() { return fullness; },
-    get _petKey() { return _petKey; }, set _petKey(v) { _petKey = v; },
-    get _petSay() { return _petSay; }, set _petSay(v) { _petSay = v; },
-    get nextFeedAt() { return nextFeedAt; },
-    get ago() { return ago; },
-    get hm() { return hm; },
-    get BT() { return BT; }, set BT(v) { BT = v; },
-    get sideSec() { return sideSec; },
-    get SL() { return SL; }, set SL(v) { SL = v; },
-    get KINDS() { return KINDS; },
-    get FW() { return FW; }, set FW(v) { FW = v; },
-    get fwEnd() { return fwEnd; }, set fwEnd(v) { fwEnd = v; },
-    get dkey() { return dkey; },
-    get intervalMin() { return intervalMin; },
-    get ggTrackLater() { return ggTrackLater; },
-    get ggDday() { return ggDday; },
-    get ggWon() { return ggWon; },
-    get LS() { return LS; },
-    get CP_NOTICE() { return CP_NOTICE; } })); }
 function cardModel(...a) { return FEED_M().cardModel(...a); }
 function feedSlotModel(...a) { return FEED_M().feedSlotModel(...a); }
 function feedModel(...a) { return FEED_M().feedModel(...a); }
 function cmtModel(...a) { return FEED_M().cmtModel(...a); }
-function feedTabModel(...a) { return FEED_M().feedTabModel(...a); }
+// (← 00-core.js)
+// React 피드 버튼 → 기존 동작 함수 (좋아요는 바로 화면 반영 후 서버 저장)
+const feedActions = {
+  ggBuy: i => ggOpenLink((S.gg || [])[+i], 'feed'), cpOpen: i => ggOpenLink((S.cp || [])[+i], 'feed'), gonggu: i => openGonggu(+i || 0),
+  longPress: (id, idx) => { const p = S.posts.find(x => x.id === id); if (!p) return; const photos = [...p.post_photos].sort((a, b) => a.sort - b.sort); if (!photos.length) return;
+    openMediaSheet(p, photos[Math.max(0, Math.min(photos.length - 1, idx))]); },
+  like: (id, force) => toggleLike(id, !!force),
+  comments: id => openPostComments(id),
+  menu: id => openPostMenu(id),
+  share: id => openPostShare(id),
+  xshare: id => sharePostLink(id),
+  likers: id => openLikers(id),
+  vote: (id, opt) => toggleVote(id, opt),
+  pollVoters: id => openPollVoters(id),
+  tag: c => { S.albumFilter = c; renderAlbum(); mainTop(); toast(c === 'baby' ? `#${babyTagName()} 게시물만 보는 중` : `#${c.slice(2)} 게시물만 보는 중`); },
+  openViewer: (id, idx) => { const p = S.posts.find(x => x.id === id); if (p) openViewer(postGallery(p), { idx: Math.max(0, idx || 0) }); },
+  gridOpen: (date, i) => openDateGallery(date, +i),
+  gridText: pid => { S.albumView = 'feed'; LS.set('jia_albumview', 'feed'); renderAlbum(); focusCard(pid, 'start', 1600); },
+  loadMore: () => loadMorePosts(),
+};
+// (← 02-ui.js)
+function renderFilter() {
+  const save = S.albumFilter;
+  const items = [['all', '#전체'], ['baby', '#' + esc(babyTagName())], ...popularTags().map(t => ['t:' + t, '#' + esc(t)])];
+  if (save.startsWith('t:') && !items.some(i => i[0] === save)) S.albumFilter = 'all';
+  {   // React 필터 줄 (Album.jsx Filter). esc는 React가 알아서 하므로 원래 글자로
+    const raw = [['all', '#전체'], ['baby', '#' + babyTagName()], ...popularTags().map(t => ['t:' + t, '#' + t])];
+    const its = raw.map(([k, t]) => { S.albumFilter = k; const n = S.posts.filter(matchFilter).length; S.albumFilter = save; return { k, t, n, on: save === k }; });
+    S.albumFilter = items.some(i => i[0] === save) ? save : 'all';
+    GiaReact.live($('#albumFilter'), 'filter', { get: () => ({ key: 'f', items: its }) }, { pick: k => { S.albumFilter = k; renderAlbum(); mainTop(); } });
+    return;
+  }
+}
+// (← 01-util.js)
+function openDateGallery(date, idx) {
+  // 날짜 구분 없이 앨범 전체를 이어서 → 그 날짜 다 봐도 다음 날짜로 계속 넘어감
+  const list = albumByShot(S.posts.filter(matchFilter));   // 앨범 칸과 같은 묶음·순서
+  const items = []; let offset = 0, acc = 0, hit = false;
+  for (const p of list) { if (p.taken_on === date) { hit = true; } if (!hit) acc += p.post_photos.length;
+    [...p.post_photos].sort((a, b) => a.sort - b.sort).forEach((ph, i) => items.push({ src: urlOf(ph.path), video: isVid(ph), poster: ph.poster ? urlOf(ph.poster) : '', name: 'gia_' + (p.taken_on || ''), date: p.taken_on, post: p.id, pidx: ph.osort ?? i })); }
+  offset = acc;
+  if (items.length) openViewer(items, { idx: Math.max(0, Math.min(items.length - 1, offset + (idx || 0))) });
+}
+// (← 03-boot.js)
+/* ===== 스토리 (24시간 후 사라짐) ===== */
+function activeStoriesByPhone() {   // 전화번호별 활성 스토리(오래된→최신)
+  const map = {};
+  (S.stories || []).forEach(s => { const m = S.members[s.created_by]; if (!m) return; (map[m.phone] ||= []).push(s); });
+  Object.values(map).forEach(a => a.sort((x, y) => x.created_at.localeCompare(y.created_at)));
+  return map;
+}
+// (← 04b-people.js)
+// (← 05-feed.js)
+function popularTags() { const c = {}; S.posts.forEach(p => (p.tags || []).forEach(t => c[t] = (c[t] || 0) + 1)); return Object.entries(c).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko')).map(x => x[0]); }
+// (← 04b-people.js)
+// (← 07-chat.js)
+function avModel(...a) { return CHAT_M().avModel(...a); }
+// (← 04g-sheets.js)
+// (← 07-chat.js)
+function openPollVoters(pid) {
+  const p = S.posts.find(x => x.id === pid);if (!p || !p.poll) return;
+  return reactPollVoters('p' + pid, p.poll, p.post_votes || []);
+}
+// (← 02-ui.js)
+function matchFilter(p) {
+    return !isBlockedUid(p.created_by) && (S.albumFilter === 'all' || (S.albumFilter === 'baby' ? (p.category || 'baby') === 'baby' : (p.tags || []).includes(S.albumFilter.slice(2))));
+}
+// (← 04c-media.js)
+// (← 05-feed.js)
+// 앨범 보기: 사진마다 찍은 날(taken_at, 없으면 게시물 날짜)로 나눠 날짜 칸에 넣음.
+// 같은 날 안에서는 찍은 시각 순(최근 먼저), 찍은 시각을 모르면 게시물 순서. 피드 보기는 그대로 게시물 단위.
+function albumByShot(list) {
+  const dayOf = (p, ph) => ph.taken_at ? dkey(new Date(ph.taken_at)) : p.taken_on;
+  const parts = [];
+  for (const p of list) {
+    const photos = [...(p.post_photos || [])].sort((a, b) => a.sort - b.sort);
+    if (!photos.length) { parts.push({ p, day: p.taken_on, t: '', photos }); continue; }
+    const byDay = new Map();
+    photos.forEach(ph => { const d = dayOf(p, ph); if (!byDay.has(d)) byDay.set(d, []); byDay.get(d).push(ph); });
+    for (const [day, phs] of byDay) {
+      phs.sort((a, b) => (a.taken_at && b.taken_at) ? b.taken_at.localeCompare(a.taken_at) : 0);   // 최근에 찍은 것 먼저 (앨범 전체와 같은 방향)
+      parts.push({ p, day, t: phs.reduce((m, x) => (x.taken_at && x.taken_at > m ? x.taken_at : m), ''), photos: phs });
+    }
+  }
+  parts.sort((a, b) => (b.day || '').localeCompare(a.day || '') || b.t.localeCompare(a.t) || (b.p.created_at || '').localeCompare(a.p.created_at || ''));
+  // 한 게시물 전체가 한 날이면 원래 게시물 그대로, 나뉜 경우만 그 날 사진만 담은 복사본
+  return parts.map(x => x.photos.length === (x.p.post_photos || []).length && x.day === x.p.taken_on && !x.photos.some(ph => ph.taken_at)
+    ? x.p : { ...x.p, taken_on: x.day, post_photos: x.photos.map((ph, i) => ({ ...ph, sort: i, osort: ph.sort })) });
+}

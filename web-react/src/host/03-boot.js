@@ -190,6 +190,7 @@ async function uploadOnbAvatar(f) {
 
 async function startApp() {
   show('app');
+  TAB.preload(S.tab === 'feed' ? 'today' : S.tab);   // 탭별 본체 파일: 지금 탭부터, 나머지도 바로 이어서 (화면은 공통 파일만으로 먼저 뜸)
   applyRoleUI();
   // 캐시된 마지막 데이터를 즉시 표시(네트워크 기다리지 않음) → 아래 로드들이 끝나면 조용히 갱신
   if (hydrateCache()) { try { applyBabyTheme(); renderHeader(); renderAlbum(); } catch (e) { console.warn('cache render', e); }
@@ -240,32 +241,9 @@ function isBlockedPhone(ph) {
     return !!(S.blocked && ph && S.blocked.has(ph));
 }
 
-/* ===== 스토리 (24시간 후 사라짐) ===== */
-function activeStoriesByPhone() {   // 전화번호별 활성 스토리(오래된→최신)
-  const map = {};
-  (S.stories || []).forEach(s => { const m = S.members[s.created_by]; if (!m) return; (map[m.phone] ||= []).push(s); });
-  Object.values(map).forEach(a => a.sort((x, y) => x.created_at.localeCompare(y.created_at)));
-  return map;
-}
 async function loadGonggu() {   // 공구·쿠팡 자리 (규칙은 feedData.splitShop)
   await FEED_DATA().loadShop((LS.get('jia_cp_pin') || '').split(','));
   renderStories(); if (S.tab === 'album' && S.albumView !== 'grid') renderAlbum();
-}
-function describe(l) {   // 상세 내용 (수유 상세는 부모만)
-  const parts = [];
-  const feedDetail = isParent() || isGod();
-  if (l.kind === 'breast' && feedDetail) { const L = Math.round((l.left_sec || 0) / 60), R = Math.round((l.right_sec || 0) / 60);
-    parts.push(`왼쪽 ${L}분, 오른쪽 ${R}분`); parts.push(`총 ${L + R}분`); }
-  if (['formula', 'pumped', 'pump'].includes(l.kind)) {
-    const e = logEnd(l); if (feedDetail && e && l.kind !== 'pump') parts.push(`총 ${hm((e - new Date(l.started_at)) / 6e4)}`);
-    if (l.amount_ml) parts.push(`총 ${l.amount_ml}ml`); // ml은 가족 모두 공개
-  }
-  if (['sleep', 'bath'].includes(l.kind)) parts.push(l.ended_at ? `${fmtTime(l.started_at)} ~ ${fmtTime(l.ended_at)} (${hm((new Date(l.ended_at) - new Date(l.started_at)) / 6e4)})` : (l.kind === 'sleep' ? '자는 중 💤' : ''));
-  if (l.kind === 'pump' && feedDetail) parts.push(l.ended_at ? `${fmtTime(l.started_at)} ~ ${fmtTime(l.ended_at)}` : '');
-  if (l.kind === 'diaper') parts.push(DIAPER[l.detail] || '');
-  if (l.kind === 'temp' && l.value) parts.push(`${l.value}℃`);
-  if (l.kind === 'med' && l.detail) parts.push(l.detail);
-  return parts.filter(Boolean).join(' · ');
 }
 
 function flushActive() {
@@ -282,10 +260,6 @@ async function cropSquare(file, size) {
   return new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.85));
 }
 
-// 알림 받을 사람: 모두 / 나만 / 엄마·아빠 / n촌까지 / 사람 선택
-function otherPhonesAll() {
-    return [S.me.phone, ...otherPhones()];
-}
 
 function personByPhone(ph) {
     return Object.values(S.members).find(m => m.phone === ph && m.avatar_path) || Object.values(S.members).find(m => m.phone === ph);
@@ -462,7 +436,6 @@ function onFamRejoin(fid) {   // 연결이 끊긴 동안 놓쳤을 수 있는 �
   _msgSyncNow(); _readsNow(); _rxNow(); reloadPosts(); reloadLogs(); reloadEvents(); _storiesNow(); secSyncRT();
 }
 function famTrack(meta) { Object.values(FAM_CH).forEach(ch => { try { ch.track(meta); } catch (_) {} }); }
-function famTyping(payload) { const ch = FAM_CH[VFAM || ACTIVE_FAM]; if (!ch) return; try { ch.send({ type: 'broadcast', event: 'typing', payload }); } catch (_) {} }
 
 function subscribe() {
   joinFamChannels();   // 실시간은 가족 채널 신호로 (v367) — 예전 postgres_changes 구독은 없앰

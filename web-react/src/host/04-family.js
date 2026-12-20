@@ -166,22 +166,11 @@ async function prefetchViewed() {
   } catch (e) { S.mediaCache[it.src] = false; } // 실패(보통 CORS) → 링크 공유로
 }
 
-function kindsM() {
-    return Object.entries(KINDS).map(([k, v]) => ({ k, icon: v.icon, name: v.name, short: v.name.replace('·일기', '') }));
-}
 
 function sideSec(s) {
     return (BT[s] || 0) + (BT.side === s ? (Date.now() - BT.sideAt) / 1000 : 0);
 }
 
-function commitSide() { if (BT.side) { BT[BT.side] += (Date.now() - BT.sideAt) / 1000; BT.lastAt = Date.now(); BT.side = null; BT.sideAt = null; } }
-function tapSide(s) {
-  if (!BT.side && BT.start && Date.now() - (BT.lastAt || BT.start) > 3 * 3600e3) BT = T0(); // 오래 멈춰있던 타이머면 새 수유로 시작
-  if (BT.side === s) commitSide();
-  else { commitSide(); BT.side = s; BT.sideAt = Date.now(); if (s !== 'B') BT.last = s; BT.lastAt = Date.now(); if (!BT.start) BT.start = Date.now(); }
-  if (s === 'B') BT.botOn = true;
-  LS.set('jia_bf', BT); renderTimers(); renderBottleUI();
-}
 
 // 가족 전체 각 부문 1등(사람 기준 합산) 전화번호: 방문·체류·좋아요받음·스토리·댓글·게시물
 function mstat(k, uids) {
@@ -256,10 +245,6 @@ function openProfile(uid) {
 }
 function refreshPeopleUI() { renderHeader(); renderAlbum(); renderChat(); renderDay(); }
 
-function scopeShort(e) {
-    return e.notify_scope === 'me' ? '나만' : e.notify_scope === 'parents' ? '엄마·아빠' : e.notify_scope === 'chon' ? `${visShort(e.notify_chon)}까지`
-      : e.notify_scope === 'people' ? `${(e.notify_phones || []).length}명` : '모두';
-}
 
 function famOut() {
     return S.famOut || new Set();

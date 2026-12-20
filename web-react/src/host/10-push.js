@@ -37,16 +37,7 @@ function scheduleNotify() {
   }, ms);
 }
 
-function todoBadge(t) {
-    return (t.vis_chon ?? 99) !== 99 || t.vis_side ? cmtBadge(t.vis_chon, t.vis_side) : null;
-}
 
-function notifyWho(sc) {
-  const people = {}; Object.values(S.members).forEach(m => { people[m.phone] ||= m; });
-  return Object.values(people).filter(m => sc.notify_scope === 'me' ? m.phone === S.me.phone : sc.notify_scope === 'parents' ? m.role === 'parent'
-    : sc.notify_scope === 'chon' ? (m.role === 'parent' || m.chon <= sc.notify_chon) : sc.notify_scope === 'people' ? sc.notify_phones.includes(m.phone) : true)
-    .map(m => m.phone === S.me.phone ? '나' : (m.nickname || '가족'));
-}
 function renderBadge() {
   const n = S.me ? totalUnread() : 0;
   return renderTabsR();

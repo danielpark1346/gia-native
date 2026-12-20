@@ -8,7 +8,6 @@ function readVis(id) {
   if (r === '0') return { max_chon: 0, vis_side: null };
   return { max_chon: +r, vis_side: ($(`#${id}Side`)?.value) || null };
 }
-function nameOf(uid) { const ph = S.members[uid]?.phone || (S.phoneOf && S.phoneOf[uid]); return (S.members[uid] || (ph && S.memByPhone && S.memByPhone[ph]))?.nickname || '가족'; }
 /* 스토리 줄 (인스타 상단) */
 function renderStories() {
   const box = $('#stories');if (!box || !S.me) return;
@@ -27,9 +26,6 @@ function renderStories() {
     return;
   }
 }
-// 스토리 데이터는 web-react/src/data/storyData.js 가 맡음
-function STORY_DATA() { return STORY_DATA.v || (STORY_DATA.v = GiaReact.storyData.createStoryData({ db: DB, st: S, sign: signUrls, signThumbs })); }
-function loadStories() { return STORY_DATA().load(); }
 function pickStory() { storyCompose(); }
 function renderTextStory(text, grad) {
   const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
@@ -163,73 +159,7 @@ function openGonggu(start = 0) {
   }
 }
 
-// 파일 지우기: 다른 게시물·메시지·스토리가 같이 쓰는 파일은 남김
-// (게시물 공유·스토리 답장 메시지는 원본 사진 파일을 그대로 가리켜서, 무조건 지우면 원본이 깨짐)
-async function removeUnshared(paths) {
-  paths = [...new Set((paths || []).filter(Boolean))]; if (!paths.length) return;
-  try {
-    // 서버가 공개범위와 상관없이 전체에서 확인 (내가 못 보는 글이 쓰는 파일도 지키기)
-    const { data: inUse, error } = await DB.rpc.pathsInUse({ p_paths: paths }); if (error) throw error;
-    const used = new Set(inUse || []);
-    const gone = paths.filter(p => !used.has(p));
-    // 지워지는 사진의 썸네일(<원본>-t.jpg)도 같이. 썸네일이 없는 예전 사진은 그냥 무시됨
-    const thumbs = gone.filter(p => /\.jpe?g$/i.test(p) && !/-t\.jpg$/i.test(p)).map(thumbPath);
-    if (gone.length) await DB.storage.remove([...gone, ...thumbs]);
-  } catch (e) { console.warn('removeUnshared', e); }   // 확인이 안 되면 지우지 않음(안전 쪽)
-}
-// 화면 아래 진행률 표시
-function progressBar(label) {
-  {   // React 진행 바 (Album.jsx UpProg, 그릇은 main.jsx Layers)
-    const st = { key: 'u', txt: label, pct: 0 }; const draw = hidden => { LY.prog = { hidden: !!hidden, kind: 'upProg', m: { ...st }, act: {} }; renderLayers(); }; draw();
-    return { set: (txt, pct) => { st.txt = txt; st.pct = pct || 0; draw(); }, done: () => setTimeout(() => draw(true), 600) };
-  }
-}
-function openGrowthHistory() {
-  const list = S.growth || [], canRec = isParent() || isGod();
-  const birth = S.fam.baby_birth;
-  return openReactSheet('growthHistory', { key: 'gh' + Date.now(), canRec, chart: growthChartModel(list, birth), rows: list.map(g => { const d = String(g.measured_on).slice(0, 10);
-      const age = birth ? Math.round((Date.parse(d + 'T00:00:00Z') - Date.parse(String(birth).slice(0, 10) + 'T00:00:00Z')) / 864e5) : null;
-      return { id: g.id, date: fmtDate(d), age: age != null && age >= 0 ? age : null,
-        v: `${g.height_cm != null ? `📏 ${g.height_cm}cm` : ''}${g.weight_kg != null && g.height_cm != null ? ' · ' : ''}${g.weight_kg != null ? `⚖️ ${g.weight_kg}kg` : ''}` }; }) },
-    { add: () => { closeModal(); openGrowthModal(); }, edit: id => { const g = (S.growth || []).find(x => x.id === id); closeModal(); openGrowthModal(g); } }, true);
-}
-function samePerson(uid) { const ph = S.members[uid]?.phone; return Object.values(S.members).filter(m => m.phone === ph).map(m => m.user_id); }
-async function openVisitHistory(uids, m) {
-  const visits = uids.reduce((a, u) => a + (S.members[u]?.visit_count || 0), 0);
-  const active = uids.reduce((a, u) => a + (S.members[u]?.active_sec || 0), 0);
-  const seenTs = uids.map(u => S.members[u]?.last_seen).filter(Boolean).sort().pop();
-  const daysAway = seenTs ? Math.floor((Date.now() - seenTs) / 864e5) : null;
-  const pc = S.mstats ? mstat('posts', uids) : S.posts.filter(p => uids.includes(p.created_by)).length;
-  const cc = uids.reduce((a, u) => a + ((S.cmtByUid || {})[u] || 0), 0);
-  const lk = S.mstats ? mstat('likeGave', uids) : S.posts.reduce((a, p) => a + (p.post_likes || []).filter(l => uids.includes(l.user_id)).length, 0);
-  const sc = (S.stories || []).filter(s => uids.includes(s.created_by)).length;
-  const temp = giaTemp(visits, active, daysAway, pc, cc, lk, sc), band = tempBand(temp);
-  const lead = familyLeaders(), vk = lead.visitKing === m.phone, tk = lead.timeKing === m.phone;
-  {
-    const badges = FAM_BADGES.filter(d => m.phone && lead[d[0]] === m.phone).map(d => ({ cls: d[3], i: d[1], t: d[2] }));
-    const rank = giaRanking().map(r => ({ uid: r.uid, url: avUrl(r.uid) || '', av: nameOf(r.uid), name: r.nick || '가족', mine: r.phone === m.phone, temp: r.temp, band: tempBand(r.temp) }));
-    return openReactSheet('visitHistory', { key: m.phone + ':' + Date.now(), nick: m.nickname || '가족', temp, band, badges, visits, dur: fmtDur(active), rank }, {
-      open: u => { const mm = S.members[u]; if (mm) openVisitHistory(samePerson(u), mm); },
-      load: async () => {
-        let rows = []; try { const { data } = await DB.visitLog.selectByUserIdIn(uids); rows = data || []; } catch (_) {}
-        const now = Date.now();
-        const d7 = rows.filter(r => now - new Date(r.visited_at) < 7 * 864e5).length, d14 = rows.filter(r => { const g = now - new Date(r.visited_at); return g >= 7 * 864e5 && g < 14 * 864e5; }).length;
-        const note = daysAway != null && daysAway >= 7 ? { t: `🥀 ${daysAway}일째 안 왔어요 · ${GiaReact.withIga ? GiaReact.withIga(shortName()) : shortName() + '가'} 보고 싶대요`, c: '#E8893B' } : d7 >= 3 && d7 > d14 ? { t: '🔥 요즘 자주 와요!', c: '#FF5FA2' }
-          : d14 > 0 && d7 < d14 ? { t: '📉 요즘 좀 뜸해졌어요', c: '#E8893B' } : { t: '🙂 꾸준히 오고 있어요', c: '#49C17A' };
-        const byDay = {}; rows.forEach(r => { const k = dkey(r.visited_at); byDay[k] = (byDay[k] || 0) + 1; });
-        const days = Object.keys(byDay).sort().reverse().slice(0, 30).map(k => { const d = new Date(k + 'T00:00:00+09:00'); return { label: `${d.getMonth() + 1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]})`, n: byDay[k] }; });
-        return { note, days }; } }, true);
-  }
-}
 
-async function react(mid, emoji) {
-  const list = (S.rx[mid] ||= []); const mine = list.find(r => r.user_id === S.me.user_id);
-  if (mine && mine.emoji === emoji) { S.rx[mid] = list.filter(r => r !== mine); renderChat();
-    await DB.messageReactions.deleteByMessageIdUserId(mid, S.me.user_id); return; }
-  if (mine) mine.emoji = emoji; else list.push({ message_id: mid, user_id: S.me.user_id, emoji });
-  renderChat();
-  await DB.messageReactions.upsert({ message_id: mid, user_id: S.me.user_id, emoji });
-}
 
 /* 화면 계산 story → src/models/story.js (처음 쓸 때 한 번 만듦) */
 var _STORY_M = null;   // var: 시작 직후 다른 파일에서 먼저 불려도 되게

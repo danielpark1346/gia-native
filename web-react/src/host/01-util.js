@@ -65,15 +65,6 @@ function setText(el, text) {
   if (!el) return;GiaReact.live(el, 'text', { get: () => ({ key: 't', text: String(text ?? '') }) }, {});
 }
 function fileToB64(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); }); }
-function openDateGallery(date, idx) {
-  // 날짜 구분 없이 앨범 전체를 이어서 → 그 날짜 다 봐도 다음 날짜로 계속 넘어감
-  const list = albumByShot(S.posts.filter(matchFilter));   // 앨범 칸과 같은 묶음·순서
-  const items = []; let offset = 0, acc = 0, hit = false;
-  for (const p of list) { if (p.taken_on === date) { hit = true; } if (!hit) acc += p.post_photos.length;
-    [...p.post_photos].sort((a, b) => a.sort - b.sort).forEach((ph, i) => items.push({ src: urlOf(ph.path), video: isVid(ph), poster: ph.poster ? urlOf(ph.poster) : '', name: 'gia_' + (p.taken_on || ''), date: p.taken_on, post: p.id, pidx: ph.osort ?? i })); }
-  offset = acc;
-  if (items.length) openViewer(items, { idx: Math.max(0, Math.min(items.length - 1, offset + (idx || 0))) });
-}
 
 function fmtMB(b) {
     return b >= 1073741824 ? (b / 1073741824).toFixed(2) + 'GB' : (b / 1048576).toFixed(1) + 'MB';
@@ -98,14 +89,7 @@ function T0() {
 
 function noteFreq(n) { if (n === 'R') return 0; const m = /^([A-G])(#?)(\d)$/.exec(n); const pc = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] ? 1 : 0); const midi = (+m[3] + 1) * 12 + pc; return 440 * Math.pow(2, (midi - 69) / 12); }
 
-// 직접 스트림 큐레이션(한국에서도 잘 열리는 글로벌 CDN·https 위주, SomaFM 제외)
-function RSWISS(s) {
-    return `https://stream.srg-ssr.ch/m/${s}/mp3_128`;
-}   // 스위스 공영(유럽 CDN, 매우 안정)
 
-function RP(s) {
-    return `https://stream.radioparadise.com/${s}`;
-}          // Radio Paradise(글로벌 CDN)
 
 function fmtDur(s) { s = Math.round(s || 0); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h}시간 ${m}분` : m ? `${m}분` : `${s}초`; }
 

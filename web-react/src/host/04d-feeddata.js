@@ -1,0 +1,152 @@
+// (← 05-feed.js)
+// more=true면 다음 페이지를 서버에서 더 가져와 이어붙이고, 아니면 지금 불러온 만큼 다시 로드
+// 피드 데이터(페이지·좋아요·투표·댓글·통계)는 web-react/src/data/feedData.js 가 맡음. 여기는 화면 연결만
+function FEED_DATA() {
+  return FEED_DATA.v || (FEED_DATA.v = GiaReact.feedData.createFeedData({
+    db: DB, st: S, me: () => S.me, personOf, onChange: id => rerenderCard(id), toast,
+  }));
+}
+// (← 05-feed.js)
+async function loadPosts(more = false) {
+  const rows = await FEED_DATA().fetchPage({ more, view: S.albumView || LS.get('jia_albumview', 'feed') });
+  if (!rows) return;
+  if (!more) await FEED_DATA().loadStats();
+  const allPaths = S.postsRaw.flatMap(p => p.post_photos.flatMap(ph => [ph.path, ph.poster].filter(Boolean)));
+  const imgPaths = S.postsRaw.flatMap(p => p.post_photos.filter(ph => !isVid(ph)).map(ph => ph.path));
+  await Promise.all([signUrls(allPaths), signThumbs(imgPaths, 800)]);   // 원본(전체화면용)+피드 썸네일 동시 서명
+  S.posts = devFilter(S.postsRaw);
+  renderAlbum();
+  cacheSave();
+}
+// (← 05-feed.js)
+// 실시간 좋아요/댓글: 전체 리로드 대신 해당 게시물만 증분 업데이트 (동시접속 많아도 가벼움)
+function findPost(pid) {
+    return (S.postsRaw || []).find(x => x.id === pid) || S.posts.find(x => x.id === pid);
+}
+// (← 05-feed.js)
+function applyLikeRT(payload) {
+  const rec = (payload.new && Object.keys(payload.new).length) ? payload.new : payload.old; const pid = rec?.post_id;
+  const post = pid && findPost(pid); if (!post) return;
+  post.post_likes = post.post_likes || [];
+  if (payload.eventType === 'DELETE') post.post_likes = post.post_likes.filter(l => l.user_id !== rec.user_id);
+  else if (!post.post_likes.some(l => l.user_id === rec.user_id)) post.post_likes.push({ user_id: rec.user_id });
+  rerenderCard(pid);
+}
+// (← 05-feed.js)
+function applyVoteRT(payload) {
+  const rec = (payload.new && Object.keys(payload.new).length) ? payload.new : payload.old; const pid = rec?.post_id;
+  const post = pid && findPost(pid); if (!post) return;
+  post.post_votes = post.post_votes || [];
+  const same = v => v.option_id === rec.option_id && v.user_id === rec.user_id;
+  if (payload.eventType === 'DELETE') post.post_votes = post.post_votes.filter(v => !same(v));
+  else if (!post.post_votes.some(same)) post.post_votes.push({ option_id: rec.option_id, user_id: rec.user_id });
+  rerenderCard(pid);
+}
+// (← 06-story.js)
+function loadStories() { return STORY_DATA().load(); }
+// (← 06-story.js)
+// 스토리 데이터는 web-react/src/data/storyData.js 가 맡음
+function STORY_DATA() { return STORY_DATA.v || (STORY_DATA.v = GiaReact.storyData.createStoryData({ db: DB, st: S, sign: signUrls, signThumbs })); }
+// (← 05-feed.js)
+/* 화면 계산 feed → src/models/feed.js (처음 쓸 때 한 번 만듦) */
+var _FEED_M = null;   // var: 시작 직후 다른 파일에서 먼저 불려도 되게
+// (← 05-feed.js)
+function FEED_M() { return _FEED_M || (_FEED_M = GiaReact.models.createFeed({
+    get S() { return S; },
+    get reactEnv() { return reactEnv; },
+    get FEED_FOCUS() { return FEED_FOCUS; }, set FEED_FOCUS(v) { FEED_FOCUS = v; },
+    get ageDays() { return ageDays; },
+    get fmtDate() { return fmtDate; },
+    get ageLabel() { return ageLabel; },
+    get isVid() { return isVid; },
+    get urlOf() { return urlOf; },
+    get dispUrl() { return dispUrl; },
+    get FEED_SLOT_EVERY() { return FEED_SLOT_EVERY; },
+    get devCommentVis() { return devCommentVis; },
+    get nameOf() { return nameOf; },
+    get likeUids() { return likeUids; },
+    get captionTags() { return captionTags; },
+    get avUrl() { return avUrl; },
+    get fmtTime() { return fmtTime; },
+    get canEdit() { return canEdit; },
+    get vbClass() { return vbClass; },
+    get visShort() { return visShort; },
+    get babyTagName() { return babyTagName; },
+    get clock() { return clock; },
+    get firstUrlOf() { return firstUrlOf; },
+    get pollModel() { return pollModel; },
+    get iLiked() { return iLiked; },
+    get isMyUid() { return isMyUid; },
+    get isGod() { return isGod; },
+    get personM() { return personM; },
+    get shortAgo() { return shortAgo; },
+    get isParent() { return isParent; },
+    get cmtBadge() { return cmtBadge; },
+    get defaultCmtVis() { return defaultCmtVis; },
+    get _cmtRev() { return _cmtRev; }, set _cmtRev(v) { _cmtRev = v; },
+    get canFeed() { return canFeed; },
+    get shortName() { return shortName; },
+    get WD() { return WD; },
+    get Lullaby() { return Lullaby; },
+    get Radio() { return Radio; },
+    get RADIO_LOADING() { return RADIO_LOADING; }, set RADIO_LOADING(v) { RADIO_LOADING = v; },
+    get FT() { return FT; },
+    get petState() { return petState; },
+    get PET() { return PET; },
+    get fullness() { return fullness; },
+    get _petKey() { return _petKey; }, set _petKey(v) { _petKey = v; },
+    get _petSay() { return _petSay; }, set _petSay(v) { _petSay = v; },
+    get nextFeedAt() { return nextFeedAt; },
+    get ago() { return ago; },
+    get hm() { return hm; },
+    get BT() { return BT; }, set BT(v) { BT = v; },
+    get sideSec() { return sideSec; },
+    get SL() { return SL; }, set SL(v) { SL = v; },
+    get KINDS() { return KINDS; },
+    get FW() { return FW; }, set FW(v) { FW = v; },
+    get fwEnd() { return fwEnd; }, set fwEnd(v) { fwEnd = v; },
+    get dkey() { return dkey; },
+    get intervalMin() { return intervalMin; },
+    get ggTrackLater() { return ggTrackLater; },
+    get ggDday() { return ggDday; },
+    get ggWon() { return ggWon; },
+    get LS() { return LS; },
+    get CP_NOTICE() { return CP_NOTICE; } })); }
+// (← 05-feed.js)
+function devCommentVis(c) {
+    return !isBlockedUid(c.created_by) && (!S.dev || isGod() || devVis(c.max_chon, c.vis_side));
+}
+// (← 05-feed.js)
+function captionTags(s) {
+    return [...String(s || '').matchAll(/#([\p{L}\p{N}_]{1,20})/gu)].map(m => m[1]);
+}
+// (← 05-feed.js)
+function ggWon(n) {
+    return n == null ? '' : Number(n).toLocaleString('ko-KR') + '원';
+}
+// (← 05-feed.js)
+function ggDday(g) {
+  if (!g.ends_at) return ''; const ms = new Date(g.ends_at) - Date.now(); if (ms <= 0) return '';
+  const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5);
+  return d >= 1 ? `D-${d}` : h >= 1 ? `${h}시간 남음` : '곧 마감';
+}
+// (← 05-feed.js)
+function ggTrackLater(id, kind, place) { const k = id + kind + place; if (_ggT.has(k)) return; _ggT.add(k);
+  setTimeout(() => { try { DB.rpc.gongguTrack({ p_item: id, p_kind: kind, p_place: place, p_family: ggFam() }); } catch (_) {} }, 400); }
+// (← 05-feed.js)
+// 댓글 기본 공개범위: 최근 쓴 설정 → 없으면 내가 속한 쪽(아빠쪽/엄마쪽), 부부·양쪽은 전체
+function defaultCmtVis() {
+  // 처음엔 양가 전체. 한 번 바꾸면 그 뒤로는 본인이 고른 설정(범위·쪽)을 그대로 기억
+  const m = LS.get('jia_cmt_vis', null);
+  if (m !== null) return { max_chon: m, vis_side: LS.get('jia_cmt_vis_side', null) };
+  return { max_chon: 99, vis_side: null };
+}
+// (← 05-feed.js)
+function fullness() { const last = S.feeds[0]; if (!last) return 0;
+  const r = (Date.now() - new Date(last.started_at)) / 6e4 / intervalMin(); return Math.max(0, Math.min(100, Math.round((1 - r / 1.2) * 100))); }
+// (← 05-feed.js)
+function iLiked(pl) { return FEED_DATA().iLiked(pl); }
+// (← 05-feed.js)
+function ggFam() {
+    return (typeof ACTIVE_FAM !== 'undefined' && ACTIVE_FAM) || S.me?.family_id || null;
+}

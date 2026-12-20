@@ -1,0 +1,154 @@
+// (← 05-feed.js)
+async function signUrls(paths) {
+  const now = Date.now();
+  const need = [...new Set(paths.filter(p => !S.urls[p] || S.urls[p].exp < now))];
+  const batches = [];
+  for (let i = 0; i < need.length; i += 100) batches.push(need.slice(i, i + 100));
+  await Promise.all(batches.map(async b => {   // 순차 → 병렬로 서명 요청(로딩 속도 개선)
+    const { data } = await DB.storage.createSignedUrls(b, URL_TTL);
+    (data || []).forEach(d => { if (d.signedUrl) S.urls[d.path] = { url: d.signedUrl, exp: now + URL_REUSE }; });
+  }));
+}
+// (← 05-feed.js)
+function urlOf(p) {
+    return S.urls[p]?.url || '';
+}
+// (← 05-feed.js)
+async function signThumbs(paths, w) {
+  const now = Date.now(), key = p => `t${w}:${p}`;
+  const need = [...new Set((paths || []).filter(p => p && (!S.urls[key(p)] || S.urls[key(p)].exp < now)))];
+  for (let i = 0; i < need.length; i += 100) {
+    const b = need.slice(i, i + 100);
+    try {
+      const { data } = await DB.storage.createSignedUrls(b.map(thumbPath), URL_TTL);
+      const got = new Map((data || []).map(d => [d.path, d.signedUrl]));
+      b.forEach(p => { const u = got.get(thumbPath(p)); S.urls[key(p)] = u ? { url: u, exp: now + URL_REUSE } : { url: '', exp: now + 864e5 }; });
+    } catch (_) {}
+  }
+}
+// (← 05-feed.js)
+// 사진 한 장 올리기: 원본(긴 변 max) + 썸네일(800px). 썸네일 실패는 무시(원본으로 보임)
+async function uploadImage(f, path, max = 1600, q = 0.85) {
+  const { blob, w, h } = await compress(f, max, q);
+  const { error } = await DB.storage.upload(path, blob); if (error) throw error;
+  try { const t = await compress(f, 800, 0.82); await DB.storage.upload(thumbPath(path), t.blob); } catch (_) {}
+  return { w, h };
+}
+// (← 05-feed.js)
+function dispUrl(p, w) {
+    return S.urls[`t${w}:${p}`]?.url || urlOf(p);
+}   // 썸네일 아직/실패면 원본
+// (← 05-feed.js)
+function isVid(ph) {
+    return ph.kind === 'video';
+}
+// (← 05-feed.js)
+/* 큰 파일: 이어 올리기(TUS). 끊겨도 같은 파일을 다시 고르면 이어서 올라감 */
+async function uploadResumable(path, file, contentType, onProgress) {
+  if (!window.tus) { const { error } = await DB.storage.upload2(path, file, { contentType, cacheControl: '31536000' }); if (error) throw error; return; }
+  const { data: { session } } = await DB.auth.getSession();
+  await new Promise((resolve, reject) => {
+    const up = new tus.Upload(file, {
+      endpoint: SUPABASE_URL.replace('.supabase.co', '.storage.supabase.co') + '/storage/v1/upload/resumable',
+      retryDelays: [0, 2000, 5000, 10000, 20000, 30000],
+      headers: { authorization: `Bearer ${session.access_token}`, apikey: SUPABASE_ANON_KEY },
+      uploadDataDuringCreation: true, removeFingerprintOnSuccess: true,
+      metadata: { bucketName: 'photos', objectName: path, contentType, cacheControl: '31536000' },
+      chunkSize: 6 * 1024 * 1024,
+      onError: err => { const st = err?.originalResponse?.getStatus?.(); const body = err?.originalResponse?.getBody?.() || '';
+        reject(new Error(st === 413 || /size|exceed|too large/i.test(body) ? 'TOO_LARGE' : (body || err.message || String(err)))); },
+      onProgress: (sent, total) => onProgress && onProgress(sent, total),
+      onSuccess: resolve,
+    });
+    up.findPreviousUploads().then(prev => { if (prev.length) up.resumeFromPreviousUpload(prev[0]); up.start(); });
+  });
+}
+// (← 05-feed.js)
+// 영상 첫 장면을 썸네일로
+function videoPoster(file) {
+  return new Promise(resolve => {
+    const v = document.createElement('video'); const url = URL.createObjectURL(file);
+    let done = false; const finish = r => { if (done) return; done = true; URL.revokeObjectURL(url); resolve(r); };
+    v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
+    setTimeout(() => finish({ w: v.videoWidth || 720, h: v.videoHeight || 1280, duration: v.duration || null }), 8000);
+    v.onloadedmetadata = () => { v.currentTime = Math.min(0.5, (v.duration || 1) / 3); };
+    v.onloadeddata = () => setTimeout(() => { if (!done && v.videoWidth) v.onseeked(); }, 2500);   // 일부 안드로이드: 장면 이동(seeked)이 안 와서 썸네일이 빠지던 문제 → 지금 장면으로라도
+    v.onseeked = () => {
+      try {
+        const r = Math.min(1, 1080 / Math.max(v.videoWidth, v.videoHeight));
+        const c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * r); c.height = Math.round(v.videoHeight * r);
+        c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+        c.toBlob(b => finish({ blob: b, w: v.videoWidth, h: v.videoHeight, duration: v.duration }), 'image/jpeg', 0.8);
+      } catch { finish({ w: v.videoWidth, h: v.videoHeight, duration: v.duration }); }
+    };
+    v.onerror = () => finish({ w: 720, h: 1280, duration: null });
+  });
+}
+// (← 05-feed.js)
+/* =========================================================
+ *  프로필 (인스타 스타일)
+ * ========================================================= */
+function avUrl(uid) { const ph = S.members[uid]?.phone || (S.phoneOf && S.phoneOf[uid]); let m = S.members[uid] || (ph && S.memByPhone && S.memByPhone[ph]); let p = m?.avatar_path;
+  if (!p && ph) p = Object.values(S.members).find(x => x.phone === ph && x.avatar_path)?.avatar_path;
+  return p ? urlOf(p) : ''; }
+// (← 05-feed.js)
+// 통합 공유: ①Capacitor Share 플러그인(네이티브 공유시트, 재빌드 후) → ②웹 공유 API → ③클립보드 복사
+async function nativeShare({ title, text, url }) {
+  try { if (isNative()) { const SH = Cap.Plugins && Cap.Plugins.Share; if (SH && SH.share) { await SH.share({ title, text, url, dialogTitle: '공유' }); return true; } } }
+  catch (e) { if (e && /cancel|abort/i.test((e.message || '') + (e.name || ''))) return true; }
+  try { if (navigator.share) { await navigator.share({ title, text, url }); return true; } }
+  catch (e) { if (e && e.name === 'AbortError') return true; }
+  try { if (url) { await navigator.clipboard.writeText(url); toast('링크를 복사했어요 📋 붙여넣어 공유하세요', 4000); return true; } } catch (_) {}
+  toast('이 기기는 공유를 지원하지 않아요'); return false;
+}
+// (← 05-feed.js)
+function firstUrlOf(raw) { const m = (raw || '').match(URL_RE); return m ? toHref(m[0].replace(/[.,!?)\]}]+$/, '')) : null; }
+// (← 05-feed.js)
+async function getLinkPreview(url) {
+  if (url in S_ogCache) return S_ogCache[url];
+  try { const { data, error } = await DB.edge.linkPreview({ body: { url } }); S_ogCache[url] = error ? null : data; }
+  catch { S_ogCache[url] = null; }
+  return S_ogCache[url];
+}
+// (← 06-story.js)
+// 파일 지우기: 다른 게시물·메시지·스토리가 같이 쓰는 파일은 남김
+// (게시물 공유·스토리 답장 메시지는 원본 사진 파일을 그대로 가리켜서, 무조건 지우면 원본이 깨짐)
+async function removeUnshared(paths) {
+  paths = [...new Set((paths || []).filter(Boolean))]; if (!paths.length) return;
+  try {
+    // 서버가 공개범위와 상관없이 전체에서 확인 (내가 못 보는 글이 쓰는 파일도 지키기)
+    const { data: inUse, error } = await DB.rpc.pathsInUse({ p_paths: paths }); if (error) throw error;
+    const used = new Set(inUse || []);
+    const gone = paths.filter(p => !used.has(p));
+    // 지워지는 사진의 썸네일(<원본>-t.jpg)도 같이. 썸네일이 없는 예전 사진은 그냥 무시됨
+    const thumbs = gone.filter(p => /\.jpe?g$/i.test(p) && !/-t\.jpg$/i.test(p)).map(thumbPath);
+    if (gone.length) await DB.storage.remove([...gone, ...thumbs]);
+  } catch (e) { console.warn('removeUnshared', e); }   // 확인이 안 되면 지우지 않음(안전 쪽)
+}
+// (← 06-story.js)
+// 화면 아래 진행률 표시
+function progressBar(label) {
+  {   // React 진행 바 (Album.jsx UpProg, 그릇은 main.jsx Layers)
+    const st = { key: 'u', txt: label, pct: 0 }; const draw = hidden => { LY.prog = { hidden: !!hidden, kind: 'upProg', m: { ...st }, act: {} }; renderLayers(); }; draw();
+    return { set: (txt, pct) => { st.txt = txt; st.pct = pct || 0; draw(); }, done: () => setTimeout(() => draw(true), 600) };
+  }
+}
+// (← 05-feed.js)
+// 피드·앨범·채팅 썸네일: 올릴 때 폰에서 만든 작은 사진(<원본>-t.jpg)을 서명해서 씀.
+// (예전엔 Supabase 이미지 변환을 써서 사용량 한도를 넘었음 → v362부터 변환 안 씀)
+// 썸네일이 없는 예전 사진은 원본으로 보임(dispUrl). 없다는 결과도 하루 기억해서 다시 묻지 않음.
+function thumbPath(p) { return String(p).replace(/\.jpe?g$/i, '') + '-t.jpg'; }
+// (← 05-feed.js)
+async function compress(file, max = 1600, q = 0.85, filter = '') {
+  let src;
+  try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch { src = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(file); }); }
+  const sw = src.width, sh = src.height, r = Math.min(1, max / Math.max(sw, sh));
+  const w = Math.round(sw * r), h = Math.round(sh * r);
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  if (filter) { try { ctx.filter = filter; } catch (_) {} }   // 선택한 필터를 사진에 구워넣기
+  ctx.drawImage(src, 0, 0, w, h);
+  const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', q));
+  return { blob, w, h };
+}

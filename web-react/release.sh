@@ -19,7 +19,7 @@ echo "3) 본체(host.js) 빌드"; node build-host.mjs "$VER"
 
 echo "4) 버전 표시 맞추기 (index.html·서비스워커)"
 sed -i -E "s/gia-v[0-9]+/$VER/g" "$APP/index.html"
-SHELL_LIST=$(cd "$APP" && { printf "'./'\n'./index.html'\n'./react/gia-react.js?v=$VER'\n'./host.js?v=$VER'\n"; ls react/chunks/*.js | sed "s#^#'./#; s#\$#'#"; ls vendor/*.js | sed "s#^#'./#; s#\$#'#"; printf "'./manifest.json'\n'./icons/gia-192.png'\n'./icons/gia-512.png'\n"; } | paste -sd, -)
+SHELL_LIST=$(cd "$APP" && { printf "'./'\n'./index.html'\n'./react/gia-react.js?v=$VER'\n'./host.js?v=$VER'\n"; ls host/*.js | sed "s#^#'./#; s#\$#?v=$VER'#"; ls react/chunks/*.js | sed "s#^#'./#; s#\$#'#"; ls vendor/*.js | sed "s#^#'./#; s#\$#'#"; printf "'./manifest.json'\n'./icons/gia-192.png'\n'./icons/gia-512.png'\n"; } | paste -sd, -)
 sed -e "s/__VER__/$VER/" -e "s#__SHELL__#[$SHELL_LIST]#" "$APP/sw.template.js" > "$APP/sw.js"
 cp "$APP/sw.js" /tmp/sw_check.js && node --check /tmp/sw_check.js
 grep -q "react/gia-react.js?v=$VER" "$APP/index.html" && grep -q "host.js?v=$VER" "$APP/index.html" || { echo "index.html 버전 불일치 — 중단"; exit 1; }
@@ -27,9 +27,10 @@ grep -q "react/gia-react.js?v=$VER" "$APP/index.html" && grep -q "host.js?v=$VER
 echo "5) 배포 폴더·네이티브 www·원본 폴더에 복사 (옛 화면 묶음은 지움)"
 for d in "$DEPLOY" "$NATIVE" "$ALBUM"; do
   cp "$APP/index.html" "$APP/host.js" "$APP/sw.js" "$d/"
+  rm -rf "$d/host"; mkdir -p "$d/host"; cp "$APP/host/"*.js "$d/host/"   # 탭별 본체 파일
   mkdir -p "$d/react" "$d/vendor"; rm -rf "$d/react/chunks"; cp "$APP/react/gia-react.js" "$d/react/"; cp -r "$APP/react/chunks" "$d/react/chunks"; cp "$APP/vendor/"* "$d/vendor/"
 done
-cp "$APP/host.js.map" "$DEPLOY/"   # 웹 디버깅용(OTA 묶음엔 안 넣음)
+cp "$APP/host.js.map" "$DEPLOY/"; cp "$APP/host/"*.map "$DEPLOY/host/"   # 웹 디버깅용(OTA 묶음엔 안 넣음)
 
 echo "6) OTA 묶음"; bash /home/claude/make_ota.sh "$VER"
 unzip -l "$DEPLOY/ota/$VER.zip" | grep -c "react/chunks/" | xargs -I{} echo "   묶음 안 화면 파일: {}개"

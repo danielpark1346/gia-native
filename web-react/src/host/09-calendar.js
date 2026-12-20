@@ -1,24 +1,62 @@
-/* 캘린더 (일정·할 일·건강 기록) */
-function toLocalInput(t) { const d = _k(t); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}T${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`; }
+// (← 00-core.js)
+/* =========================================================
+ *  지아 캘린더: 일정·기념일·권장 예방접종 + 알림
+ * ========================================================= */
+const EVK = { vaccine: { i: '💉', n: '예방접종', c: '#FF8FA3' }, hospital: { i: '🏥', n: '병원', c: '#7DBDEB' }, checkup: { i: '🩺', n: '건강검진', c: '#8CCB5E' },
+  anniv: { i: '🎉', n: '기념일', c: '#F5C84C' }, family: { i: '👨‍👩‍👧', n: '가족', c: '#B58AEB' }, etc: { i: '📌', n: '기타', c: '#C9BBAA' }, todo: { i: '📋', n: '할 일', c: '#9AA7B0' } };
+// (← 00-core.js)
+// 질병관리청 2026 표준예방접종일정 + 국민건강보험공단 영유아 건강검진(8회)·구강검진(4회) 기준 — 참고용
+// m/d = 권장 시작(개월/일), to/dto = 권장 기간 끝(개월/일), info = 이 시기 꼭 알아둘 것
+const VAX = [
+  { key: 'nbs', kw: ['대사'], d: 2, dto: 7, t: '선천성 대사이상 검사', kind: 'checkup', note: '생후 48시간~7일', info: '발뒤꿈치 채혈로 갑상선기능저하증 등 선천성 질환을 조기 발견해요. 보통 출생 병원에서 해요.' },
+  { key: 'hearing', kw: ['청각'], d: 0, dto: 30, t: '신생아 청각선별검사', kind: 'checkup', note: '생후 1개월 이내', info: '재검이 나오면 생후 3개월 안에 확진검사를 받아야 해요.' },
+  { key: 'hepb1', m: 0, dto: 7, t: 'B형간염 1차', note: '출생 직후', info: '엄마가 B형간염 보유자면 출생 12시간 안에 면역글로불린과 함께 맞아요.' },
+  { key: 'bcg', kw: ['bcg', '결핵'], d: 21, dto: 28, t: '결핵(BCG)', note: '생후 4주 이내', info: '피내용 BCG는 무료예요. 접종 부위가 곪았다 아무는 건 정상 반응이에요.' },
+  { key: 'chk1', d: 14, dto: 35, t: '영유아 건강검진 1차', kind: 'checkup', note: '생후 14~35일', info: '키·몸무게·머리둘레 측정과 수유·수면·안전사고 예방 상담을 해요. 기간이 짧아 놓치기 쉬워요.' },
+  { key: 'hepb2', m: 1, to: 2, t: 'B형간염 2차', note: '생후 1개월' },
+  { key: 'm2', m: 2, to: 3, t: 'DTaP·폴리오·Hib·폐렴구균·로타 1차', note: '생후 2개월', info: '6가 혼합백신(DTaP-IPV-Hib-HepB)을 쓰면 주사 횟수가 줄어요. 로타는 먹는 백신이에요.' },
+  { key: 'm4', m: 4, to: 5, t: 'DTaP·폴리오·Hib·폐렴구균·로타 2차', note: '생후 4개월' },
+  { key: 'chk2', m: 4, to: 6, t: '영유아 건강검진 2차', kind: 'checkup', note: '생후 4~6개월', info: '신체계측과 시각·청각 문진, 이유식 준비 상담을 해요.' },
+  { key: 'm6', m: 6, to: 7, t: 'DTaP·Hib·폐렴구균·B형간염 3차', note: '생후 6개월', info: '5가 로타백신을 쓰는 경우 로타 3차도 이때 맞아요.' },
+  { key: 'ipv3', m: 6, to: 18, t: '폴리오 3차', note: '생후 6~18개월' },
+  { key: 'flu', m: 6, to: 12, t: '인플루엔자', note: '6개월부터 매년 가을', info: '처음 맞는 해에는 4주 간격으로 2회 맞아요. 만 14세까지 무료예요.' },
+  { key: 'chk3', m: 9, to: 12, t: '영유아 건강검진 3차', kind: 'checkup', note: '생후 9~12개월', info: '이번부터 발달선별검사(K-DST)가 들어가요. 문진표를 미리 작성해 가세요.' },
+  { key: 'm12', m: 12, to: 15, t: 'MMR·수두 1차, Hib·폐렴구균 4차', note: '생후 12~15개월' },
+  { key: 'm12b', m: 12, to: 23, t: 'A형간염 1차·일본뇌염 1차', note: '생후 12~23개월', info: '일본뇌염 사백신은 1·2차를 7~30일 간격으로, 생백신은 1회 맞아요.' },
+  { key: 'm15', m: 15, to: 18, t: 'DTaP 4차', note: '생후 15~18개월' },
+  { key: 'chk4', m: 18, to: 24, t: '영유아 건강검진 4차', kind: 'checkup', note: '생후 18~24개월', info: '발달선별검사와 대소변 가리기·전자미디어 노출 상담을 해요.' },
+  { key: 'oral1', m: 18, to: 29, t: '영유아 구강검진 1차', kind: 'checkup', note: '생후 18~29개월', info: '건강검진과 따로 받아요. 치과에서 받을 수 있어요.' },
+  { key: 'hepa2', m: 18, to: 35, t: 'A형간염 2차', note: '1차 후 6~12개월' },
+  { key: 'je2', m: 24, to: 35, t: '일본뇌염 추가접종', note: '이전 접종 12개월 후', info: '사백신은 3차, 생백신은 2차예요.' },
+  { key: 'chk5', m: 30, to: 36, t: '영유아 건강검진 5차', kind: 'checkup', note: '생후 30~36개월' },
+  { key: 'oral2', m: 30, to: 41, t: '영유아 구강검진 2차', kind: 'checkup', note: '생후 30~41개월' },
+  { key: 'chk6', m: 42, to: 48, t: '영유아 건강검진 6차', kind: 'checkup', note: '생후 42~48개월', info: '귓속말 청각검사와 시력검사가 추가돼요.' },
+  { key: 'oral3', m: 42, to: 53, t: '영유아 구강검진 3차', kind: 'checkup', note: '생후 42~53개월' },
+  { key: 'y4', m: 48, to: 72, t: 'DTaP 5차·폴리오 4차·MMR 2차', note: '만 4~6세', info: '초등학교 입학 전에 접종 기록을 확인해요.' },
+  { key: 'chk7', m: 54, to: 60, t: '영유아 건강검진 7차', kind: 'checkup', note: '생후 54~60개월' },
+  { key: 'oral4', m: 54, to: 65, t: '영유아 구강검진 4차', kind: 'checkup', note: '생후 54~65개월' },
+  { key: 'chk8', m: 66, to: 71, t: '영유아 건강검진 8차', kind: 'checkup', note: '생후 66~71개월', info: '마지막 검진이에요. 예방접종 기록도 함께 확인해요.' },
+  { key: 'je6', m: 72, to: 83, t: '일본뇌염 사백신 4차', note: '만 6세' },
+  { key: 'y11', m: 132, to: 155, t: 'Tdap 6차', note: '만 11~12세' },
+  { key: 'y12', m: 144, to: 155, t: 'HPV·일본뇌염 사백신 5차', note: '만 12세' },
+];
+// (← 00-core.js)
+/* ===== 건강기록 ===== */
+const HRK = { vaccine:{i:'💉',n:'예방접종'}, checkup:{i:'🩺',n:'영유아 검진'}, hospital:{i:'🏥',n:'병원 진료'}, test:{i:'🧪',n:'검사 결과'}, etc:{i:'📄',n:'기타'} };
+// (← 00-core.js)
+/* ===== React 캘린더 탭 (web-react/src/Calendar.jsx) ===== */
+let CAL_HL = null, _calRev = 0;
+// (← 00-core.js)
+const REMINDS = [[null, '알림 없음'], [0, '일정 시각'], [30, '30분 전'], [60, '1시간 전'], [120, '2시간 전'], [1440, '하루 전'], [2880, '이틀 전'], [10080, '일주일 전']];
 
-function fromLocalInput(v) {
-    return new Date((String(v).length <= 16 ? v + ':00' : v) + '+09:00');
-} // datetime-local(사용자가 KST로 입력) → 시각
 
-function canEdit(p) {
-    return isParent() || p.created_by === S.me.user_id || (S.members[p.created_by]?.phone && S.members[p.created_by].phone === S.me.phone);
-}
 
 
 function canEditEv(ev) {
     return isParent() || isMyUid(ev.created_by);
 }
 
-function devFilterEvents(rows) {
-    return (!S.dev || isGod()) ? (rows || []) : (rows || []).filter(e => (e.vis_chon ?? 99) >= 0 && S.dev.chon <= (e.vis_chon ?? 99) && devSideOK(e.vis_side));
-}
 
-async function loadEvents() { const { data } = await DB.babyEvents.select(); S.events = devFilterEvents(data); renderCalTab(); }
 function milestones() {
   const b = S.fam.baby_birth; if (!b) return [];
   const out = [50, 100, 200, 300, 500, 1000].map(n => ({ k: addDays(b, n), t: `생후 ${n}일`, i: '🎉', big: true }));
@@ -39,9 +77,6 @@ function vaxEnd(v) {
     return v.to != null ? addMonths(S.fam.baby_birth, v.to) : v.dto != null ? addDays(S.fam.baby_birth, v.dto) : addMonths(vaxDate(v), 1);
 }
 
-function evDay(e) {
-    return dkey(e.starts_at);
-}
 
 function itemsOn(k) {
   const ev = S.events.filter(e => evDay(e) === k && e.kind !== 'todo').map(e => ({ type: 'ev', e }));
@@ -113,9 +148,6 @@ function calVaxM(now) {
   return { name: shortName(), age: days < 31 ? { main: `생후 ${days}일` } : { main: `생후 ${mo}개월${dIn ? ` ${dIn}일` : ''}`, small: `(${days}일)` }, rows };
 }
 
-function evById(id) {
-    return (S.events || []).find(x => String(x.id) === String(id));
-}
 
 function renderCalR() { GiaReact.live(document.getElementById('calSlot'), 'calTab', { topic: 'cal', get: calModel, isOn: () => S.tab === 'cal' }, CAL_ACT); }
 // 일정 추가·수정 시트 (Calendar.jsx EventForm)
@@ -262,3 +294,91 @@ function CAL_M() { return _CAL_M || (_CAL_M = GiaReact.models.createCal({
     get isGod() { return isGod; },
     get HRK() { return HRK; } })); }
 function calModel(...a) { return CAL_M().calModel(...a); }
+// (← 00-core.js)
+// 서류 묶음: 주소 받기 / 누르면 크게 보기(사진) 또는 열기(PDF)
+const HD_ACT = {
+  sign: p => signPhoto(p),
+  openDoc: async (files, i, urls) => { const f = files[i]; if (!f) return; if (f.type === 'pdf') return openHealthFiles([f]);
+    const list = []; for (let j = 0; j < files.length; j++) { const x = files[j]; if (x.type === 'pdf') continue; const u = (urls && urls[x.path]) || (await signPhoto(x.path)); if (u) list.push({ src: u, name: x.name || 'gia', video: false, _i: j }); }
+    if (!list.length) return toast('서류를 불러오지 못했어요');
+    openViewer(list, { idx: Math.max(0, list.findIndex(x => x._i === i)) }); } };
+// (← 00-core.js)
+const CAL_ACT = {
+  setView: (v, top) => { S.calView = v; renderCalTab(); updateAddBtn(); if (top) mainTop(); },
+  month: d => { S.calYM = addMonths(S.calYM + '-01', d).slice(0, 7); renderCalTab(); },
+  today: () => { S.calSel = dkey(new Date()); S.calYM = S.calSel.slice(0, 7); renderCalTab(); },
+  select: k => { S.calSel = k; renderCalTab(); },
+  addEvent: k => openEventForm({ date: k }), addTodo: () => openTodoForm(), addVx: key => openEventForm({ vx: VAX.find(v => v.key === key) }),
+  detail: id => { const ev = evById(id); if (ev) openEventDetail(ev); },
+  todoDone: async (id, v) => { const { error } = await DB.babyEvents.updateById(
+    v ? { done: true, done_at: new Date().toISOString() } : { done: false, done_at: null },
+    id
+  );
+    if (error) { toast('처리 실패: ' + error.message); return false; } toast(v ? '할 일 완료! 👏' : '다시 할 일로 옮겼어요'); await loadEvents(); return true; },
+  todoDel: async id => { if (!confirm('이 완료 항목을 삭제할까요?')) return; await DB.babyEvents.deleteById(id); await loadEvents(); },
+  healthAdd: () => openHealthAdd(),
+  healthOpen: (t, id) => { const recs = S.health || [];
+    if (t === 'ev') { const ev = evById(id); if (!ev) return; const docs = recs.filter(r => r.event_id === ev.id), d = docs.find(x => (x.files || []).length) || docs[0], k = EVK[ev.kind] || EVK.etc;
+      return openHealthDetail({ icon: k.i, title: ev.title, sub: `${k.n} · ${fmtDate(evDay(ev))}`, memo: docs.map(x => x.memo).filter(Boolean).join('\n'), files: docs.flatMap(x => Array.isArray(x.files) ? x.files : []),
+        canEdit: isParent() || isGod() || (S.me && (S.me.chon ?? 99) <= 2), onAdd: () => d ? openHealthAdd({ rec: d }) : openHealthAdd({ event: ev }) }); }
+    const rr = recs.find(x => x.id === id); if (!rr) return; const k = HRK[rr.kind] || HRK.etc, canAdd = isParent() || isGod() || (S.me && (S.me.chon ?? 99) <= 2);
+    openHealthDetail({ icon: k.i, title: rr.title, sub: `${k.n}${rr.record_date ? ' · ' + fmtDate(rr.record_date) : ''}`, memo: rr.memo, files: Array.isArray(rr.files) ? rr.files : [],
+      canEdit: canAdd && (isMyUid(rr.created_by) || isParent() || isGod()), onAdd: () => openHealthAdd({ rec: rr }) }); },
+  healthEdit: (t, id) => { const recs = S.health || [];
+    if (t === 'ev') { const ev = evById(id); const d = recs.find(r => r.event_id === id); return d ? openHealthAdd({ rec: d }) : openHealthAdd({ event: ev }); }
+    const rr = recs.find(x => x.id === id); if (rr && (isMyUid(rr.created_by) || isParent() || isGod())) openHealthAdd({ rec: rr }); },
+};
+// (← 03-boot.js)
+// 알림 받을 사람: 모두 / 나만 / 엄마·아빠 / n촌까지 / 사람 선택
+function otherPhonesAll() {
+    return [S.me.phone, ...otherPhones()];
+}
+// (← 04-family.js)
+function scopeShort(e) {
+    return e.notify_scope === 'me' ? '나만' : e.notify_scope === 'parents' ? '엄마·아빠' : e.notify_scope === 'chon' ? `${visShort(e.notify_chon)}까지`
+      : e.notify_scope === 'people' ? `${(e.notify_phones || []).length}명` : '모두';
+}
+// (← 04c-media.js)
+// (← 05-feed.js)
+async function uploadHealthFiles(pend, onStep) {
+  const out = [];
+  for (let i = 0; i < pend.length; i++) {
+    const p = pend[i]; onStep && onStep(i + 1, pend.length);
+    if (p.type === 'pdf') {
+      const path = `${S.me.user_id}/health/${crypto.randomUUID()}.pdf`;
+      await uploadResumable(path, p.file, 'application/pdf');
+      out.push({ path, name: p.name, type: 'pdf' });
+    } else {
+      const { blob } = await compress(p.file, 2048, 0.9);
+      const path = `${S.me.user_id}/health/${crypto.randomUUID()}.jpg`;
+      const { error } = await DB.storage.upload(path, blob);
+      if (error) throw error;
+      out.push({ path, name: p.name, type: 'image' });
+    }
+  }
+  return out;
+}
+// (← 04c-media.js)
+// (← 05-feed.js)
+async function signPhoto(path, ttl = 6 * 3600) { try { const { data } = await DB.storage.createSignedUrl(path, ttl); return data?.signedUrl || ''; } catch (_) { return ''; } }
+// (← 04f-daydata.js)
+// (← 09-calendar.js)
+function evDay(e) {
+    return dkey(e.starts_at);
+}
+// (← 04f-daydata.js)
+// (← 09-calendar.js)
+function evById(id) {
+    return (S.events || []).find(x => String(x.id) === String(id));
+}
+// (← 10-push.js)
+function todoBadge(t) {
+    return (t.vis_chon ?? 99) !== 99 || t.vis_side ? cmtBadge(t.vis_chon, t.vis_side) : null;
+}
+// (← 10-push.js)
+function notifyWho(sc) {
+  const people = {}; Object.values(S.members).forEach(m => { people[m.phone] ||= m; });
+  return Object.values(people).filter(m => sc.notify_scope === 'me' ? m.phone === S.me.phone : sc.notify_scope === 'parents' ? m.role === 'parent'
+    : sc.notify_scope === 'chon' ? (m.role === 'parent' || m.chon <= sc.notify_chon) : sc.notify_scope === 'people' ? sc.notify_phones.includes(m.phone) : true)
+    .map(m => m.phone === S.me.phone ? '나' : (m.nickname || '가족'));
+}

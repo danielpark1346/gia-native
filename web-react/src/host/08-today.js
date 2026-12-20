@@ -1,16 +1,69 @@
-/* 오늘(아기의 하루)·수유 탭 */
-function devFilter(rows) {
-    return S.dev ? (rows || []).filter(r => devVis(r.max_chon, r.vis_side)) : (rows || []);
-}
+// (← 00-core.js)
+const DIAPER = { pee:'소변', poo:'대변', both:'소변+대변' };
+// (← 01-util.js)
+// 직접 스트림 큐레이션(한국에서도 잘 열리는 글로벌 CDN·https 위주, SomaFM 제외)
+function RSWISS(s) {
+    return `https://stream.srg-ssr.ch/m/${s}/mp3_128`;
+}   // 스위스 공영(유럽 CDN, 매우 안정)
+// (← 01-util.js)
+function RP(s) {
+    return `https://stream.radioparadise.com/${s}`;
+}          // Radio Paradise(글로벌 CDN)
+// (← 00-core.js)
+const STRIP = { breast:'#FF8FA3', formula:'#FFB86B', pumped:'#F5C84C', pump:'#7DBDEB', diaper:'#8CCB5E', sleep:'#8D88F0', bath:'#4FC7BE', temp:'#EF7F7F', med:'#B58AEB', note:'#C9BBAA' };
+// (← 00-core.js)
+const PARENT_ONLY_KINDS = ['diaper', 'temp', 'med'];   // 기본 '엄마·아빠만' (이제 변경 가능)
+// (← 00-core.js)
+const FEED_ALL = ['breast', 'formula', 'pumped', 'pump'];
+// (← 00-core.js)
+// WHO 아동 성장 기준 50백분위(중앙값) — 성별·개월별 [키cm, 몸무게kg]. 0~24개월 매월, 이후 30·36개월
+const WHO_H = { M: [49.9,54.7,58.4,61.4,63.9,65.9,67.6,69.2,70.6,72.0,73.3,74.5,75.7,76.9,78.0,79.1,80.2,81.2,82.3,83.2,84.2,85.1,86.0,86.9,87.8],
+                F: [49.1,53.7,57.1,59.8,62.1,64.0,65.7,67.3,68.7,70.1,71.5,72.8,74.0,75.2,76.4,77.5,78.6,79.7,80.7,81.7,82.7,83.7,84.6,85.5,86.4] };
+// (← 00-core.js)
+const WHO_W = { M: [3.3,4.5,5.6,6.4,7.0,7.5,7.9,8.3,8.6,8.9,9.2,9.4,9.6,9.9,10.1,10.3,10.5,10.7,10.9,11.1,11.3,11.5,11.8,12.0,12.2],
+                F: [3.2,4.2,5.1,5.8,6.4,6.9,7.3,7.6,7.9,8.2,8.5,8.7,8.9,9.2,9.4,9.6,9.8,10.0,10.2,10.4,10.6,10.9,11.1,11.3,11.5] };
+// (← 00-core.js)
+// 주간 생활 패턴 — 최근 7일을 24시간 타임라인 세로 막대로 비교
+let pwEnd = null;   // 보고 있는 주의 마지막 날
+// (← 00-core.js)
+/* ===== React 오늘 탭 (web-react/src/Today.jsx) ===== */
+const TD = { day: false, growth: false };
+// (← 00-core.js)
+const RADIO_LIVE = new Set();   // React: 라디오 버튼(FeedTab.jsx)·라디오 시트의 재생 중 줄(Misc.jsx Radio)
+// (← 00-core.js)
+const RADIO_BASE = 'https://de1.api.radio-browser.info';
+// (← 00-core.js)
+const RADIO_CURATED = {
+  sleep: [
+    { name: 'Radio Paradise · Mellow (잔잔)', url: RP('mellow-128') },
+    { name: 'Radio Swiss Classic (클래식)', url: RSWISS('rsc_de') },
+    { name: 'Radio Swiss Jazz (잔잔 재즈)', url: RSWISS('rsj') },
+    { name: 'Radio Paradise · World/Etc', url: RP('world-etc-128') },
+  ],
+  classic: [
+    { name: 'Radio Swiss Classic', url: RSWISS('rsc_de') },
+    { name: 'Venice Classic Radio', url: 'https://uk2.streamingpulse.com/ssl/vcr1' },
+    { name: 'Linn Classical (Hi-Fi)', url: 'https://radio.linn.co.uk:8003/autodj' },
+    { name: 'Radio Paradise · Mellow', url: RP('mellow-128') },
+  ],
+  lofi: [
+    { name: 'Radio Paradise · Main', url: RP('aac-128') },
+    { name: 'Radio Swiss Pop', url: RSWISS('rsp') },
+    { name: 'Radio Paradise · Rock', url: RP('rock-128') },
+    { name: 'Radio Paradise · Global', url: RP('global-128') },
+  ],
+};
+// (← 00-core.js)
+const RADIO_CATS = [
+  { k: 'fav',     label: '⭐ 즐겨찾기', fav: true },
+  { k: 'sleep',   label: '🌙 수면',    curated: 'sleep' },
+  { k: 'classic', label: '🎼 클래식',  curated: 'classic' },
+  { k: 'lofi',    label: '🎧 칠·로파이', curated: 'lofi' },
+  { k: 'kr',      label: '🇰🇷 한국',   q: 'bycountrycodeexact/KR?limit=120&hidebroken=true&order=votes&reverse=true' },
+  { k: 'us',      label: '🇺🇸 미국',   q: 'bycountrycodeexact/US?limit=120&hidebroken=true&order=votes&reverse=true' },
+  { k: 'gb',      label: '🇬🇧 영국',   q: 'bycountrycodeexact/GB?limit=120&hidebroken=true&order=votes&reverse=true' },
+];
 
-/* =========================================================
- *  오늘의 지아 (육아 기록)
- * ========================================================= */
-async function loadDay() {
-  const s = parseKey(S.logDate), e = parseKey(addDays(S.logDate, 1));
-  const { data } = await byBaby(DB.babyLogs.selectByStartedAtGteStartedAtLt(s.toISOString(), e.toISOString()));
-  S.logs = devFilter(data); renderDay();
-}
 
 function openTodayCal() {
   // 날짜별 보기 (기록 있는 날)
@@ -29,16 +82,7 @@ function logVisKey(k) {
     return k === 'note' ? 'jia_note_vis' : PARENT_ONLY_KINDS.includes(k) ? 'jia_' + k + '_vis' : 'jia_log_vis';
 }  // 종류별 마지막 공개범위 기억
 
-function logEnd(l) {   // 끝난 시각(없으면 추정)
-  if (l.ended_at) return new Date(l.ended_at);
-  if (l.kind === 'breast') { const sec = (l.left_sec || 0) + (l.right_sec || 0); return sec ? new Date(new Date(l.started_at).getTime() + sec * 1000) : null; }
-  return null;
-}
 
-async function loadGrowth() {
-  const { data } = await byBaby(DB.babyGrowth.select());
-  S.growth = data || []; renderGrowth();
-}
 function renderGrowth() {
   TD.growth = true;return renderTodayR();
 }
@@ -127,16 +171,6 @@ function logModalR(l, edit, k, K, defStart) {
 function shiftFwWeek(delta) {
   const d = parseKey(fwEnd); d.setDate(d.getDate() + delta); let nk = dkey(d); const today = dkey(new Date());
   if (nk > today) nk = today; fwEnd = nk; loadFwWeek();
-}
-async function loadFwWeek() {
-  const myEnd = fwEnd;   // 빠른 연속 이동 시 오래된 응답이 덮어쓰지 않도록
-  const end = parseKey(fwEnd), start = new Date(end);start.setDate(start.getDate() - 6);
-  const days = [];for (let i = 0; i < 7; i++) { const dd = new Date(start); dd.setDate(dd.getDate() + i); days.push(dkey(dd)); }
-  const startISO = parseKey(days[0]).toISOString(), endISO = new Date(parseKey(days[6]).getTime() + 864e5).toISOString();
-  const { data } = await byBaby(DB.babyLogs.selectByKindInStartedAtGteStartedAtLt(FEED, startISO, endISO));
-  if (fwEnd !== myEnd) return;   // 그새 다른 주로 이동했으면 무시
-  const feeds = devFilter(data);
-  FW = { days, feeds };return renderFeedR();
 }
 async function sleepBtnFn() {
   if (!SL.start) { SL = { start: Date.now() }; LS.set('jia_sleep', SL);
@@ -228,24 +262,6 @@ function openBottleModal() {
   return openReactSheet('bottle', { key: 'bm' + Date.now(), kind, ml, running }, { go: (k2, m2) => { BT.botKind = k2; BT.botMl = m2; BT.botOn = true; LS.set('jia_bf', BT); closeModal();
     if (!running && BT.side !== 'B') tapSide('B'); else { renderBottleUI(); renderTimers(); } } });
 }
-function tempBand(t) {
-  if (t >= 80) return { i: '🌋', t: '활활 타올라요', c: '#FF3D3D' };
-  if (t >= 65) return { i: '🔥', t: '뜨거워요', c: '#FF5A2E' };
-  if (t >= 50) return { i: '💗', t: '후끈해요', c: '#FF5FA2' };
-  if (t >= 40) return { i: '🙂', t: '따뜻해요', c: '#FF9F40' };
-  if (t >= 33) return { i: '😊', t: '포근해요', c: '#30C39E' };   // 기본 36.5°
-  if (t >= 20) return { i: '🌤️', t: '미지근해요', c: '#F2C14E' };
-  if (t >= 1) return { i: '❄️', t: '쌀쌀해요', c: '#5AA9FF' };
-  return { i: '🧊', t: '차가워요', c: '#7FB5FF' };
-}
-function petState() {
-  if (BT.side) return 'eating';
-  const sleepingLog = S.logs?.some(l => l.kind === 'sleep' && !l.ended_at) || !!SL.start;
-  if (sleepingLog) return 'sleeping';
-  const last = S.feeds[0]; if (!last) return 'none';
-  const r = (Date.now() - new Date(last.started_at)) / 6e4 / intervalMin();
-  return r < 0.35 ? 'full' : r < 0.8 ? 'ok' : r < 1 ? 'peckish' : 'hungry';
-}
 function petPoke() {
   const box = $('#pet'), st = petState();
   const lines = st === 'hungry' ? ['응애~ 맘마!!', '쓰다듬어도 배고파요 😭'] : st === 'sleeping' ? ['쉿… 자고 있어요 🤫', '음냐음냐…'] :
@@ -289,4 +305,129 @@ function TODAY_M() { return _TODAY_M || (_TODAY_M = GiaReact.models.createToday(
     get shortName() { return shortName; },
     get whoAt() { return whoAt; } })); }
 function todayModel(...a) { return TODAY_M().todayModel(...a); }
+// (← 00-core.js)
+const TODAY_ACT = {
+  prev: () => { S.logDate = addDays(S.logDate, -1); loadDay(); }, next: () => { S.logDate = addDays(S.logDate, 1); loadDay(); }, today: () => { S.logDate = dkey(new Date()); loadDay(); },
+  cal: () => openTodayCal(), pattern: () => openWeekPattern(), growthLog: () => openGrowthHistory(),
+  growthTap: () => { const day = S.logDate, g = (S.growth || []).find(x => String(x.measured_on).slice(0, 10) === day); (isParent() || isGod()) ? openGrowthModal(g || { measured_on: day }) : openGrowthHistory(); },
+  shortcut: k => { if (k === 'breast' && S.logDate === dkey(new Date()) && confirm('모유수유 타이머로 기록할까요?\n(취소를 누르면 직접 입력)')) return setTab('feed'); logModal({ kind: k }); },
+  tlTap: id => { if (!isParent()) return; const lg = S.logs.find(l => l.id === id);
+    if (lg?.kind === 'note' && !isMyUid(lg.created_by) && !isGod()) return toast(`메모·일기는 쓴 사람(${nameOf(lg.created_by)})만 고칠 수 있어요`); logModal(lg); },
+};
+// (← 00-core.js)
+const FEED_ACT = {
+  side: s => { if (s === 'B') { if (BT.side === 'B' || BT.botOn) tapSide('B'); else openBottleModal(); } else tapSide(s); },
+  start: () => feedStartFn(), reset: () => feedResetFn(), save: () => feedSaveFn(), manual: () => openFeedPicker(), bottle: () => openBottleModal(),
+  sleep: () => sleepBtnFn(), sleepManual: () => logModal({ kind: 'sleep' }),
+  lullaby: id => { Lullaby.toggle(id); renderLullaby(); }, radio: () => { if (Radio.current) Radio.stop(); else openRadio(); },
+  week: d => shiftFwWeek(d),
+};
+// (← 02-ui.js)
+// 기록 추가: 종류 고르기
+function openLogPicker() {
+  return openReactSheet('logPicker', { key: 'lp', kinds: kindsM() }, { pick: k => { closeModal(); setTimeout(() => logModal({ kind: k }), 60); } });
+}
+// (← 02-ui.js)
+// 수유 기록: 모유는 타이머로, 나머지는 바로 입력
+function openFeedPicker() {
+  return openReactSheet('feedPicker', { key: 'fp' }, { pick: f => { closeModal();
+    if (f === 'timer') { setTab('feed'); mainScroll({ sel: '#sideL', block: 'center' }); toast('왼쪽/오른쪽을 눌러 시작하세요'); return; }
+    S.logDate = dkey(new Date()); setTimeout(() => logModal({ kind: f }), 60); } });
+}
+// (← 02-ui.js)
+function renderDay() {
+  TD.day = true;TD.growth = true;return renderTodayR();
+}
+// (← 02-ui.js)
+// 수유 탭 메인 = 일주일 정리표 (인라인). 수유 기록이 바뀌면 현재 보는 주를 다시 불러옴
+function renderFeedList() {
+  if (!fwEnd) fwEnd = dkey(new Date());
+  loadFwWeek();
+}
+// (← 02-ui.js)
+function renderFeedR() { GiaReact.live(document.getElementById('feedSlot'), 'feedTab', { topic: 'feedTab', get: feedTabModel, isOn: () => S.tab === 'feed' }, FEED_ACT); }
+// (← 05-feed.js)
+function feedStartFn() { if (!BT.start) { BT.start = Date.now(); BT.lastAt = Date.now(); LS.set('jia_bf', BT); renderTimers(); renderBottleUI(); } }
+// (← 05-feed.js)
+function feedResetFn() { if (BT.start && !confirm('진행 중인 수유를 취소할까요?')) return; BT = T0(); LS.set('jia_bf', BT); renderTimers(); renderBottleUI(); }
+// (← 05-feed.js)
+async function feedSaveFn() {
+  commitSide();
+  const hasBreast = BT.L + BT.R >= 5, hasBottle = BT.botOn || BT.B >= 5;
+  if (!hasBreast && !hasBottle) { BT = T0(); LS.set('jia_bf', BT); renderTimers(); renderBottleUI(); openFeedPicker(); return; }
+  const started_at = new Date(BT.start).toISOString(), ended_at = new Date().toISOString(), vis = 99; // 수유는 가족 모두 공개(상세만 비공개)
+  const rows = [];
+  if (hasBreast) rows.push({ max_chon: vis, kind: 'breast', started_at, ended_at, left_sec: Math.round(BT.L), right_sec: Math.round(BT.R), detail: BT.last });
+  if (hasBottle) { const botEnd = BT.B > 0 ? new Date(BT.start + Math.round(BT.B) * 1000).toISOString() : ended_at;
+    rows.push({ max_chon: vis, kind: BT.botKind || 'formula', amount_ml: BT.botMl || null, started_at, ended_at: botEnd }); }
+  if (S.babyId) rows.forEach(r => r.baby_id = S.babyId);
+  const { error } = await DB.babyLogs.insert(rows);
+  if (error) return toast('저장 실패: ' + error.message);
+  const parts = []; if (hasBreast) parts.push(`모유 ${hm((BT.L + BT.R) / 60)}`); if (hasBottle) parts.push(`${KINDS[BT.botKind || 'formula'].name}${BT.botMl ? ' ' + BT.botMl + 'ml' : ''}`);
+  toast(`수유 완료 · ${parts.join(' + ')} 🍼`); BT = T0(); LS.set('jia_bf', BT); renderTimers(); renderBottleUI(); loadFeeds(); loadDay();
+}
+// (← 05-feed.js)
+function feedTabModel(...a) { return FEED_M().feedTabModel(...a); }
+// (← 06-story.js)
+function openGrowthHistory() {
+  const list = S.growth || [], canRec = isParent() || isGod();
+  const birth = S.fam.baby_birth;
+  return openReactSheet('growthHistory', { key: 'gh' + Date.now(), canRec, chart: growthChartModel(list, birth), rows: list.map(g => { const d = String(g.measured_on).slice(0, 10);
+      const age = birth ? Math.round((Date.parse(d + 'T00:00:00Z') - Date.parse(String(birth).slice(0, 10) + 'T00:00:00Z')) / 864e5) : null;
+      return { id: g.id, date: fmtDate(d), age: age != null && age >= 0 ? age : null,
+        v: `${g.height_cm != null ? `📏 ${g.height_cm}cm` : ''}${g.weight_kg != null && g.height_cm != null ? ' · ' : ''}${g.weight_kg != null ? `⚖️ ${g.weight_kg}kg` : ''}` }; }) },
+    { add: () => { closeModal(); openGrowthModal(); }, edit: id => { const g = (S.growth || []).find(x => x.id === id); closeModal(); openGrowthModal(g); } }, true);
+}
+// (← 04f-daydata.js)
+// (← 08-today.js)
 function growthChartModel(...a) { return TODAY_M().growthChartModel(...a); }
+// (← 03-boot.js)
+function describe(l) {   // 상세 내용 (수유 상세는 부모만)
+  const parts = [];
+  const feedDetail = isParent() || isGod();
+  if (l.kind === 'breast' && feedDetail) { const L = Math.round((l.left_sec || 0) / 60), R = Math.round((l.right_sec || 0) / 60);
+    parts.push(`왼쪽 ${L}분, 오른쪽 ${R}분`); parts.push(`총 ${L + R}분`); }
+  if (['formula', 'pumped', 'pump'].includes(l.kind)) {
+    const e = logEnd(l); if (feedDetail && e && l.kind !== 'pump') parts.push(`총 ${hm((e - new Date(l.started_at)) / 6e4)}`);
+    if (l.amount_ml) parts.push(`총 ${l.amount_ml}ml`); // ml은 가족 모두 공개
+  }
+  if (['sleep', 'bath'].includes(l.kind)) parts.push(l.ended_at ? `${fmtTime(l.started_at)} ~ ${fmtTime(l.ended_at)} (${hm((new Date(l.ended_at) - new Date(l.started_at)) / 6e4)})` : (l.kind === 'sleep' ? '자는 중 💤' : ''));
+  if (l.kind === 'pump' && feedDetail) parts.push(l.ended_at ? `${fmtTime(l.started_at)} ~ ${fmtTime(l.ended_at)}` : '');
+  if (l.kind === 'diaper') parts.push(DIAPER[l.detail] || '');
+  if (l.kind === 'temp' && l.value) parts.push(`${l.value}℃`);
+  if (l.kind === 'med' && l.detail) parts.push(l.detail);
+  return parts.filter(Boolean).join(' · ');
+}
+// (← 04-family.js)
+function kindsM() {
+    return Object.entries(KINDS).map(([k, v]) => ({ k, icon: v.icon, name: v.name, short: v.name.replace('·일기', '') }));
+}
+// (← 04-family.js)
+function tapSide(s) {
+  if (!BT.side && BT.start && Date.now() - (BT.lastAt || BT.start) > 3 * 3600e3) BT = T0(); // 오래 멈춰있던 타이머면 새 수유로 시작
+  if (BT.side === s) commitSide();
+  else { commitSide(); BT.side = s; BT.sideAt = Date.now(); if (s !== 'B') BT.last = s; BT.lastAt = Date.now(); if (!BT.start) BT.start = Date.now(); }
+  if (s === 'B') BT.botOn = true;
+  LS.set('jia_bf', BT); renderTimers(); renderBottleUI();
+}
+// (← 04f-daydata.js)
+// (← 08-today.js)
+async function loadFwWeek() {
+  const myEnd = fwEnd;   // 빠른 연속 이동 시 오래된 응답이 덮어쓰지 않도록
+  const end = parseKey(fwEnd), start = new Date(end);start.setDate(start.getDate() - 6);
+  const days = [];for (let i = 0; i < 7; i++) { const dd = new Date(start); dd.setDate(dd.getDate() + i); days.push(dkey(dd)); }
+  const startISO = parseKey(days[0]).toISOString(), endISO = new Date(parseKey(days[6]).getTime() + 864e5).toISOString();
+  const { data } = await byBaby(DB.babyLogs.selectByKindInStartedAtGteStartedAtLt(FEED, startISO, endISO));
+  if (fwEnd !== myEnd) return;   // 그새 다른 주로 이동했으면 무시
+  const feeds = devFilter(data);
+  FW = { days, feeds };return renderFeedR();
+}
+// (← 04-family.js)
+function commitSide() { if (BT.side) { BT[BT.side] += (Date.now() - BT.sideAt) / 1000; BT.lastAt = Date.now(); BT.side = null; BT.sideAt = null; } }
+// (← 04f-daydata.js)
+// (← 08-today.js)
+function logEnd(l) {   // 끝난 시각(없으면 추정)
+  if (l.ended_at) return new Date(l.ended_at);
+  if (l.kind === 'breast') { const sec = (l.left_sec || 0) + (l.right_sec || 0); return sec ? new Date(new Date(l.started_at).getTime() + sec * 1000) : null; }
+  return null;
+}

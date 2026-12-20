@@ -39,7 +39,6 @@ const KINDS = {
   med:     { icon:'💊', name:'투약',      color:'#E8D8FB' },
   note:    { icon:'📝', name:'메모·일기', color:'#F1EBE3' },
 };
-const STRIP = { breast:'#FF8FA3', formula:'#FFB86B', pumped:'#F5C84C', pump:'#7DBDEB', diaper:'#8CCB5E', sleep:'#8D88F0', bath:'#4FC7BE', temp:'#EF7F7F', med:'#B58AEB', note:'#C9BBAA' };
 const FEED = ['breast', 'formula', 'pumped'];
 /* 촌수 (엄마·아빠 기준) */
 // 가까운 순서: 엄마·아빠 → 가족 → 친척 → 친구(가장 넓음). 숫자가 작을수록 가까움(더 많이 봄)
@@ -62,7 +61,6 @@ const VIS_RANGE = [
 ];
 const VIS_SIDE = [['', '👪 양쪽 (아빠·엄마쪽)'], ['P', '👨 아빠쪽만'], ['M', '👩 엄마쪽만']];
 const VIS_ENV = { range: VIS_RANGE, side: VIS_SIDE };   // React VisPicker용
-const DIAPER = { pee:'소변', poo:'대변', both:'소변+대변' };
 
 /* ---------- 상태 ---------- */
 let sb, deferredInstall = null;
@@ -160,7 +158,6 @@ const SHELL_ICONS = (() => {
     chat: { plus: q('#chatPlus svg'), stk: q('#stkBtn svg'), send: q('#sendBtn svg') },
   };
 })();
-let _chatFocusN = 0;
 
 /* =========================================================
  *  모달
@@ -203,7 +200,6 @@ document.addEventListener('error', async e => {
   } catch (_) {}
 }, true);
 
-const CAT = { baby: { tag: () => '#' + shortName(), name: () => shortName() }, daily: { tag: () => '#일상', name: () => '가족 일상' } };
 
 const SVG = {
   heart: '<svg class="i" viewBox="0 0 24 24"><path d="M12 20.3s-7.6-4.6-9.5-9.4C1.1 7.3 3.5 3.9 7 3.9c2.1 0 3.6 1.2 5 3 1.4-1.8 2.9-3 5-3 3.5 0 5.9 3.4 4.5 7-1.9 4.8-9.5 9.4-9.5 9.4z"/></svg>',
@@ -212,9 +208,7 @@ const SVG = {
   send: '<svg class="i" viewBox="0 0 24 24"><path d="M21.5 3 10.6 13.9M21.5 3l-6.8 18.5-4.1-7.6L3 9.8z"/></svg>',
   share2: '<svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4"/></svg>',
 };
-const STORY_BGS = [['#FF5FA2', '#B44CFF'], ['#FF9F40', '#FF5A2E'], ['#5AA9FF', '#7EDCE8'], ['#3DDC84', '#1FA2A8'], ['#FFD24A', '#FF8FA3'], ['#2b2b2b', '#555']];
 let svState = null;
-const STORY_RX = ['❤️', '😂', '😮', '😢', '👏', '🔥'];
 let feedObserver = null;
 // ── 피드 슬롯(광고/공구) 삽입 훅 ───────────────────────────────
 // 나중에 광고·공구 카드를 넣을 때: 간격은 FEED_SLOT_EVERY로 정하고,
@@ -251,28 +245,7 @@ let _vidObs;
 /* ===== 댓글: 답글(대댓글)·수정·삭제 ===== */
 S.openReplies = new Set();
 let _reactEnv = null;
-// React 피드 버튼 → 기존 동작 함수 (좋아요는 바로 화면 반영 후 서버 저장)
-const feedActions = {
-  ggBuy: i => ggOpenLink((S.gg || [])[+i], 'feed'), cpOpen: i => ggOpenLink((S.cp || [])[+i], 'feed'), gonggu: i => openGonggu(+i || 0),
-  longPress: (id, idx) => { const p = S.posts.find(x => x.id === id); if (!p) return; const photos = [...p.post_photos].sort((a, b) => a.sort - b.sort); if (!photos.length) return;
-    openMediaSheet(p, photos[Math.max(0, Math.min(photos.length - 1, idx))]); },
-  like: (id, force) => toggleLike(id, !!force),
-  comments: id => openPostComments(id),
-  menu: id => openPostMenu(id),
-  share: id => openPostShare(id),
-  xshare: id => sharePostLink(id),
-  likers: id => openLikers(id),
-  vote: (id, opt) => toggleVote(id, opt),
-  pollVoters: id => openPollVoters(id),
-  tag: c => { S.albumFilter = c; renderAlbum(); mainTop(); toast(c === 'baby' ? `#${babyTagName()} 게시물만 보는 중` : `#${c.slice(2)} 게시물만 보는 중`); },
-  openViewer: (id, idx) => { const p = S.posts.find(x => x.id === id); if (p) openViewer(postGallery(p), { idx: Math.max(0, idx || 0) }); },
-  gridOpen: (date, i) => openDateGallery(date, +i),
-  gridText: pid => { S.albumView = 'feed'; LS.set('jia_albumview', 'feed'); renderAlbum(); focusCard(pid, 'start', 1600); },
-  loadMore: () => loadMorePosts(),
-};
 
-/* ===== 댓글 바텀시트 (인스타식: 올라와서 댓글 보고 맨 아래서 입력) ===== */
-let _cmtSheetPid = null;
 let _cmtVVfit = null;
 /* ===== React 댓글 시트 (web-react/src/Comments.jsx) ===== */
 let _cmtRev = 0;
@@ -284,18 +257,9 @@ const PED_EMOJI = ['❤️','😍','🥰','😘','😊','🤣','👶','🍼','�
 const PED_COLORS = ['#ff4f8b','#ffffff','#111111','#ffd23f','#4fc7be','#5b9dff','#9b7bff','#ff7a45','#2ecc71'];
 const PED_FILTERS = [['원본','none'],['밝게','brightness(1.15)'],['따뜻','sepia(.25) saturate(1.3) brightness(1.05)'],['쿨톤','saturate(1.1) hue-rotate(-12deg) brightness(1.04) contrast(1.05)'],['선명','contrast(1.25) saturate(1.3)'],['뽀샤시','brightness(1.12) contrast(.95) saturate(1.08)'],['빈티지','sepia(.4) contrast(.9) brightness(1.05) saturate(1.2)'],['흑백','grayscale(1) contrast(1.08)'],['모노','grayscale(1) contrast(1.3) brightness(1.05)']];
 
-/* 사진·영상 올리기 (가족 누구나) */
-const MAX_VIDEO_MB = Infinity; // 앱 쪽 제한 없음 (실제 한도는 Supabase 저장소 설정)
 const tooLargeMsg = '파일이 저장소 한도보다 커요. Supabase Storage 설정의 파일 크기 한도를 올려주세요.';
 const reloadLogs = debounce(() => { loadDay(); loadFeeds(); }, 400);
 
-const PARENT_ONLY_KINDS = ['diaper', 'temp', 'med'];   // 기본 '엄마·아빠만' (이제 변경 가능)
-const FEED_ALL = ['breast', 'formula', 'pumped', 'pump'];
-// WHO 아동 성장 기준 50백분위(중앙값) — 성별·개월별 [키cm, 몸무게kg]. 0~24개월 매월, 이후 30·36개월
-const WHO_H = { M: [49.9,54.7,58.4,61.4,63.9,65.9,67.6,69.2,70.6,72.0,73.3,74.5,75.7,76.9,78.0,79.1,80.2,81.2,82.3,83.2,84.2,85.1,86.0,86.9,87.8],
-                F: [49.1,53.7,57.1,59.8,62.1,64.0,65.7,67.3,68.7,70.1,71.5,72.8,74.0,75.2,76.4,77.5,78.6,79.7,80.7,81.7,82.7,83.7,84.6,85.5,86.4] };
-const WHO_W = { M: [3.3,4.5,5.6,6.4,7.0,7.5,7.9,8.3,8.6,8.9,9.2,9.4,9.6,9.9,10.1,10.3,10.5,10.7,10.9,11.1,11.3,11.5,11.8,12.0,12.2],
-                F: [3.2,4.2,5.1,5.8,6.4,6.9,7.3,7.6,7.9,8.2,8.5,8.7,8.9,9.2,9.4,9.6,9.8,10.0,10.2,10.4,10.6,10.9,11.1,11.3,11.5] };
 // 36개월 이상: 「2017 소아청소년 성장도표」(질병관리청·대한소아청소년과학회, 3~18세 한국 아동) 50백분위 — 나이(세)별 [키cm, 몸무게kg]
 const KR_LATE = {
   M: { 3: [96.5, 14.7], 4: [103.1, 16.8], 5: [109.6, 18.9], 6: [115.9, 21.3], 7: [122.1, 24.2], 8: [127.9, 27.5], 9: [133.4, 31.3], 10: [138.8, 35.5],
@@ -304,24 +268,12 @@ const KR_LATE = {
        11: [145.8, 39.1], 12: [151.7, 43.7], 13: [155.9, 47.7], 14: [158.3, 50.5], 15: [159.5, 52.6], 16: [160.0, 53.7], 17: [160.2, 54.1], 18: [160.6, 54.0] } };
 const WHO_LATE = { M: { 30: [91.9, 13.3] }, F: { 30: [90.7, 12.7] } };
 Object.keys(KR_LATE).forEach(G => Object.entries(KR_LATE[G]).forEach(([y, v]) => { WHO_LATE[G][y * 12] = v; }));
-// 주간 생활 패턴 — 최근 7일을 24시간 타임라인 세로 막대로 비교
-let pwEnd = null;   // 보고 있는 주의 마지막 날
 
 $('#feedList') && $('#feedList').addEventListener('click', e => {
   if (!(isParent() || isGod())) return; const it = e.target.closest('.f'); if (!it || !it.dataset.id) return;
   const lg = S.feeds.find(l => l.id === it.dataset.id); if (lg) logModal(lg);
 });
 
-/* ===== React 오늘 탭 (web-react/src/Today.jsx) ===== */
-const TD = { day: false, growth: false };
-const TODAY_ACT = {
-  prev: () => { S.logDate = addDays(S.logDate, -1); loadDay(); }, next: () => { S.logDate = addDays(S.logDate, 1); loadDay(); }, today: () => { S.logDate = dkey(new Date()); loadDay(); },
-  cal: () => openTodayCal(), pattern: () => openWeekPattern(), growthLog: () => openGrowthHistory(),
-  growthTap: () => { const day = S.logDate, g = (S.growth || []).find(x => String(x.measured_on).slice(0, 10) === day); (isParent() || isGod()) ? openGrowthModal(g || { measured_on: day }) : openGrowthHistory(); },
-  shortcut: k => { if (k === 'breast' && S.logDate === dkey(new Date()) && confirm('모유수유 타이머로 기록할까요?\n(취소를 누르면 직접 입력)')) return setTab('feed'); logModal({ kind: k }); },
-  tlTap: id => { if (!isParent()) return; const lg = S.logs.find(l => l.id === id);
-    if (lg?.kind === 'note' && !isMyUid(lg.created_by) && !isGod()) return toast(`메모·일기는 쓴 사람(${nameOf(lg.created_by)})만 고칠 수 있어요`); logModal(lg); },
-};
 let fwEnd = null;   // 보고 있는 주의 마지막 날(dkey)
 let fwShow = { formula: true, pumped: true, breast: true, count: true };
 let fwDays = null, fwFeeds = null;
@@ -413,47 +365,9 @@ const Radio = (() => {
   }
   return { play, stop, get current() { return cur; } };
 })();
-let RADIO_LOADING = false;const RADIO_LIVE = new Set();   // React: 라디오 버튼(FeedTab.jsx)·라디오 시트의 재생 중 줄(Misc.jsx Radio)
-const RADIO_BASE = 'https://de1.api.radio-browser.info';
-const RADIO_CURATED = {
-  sleep: [
-    { name: 'Radio Paradise · Mellow (잔잔)', url: RP('mellow-128') },
-    { name: 'Radio Swiss Classic (클래식)', url: RSWISS('rsc_de') },
-    { name: 'Radio Swiss Jazz (잔잔 재즈)', url: RSWISS('rsj') },
-    { name: 'Radio Paradise · World/Etc', url: RP('world-etc-128') },
-  ],
-  classic: [
-    { name: 'Radio Swiss Classic', url: RSWISS('rsc_de') },
-    { name: 'Venice Classic Radio', url: 'https://uk2.streamingpulse.com/ssl/vcr1' },
-    { name: 'Linn Classical (Hi-Fi)', url: 'https://radio.linn.co.uk:8003/autodj' },
-    { name: 'Radio Paradise · Mellow', url: RP('mellow-128') },
-  ],
-  lofi: [
-    { name: 'Radio Paradise · Main', url: RP('aac-128') },
-    { name: 'Radio Swiss Pop', url: RSWISS('rsp') },
-    { name: 'Radio Paradise · Rock', url: RP('rock-128') },
-    { name: 'Radio Paradise · Global', url: RP('global-128') },
-  ],
-};
-const RADIO_CATS = [
-  { k: 'fav',     label: '⭐ 즐겨찾기', fav: true },
-  { k: 'sleep',   label: '🌙 수면',    curated: 'sleep' },
-  { k: 'classic', label: '🎼 클래식',  curated: 'classic' },
-  { k: 'lofi',    label: '🎧 칠·로파이', curated: 'lofi' },
-  { k: 'kr',      label: '🇰🇷 한국',   q: 'bycountrycodeexact/KR?limit=120&hidebroken=true&order=votes&reverse=true' },
-  { k: 'us',      label: '🇺🇸 미국',   q: 'bycountrycodeexact/US?limit=120&hidebroken=true&order=votes&reverse=true' },
-  { k: 'gb',      label: '🇬🇧 영국',   q: 'bycountrycodeexact/GB?limit=120&hidebroken=true&order=votes&reverse=true' },
-];
-/* ===== React 수유 탭 (web-react/src/FeedTab.jsx) ===== */
+let RADIO_LOADING = false;/* ===== React 수유 탭 (web-react/src/FeedTab.jsx) ===== */
 const FT = { status: false, pet: false, timers: false, bot: false, guide: false };
 let FW = null, _petKey = '', _petSay = '';
-const FEED_ACT = {
-  side: s => { if (s === 'B') { if (BT.side === 'B' || BT.botOn) tapSide('B'); else openBottleModal(); } else tapSide(s); },
-  start: () => feedStartFn(), reset: () => feedResetFn(), save: () => feedSaveFn(), manual: () => openFeedPicker(), bottle: () => openBottleModal(),
-  sleep: () => sleepBtnFn(), sleepManual: () => logModal({ kind: 'sleep' }),
-  lullaby: id => { Lullaby.toggle(id); renderLullaby(); }, radio: () => { if (Radio.current) Radio.stop(); else openRadio(); },
-  week: d => shiftFwWeek(d),
-};
 
 /* 다음 수유 알림 (앱이 열려 있거나 백그라운드에 살아있을 때) */
 let notiTimer;
@@ -505,85 +419,8 @@ const PET = {
 };
 let petKey = '';
 
-/* =========================================================
- *  지아 캘린더: 일정·기념일·권장 예방접종 + 알림
- * ========================================================= */
-const EVK = { vaccine: { i: '💉', n: '예방접종', c: '#FF8FA3' }, hospital: { i: '🏥', n: '병원', c: '#7DBDEB' }, checkup: { i: '🩺', n: '건강검진', c: '#8CCB5E' },
-  anniv: { i: '🎉', n: '기념일', c: '#F5C84C' }, family: { i: '👨‍👩‍👧', n: '가족', c: '#B58AEB' }, etc: { i: '📌', n: '기타', c: '#C9BBAA' }, todo: { i: '📋', n: '할 일', c: '#9AA7B0' } };
 S.events = [];S.calSel = dkey(new Date());S.calYM = S.calSel.slice(0, 7);
 const reloadEvents = debounce(loadEvents, 400);
-// 질병관리청 2026 표준예방접종일정 + 국민건강보험공단 영유아 건강검진(8회)·구강검진(4회) 기준 — 참고용
-// m/d = 권장 시작(개월/일), to/dto = 권장 기간 끝(개월/일), info = 이 시기 꼭 알아둘 것
-const VAX = [
-  { key: 'nbs', kw: ['대사'], d: 2, dto: 7, t: '선천성 대사이상 검사', kind: 'checkup', note: '생후 48시간~7일', info: '발뒤꿈치 채혈로 갑상선기능저하증 등 선천성 질환을 조기 발견해요. 보통 출생 병원에서 해요.' },
-  { key: 'hearing', kw: ['청각'], d: 0, dto: 30, t: '신생아 청각선별검사', kind: 'checkup', note: '생후 1개월 이내', info: '재검이 나오면 생후 3개월 안에 확진검사를 받아야 해요.' },
-  { key: 'hepb1', m: 0, dto: 7, t: 'B형간염 1차', note: '출생 직후', info: '엄마가 B형간염 보유자면 출생 12시간 안에 면역글로불린과 함께 맞아요.' },
-  { key: 'bcg', kw: ['bcg', '결핵'], d: 21, dto: 28, t: '결핵(BCG)', note: '생후 4주 이내', info: '피내용 BCG는 무료예요. 접종 부위가 곪았다 아무는 건 정상 반응이에요.' },
-  { key: 'chk1', d: 14, dto: 35, t: '영유아 건강검진 1차', kind: 'checkup', note: '생후 14~35일', info: '키·몸무게·머리둘레 측정과 수유·수면·안전사고 예방 상담을 해요. 기간이 짧아 놓치기 쉬워요.' },
-  { key: 'hepb2', m: 1, to: 2, t: 'B형간염 2차', note: '생후 1개월' },
-  { key: 'm2', m: 2, to: 3, t: 'DTaP·폴리오·Hib·폐렴구균·로타 1차', note: '생후 2개월', info: '6가 혼합백신(DTaP-IPV-Hib-HepB)을 쓰면 주사 횟수가 줄어요. 로타는 먹는 백신이에요.' },
-  { key: 'm4', m: 4, to: 5, t: 'DTaP·폴리오·Hib·폐렴구균·로타 2차', note: '생후 4개월' },
-  { key: 'chk2', m: 4, to: 6, t: '영유아 건강검진 2차', kind: 'checkup', note: '생후 4~6개월', info: '신체계측과 시각·청각 문진, 이유식 준비 상담을 해요.' },
-  { key: 'm6', m: 6, to: 7, t: 'DTaP·Hib·폐렴구균·B형간염 3차', note: '생후 6개월', info: '5가 로타백신을 쓰는 경우 로타 3차도 이때 맞아요.' },
-  { key: 'ipv3', m: 6, to: 18, t: '폴리오 3차', note: '생후 6~18개월' },
-  { key: 'flu', m: 6, to: 12, t: '인플루엔자', note: '6개월부터 매년 가을', info: '처음 맞는 해에는 4주 간격으로 2회 맞아요. 만 14세까지 무료예요.' },
-  { key: 'chk3', m: 9, to: 12, t: '영유아 건강검진 3차', kind: 'checkup', note: '생후 9~12개월', info: '이번부터 발달선별검사(K-DST)가 들어가요. 문진표를 미리 작성해 가세요.' },
-  { key: 'm12', m: 12, to: 15, t: 'MMR·수두 1차, Hib·폐렴구균 4차', note: '생후 12~15개월' },
-  { key: 'm12b', m: 12, to: 23, t: 'A형간염 1차·일본뇌염 1차', note: '생후 12~23개월', info: '일본뇌염 사백신은 1·2차를 7~30일 간격으로, 생백신은 1회 맞아요.' },
-  { key: 'm15', m: 15, to: 18, t: 'DTaP 4차', note: '생후 15~18개월' },
-  { key: 'chk4', m: 18, to: 24, t: '영유아 건강검진 4차', kind: 'checkup', note: '생후 18~24개월', info: '발달선별검사와 대소변 가리기·전자미디어 노출 상담을 해요.' },
-  { key: 'oral1', m: 18, to: 29, t: '영유아 구강검진 1차', kind: 'checkup', note: '생후 18~29개월', info: '건강검진과 따로 받아요. 치과에서 받을 수 있어요.' },
-  { key: 'hepa2', m: 18, to: 35, t: 'A형간염 2차', note: '1차 후 6~12개월' },
-  { key: 'je2', m: 24, to: 35, t: '일본뇌염 추가접종', note: '이전 접종 12개월 후', info: '사백신은 3차, 생백신은 2차예요.' },
-  { key: 'chk5', m: 30, to: 36, t: '영유아 건강검진 5차', kind: 'checkup', note: '생후 30~36개월' },
-  { key: 'oral2', m: 30, to: 41, t: '영유아 구강검진 2차', kind: 'checkup', note: '생후 30~41개월' },
-  { key: 'chk6', m: 42, to: 48, t: '영유아 건강검진 6차', kind: 'checkup', note: '생후 42~48개월', info: '귓속말 청각검사와 시력검사가 추가돼요.' },
-  { key: 'oral3', m: 42, to: 53, t: '영유아 구강검진 3차', kind: 'checkup', note: '생후 42~53개월' },
-  { key: 'y4', m: 48, to: 72, t: 'DTaP 5차·폴리오 4차·MMR 2차', note: '만 4~6세', info: '초등학교 입학 전에 접종 기록을 확인해요.' },
-  { key: 'chk7', m: 54, to: 60, t: '영유아 건강검진 7차', kind: 'checkup', note: '생후 54~60개월' },
-  { key: 'oral4', m: 54, to: 65, t: '영유아 구강검진 4차', kind: 'checkup', note: '생후 54~65개월' },
-  { key: 'chk8', m: 66, to: 71, t: '영유아 건강검진 8차', kind: 'checkup', note: '생후 66~71개월', info: '마지막 검진이에요. 예방접종 기록도 함께 확인해요.' },
-  { key: 'je6', m: 72, to: 83, t: '일본뇌염 사백신 4차', note: '만 6세' },
-  { key: 'y11', m: 132, to: 155, t: 'Tdap 6차', note: '만 11~12세' },
-  { key: 'y12', m: 144, to: 155, t: 'HPV·일본뇌염 사백신 5차', note: '만 12세' },
-];
-/* ===== 건강기록 ===== */
-const HRK = { vaccine:{i:'💉',n:'예방접종'}, checkup:{i:'🩺',n:'영유아 검진'}, hospital:{i:'🏥',n:'병원 진료'}, test:{i:'🧪',n:'검사 결과'}, etc:{i:'📄',n:'기타'} };
-/* ===== React 캘린더 탭 (web-react/src/Calendar.jsx) ===== */
-let CAL_HL = null, _calRev = 0;
-// 서류 묶음: 주소 받기 / 누르면 크게 보기(사진) 또는 열기(PDF)
-const HD_ACT = {
-  sign: p => signPhoto(p),
-  openDoc: async (files, i, urls) => { const f = files[i]; if (!f) return; if (f.type === 'pdf') return openHealthFiles([f]);
-    const list = []; for (let j = 0; j < files.length; j++) { const x = files[j]; if (x.type === 'pdf') continue; const u = (urls && urls[x.path]) || (await signPhoto(x.path)); if (u) list.push({ src: u, name: x.name || 'gia', video: false, _i: j }); }
-    if (!list.length) return toast('서류를 불러오지 못했어요');
-    openViewer(list, { idx: Math.max(0, list.findIndex(x => x._i === i)) }); } };
-const CAL_ACT = {
-  setView: (v, top) => { S.calView = v; renderCalTab(); updateAddBtn(); if (top) mainTop(); },
-  month: d => { S.calYM = addMonths(S.calYM + '-01', d).slice(0, 7); renderCalTab(); },
-  today: () => { S.calSel = dkey(new Date()); S.calYM = S.calSel.slice(0, 7); renderCalTab(); },
-  select: k => { S.calSel = k; renderCalTab(); },
-  addEvent: k => openEventForm({ date: k }), addTodo: () => openTodoForm(), addVx: key => openEventForm({ vx: VAX.find(v => v.key === key) }),
-  detail: id => { const ev = evById(id); if (ev) openEventDetail(ev); },
-  todoDone: async (id, v) => { const { error } = await DB.babyEvents.updateById(
-    v ? { done: true, done_at: new Date().toISOString() } : { done: false, done_at: null },
-    id
-  );
-    if (error) { toast('처리 실패: ' + error.message); return false; } toast(v ? '할 일 완료! 👏' : '다시 할 일로 옮겼어요'); await loadEvents(); return true; },
-  todoDel: async id => { if (!confirm('이 완료 항목을 삭제할까요?')) return; await DB.babyEvents.deleteById(id); await loadEvents(); },
-  healthAdd: () => openHealthAdd(),
-  healthOpen: (t, id) => { const recs = S.health || [];
-    if (t === 'ev') { const ev = evById(id); if (!ev) return; const docs = recs.filter(r => r.event_id === ev.id), d = docs.find(x => (x.files || []).length) || docs[0], k = EVK[ev.kind] || EVK.etc;
-      return openHealthDetail({ icon: k.i, title: ev.title, sub: `${k.n} · ${fmtDate(evDay(ev))}`, memo: docs.map(x => x.memo).filter(Boolean).join('\n'), files: docs.flatMap(x => Array.isArray(x.files) ? x.files : []),
-        canEdit: isParent() || isGod() || (S.me && (S.me.chon ?? 99) <= 2), onAdd: () => d ? openHealthAdd({ rec: d }) : openHealthAdd({ event: ev }) }); }
-    const rr = recs.find(x => x.id === id); if (!rr) return; const k = HRK[rr.kind] || HRK.etc, canAdd = isParent() || isGod() || (S.me && (S.me.chon ?? 99) <= 2);
-    openHealthDetail({ icon: k.i, title: rr.title, sub: `${k.n}${rr.record_date ? ' · ' + fmtDate(rr.record_date) : ''}`, memo: rr.memo, files: Array.isArray(rr.files) ? rr.files : [],
-      canEdit: canAdd && (isMyUid(rr.created_by) || isParent() || isGod()), onAdd: () => openHealthAdd({ rec: rr }) }); },
-  healthEdit: (t, id) => { const recs = S.health || [];
-    if (t === 'ev') { const ev = evById(id); const d = recs.find(r => r.event_id === id); return d ? openHealthAdd({ rec: d }) : openHealthAdd({ event: ev }); }
-    const rr = recs.find(x => x.id === id); if (rr && (isMyUid(rr.created_by) || isParent() || isGod())) openHealthAdd({ rec: rr }); },
-};
-const REMINDS = [[null, '알림 없음'], [0, '일정 시각'], [30, '30분 전'], [60, '1시간 전'], [120, '2시간 전'], [1440, '하루 전'], [2880, '이틀 전'], [10080, '일주일 전']];
 
 /* =========================================================
  *  가족 대화방 + 접속자
@@ -602,35 +439,13 @@ const msgStoreSave = debounce(msgStorePut, 900);
    - 방에서 위로 올리면: 그 방의 더 오래된 메시지를 MSG_PAGE개씩 (id 기준 키셋) */
 const MSG_PAGE = GiaReact.chatData.PAGE;   // 실제 값은 web-react/src/data/chatSync.js
 S.msgCursor = null;S.roomMore = {};
-const RX = ['❤️', '😂', '😮', '🥹', '😢', '👍'];
 const WEB_ORIGIN = 'https://jia-family-album-me6i.netlify.app';   // 공개 링크용 실제 도메인 (네이티브 location.origin=localhost 대비)
-const NEWMSG_SVG = '<svg class="i" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z"/></svg>';
-const INFO_SVG = '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.01"/></svg>';
 
 /* ----- 말풍선 ----- */
 // http(s):// 주소 + www. 주소 + 흔한 도메인(.com/.kr 등)도 링크로
 const URL_RE = /(https?:\/\/[^\s<]+|www\.[^\s<]+|[a-z0-9][-a-z0-9]*(?:\.[a-z0-9][-a-z0-9]*)*\.(?:com|net|org|io|kr|me|app|dev|tv|xyz|shop|info|link|blog|site|biz|gg|news|co)(?:\/[^\s<]*)?)/gi;
 const S_ogCache = {};
 if (GiaReact.setLinkFetcher) GiaReact.setLinkFetcher(u => getLinkPreview(u));   // React 링크 카드가 쓰는 불러오기 (캐시 공유)
-// 이 방에 서버 쪽 이전 메시지가 있는지 모를 때(옛 버전 저장분·새로 생긴 방): id 하나만 한 번 물어봄
-const chatActions = { loadOlder: () => loadOlderChat(), jumpLoad: id => jumpLoadMsg(id),
-  // 대화방 안 손동작 (React Chat.jsx → 기존 동작 함수)
-  msgMenu: (mid, sec) => openMsgSheet(mid, sec),
-  msgReact: (mid, emoji) => react(mid, emoji),
-  reply: id => startReply(id),
-  openPost: pid => goToPost(pid),
-  openGroup: (grp, idx) => { const items = S.msgs.filter(x => x.grp === grp); openViewer(items.map(it => ({ src: urlOf(it.media_path), name: 'gia' })), { idx: idx || 0 }); },
-  openVideo: url => openViewer(url, { video: true, name: 'gia_video' }),
-  openImage: (mid, src) => { const m = S.msgs.find(x => x.id === mid) || S.allMsgs.find(x => x.id === mid); openViewer(m && m.media_path ? urlOf(m.media_path) : src, { name: 'gia' }); },   // 확대는 원본 고화질
-  vote: (mid, opt) => toggleChatVote(mid, opt),
-  voters: mid => openChatPollVoters(mid),
-  toast: t => toast(t),   // 답장 원본으로 이동·반짝은 Chat.jsx가
-  // 대화방 목록
-  openRoom: room => openRoom(room),
-  openXRoom: (fam, room, space) => openXRoom(fam, room, space),
-  roomInfo: room => openRoomInfo(room),
-  famRejoin: async () => { if (!confirm('가족 대화방에 다시 참여할까요?')) return; const { error } = await DB.rpc.familyRoomRejoin(); if (error) return toast(error.message); await loadMessages(); toast('가족 대화방에 다시 참여했어요'); } };
-let _chatSig = null, _chatRev = 0, _chatForce = 0, _chatKeep = 0, _chatKeepDone = 0;
 const SEC_TABS = ['today', 'cal', 'album', 'feed'];
 const markRead = debounce(async () => {
   if (!S.me || !S.msgs.length || !chatVisible()) return;
@@ -642,10 +457,7 @@ const markRead = debounce(async () => {
   );
 }, 600);
 
-/* ----- 답장 (인스타처럼 말풍선 옆으로 밀기) ----- */
-let replyTo = null;
 let pendImgs = [];
-let pendStk = [];
 (() => {
   const chat = $('#chat'); if (!chat || true) return;   // React 채팅은 Chat.jsx에서 밀어서 답장 처리
   let row = null, sx = 0, sy = 0, dx = 0, active = false;
@@ -704,6 +516,42 @@ let _nativePushInit = false, _pushRegistered = false, _clearAfterReg = false;
 // 웹 코드만 바꿔 Netlify의 version.json이 새 버전을 가리키면, 앱이 조용히 받아서
 // 다음 실행 때 적용. 네이티브 플러그인 추가(재빌드) 없이 JS/UI 수정이 반영됨.
 const APP_VERSION = 'gia-v357';   // 배포 때 sw.js VERSION이랑 같이 올림 (실행 중 번들의 버전 = 이 값)
+/* 탭별 본체 파일(host/<탭>.js) 읽기 — 공통 파일(host.js)엔 탭 화면·동작이 없고, 앱이 뜬 뒤 탭 파일을 따로 읽음.
+   공통 코드가 아직 안 읽힌 탭의 함수를 부르면 build-host.mjs가 만든 '대리 함수'가 TAB.call로 넘겨서,
+   탭 파일을 읽은 뒤 진짜 함수를 부름. 화면 그리기(render…)는 기다리는 동안 여러 번 불려도 마지막 한 번만. */
+var TAB = (function () {
+  const loading = {}, done = {}, stubSet = new Set(), pend = {};
+  const NAMES = ['album', 'chat', 'today', 'cal'];
+  function load(t) {
+    if (done[t]) return Promise.resolve();
+    if (loading[t]) return loading[t];
+    loading[t] = new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = 'host/' + t + '.js?v=' + APP_VERSION;
+      s.onload = () => (done[t] ? res() : rej(new Error('탭 파일이 등록되지 않음: ' + t)));
+      s.onerror = () => { loading[t] = null; rej(new Error('탭 파일을 못 읽음: ' + t)); };
+      document.head.appendChild(s);
+    });
+    return loading[t];
+  }
+  function real(name) { const f = window[name]; if (typeof f !== 'function' || stubSet.has(f)) throw new Error('탭 함수가 없음: ' + name); return f; }
+  function call(t, name, a) {
+    if (done[t]) return real(name).apply(null, a);
+    if (/^render/.test(name)) {   // 그리기는 마지막 요청만
+      const first = !(name in pend); pend[name] = a;
+      if (!first) return load(t);
+      return load(t).then(() => { const x = pend[name]; delete pend[name]; return real(name).apply(null, x); });
+    }
+    return load(t).then(() => real(name).apply(null, a));
+  }
+  return {
+    load, call,
+    loaded(t) { done[t] = true; },
+    ready: t => !!done[t],
+    stubs(o) { Object.values(o).forEach(f => stubSet.add(f)); },
+    preload(first) { [first, ...NAMES].filter((t, i, a) => t && NAMES.includes(t) && a.indexOf(t) === i).forEach(t => load(t).catch(e => { try { window.giaLogError && giaLogError('tab', e.message, e.stack, t); } catch (_) {} })); },
+  };
+})();
 const OTA_MANIFEST = 'https://jia-family-album-me6i.netlify.app/ota/version.json';
 /* 읽은 화면의 알림은 알림 센터·앱 아이콘에서 지우기 */
 const TAB_TAGS = { chat: t => S.chatView === 'room' && (S.room === 'family' ? t === 'chat' : t === S.room), album: t => t.startsWith('post-') || t.startsWith('cmt-'), feed: t => t === 'feed', today: t => t === 'feed' || t.startsWith('log-'), cal: t => t.startsWith('cal-') };
@@ -734,7 +582,6 @@ if (window.visualViewport && false) {   // React는 Frame.jsx AppEnv가 처리
 }
 // 키보드 감지(웹/PWA 전용): 입력창 포커스로 판단. 네이티브는 Capacitor 키보드 이벤트가 담당.
 const IS_NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-let _typingAt = 0;
 setInterval(() => { if (!document.hidden && S.chatView === 'room' && Object.keys(S.typing[S.room] || {}).length) renderTyping(); }, 1500);
 
 document.addEventListener('visibilitychange', () => {
