@@ -65,7 +65,7 @@ const VIS_ENV = { range: VIS_RANGE, side: VIS_SIDE };   // React VisPicker용
 const DIAPER = { pee:'소변', poo:'대변', both:'소변+대변' };
 
 /* ---------- 상태 ---------- */
-let sb, channel, deferredInstall = null;
+let sb, deferredInstall = null;
 const FAM_CH = {};
 const INST = { open: false };   // 웹 '앱 설치' 안내 열림 여부 (시작할 때 바로 쓰이므로 여기서 선언)   // 가족별 비공개 실시간 채널 (접속중·입력중)
 const S = { me:null, members:{}, babies:[], babyId:null, fam:{ baby_name:'', baby_first:'', baby_surname:'', baby_gender:null, emoji_set:{}, baby_birth:null, feed_interval_min:180 },
