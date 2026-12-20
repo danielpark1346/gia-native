@@ -66,11 +66,11 @@ async function pullFromSupabase(env, path) {
 
 // 영상의 진짜 촬영 시각 읽기(옛 영상 날짜 고치기용): 앞 1MB·뒤 4MB만 읽음. 아이폰 메타데이터 우선, 없으면 mvhd
 const MIN_T = Date.UTC(2000, 0, 1), okT = t => (Number.isFinite(t) && t >= MIN_T && t <= Date.now() + 2 * 864e5 ? t : null);
+const L1 = new TextDecoder('utf-8');   // 바이트 → 글자 (내장 기능이라 빠름: 무료 요금제 CPU 한도 안에서 처리. 찾는 건 영문·숫자뿐이라 utf-8로 충분)
 function qtDate(buf) {
-  let s = ''; for (let i = 0; i < buf.length; i++) { const c = buf[i]; s += c >= 32 && c < 127 ? String.fromCharCode(c) : '\u0001'; }
-  if (!s.includes('com.apple.quicktime.creationdate')) return null;
-  const re = /(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(Z|[+-]\d{2}:?\d{2})/g; let m;
-  while ((m = re.exec(s))) { const [y, mo, d, h, mi, se] = m.slice(1, 7).map(Number), z = m[7]; let t;
+  const s = L1.decode(buf), k = s.indexOf('com.apple.quicktime.creationdate'); if (k < 0) return null;
+  const re = /(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(Z|[+-]\d{2}:?\d{2})/g; re.lastIndex = k; let m;
+  while ((m = re.exec(s)) && m.index < k + 65536) { const [y, mo, d, h, mi, se] = m.slice(1, 7).map(Number), z = m[7]; let t;
     if (z === 'Z') t = Date.UTC(y, mo - 1, d, h, mi, se); else { const o = /^([+-])(\d{2}):?(\d{2})$/.exec(z); t = Date.UTC(y, mo - 1, d, h, mi, se) - (o[1] === '-' ? -1 : 1) * (+o[2] * 60 + +o[3]) * 60000; }
     if (okT(t)) return t; }
   return null;
@@ -81,13 +81,20 @@ function mvhdDate(buf) {
     const v = buf[i + 4], secs = v === 1 ? Number(dv.getBigUint64(i + 8)) : dv.getUint32(i + 8), t = okT((secs - 2082844800) * 1000); if (t) return t; }
   return null;
 }
+// 아이폰 영상 찍은 위치: com.apple.quicktime.location.ISO6709 = "+37.5123+127.1012+030.000/"
+function qtLoc(buf) {
+  const s = L1.decode(buf), k = s.indexOf('com.apple.quicktime.location.ISO6709'); if (k < 0) return null;
+  const re = /([+-]\d{1,2}\.\d{3,})([+-]\d{1,3}\.\d{3,})/g; re.lastIndex = k; const m = re.exec(s); if (!m || m.index > k + 65536) return null;
+  const lat = +m[1], lng = +m[2]; return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && (lat || lng) ? { lat, lng } : null;
+}
 async function videoTaken(env, path) {
   const part = async opt => { const o = await env.MEDIA.get(path, opt); return o ? new Uint8Array(await o.arrayBuffer()) : null; };
   const head = await part({ range: { offset: 0, length: 1 << 20 } }); if (!head) return { error: 'not_found' };
   let t = qtDate(head), src = 'qt', tail = null;
   if (!t) { tail = await part({ range: { suffix: 4 << 20 } }); t = tail && qtDate(tail); }
   if (!t) { t = mvhdDate(head) || (tail && mvhdDate(tail)); src = 'mvhd'; }
-  return t ? { at: new Date(t).toISOString(), src } : { at: null };
+  let loc = qtLoc(head); if (!loc && !t) loc = tail && qtLoc(tail);   // 앞에서 날짜를 찾았으면 위치도 앞(같은 메타데이터)에 있음
+  return { at: t ? new Date(t).toISOString() : null, src: t ? src : null, ...(loc || {}) };
 }
 
 // 파일 경로 → 캐시 표(tag): 지울 때 이걸로 캐시에서 빼냄
