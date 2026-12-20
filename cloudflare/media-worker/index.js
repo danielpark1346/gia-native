@@ -4,6 +4,9 @@
 // - 화질: 올린 원본 그대로 저장·전달 (변환 없음)
 // - R2에 아직 없는 옛 파일은 Supabase 저장소에서 가져와 R2에 저장하고 보여줌(자동 이전) — 이전 중에도 안 깨짐
 // - 큰 영상은 여러 조각으로 나눠 올림(multipart) — 한 번에 100MB 제한을 피하고, 끊겨도 조각만 다시 보냄
+// - CDN 캐시(Workers Cache): 앞단(default)은 매번 서명을 확인하고 캐시 안 함 → 통과한 요청만 안쪽(Media)을 부름.
+//   안쪽은 파일 경로로 1년 캐시(사람마다 같은 사진을 한 번만 R2에서 가져옴). 안쪽은 앞단을 거쳐서만 닿음(인터넷에서 직접 못 부름).
+//   영상 건너뛰기(Range)는 캐시가 전체 파일에서 잘라서 줌. 파일을 지우면 캐시에서도 지움(Cache-Tag)
 //
 // 주소
 //   GET|HEAD /o/<path>?e&s              파일 보기 (Range 지원: 영상 앞부분만·건너뛰기)
@@ -19,6 +22,8 @@
 // 서명: s = base64url(HMAC-SHA256(SIGN_KEY, `${scope}\n${path}\n${e}`)), scope는 get 또는 put
 // 비밀값: SIGN_KEY, ADMIN_KEY / 설정값: SUPABASE_FN (Supabase 함수 주소)
 // 연결: MEDIA = R2 버킷
+
+import { WorkerEntrypoint } from 'cloudflare:workers';
 
 const enc = new TextEncoder();
 let _key = null;
@@ -36,7 +41,7 @@ async function verify(env, scope, path, e, s) {
 // 경로 검사: 가족폴더/... 형태, 상위 폴더 이동(..)·이상한 글자 금지
 const okPath = p => !!p && p.length < 400 && !p.includes('..') && !p.startsWith('/') && /^[\w\-./%가-힣]+$/.test(p);
 
-const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,HEAD,PUT,POST,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type,Range,X-Admin', 'Access-Control-Expose-Headers': 'Content-Length,Content-Range,Accept-Ranges,ETag', 'Access-Control-Max-Age': '86400' };
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,HEAD,PUT,POST,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type,Range,X-Admin', 'Access-Control-Expose-Headers': 'Content-Length,Content-Range,Accept-Ranges,ETag,X-Media-Cache', 'Access-Control-Max-Age': '86400' };
 const json = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { ...CORS, 'Content-Type': 'application/json' } });
 const fail = (st, msg) => json({ error: msg }, st);
 
@@ -59,44 +64,47 @@ async function pullFromSupabase(env, path) {
   return env.MEDIA.head(path);
 }
 
-async function serve(req, env, path, url) {
-  if (!(await verify(env, 'get', path, url.searchParams.get('e'), url.searchParams.get('s')))) return fail(403, 'bad_sig');
-  const range = req.headers.get('range');
-  let head = await env.MEDIA.head(path);
-  if (!head) head = await pullFromSupabase(env, path);
-  if (!head) return fail(404, 'not_found');
-  const h = new Headers(CORS);
-  h.set('Content-Type', head.httpMetadata?.contentType || typeOf(path));
-  h.set('Cache-Control', 'private, max-age=31536000, immutable');   // 파일 경로는 바뀌지 않음 → 폰이 오래 기억
-  h.set('Accept-Ranges', 'bytes'); h.set('ETag', head.httpEtag);
-  if (req.method === 'HEAD') { h.set('Content-Length', String(head.size)); return new Response(null, { headers: h }); }
-  if (range) {
-    const m = /bytes=(\d*)-(\d*)/.exec(range);
-    if (m) {
-      let start = m[1] === '' ? Math.max(0, head.size - Number(m[2])) : Number(m[1]);
-      let end = m[1] !== '' && m[2] !== '' ? Math.min(Number(m[2]), head.size - 1) : head.size - 1;
-      if (start >= head.size || start > end) { h.set('Content-Range', `bytes */${head.size}`); return new Response(null, { status: 416, headers: h }); }
-      const obj = await env.MEDIA.get(path, { range: { offset: start, length: end - start + 1 } });
-      h.set('Content-Range', `bytes ${start}-${end}/${head.size}`); h.set('Content-Length', String(end - start + 1));
-      return new Response(obj.body, { status: 206, headers: h });
-    }
+// 파일 경로 → 캐시 표(tag): 지울 때 이걸로 캐시에서 빼냄
+async function tagOf(path) { const h = await crypto.subtle.digest('SHA-1', enc.encode(path)); return 'f' + [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+
+// 안쪽(캐시됨): R2에서 파일 전체를 줌. 없으면 옛 저장소에서 가져옴. 응답은 경로 기준으로 1년 캐시
+export class Media extends WorkerEntrypoint {
+  async fetch(req) {
+    const path = decodeURIComponent(new URL(req.url).pathname.replace(/^\/+/, ''));
+    if (!okPath(path)) return new Response('bad_path', { status: 400, headers: { 'Cache-Control': 'no-store' } });
+    let obj = await this.env.MEDIA.get(path);
+    if (!obj && await pullFromSupabase(this.env, path)) obj = await this.env.MEDIA.get(path);
+    if (!obj) return new Response('not_found', { status: 404, headers: { 'Cache-Control': 'no-store' } });   // 없는 건 캐시 안 함(곧 올라올 수 있음)
+    return new Response(obj.body, { headers: {
+      'Content-Type': obj.httpMetadata?.contentType || typeOf(path), 'Content-Length': String(obj.size), ETag: obj.httpEtag,
+      'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=31536000, immutable', 'Cache-Tag': await tagOf(path) } });
   }
-  const obj = await env.MEDIA.get(path);
-  h.set('Content-Length', String(head.size));
-  return new Response(obj.body, { headers: h });
+}
+
+// 앞단: 서명 확인 → 안쪽 호출(캐시 거침) → 폰에는 '나만 1년 보관'으로
+async function serve(req, env, ctx, path, url) {
+  if (!(await verify(env, 'get', path, url.searchParams.get('e'), url.searchParams.get('s')))) return fail(403, 'bad_sig');
+  const fwd = new Headers(); const range = req.headers.get('range'); if (range) fwd.set('Range', range);
+  const r = await ctx.exports.Media.fetch(new Request('https://media.internal/' + path.split('/').map(encodeURIComponent).join('/'), { method: req.method === 'HEAD' ? 'HEAD' : 'GET', headers: fwd }));
+  if (r.status === 404) return fail(404, 'not_found');
+  const h = new Headers(r.headers);
+  for (const [k, v] of Object.entries(CORS)) h.set(k, v);
+  h.set('Cache-Control', 'private, max-age=31536000, immutable'); h.delete('Cache-Tag');
+  h.set('X-Media-Cache', r.headers.get('cf-cache-status') || 'NONE');   // 확인용: HIT면 캐시에서 줌
+  return new Response(req.method === 'HEAD' ? null : r.body, { status: r.status, headers: h });
 }
 
 async function needPut(env, path, url) { return verify(env, 'put', path, url.searchParams.get('e'), url.searchParams.get('s')); }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
     const url = new URL(req.url);
     const seg = url.pathname.split('/').filter(Boolean);
     const route = seg[0], sub = route === 'mp' ? seg[1] : null;
     const path = decodeURIComponent(seg.slice(route === 'mp' ? 2 : 1).join('/'));
     try {
-      if (route === 'o' && (req.method === 'GET' || req.method === 'HEAD')) { if (!okPath(path)) return fail(400, 'bad_path'); return await serve(req, env, path, url); }
+      if (route === 'o' && (req.method === 'GET' || req.method === 'HEAD')) { if (!okPath(path)) return fail(400, 'bad_path'); return await serve(req, env, ctx, path, url); }
       if (route === 'u' && req.method === 'PUT') {
         if (!okPath(path)) return fail(400, 'bad_path');
         if (!(await needPut(env, path, url))) return fail(403, 'bad_sig');
@@ -122,7 +130,7 @@ export default {
         if (!env.ADMIN_KEY || req.headers.get('X-Admin') !== env.ADMIN_KEY) return fail(403, 'forbidden');
         if (seg[1] === 'delete' && req.method === 'POST') {
           const { paths } = await req.json(); const ok = (paths || []).filter(okPath).slice(0, 1000);
-          if (ok.length) await env.MEDIA.delete(ok);
+          if (ok.length) { await env.MEDIA.delete(ok); try { await ctx.cache.purge({ tags: await Promise.all(ok.map(tagOf)) }); } catch (_) {} }   // 캐시에서도 지움
           return json({ deleted: ok.length });
         }
         if (seg[1] === 'copy' && req.method === 'POST') {
