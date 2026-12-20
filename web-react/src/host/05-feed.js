@@ -83,7 +83,7 @@ function normTag(t) {
 
 async function ggOpenLink(g, place) {
   if (!g || !g.link) return;
-  try { DB.rpc.gongguTrack({ p_item: g.id, p_kind: 'click', p_place: place, p_family: ggFam() }); } catch (_) {}
+  try { fire(DB.rpc.gongguTrack({ p_item: g.id, p_kind: 'click', p_place: place, p_family: ggFam() }), 'gonggu'); } catch (_) {}
   try { if (isNative() && Cap.Plugins && Cap.Plugins.Browser) return await Cap.Plugins.Browser.open({ url: g.link }); } catch (_) {}
   window.open(g.link, '_blank');
 }

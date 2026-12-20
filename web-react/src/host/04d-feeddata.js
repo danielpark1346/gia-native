@@ -132,7 +132,7 @@ function ggDday(g) {
 }
 // (← 05-feed.js)
 function ggTrackLater(id, kind, place) { const k = id + kind + place; if (_ggT.has(k)) return; _ggT.add(k);
-  setTimeout(() => { try { DB.rpc.gongguTrack({ p_item: id, p_kind: kind, p_place: place, p_family: ggFam() }); } catch (_) {} }, 400); }
+  setTimeout(() => { try { fire(DB.rpc.gongguTrack({ p_item: id, p_kind: kind, p_place: place, p_family: ggFam() }), 'gonggu'); } catch (_) {} }, 400); }
 // (← 05-feed.js)
 // 댓글 기본 공개범위: 최근 쓴 설정 → 없으면 내가 속한 쪽(아빠쪽/엄마쪽), 부부·양쪽은 전체
 function defaultCmtVis() {

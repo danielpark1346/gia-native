@@ -519,6 +519,9 @@ const APP_VERSION = 'gia-v357';   // 배포 때 sw.js VERSION이랑 같이 올�
 /* 탭별 본체 파일(host/<탭>.js) 읽기 — 공통 파일(host.js)엔 탭 화면·동작이 없고, 앱이 뜬 뒤 탭 파일을 따로 읽음.
    공통 코드가 아직 안 읽힌 탭의 함수를 부르면 build-host.mjs가 만든 '대리 함수'가 TAB.call로 넘겨서,
    탭 파일을 읽은 뒤 진짜 함수를 부름. 화면 그리기(render…)는 기다리는 동안 여러 번 불려도 마지막 한 번만. */
+/* 결과를 안 기다리는 서버 요청 보내기: Supabase 요청은 기다려야(.then/await) 실제로 나가므로,
+   '보내고 잊기'도 반드시 이걸 거쳐야 함 (예전에 공구 노출·클릭, 문자 기록이 이 때문에 한 번도 안 나갔음) */
+function fire(q, what) { try { if (q && typeof q.then === 'function') q.then(r => { if (r && r.error) console.warn('fire', what || '', r.error.message); }, e => console.warn('fire', what || '', e)); } catch (_) {} }
 var TAB = (function () {
   const loading = {}, done = {}, stubSet = new Set(), pend = {};
   const NAMES = ['album', 'chat', 'today', 'cal'];

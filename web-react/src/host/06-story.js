@@ -151,7 +151,7 @@ async function storyReact(s, emoji, ov) {
 function openGonggu(start = 0) {
   const L = S.gg || [];if (!L.length) return;
   try { localStorage.setItem(ggSeenKey(), ggNewest()); } catch (_) {}
-  try { DB.rpc.gongguTrack({ p_item: null, p_kind: 'open', p_place: 'story', p_family: ggFam() }); } catch (_) {}
+  try { fire(DB.rpc.gongguTrack({ p_item: null, p_kind: 'open', p_place: 'story', p_family: ggFam() }), 'gonggu'); } catch (_) {}
   {
     const items = L.map(g => { const off = g.orig_price && g.price != null && g.orig_price > g.price ? Math.round((1 - g.price / g.orig_price) * 100) : 0;
       return { img: g.image_url || '', dday: ggDday(g), brand: g.brand || '', title: g.title, descr: g.descr || '', price: g.price == null ? null : { off, now: ggWon(g.price), orig: ggWon(g.orig_price) } }; });

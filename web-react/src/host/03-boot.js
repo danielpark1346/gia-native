@@ -118,7 +118,7 @@ async function afterAuth() {
 /* B-full: Supabase 폰 OTP (폰당 uid 고정) */
 function toE164(phone) { let d = (phone || '').replace(/\D/g, ''); if (d.startsWith('82')) d = '0' + d.slice(2); if (d.startsWith('0')) d = d.slice(1); return '+82' + d; }
 async function otpSend(phone) { const { error } = await DB.auth.signInWithOtp({ phone: toE164(phone) });
-  try { DB.rpc.logSmsSend({ p_phone: phone, p_ok: !error }); } catch (_) {}   // 운영 대시보드 문자 비용 집계용
+  try { fire(DB.rpc.logSmsSend({ p_phone: phone, p_ok: !error }), 'sms_log'); } catch (_) {}   // 운영 대시보드 문자 비용 집계용
   if (error) throw error; return {}; }
 async function otpVerify(phone, code) { const { data, error } = await DB.auth.verifyOtp(
   { phone: toE164(phone), token: (code || '').replace(/\D/g, ''), type: 'sms' }
@@ -198,7 +198,7 @@ async function startApp() {
   await Promise.all([loadFamily(), loadMembers(), loadBlocks()]);
   await loadBabies();
   loadAllBabies();
-  if (isDev()) { const d = LS.get('jia_dev', null); if (d && d.chon != null) { S.dev = d; applyRoleUI(); renderDevBar(); if (isGod()) DB.rpc.setGod2(); } }
+  if (isDev()) { const d = LS.get('jia_dev', null); if (d && d.chon != null) { S.dev = d; applyRoleUI(); renderDevBar(); if (isGod()) fire(DB.rpc.setGod2(), 'set_god'); } }
   renderHeader(); checkConsents();
   setTab(S.tab);
   if (started) return; started = true;
