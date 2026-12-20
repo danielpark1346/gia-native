@@ -1,16 +1,19 @@
 // 공개 게시물 API: 비가족도 해당 게시물 하나만 볼 수 있게 JSON 제공 (share.html에서 렌더링)
-// 2026-12-20: 저장소가 R2로 바뀌면 R2 서명 주소를 줌 (MEDIA_MODE)
+// 2026-12-20: 저장소가 R2로 바뀌면 R2 서명 주소를 줌 (DB 설정 media_mode)
 // 2026-12-19: 아기 이름·글쓴이 이름을 "그 게시물의 가족" 기준으로 가져오게 고침
 //   (전에는 첫 번째 가족 설정(family_settings id=1)의 이름을 모든 가족에 썼고,
 //    여러 가족에 속한 글쓴이는 이름 대신 "가족"으로 나왔음)
 import { createClient } from "npm:@supabase/supabase-js@2";
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "GET,OPTIONS" };
 const jsonRes = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...CORS, "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
-// 사진·영상 저장소가 R2면(서버 설정 MEDIA_MODE=r2) R2 서버 서명 주소를 만듦 — media 함수와 같은 방식
-const r2On = () => Deno.env.get("MEDIA_MODE") === "r2" && !!Deno.env.get("MEDIA_BASE") && !!Deno.env.get("MEDIA_SIGN_KEY");
-let _k: CryptoKey | null = null;
-async function r2Sign(scope: string, path: string, e: number) {
-  if (!_k) _k = await crypto.subtle.importKey("raw", new TextEncoder().encode(Deno.env.get("MEDIA_SIGN_KEY")!), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+// 사진·영상 저장소가 R2면(DB 설정 media_mode=r2) R2 서버 서명 주소를 만듦 — media 함수와 같은 설정·방식
+let _cfg: any = null, _cfgAt = 0, _k: CryptoKey | null = null;
+async function mediaCfg(sb: any) {
+  if (!_cfg || Date.now() - _cfgAt > 30000) { const { data } = await sb.rpc("media_config"); _cfg = data || {}; _cfgAt = Date.now(); _k = null; }
+  return _cfg;
+}
+async function r2Sign(key: string, scope: string, path: string, e: number) {
+  if (!_k) _k = await crypto.subtle.importKey("raw", new TextEncoder().encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const sig = await crypto.subtle.sign("HMAC", _k, new TextEncoder().encode(`${scope}\n${path}\n${e}`));
   return btoa(String.fromCharCode(...new Uint8Array(sig))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
@@ -42,9 +45,10 @@ Deno.serve(async (req) => {
     const { data: phs } = await sb.from("post_photos").select("*").eq("post_id", id).order("sort");
     const paths = (phs ?? []).flatMap((p: any) => [p.path, p.poster].filter(Boolean));
     const signed: Record<string, string> = {};
-    if (r2On()) {   // 저장소가 R2로 바뀌었으면 R2 서명 주소 (공개 링크도 6~30시간 뒤 만료)
+    const mc = await mediaCfg(sb);
+    if (mc.mode === "r2" && mc.base && mc.sign_key) {   // 저장소가 R2면 R2 서명 주소 (공개 링크도 6~30시간 뒤 만료)
       const e = Math.ceil((Math.floor(Date.now() / 1000) + 6 * 3600) / 86400) * 86400;
-      await Promise.all(paths.map(async (p: string) => { signed[p] = `${Deno.env.get("MEDIA_BASE")}/o/${p.split("/").map(encodeURIComponent).join("/")}?e=${e}&s=${await r2Sign("get", p, e)}`; }));
+      await Promise.all(paths.map(async (p: string) => { signed[p] = `${mc.base}/o/${p.split("/").map(encodeURIComponent).join("/")}?e=${e}&s=${await r2Sign(mc.sign_key, "get", p, e)}`; }));
     } else await Promise.all(paths.map(async (p: string) => { try { const { data } = await sb.storage.from("photos").createSignedUrl(p, 6 * 3600); if (data?.signedUrl) signed[p] = data.signedUrl; } catch (_) {} }));
     const media = (phs ?? []).map((p: any) => ({ kind: p.kind, src: signed[p.path] || "", poster: p.poster ? (signed[p.poster] || "") : "" }));
     const dateTxt = post.taken_on ? String(post.taken_on).replace(/-/g, ". ") : "";

@@ -30,3 +30,19 @@ returns setof text language sql stable security definer set search_path = public
 $$;
 revoke all on function public.media_list_objects(text, int) from public, anon, authenticated;
 grant execute on function public.media_list_objects(text, int) to service_role;
+
+-- 사진·영상 서버(R2) 설정을 서버 비밀 표에서 읽기 (서버 함수만). 값은 private.app_secrets에 따로 넣음(코드에 안 남김)
+--  media_mode: 'supabase' 또는 'r2' (이 값만 바꾸면 앱 업데이트 없이 저장소 전환)
+create or replace function public.media_config()
+returns json language sql stable security definer set search_path = private, public as $$
+  select json_build_object(
+    'mode', coalesce((select value from private.app_secrets where name = 'media_mode'), 'supabase'),
+    'base', (select value from private.app_secrets where name = 'media_base'),
+    'sign_key', (select value from private.app_secrets where name = 'media_sign_key'),
+    'admin_key', (select value from private.app_secrets where name = 'media_admin_key'));
+$$;
+revoke all on function public.media_config() from public, anon, authenticated;
+grant execute on function public.media_config() to service_role;
+
+-- (값 넣기는 코드에 안 남김) private.app_secrets: media_mode('supabase'|'r2'), media_base(Worker 주소), media_sign_key, media_admin_key
+-- 2026-12-20: 274개 파일(1,019,151,752 바이트) R2로 복사·검증 후 media_mode = 'r2' 로 전환

@@ -17,7 +17,7 @@
 //   GET      /admin/stat                저장 용량 (서버만)
 //
 // 서명: s = base64url(HMAC-SHA256(SIGN_KEY, `${scope}\n${path}\n${e}`)), scope는 get 또는 put
-// 비밀값(wrangler secret): SIGN_KEY, ADMIN_KEY, SUPABASE_URL, SUPABASE_SERVICE_KEY
+// 비밀값: SIGN_KEY, ADMIN_KEY / 설정값: SUPABASE_FN (Supabase 함수 주소)
 // 연결: MEDIA = R2 버킷
 
 const enc = new TextEncoder();
@@ -45,11 +45,14 @@ function typeOf(path, fallback) {
   return { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', heic: 'image/heic', mp4: 'video/mp4', mov: 'video/quicktime', m4v: 'video/x-m4v', webm: 'video/webm', pdf: 'application/pdf' }[x] || fallback || 'application/octet-stream';
 }
 
-// R2에 없을 때: 옛 저장소(Supabase)에서 가져와 R2에 저장 (서버 열쇠로 직접 읽음)
+// R2에 없을 때: 옛 저장소(Supabase)에서 가져와 R2에 저장.
+// Supabase 서버 열쇠를 여기 두지 않고, Supabase 함수(media)에 관리자 키로 '잠깐 쓰는 다운로드 주소'를 받아서 가져옴
 async function pullFromSupabase(env, path) {
-  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return null;
-  const r = await fetch(`${env.SUPABASE_URL}/storage/v1/object/photos/${path.split('/').map(encodeURIComponent).join('/')}`, {
-    headers: { Authorization: `Bearer ${env.SUPABASE_SERVICE_KEY}`, apikey: env.SUPABASE_SERVICE_KEY } });
+  if (!env.SUPABASE_FN || !env.ADMIN_KEY) return null;
+  const r0 = await fetch(`${env.SUPABASE_FN}/media`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin': env.ADMIN_KEY }, body: JSON.stringify({ op: 'src', path }) });
+  if (!r0.ok) return null;
+  const { url } = await r0.json(); if (!url) return null;
+  const r = await fetch(url);
   if (!r.ok || !r.body) return null;
   const ct = r.headers.get('content-type') || typeOf(path);
   await env.MEDIA.put(path, r.body, { httpMetadata: { contentType: ct, cacheControl: 'private, max-age=31536000, immutable' } });
@@ -124,7 +127,7 @@ export default {
         }
         if (seg[1] === 'copy' && req.method === 'POST') {
           const { paths } = await req.json(); const res = { copied: 0, had: 0, missing: [] };
-          for (const p of (paths || []).filter(okPath).slice(0, 50)) {
+          for (const p of (paths || []).filter(okPath).slice(0, 20)) {   // 무료 요금제: 요청 하나당 바깥 호출 약 50번 → 파일당 2번이라 20개씩
             if (await env.MEDIA.head(p)) { res.had++; continue; }
             if (await pullFromSupabase(env, p)) res.copied++; else res.missing.push(p);
           }
