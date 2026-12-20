@@ -19,6 +19,8 @@ function parseKey(k) {
 
 function addDays(k, n) { const d = new Date(k + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate()+n); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}`; }
 function fmtDate(k) { const d = new Date(k + 'T00:00:00Z'); return `${d.getUTCMonth()+1}월 ${d.getUTCDate()}일 (${WD[d.getUTCDay()]})`; }
+// 2026년 12월 19일 (토)
+function fmtDateY(k) { const d = new Date(k + 'T00:00:00Z'); return `${d.getUTCFullYear()}년 ${d.getUTCMonth()+1}월 ${d.getUTCDate()}일 (${WD[d.getUTCDay()]})`; }
 function fmtTime(t) { const d = _k(t); let h = d.getUTCHours(); const ap = h < 12 ? '오전' : '오후'; h = h % 12 || 12; return `${ap} ${h}:${pad(d.getUTCMinutes())}`; }
 function clock(s) { s = Math.max(0, Math.floor(s)); const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60; return h ? `${h}:${pad(m)}:${pad(x)}` : `${pad(m)}:${pad(x)}`; }
 function hm(min) { min = Math.max(0, Math.round(min)); const h = Math.floor(min/60), m = min%60; return h ? (m ? `${h}시간 ${m}분` : `${h}시간`) : `${m}분`; }

@@ -5,7 +5,7 @@ function openViewer(src, opt = {}) {
   const items = Array.isArray(src) ? src : [{ src, video: opt.video || false, name: opt.name || 'gia', poster: opt.poster || '' }];
   S.viewed = { items, idx: Math.max(0, Math.min(items.length - 1, opt.idx || 0)) };
   // React 뷰어 (web-react/src/Viewer.jsx)
-  RF.viewer = { open: true, v: { key: 'v' + Date.now(), idx: S.viewed.idx, items: items.map(it => ({ ...it, dateText: it.date ? fmtDate(it.date) : '' })) } };
+  RF.viewer = { open: true, v: { key: 'v' + Date.now(), idx: S.viewed.idx, items: items.map(it => ({ ...it, dateText: it.taken ? `${fmtDateY(dkey(new Date(it.taken)))} ${fmtTime(it.taken)}` : it.date ? fmtDateY(it.date) : '' })) } };   // 찍은 날짜(있으면 시각까지)
   RF.viewerAct = { shown: i => { S.viewed.idx = i; prefetchViewed(); }, save: () => saveMedia(), share: () => shareMedia(), close: () => closeViewer() };
   renderViewerFrame();
   return;

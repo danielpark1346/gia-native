@@ -41,6 +41,38 @@ export function readTiffDate(buf, at) {
   return parseExifDate(ex[0x9003], ex[0x9011]) ?? parseExifDate(ex[0x9004], ex[0x9012]) ?? parseExifDate(i0[0x0132], ex[0x9010]);
 }
 
+// EXIF GPS (태그 0x8825): 위도·경도 = 도/분/초 분수 3개 + N/S·E/W
+export function readTiffGps(buf, at) {
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  if (at + 8 > buf.length) return null;
+  const le = buf[at] === 0x49 && buf[at + 1] === 0x49; if (!le && !(buf[at] === 0x4d && buf[at + 1] === 0x4d)) return null;
+  const u16 = p => dv.getUint16(p, le), u32 = p => dv.getUint32(p, le);
+  const entries = off => { const p = at + off, out = {}; if (p + 2 > buf.length) return out; const n = u16(p); if (n > 500) return out;
+    for (let i = 0; i < n; i++) { const e = p + 2 + i * 12; if (e + 12 > buf.length) break; out[u16(e)] = { type: u16(e + 2), cnt: u32(e + 4), e }; } return out; };
+  const i0 = entries(u32(at + 4)), g = i0[0x8825]; if (!g) return null;
+  const gps = entries(u32(g.e + 8));
+  const ref = t => t && t.type === 2 ? String.fromCharCode(buf[t.e + 8]) : '';
+  const dms = t => { if (!t || t.type !== 5 || t.cnt < 3) return null; const p = at + u32(t.e + 8); if (p + 24 > buf.length) return null;
+    const r = k => { const d = u32(p + k * 8 + 4); return d ? u32(p + k * 8) / d : 0; }; return r(0) + r(1) / 60 + r(2) / 3600; };
+  let lat = dms(gps[2]), lng = dms(gps[4]); if (lat == null || lng == null || (!lat && !lng)) return null;
+  if (ref(gps[1]) === 'S') lat = -lat; if (ref(gps[3]) === 'W') lng = -lng;
+  return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat: +lat.toFixed(6), lng: +lng.toFixed(6) } : null;
+}
+export function exifGpsFromBytes(buf) {
+  for (let i = 0; i + 10 < buf.length; i++) {
+    if (buf[i] === 0x45 && buf[i + 1] === 0x78 && buf[i + 2] === 0x69 && buf[i + 3] === 0x66 && buf[i + 4] === 0 && buf[i + 5] === 0) {
+      const g = readTiffGps(buf, i + 6); if (g) return g;
+    }
+  }
+  return null;
+}
+// 아이폰 영상 찍은 위치: com.apple.quicktime.location.ISO6709 = "+37.5123+127.1012+030.000/"
+export function qtLocationFromBytes(buf) {
+  const s = new TextDecoder('utf-8').decode(buf), k = s.indexOf('com.apple.quicktime.location.ISO6709'); if (k < 0) return null;
+  const re = /([+-]\d{1,2}\.\d{3,})([+-]\d{1,3}\.\d{3,})/g; re.lastIndex = k; const m = re.exec(s); if (!m || m.index > k + 65536) return null;
+  const lat = +m[1], lng = +m[2]; return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && (lat || lng) ? { lat, lng } : null;
+}
+
 // 바이트 안에서 "Exif\0\0" 다음의 TIFF를 찾음 (JPEG APP1, HEIC Exif 항목 공통)
 export function exifTimeFromBytes(buf) {
   for (let i = 0; i + 10 < buf.length; i++) {
@@ -104,6 +136,22 @@ export async function captureTime(file) {
     let t = exifTimeFromBytes(head);
     if (!t && file.size > head.length && file.size <= 24 << 20) t = exifTimeFromBytes(await slice(file, 0, file.size));   // HEIC 등 정보가 뒤에 있는 사진
     return t;
+  } catch (_) { return null; }
+}
+
+// 찍은 위치 { lat, lng } 또는 null
+export async function captureLocation(file) {
+  try {
+    const type = String(file.type || ''), name = String(file.name || '').toLowerCase();
+    const isVid = type.startsWith('video/') || /\.(mp4|mov|m4v|3gp)$/.test(name);
+    if (isVid) {
+      const head = await slice(file, 0, Math.min(file.size, 1 << 20));
+      return qtLocationFromBytes(head) ?? (file.size > 1 << 20 ? qtLocationFromBytes(await slice(file, Math.max(0, file.size - (4 << 20)), file.size)) : null);
+    }
+    const head = await slice(file, 0, Math.min(file.size, 256 << 10));
+    let g = exifGpsFromBytes(head);
+    if (!g && file.size > head.length && file.size <= 24 << 20) g = exifGpsFromBytes(await slice(file, 0, file.size));
+    return g;
   } catch (_) { return null; }
 }
 

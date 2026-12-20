@@ -141,7 +141,9 @@ function mediaAccept() {
   const v = /OS (\d+)_/.exec(navigator.userAgent || ''); return v && +v[1] >= 17 ? 'image/*,image/heic,image/heif,video/*' : 'image/*,video/*';
 }
 // 편집·자르기로 새 파일이 되면 찍은 시각 정보가 사라지므로 원래 파일에서 읽어 붙여둠
-async function keepTaken(orig, nf) { if (!nf || !orig) return nf; try { nf._takenAt = orig._takenAt ?? await GiaReact.mediaTime.captureTime(orig); } catch (_) {} return nf; }
+async function keepTaken(orig, nf) { if (!nf || !orig) return nf; try { nf._takenAt = orig._takenAt ?? await GiaReact.mediaTime.captureTime(orig); nf._loc = orig._loc !== undefined ? orig._loc : await GiaReact.mediaTime.captureLocation(orig); } catch (_) {} return nf; }
+// 찍은 위치 { lat, lng } (없으면 빈 객체 → 그대로 펼쳐 넣음). 동네 이름은 DB 예약작업(geo_tick)이 1~2분 안에 채움
+async function locOf(f) { try { const g = f && f._loc !== undefined ? f._loc : await GiaReact.mediaTime.captureLocation(f); return g ? { lat: g.lat, lng: g.lng } : {}; } catch (_) { return {}; } }
 // 채팅방에서는 진행 바를 입력창 바로 위에 붙임 → 키보드가 올라오고 내려갈 때 같이 움직임(키보드 뒤로 숨지 않게)
 function placeUpProg() {
   try {

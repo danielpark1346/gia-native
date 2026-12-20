@@ -33,7 +33,7 @@ function renderAlbumBar() {   // 앨범 위쪽 줄 (Shell.jsx AlbumBar)
 }
 
 function postGallery(p) {
-    return [...p.post_photos].sort((a, b) => a.sort - b.sort).map((ph, i) => ({ src: urlOf(ph.path), video: isVid(ph), poster: ph.poster ? urlOf(ph.poster) : '', name: 'gia_' + (p.taken_on || ''), date: p.taken_on, post: p.id, pidx: i }));
+    return [...p.post_photos].sort((a, b) => a.sort - b.sort).map((ph, i) => ({ src: urlOf(ph.path), video: isVid(ph), poster: ph.poster ? urlOf(ph.poster) : '', name: 'gia_' + (p.taken_on || ''), date: p.taken_on, taken: ph.taken_at || null, place: ph.place || '', post: p.id, pidx: i }));
 }
 
 
@@ -300,12 +300,12 @@ function openPostEdit(id) {
               await uploadResumable(path, f, f.type || 'video/mp4', (a, t) => setBtn(`영상 ${i + 1}/${addFiles.length} · ${Math.floor(a / t * 100)}%`));
               let poster = null;
               if (meta.blob) { poster = `${dir}/${vid}-poster.jpg`; const { error: pe } = await DB.storage.upload(poster, meta.blob); if (pe) poster = null; }
-              newRows.push({ post_id: id, path, poster, kind: 'video', width: meta.w, height: meta.h, duration: meta.duration, sort: sort++, taken_at });
+              newRows.push({ post_id: id, path, poster, kind: 'video', width: meta.w, height: meta.h, duration: meta.duration, sort: sort++, taken_at, ...(await locOf(f)) });
             } else {
               setBtn(`사진 올리는 중... ${i + 1}/${addFiles.length}`);
               const path = `${dir}/${crypto.randomUUID()}.jpg`, taken_at = d.manualDate ? null : await takenAtOf(f);
               const { w, h } = await uploadImage(f, path);
-              newRows.push({ post_id: id, path, kind: 'image', width: w, height: h, sort: sort++, taken_at });
+              newRows.push({ post_id: id, path, kind: 'image', width: w, height: h, sort: sort++, taken_at, ...(await locOf(f)) });
             }
           }
           const { error: ie } = await DB.postPhotos.insert(newRows); if (ie) throw ie;
@@ -401,12 +401,12 @@ async function reactNewPost(d, setBtn) {
         await uploadResumable(path, f, f.type || 'video/mp4', (a, t) => setBtn(`영상 올리는 중 ${i + 1}/${files.length} · ${Math.floor(a / t * 100)}% (${fmtMB(a)} / ${fmtMB(t)})`));
         let poster = null;
         if (meta.blob) { poster = `${dir}/${id}-poster.jpg`; const { error: pe } = await DB.storage.upload(poster, meta.blob); if (pe) poster = null; }
-        uploaded.push({ path, poster, kind: 'video', width: meta.w, height: meta.h, duration: meta.duration, sort: i, taken_at });
+        uploaded.push({ path, poster, kind: 'video', width: meta.w, height: meta.h, duration: meta.duration, sort: i, taken_at, ...(await locOf(f)) });
       } else {
         setBtn(`사진 올리는 중... ${i + 1}/${files.length}`);
         const path = `${dir}/${crypto.randomUUID()}.jpg`, taken_at = d.manualDate ? null : await takenAtOf(f);
         const { w, h } = await uploadImage(f, path);
-        uploaded.push({ path, kind: 'image', width: w, height: h, sort: i, taken_at });
+        uploaded.push({ path, kind: 'image', width: w, height: h, sort: i, taken_at, ...(await locOf(f)) });
       }
     }
     const rv = d.vis, maxc = rv.people ? -1 : rv.max_chon, vside = rv.people ? null : rv.vis_side, allow = rv.people ? d.allow : [];
@@ -527,7 +527,7 @@ function openDateGallery(date, idx) {
   const list = albumByShot(S.posts.filter(matchFilter));   // 앨범 칸과 같은 묶음·순서
   const items = []; let offset = 0, acc = 0, hit = false;
   for (const p of list) { if (p.taken_on === date) { hit = true; } if (!hit) acc += p.post_photos.length;
-    [...p.post_photos].sort((a, b) => a.sort - b.sort).forEach((ph, i) => items.push({ src: urlOf(ph.path), video: isVid(ph), poster: ph.poster ? urlOf(ph.poster) : '', name: 'gia_' + (p.taken_on || ''), date: p.taken_on, post: p.id, pidx: ph.osort ?? i })); }
+    [...p.post_photos].sort((a, b) => a.sort - b.sort).forEach((ph, i) => items.push({ src: urlOf(ph.path), video: isVid(ph), poster: ph.poster ? urlOf(ph.poster) : '', name: 'gia_' + (p.taken_on || ''), date: p.taken_on, taken: ph.taken_at || null, place: ph.place || '', post: p.id, pidx: ph.osort ?? i })); }
   offset = acc;
   if (items.length) openViewer(items, { idx: Math.max(0, Math.min(items.length - 1, offset + (idx || 0))) });
 }

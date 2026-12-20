@@ -41,9 +41,10 @@ export function createFeed(deps) {
   }
   function feedModel(groups, view) {
     const out = { view, hasMore: !!D.S.postsHasMore, groups: [], env: D.reactEnv(), focus: D.FEED_FOCUS };
-    let cc = 0;
+    let cc = 0, lastY = null;
     for (const g of groups) {
       const n = D.ageDays(g.k), G = { k: g.k, label: D.fmtDate(g.k), age: n != null && n >= 0 ? D.ageLabel(n) : '' };
+      if (view === 'grid') { const y = String(g.k).slice(0, 4); if (y !== lastY) G.year = y; lastY = y; }   // 앨범: 해가 바뀌는 곳에 연도 구분선
       if (view === 'grid') {
         let pi = 0; G.cells = [];
         g.items.forEach(p => { const phs = [...p.post_photos].sort((a, b) => a.sort - b.sort);

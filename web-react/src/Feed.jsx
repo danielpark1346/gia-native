@@ -232,7 +232,8 @@ export function Feed({ model }) {
     <div className="rx-feed" style={{ display: 'contents' }} onClick={onClick}>
       {model.groups.map(g => (
         <section key={g.k} id={'d-' + g.k}>
-          <h3 className="dayhead">{g.label}{g.age ? <span>{g.age}</span> : null}</h3>
+          {g.year ? <div className="yearsep"><span>{g.year}년</span></div> : null}
+          {model.view === 'grid' ? <h3 className="dayhead">{g.label}{g.age ? <span>{g.age}</span> : null}</h3> : null}   {/* 피드: 날짜 머리줄 없음(날짜는 사진을 크게 볼 때 위에) */}
           {model.view === 'grid'
             ? <div className="agrid">{g.cells.map(c => <GridCell key={c.key} c={c} />)}</div>
             : g.items.map(it => it.slot != null

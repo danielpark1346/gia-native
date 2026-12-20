@@ -58,7 +58,7 @@ export function Viewer({ m }) {
     <>
       <div className="viewer-box" id="viewerBox" ref={box}>
         {it.video ? <VideoFull it={it} /> : <img key={it.src} src={it.src} alt="" />}
-        {it.date ? <div className="viewer-date">{it.dateText}</div> : null}
+        {it.dateText ? <div className="viewer-date">{it.dateText}{it.place ? <small>📍 {it.place}</small> : null}</div> : null}
       </div>
       <div id="viewerNav">{multi ? <>
         <button className="vnav prev" id="vPrev" disabled={idx === 0} onClick={e => { e.stopPropagation(); go(-1); }}>‹</button>
