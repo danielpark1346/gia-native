@@ -1,0 +1,141 @@
+// Gia 사진·영상 서버 (Cloudflare Worker + R2)
+// - 파일은 R2 비공개 저장소(MEDIA)에 둠. 주소에 서명(e=만료, s=서명)이 있어야만 열림 → 가족 사진이 공개되지 않음
+// - 서명은 Supabase 함수(media)가 '이 사람이 이 파일을 볼 수 있는지' 확인한 뒤에만 만들어 줌 (Worker와 같은 비밀키 SIGN_KEY)
+// - 화질: 올린 원본 그대로 저장·전달 (변환 없음)
+// - R2에 아직 없는 옛 파일은 Supabase 저장소에서 가져와 R2에 저장하고 보여줌(자동 이전) — 이전 중에도 안 깨짐
+// - 큰 영상은 여러 조각으로 나눠 올림(multipart) — 한 번에 100MB 제한을 피하고, 끊겨도 조각만 다시 보냄
+//
+// 주소
+//   GET|HEAD /o/<path>?e&s              파일 보기 (Range 지원: 영상 앞부분만·건너뛰기)
+//   PUT      /u/<path>?e&s              작은 파일 올리기 (100MB 미만)
+//   POST     /mp/create/<path>?e&s      큰 파일 올리기 시작 → { uploadId }
+//   PUT      /mp/part/<path>?e&s&id&n   조각 올리기 (n=1부터) → { etag }
+//   POST     /mp/done/<path>?e&s&id     조각 합치기 (본문: [{n, etag}])
+//   POST     /mp/abort/<path>?e&s&id    올리기 취소
+//   POST     /admin/delete              파일 지우기 (본문: {paths}) — 서버(Supabase 함수)만, X-Admin 비밀키
+//   POST     /admin/copy                옛 파일 미리 옮기기 (본문: {paths}) — 서버만
+//   GET      /admin/stat                저장 용량 (서버만)
+//
+// 서명: s = base64url(HMAC-SHA256(SIGN_KEY, `${scope}\n${path}\n${e}`)), scope는 get 또는 put
+// 비밀값(wrangler secret): SIGN_KEY, ADMIN_KEY, SUPABASE_URL, SUPABASE_SERVICE_KEY
+// 연결: MEDIA = R2 버킷
+
+const enc = new TextEncoder();
+let _key = null;
+async function hmacKey(env) {
+  if (!_key) _key = await crypto.subtle.importKey('raw', enc.encode(env.SIGN_KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+  return _key;
+}
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+
+async function verify(env, scope, path, e, s) {
+  if (!e || !s || !/^\d+$/.test(e) || Number(e) * 1000 < Date.now()) return false;
+  try { return await crypto.subtle.verify('HMAC', await hmacKey(env), unb64u(s), enc.encode(`${scope}\n${path}\n${e}`)); } catch { return false; }
+}
+// 경로 검사: 가족폴더/... 형태, 상위 폴더 이동(..)·이상한 글자 금지
+const okPath = p => !!p && p.length < 400 && !p.includes('..') && !p.startsWith('/') && /^[\w\-./%가-힣]+$/.test(p);
+
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,HEAD,PUT,POST,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type,Range,X-Admin', 'Access-Control-Expose-Headers': 'Content-Length,Content-Range,Accept-Ranges,ETag', 'Access-Control-Max-Age': '86400' };
+const json = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { ...CORS, 'Content-Type': 'application/json' } });
+const fail = (st, msg) => json({ error: msg }, st);
+
+function typeOf(path, fallback) {
+  const x = path.toLowerCase().split('.').pop();
+  return { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', heic: 'image/heic', mp4: 'video/mp4', mov: 'video/quicktime', m4v: 'video/x-m4v', webm: 'video/webm', pdf: 'application/pdf' }[x] || fallback || 'application/octet-stream';
+}
+
+// R2에 없을 때: 옛 저장소(Supabase)에서 가져와 R2에 저장 (서버 열쇠로 직접 읽음)
+async function pullFromSupabase(env, path) {
+  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) return null;
+  const r = await fetch(`${env.SUPABASE_URL}/storage/v1/object/photos/${path.split('/').map(encodeURIComponent).join('/')}`, {
+    headers: { Authorization: `Bearer ${env.SUPABASE_SERVICE_KEY}`, apikey: env.SUPABASE_SERVICE_KEY } });
+  if (!r.ok || !r.body) return null;
+  const ct = r.headers.get('content-type') || typeOf(path);
+  await env.MEDIA.put(path, r.body, { httpMetadata: { contentType: ct, cacheControl: 'private, max-age=31536000, immutable' } });
+  return env.MEDIA.head(path);
+}
+
+async function serve(req, env, path, url) {
+  if (!(await verify(env, 'get', path, url.searchParams.get('e'), url.searchParams.get('s')))) return fail(403, 'bad_sig');
+  const range = req.headers.get('range');
+  let head = await env.MEDIA.head(path);
+  if (!head) head = await pullFromSupabase(env, path);
+  if (!head) return fail(404, 'not_found');
+  const h = new Headers(CORS);
+  h.set('Content-Type', head.httpMetadata?.contentType || typeOf(path));
+  h.set('Cache-Control', 'private, max-age=31536000, immutable');   // 파일 경로는 바뀌지 않음 → 폰이 오래 기억
+  h.set('Accept-Ranges', 'bytes'); h.set('ETag', head.httpEtag);
+  if (req.method === 'HEAD') { h.set('Content-Length', String(head.size)); return new Response(null, { headers: h }); }
+  if (range) {
+    const m = /bytes=(\d*)-(\d*)/.exec(range);
+    if (m) {
+      let start = m[1] === '' ? Math.max(0, head.size - Number(m[2])) : Number(m[1]);
+      let end = m[1] !== '' && m[2] !== '' ? Math.min(Number(m[2]), head.size - 1) : head.size - 1;
+      if (start >= head.size || start > end) { h.set('Content-Range', `bytes */${head.size}`); return new Response(null, { status: 416, headers: h }); }
+      const obj = await env.MEDIA.get(path, { range: { offset: start, length: end - start + 1 } });
+      h.set('Content-Range', `bytes ${start}-${end}/${head.size}`); h.set('Content-Length', String(end - start + 1));
+      return new Response(obj.body, { status: 206, headers: h });
+    }
+  }
+  const obj = await env.MEDIA.get(path);
+  h.set('Content-Length', String(head.size));
+  return new Response(obj.body, { headers: h });
+}
+
+async function needPut(env, path, url) { return verify(env, 'put', path, url.searchParams.get('e'), url.searchParams.get('s')); }
+
+export default {
+  async fetch(req, env) {
+    if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
+    const url = new URL(req.url);
+    const seg = url.pathname.split('/').filter(Boolean);
+    const route = seg[0], sub = route === 'mp' ? seg[1] : null;
+    const path = decodeURIComponent(seg.slice(route === 'mp' ? 2 : 1).join('/'));
+    try {
+      if (route === 'o' && (req.method === 'GET' || req.method === 'HEAD')) { if (!okPath(path)) return fail(400, 'bad_path'); return await serve(req, env, path, url); }
+      if (route === 'u' && req.method === 'PUT') {
+        if (!okPath(path)) return fail(400, 'bad_path');
+        if (!(await needPut(env, path, url))) return fail(403, 'bad_sig');
+        await env.MEDIA.put(path, req.body, { httpMetadata: { contentType: req.headers.get('content-type') || typeOf(path), cacheControl: 'private, max-age=31536000, immutable' } });
+        return json({ ok: true });
+      }
+      if (route === 'mp') {
+        if (!okPath(path)) return fail(400, 'bad_path');
+        if (!(await needPut(env, path, url))) return fail(403, 'bad_sig');
+        const id = url.searchParams.get('id');
+        if (sub === 'create' && req.method === 'POST') {
+          const up = await env.MEDIA.createMultipartUpload(path, { httpMetadata: { contentType: req.headers.get('content-type') || typeOf(path), cacheControl: 'private, max-age=31536000, immutable' } });
+          return json({ uploadId: up.uploadId });
+        }
+        if (!id) return fail(400, 'no_id');
+        const up = env.MEDIA.resumeMultipartUpload(path, id);
+        if (sub === 'part' && req.method === 'PUT') { const n = Number(url.searchParams.get('n')); if (!(n >= 1 && n <= 10000)) return fail(400, 'bad_n'); const p = await up.uploadPart(n, req.body); return json({ etag: p.etag }); }
+        if (sub === 'done' && req.method === 'POST') { const parts = (await req.json()).map(p => ({ partNumber: Number(p.n), etag: String(p.etag) })); await up.complete(parts); return json({ ok: true }); }
+        if (sub === 'abort' && req.method === 'POST') { await up.abort(); return json({ ok: true }); }
+        return fail(405, 'method');
+      }
+      if (route === 'admin') {
+        if (!env.ADMIN_KEY || req.headers.get('X-Admin') !== env.ADMIN_KEY) return fail(403, 'forbidden');
+        if (seg[1] === 'delete' && req.method === 'POST') {
+          const { paths } = await req.json(); const ok = (paths || []).filter(okPath).slice(0, 1000);
+          if (ok.length) await env.MEDIA.delete(ok);
+          return json({ deleted: ok.length });
+        }
+        if (seg[1] === 'copy' && req.method === 'POST') {
+          const { paths } = await req.json(); const res = { copied: 0, had: 0, missing: [] };
+          for (const p of (paths || []).filter(okPath).slice(0, 50)) {
+            if (await env.MEDIA.head(p)) { res.had++; continue; }
+            if (await pullFromSupabase(env, p)) res.copied++; else res.missing.push(p);
+          }
+          return json(res);
+        }
+        if (seg[1] === 'stat' && req.method === 'GET') {
+          let n = 0, bytes = 0, cursor; do { const l = await env.MEDIA.list({ cursor, limit: 1000 }); l.objects.forEach(o => { n++; bytes += o.size; }); cursor = l.truncated ? l.cursor : null; } while (cursor);
+          return json({ files: n, bytes });
+        }
+      }
+      return fail(404, 'no_route');
+    } catch (e) { return fail(500, String(e && e.message || e)); }
+  },
+};
