@@ -87,7 +87,8 @@ function FeedVideo({ s, id, idx }) {
   const toggle = e => { e.stopPropagation(); const v = ref.current; v.muted = !v.muted; if (!v.muted) v.play().catch(() => {}); setMuted(v.muted); };
   return (
     <div className="vid">
-      <video ref={ref} className="feedvid" src={s.src} poster={thumb || undefined} controls controlsList="nofullscreen noremoteplayback" disablePictureInPicture muted loop playsInline preload="metadata" />
+      {/* ⛶(휴대폰 전체화면) 버튼은 그대로 두고, 누르면 ⤢처럼 우리 크게 보기로 엶 (00-core _nativeFsToViewer) */}
+      <video ref={ref} className="feedvid" src={s.src} poster={thumb || undefined} controls controlsList="noremoteplayback" disablePictureInPicture muted loop playsInline preload="metadata" />
       <span className="vmute" aria-hidden="true" onClick={toggle}>{muted ? '🔇' : '🔊'}</span>
       {s.dur ? <span className="dur">▶ {s.dur}</span> : null}
       <button type="button" className="vx" data-vexp={s.src} title="크게 보기 · 저장" onClick={e => { e.preventDefault(); e.stopPropagation(); act.openViewer(id, idx); }}>⤢</button>

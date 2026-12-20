@@ -7,7 +7,7 @@ with sync_playwright() as p:
     pg.goto('http://localhost:8766/react.html'); pg.wait_for_timeout(1500); pg.evaluate(SETUP); pg.evaluate(CHAT); pg.evaluate(PREP)
     pg.evaluate("() => { S.albumView = 'feed'; renderAlbum(); }"); pg.wait_for_timeout(600)
     n = pg.evaluate("() => document.querySelectorAll('#feed video.feedvid').length")
-    print('피드 영상 수:', n, '| 전체화면 버튼 숨김:', pg.evaluate("() => [...document.querySelectorAll('#feed video.feedvid')].every(v => (v.getAttribute('controlslist') || '').includes('nofullscreen'))"))
+    print('피드 영상 수:', n, '| 피드 전체화면 버튼 살아있음:', pg.evaluate("() => [...document.querySelectorAll('#feed video.feedvid')].every(v => !(v.getAttribute('controlslist') || '').includes('nofullscreen'))"))
     if n:
         pg.evaluate("async () => { const v = document.querySelector('#feed video.feedvid'); try { await v.requestFullscreen(); } catch (e) { window._fsErr = String(e); } }")
         pg.wait_for_timeout(900)
