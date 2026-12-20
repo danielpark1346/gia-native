@@ -113,11 +113,18 @@ workflows:
         XCODE_WORKSPACE: "ios/App/App.xcworkspace"
         XCODE_SCHEME: "App"
       node: 20
-      xcode: latest
+      # Xcode 26으로 고정 (2026-12-20 심사 거절: iPadOS 27.3 실행 즉시 종료)
+      # latest가 Xcode 27로 바뀌었는데, iOS 27 SDK로 빌드한 앱은 UIScene 생명주기를 안 쓰면 iOS 27에서 실행 즉시 꺼짐(애플 TN3187).
+      # Xcode 26으로 빌드하면 iOS 27에서도 예전처럼 실행됨. 애플이 Xcode 27 제출을 의무화하기 전에 UIScene(SceneDelegate)으로 옮겨야 함
+      xcode: 26.4
       cocoapods: default
     scripts:
       - name: npm install
         script: npm install
+      - name: "Xcode 버전 확인 (26이어야 함)"
+        script: |
+          xcodebuild -version
+          xcodebuild -version | head -1 | grep -q "Xcode 26" || { echo "Xcode 26이 아님 → iOS 27에서 실행 즉시 꺼질 수 있어 중단"; exit 1; }
       - name: Add iOS platform
         script: npx cap add ios || true
       - name: Bump iOS deployment target to 15.0 (cap sync의 pod install 전에 필수)
