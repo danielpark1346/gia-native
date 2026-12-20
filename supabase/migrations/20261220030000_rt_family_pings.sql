@@ -5,9 +5,6 @@
 -- 신호 보내기가 실패해도 원래 저장은 막지 않음.
 -- 옛 앱(v366 이하)이 아직 postgres_changes를 쓰므로 realtime 발행 목록은 이번엔 그대로 둠.
 
-drop trigger if exists rt_msg_ping on public.messages;
-drop function if exists public.rt_msg_ping();
-
 create or replace function public.rt_ping()
 returns trigger language plpgsql security definer set search_path = public as $$
 declare
@@ -44,13 +41,20 @@ begin
 end $$;
 revoke all on function public.rt_ping() from public, anon, authenticated;
 
-do $$
-declare t text;
-begin
-  foreach t in array array['messages','chat_rooms','chat_room_members','chat_reads','message_reactions','msg_votes',
-    'posts','post_photos','post_likes','post_votes','post_comments','stories','story_likes','story_comments',
-    'baby_logs','baby_events','members'] loop
-    execute format('drop trigger if exists rt_ping on public.%I', t);
-    execute format('create trigger rt_ping after insert or update or delete on public.%I for each row execute function public.rt_ping()', t);
-  end loop;
-end $$;
+create trigger rt_ping after insert or update or delete on public.messages for each row execute function public.rt_ping();
+create trigger rt_ping after insert or update or delete on public.chat_rooms for each row execute function public.rt_ping();
+create trigger rt_ping after insert or update or delete on public.chat_room_members for each row execute function public.rt_ping();
+create trigger rt_ping after insert or update or delete on public.chat_reads for each row execute function public.rt_ping();
+create trigger rt_ping after insert or update or delete on public.message_reactions for each row execute function public.rt_ping();
+create trigger rt_ping after insert or update or delete on public.msg_votes for each row execute function public.rt_ping();
+create trigger rt_ping after insert or update or delete on public.posts for each row execute function public.rt_ping();
+create trigger rt_ping after insert or update or delete on public.post_photos for each row execute function public.rt_ping();
+create trigger rt_ping after insert or update or delete on public.post_likes for each row execute function public.rt_ping();
+create trigger rt_ping after insert or update or delete on public.post_votes for each row execute function public.rt_ping();
+create trigger rt_ping after insert or update or delete on public.post_comments for each row execute function public.rt_ping();
+create trigger rt_ping after insert or update or delete on public.stories for each row execute function public.rt_ping();
+create trigger rt_ping after insert or update or delete on public.story_likes for each row execute function public.rt_ping();
+create trigger rt_ping after insert or update or delete on public.story_comments for each row execute function public.rt_ping();
+create trigger rt_ping after insert or update or delete on public.baby_logs for each row execute function public.rt_ping();
+create trigger rt_ping after insert or update or delete on public.baby_events for each row execute function public.rt_ping();
+create trigger rt_ping after insert or update or delete on public.members for each row execute function public.rt_ping();
