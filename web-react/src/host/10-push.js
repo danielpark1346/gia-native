@@ -13,6 +13,7 @@ function cmtBadge(max, side) {
     return max === -1 ? { cls: 'vb-all', text: '🔐 나만' } : { cls: vbClass(side), text: '🔒 ' + visShort(max) };
 }
 
+function feedAlarmOn() { const b = currentBaby(); return !(b && b.feed_alarm === false); }
 function intervalMin() {
     return S.fam.feed_interval_min || 180;
 }
@@ -27,6 +28,7 @@ async function renderNoti() {
 }
 function scheduleNotify() {
   clearTimeout(notiTimer); renderNoti();
+  if (!feedAlarmOn()) return;   // 아기 프로필에서 '알림 없음'
   const n = nextFeedAt(); if (!n || !notiOn() || pushSupported()) return;
   const ms = n - Date.now(); if (ms < 0 || ms > 864e5) return;
   notiTimer = setTimeout(async () => {

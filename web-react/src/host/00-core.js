@@ -497,7 +497,7 @@ const STK_N = 28;
  * ========================================================= */
 const VAPID_PUBLIC = 'BDeGadkhm587baex4vs8JORBE9keKFiwt4w9mu5Ixx9dqLqO3T_4pFuf8SW_SOrxFjRWyX1S4Dk08Fhh5r8XF9c';
 const PREF_UI = [
-  ['feed', '🍼', '수유 시간 알림', () => `마지막 수유 후 ${hm(intervalMin())}이 지나면 알려드려요`],
+  ['feed', '🍼', '수유 시간 알림', () => feedAlarmOn() ? `마지막 수유 후 ${hm(intervalMin())}이 지나면 알려드려요` : `아기 프로필에서 '알림 없음'으로 꺼져 있어요 (${shortName()})`],
   ['log', '📋', '오늘 탭 기록 알림', () => '수유·기저귀·메모 등 새 기록이 올라오면'],
   ['msg', '💬', '메시지 알림', () => '가족 대화방에 새 메시지가 오면'],
   ['cmt', '💭', '댓글 알림', () => '내 게시물이나 내가 댓글 단 게시물에 새 댓글이 달리면'],

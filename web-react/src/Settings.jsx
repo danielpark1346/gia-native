@@ -73,7 +73,7 @@ export function BabyFields({ m, footer }) {
   const act = useActions(), b = m.baby, fileRef = useRef(null);
   const [gender, setGender] = useState(b.gender || null);
   const [sur, setSur] = useState(b.surname || ''), [first, setFirst] = useState(b.first || '');
-  const [birth, setBirth] = useState(b.birth || ''), [intv, setIntv] = useState(String(b.interval || 180));
+  const [birth, setBirth] = useState(b.birth || ''), [intv, setIntv] = useState(String(b.interval ?? 180));   // 0 = 알림 없음
   const [newFile, setNewFile] = useState(null);   // 새 아기: 추가 후 올릴 사진
   const [avatar, setAvatar] = useState(m.isNew ? m.defaultAvatar[b.gender || 'none'] : b.avatar);
   const pickGender = g => { setGender(g); act.previewTheme(g); if (!newFile) setAvatar(m.defaultAvatar[g]); };   // 기존과 같이: 사진을 새로 고르지 않았으면 성별 기본 이미지로 미리보기

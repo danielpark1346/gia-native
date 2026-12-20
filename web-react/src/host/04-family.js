@@ -370,9 +370,9 @@ async function reactSettings(page, arg) {
     const isNew = arg === 'new';
     const b = isNew ? { baby_first: '', baby_surname: '', baby_gender: null, baby_birth: '', baby_photo: '', feed_interval_min: 180 } : (S.babies.find(x => x.id === arg) || currentBaby() || {});
     Object.assign(m, { isNew, canDelete: S.babies.length > 1,
-      baby: { id: isNew ? null : b.id, gender: b.baby_gender || null, surname: b.baby_surname || '', first: b.baby_first || '', birth: b.baby_birth || '', interval: b.feed_interval_min || 180, photo: b.baby_photo || '', avatar: isNew ? babyAvatarURI(b.baby_gender) : babyAvatarFor(b) },
+      baby: { id: isNew ? null : b.id, gender: b.baby_gender || null, surname: b.baby_surname || '', first: b.baby_first || '', birth: b.baby_birth || '', interval: b.feed_alarm === false ? 0 : (b.feed_interval_min || 180), photo: b.baby_photo || '', avatar: isNew ? babyAvatarURI(b.baby_gender) : babyAvatarFor(b) },
       defaultAvatar: { M: babyAvatarURI('M'), F: babyAvatarURI('F'), none: babyAvatarURI(null) },
-      intervals: [120, 150, 180, 210, 240, 270, 300].map(v => ({ v: String(v), t: hm(v) })) });
+      intervals: [...[120, 150, 180, 210, 240, 270, 300].map(v => ({ v: String(v), t: hm(v) })), { v: '0', t: '알림 없음' }] });   // 0 = 수유 알림 끄기(간격은 서버에 그대로 남음)
     A.back = () => { applyBabyTheme(); nav('babies'); };
     A.previewTheme = g => setBoy(g === 'M');
     A.uploadBabyPhoto = async (id, f) => { toast('사진 올리는 중...');
