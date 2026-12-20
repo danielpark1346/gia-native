@@ -393,10 +393,32 @@ function renderPendBar() {
 // (← 02-ui.js)
 /* ----- 사진·영상 보내기 ----- */
 function addPendFiles(e) { const files = [...e.target.files].slice(0, 10); e.target.value = ''; if (!files.length) return; files.forEach(f => pendImgs.push(f)); renderPendBar(); focusChatIn(); }
+// 아이폰 앱: 카메라 권한이 꺼져 있으면 촬영 화면이 까맣게만 나옴(앱이 다시 물어볼 수도 없음).
+// → 열기 전에 권한을 확인해서, 꺼져 있으면 설정으로 안내. 처음이면 이때 아이폰 권한 창이 뜸.
+// 확인이 끝난 뒤엔(이번 실행 동안) 바로 엶. 확인을 기다리는 사이 아이폰이 촬영 화면을 막으면 한 번 더 누르면 열림
+let _camOk = false;
+function isIosApp() { try { const C = window.Capacitor; return !!(C && C.isNativePlatform && C.isNativePlatform() && C.getPlatform && C.getPlatform() === 'ios'); } catch (_) { return false; } }
+async function openChatCam() {
+  const open = () => $('#chatCam').click();
+  if (_camOk || !isIosApp() || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) return open();
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+    st.getTracks().forEach(t => t.stop());
+    _camOk = true; open();
+  } catch (e) {
+    const n = e && e.name;
+    if (n === 'NotAllowedError' || n === 'SecurityError') {
+      if (confirm('카메라 권한이 꺼져 있어요.\n설정 > 앱 > Gia > 카메라를 켜주세요.\n\n지금 설정을 열까요?')) { try { location.href = 'app-settings:'; } catch (_) {} }
+      return;
+    }
+    if (n === 'NotReadableError' || n === 'AbortError') { toast('다른 앱(통화 등)이 카메라를 쓰고 있어서 열 수 없어요', 4000); return; }
+    _camOk = true; open();   // 그 밖의 경우(확인 기능이 없는 기기 등)는 그냥 엶
+  }
+}
 // (← 02-ui.js)
 function openChatAttach() {
   return openReactSheet('chatAttach', { key: 'ca' }, { pick: a => { closeModal();
-    if (a === 'gallery') $('#chatFile').click(); else if (a === 'camera') $('#chatCam').click(); else if (a === 'poll') openChatPollCompose(); else $('#chatDoc').click(); } });
+    if (a === 'gallery') $('#chatFile').click(); else if (a === 'camera') openChatCam(); else if (a === 'poll') openChatPollCompose(); else $('#chatDoc').click(); } });
 }
 // (← 05-feed.js)
 function focusChatIn() {
