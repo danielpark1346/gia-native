@@ -214,6 +214,22 @@ async function forwardTo(m, room) {
   if (!S.allMsgs.some(x => x.id === data.id)) { S.allMsgs.push(data); await signMsgMedia([data]); pickRoomMsgs(); renderChat(); }
   toast(`${roomTitleOf(room)}(으)로 전달했어요`);
 }
+// 크게 보기에서 전달: 지금 보는 사진·영상 하나를 고른 방으로 (원본 파일 그대로 → 다시 안 올림, 화질 같음)
+function msgFwd(m) { return m && m.media_path && (m.kind === 'image' || m.kind === 'video') ? { path: m.media_path, poster: m.media_poster || null, w: m.width || null, h: m.height || null, video: m.kind === 'video' } : null; }
+function openMediaForward(f) {
+  if (!f || !f.path || VFAM) return;
+  return openReactSheet('postShare', { key: 'fwm' + Date.now(), title: '어디로 전달할까요?', rows: sendTargetRows(), sendSvg: SVG.send }, { send: room => forwardMediaTo(f, room) });
+}
+async function forwardMediaTo(f, room) {
+  if (roGuard()) return;
+  closeModal();
+  const row = { room, kind: f.video ? 'video' : 'image', body: '', media_path: f.path, width: f.w, height: f.h };
+  if (f.video && f.poster) row.media_poster = f.poster;
+  const { data, error } = await DB.messages.insertSingle(row);
+  if (error) return toast('전달 실패: ' + (/media_not_allowed/.test(error.message) ? '이 파일은 전달할 수 없어요' : error.message));
+  if (!S.allMsgs.some(x => x.id === data.id)) { S.allMsgs.push(data); await signMsgMedia([data]); pickRoomMsgs(); renderChat(); }
+  toast(`${roomTitleOf(room)}(으)로 전달했어요`);
+}
 function roomTitleOf(room) { if (room.startsWith('dm:')) { const p = roomPeer(room); return p ? (p.nickname || '가족') : '대화방'; } return roomName(room); }
 
 function msgSnip(m) {
@@ -312,9 +328,9 @@ const chatActions = { loadOlder: () => loadOlderChat(), jumpLoad: id => jumpLoad
   msgReact: (mid, emoji) => react(mid, emoji),
   reply: id => startReply(id),
   openPost: pid => goToPost(pid),
-  openGroup: (grp, idx) => { const items = S.msgs.filter(x => x.grp === grp); openViewer(items.map(it => ({ src: urlOf(it.media_path), name: 'gia' })), { idx: idx || 0 }); },
+  openGroup: (grp, idx) => { const items = S.msgs.filter(x => x.grp === grp); openViewer(items.map(it => ({ src: urlOf(it.media_path), name: 'gia', fwd: msgFwd(it) })), { idx: idx || 0 }); },
   openVideo: url => openViewer(url, { video: true, name: 'gia_video' }),
-  openImage: (mid, src) => { const m = S.msgs.find(x => x.id === mid) || S.allMsgs.find(x => x.id === mid); openViewer(m && m.media_path ? urlOf(m.media_path) : src, { name: 'gia' }); },   // 확대는 원본 고화질
+  openImage: (mid, src) => { const m = S.msgs.find(x => x.id === mid) || S.allMsgs.find(x => x.id === mid); openViewer([{ src: m && m.media_path ? urlOf(m.media_path) : src, name: 'gia', video: false, poster: '', fwd: msgFwd(m) }]); },   // 확대는 원본 고화질
   vote: (mid, opt) => toggleChatVote(mid, opt),
   voters: mid => openChatPollVoters(mid),
   toast: t => toast(t),   // 답장 원본으로 이동·반짝은 Chat.jsx가

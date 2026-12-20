@@ -1,0 +1,6 @@
+게시물 사진         어디로 전달할까요? | 뷰어 닫힘 True | {"kind": "image", "media_path": "u/p0.jpg", "media_poster": null, "body": ""}
+  보낸 경로 = 원본 경로: True
+게시물 영상         어디로 전달할까요? | 뷰어 닫힘 True | {"kind": "video", "media_path": "u/p21.jpg", "media_poster": "u/p21-p.jpg", "body": ""}
+채팅 사진          어디로 전달할까요? | 뷰어 닫힘 True | {"kind": "image", "media_path": "u/p1.jpg", "media_poster": null, "body": ""}
+프로필 사진         전달 버튼 없음
+errors []

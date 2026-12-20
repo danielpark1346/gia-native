@@ -33,7 +33,7 @@ function renderAlbumBar() {   // 앨범 위쪽 줄 (Shell.jsx AlbumBar)
 }
 
 function postGallery(p) {
-    return [...p.post_photos].sort((a, b) => a.sort - b.sort).map((ph, i) => ({ src: urlOf(ph.path), video: isVid(ph), poster: ph.poster ? urlOf(ph.poster) : '', name: 'gia_' + (p.taken_on || ''), date: p.taken_on, taken: ph.taken_at || null, place: ph.place || postPlaceOf(p), post: p.id, pidx: i }));
+    return [...p.post_photos].sort((a, b) => a.sort - b.sort).map((ph, i) => ({ src: urlOf(ph.path), video: isVid(ph), poster: ph.poster ? urlOf(ph.poster) : '', name: 'gia_' + (p.taken_on || ''), date: p.taken_on, taken: ph.taken_at || null, place: ph.place || postPlaceOf(p), fwd: { path: ph.path, poster: ph.poster || null, w: ph.width || null, h: ph.height || null, video: isVid(ph) }, post: p.id, pidx: i }));
 }
 
 
@@ -531,7 +531,7 @@ function openDateGallery(date, idx) {
   const list = albumByShot(S.posts.filter(matchFilter));   // 앨범 칸과 같은 묶음·순서
   const items = []; let offset = 0, acc = 0, hit = false;
   for (const p of list) { if (p.taken_on === date) { hit = true; } if (!hit) acc += p.post_photos.length;
-    [...p.post_photos].sort((a, b) => a.sort - b.sort).forEach((ph, i) => items.push({ src: urlOf(ph.path), video: isVid(ph), poster: ph.poster ? urlOf(ph.poster) : '', name: 'gia_' + (p.taken_on || ''), date: p.taken_on, taken: ph.taken_at || null, place: ph.place || postPlaceOf(p), post: p.id, pidx: ph.osort ?? i })); }
+    [...p.post_photos].sort((a, b) => a.sort - b.sort).forEach((ph, i) => items.push({ src: urlOf(ph.path), video: isVid(ph), poster: ph.poster ? urlOf(ph.poster) : '', name: 'gia_' + (p.taken_on || ''), date: p.taken_on, taken: ph.taken_at || null, place: ph.place || postPlaceOf(p), fwd: { path: ph.path, poster: ph.poster || null, w: ph.width || null, h: ph.height || null, video: isVid(ph) }, post: p.id, pidx: ph.osort ?? i })); }
   offset = acc;
   if (items.length) openViewer(items, { idx: Math.max(0, Math.min(items.length - 1, offset + (idx || 0))) });
 }
