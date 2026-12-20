@@ -100,7 +100,8 @@ export function AppEnv({ m }) {
     // 키보드(웹): 입력칸에 포커스가 있으면 키보드가 올라온 것으로 봄. 앱(네이티브)은 아래 키보드 플러그인이 판단
     const typingNow = () => { const ae = document.activeElement; return !!(ae && ae.closest && ae.closest('.chat-f, .cmt-f')); };
     const vv = window.visualViewport;
-    if (vv) on(vv, 'resize', () => { setAppH(); if (!m.native) { const typing = typingNow(); body.classList.toggle('kb-open', typing); if (typing) act.scrollChatInRoom(); } });
+    const placeProg = () => { try { window.placeUpProg && window.placeUpProg(); } catch (_) {} };   // 올리는 중 바를 입력창 위로 다시 맞춤
+    if (vv) on(vv, 'resize', () => { setAppH(); placeProg(); setTimeout(placeProg, 120); if (!m.native) { const typing = typingNow(); body.classList.toggle('kb-open', typing); if (typing) act.scrollChatInRoom(); } });
     on(document, 'focusin', e => { if (!m.native && e.target.closest && e.target.closest('.chat-f, .cmt-f')) { body.classList.add('kb-open'); setTimeout(() => act.scrollChatInRoom(true), 60); } });
     on(document, 'focusout', e => { if (!m.native && e.target.closest && e.target.closest('.chat-f, .cmt-f')) setTimeout(() => { if (!document.querySelector('.chat-f textarea:focus, .cmt-f input:focus')) body.classList.remove('kb-open'); }, 120); });
     // 앱 높이
@@ -134,11 +135,11 @@ export function AppEnv({ m }) {
       listen(KB, 'keyboardWillShow', info => {
         root.style.setProperty('--kb', ((info && info.keyboardHeight) || 0) + 'px');
         body.classList.add('kb-open'); body.classList.remove('kb-sub'); body.classList.toggle('kb-android', android);
-        setTimeout(() => { setAppH(); act.scrollChatInRoom(); cmtFit(); }, 60);
+        setTimeout(() => { setAppH(); act.scrollChatInRoom(); cmtFit(); placeProg(); }, 60); setTimeout(placeProg, 300);
         setTimeout(setAppH, 260);
       });
-      listen(KB, 'keyboardDidShow', () => { act.scrollChatInRoom(); cmtFit(); });
-      listen(KB, 'keyboardWillHide', () => { root.style.setProperty('--kb', '0px'); body.classList.remove('kb-open', 'kb-sub', 'kb-android'); setTimeout(cmtFit, 60); });
+      listen(KB, 'keyboardDidShow', () => { act.scrollChatInRoom(); cmtFit(); placeProg(); });
+      listen(KB, 'keyboardWillHide', () => { root.style.setProperty('--kb', '0px'); body.classList.remove('kb-open', 'kb-sub', 'kb-android'); setTimeout(cmtFit, 60); setTimeout(placeProg, 60); setTimeout(placeProg, 320); });
     }
     return () => { off.forEach(f => f()); handles.forEach(h => Promise.resolve(h).then(x => x && x.remove && x.remove()).catch(() => {})); };
   }, []);

@@ -133,10 +133,20 @@ async function removeUnshared(paths) {
   } catch (e) { console.warn('removeUnshared', e); }   // 확인이 안 되면 지우지 않음(안전 쪽)
 }
 // (← 06-story.js)
+// 채팅방에서는 진행 바를 입력창 바로 위에 붙임 → 키보드가 올라오고 내려갈 때 같이 움직임(키보드 뒤로 숨지 않게)
+function placeUpProg() {
+  try {
+    const root = document.documentElement, f = document.getElementById('chatForm');
+    const r = f && f.offsetParent ? f.getBoundingClientRect() : null;
+    const on = !!(r && r.height && S.chatView === 'room' && r.top > 0);
+    document.body.classList.toggle('prog-chat', on);
+    if (on) root.style.setProperty('--upb', Math.max(8, Math.round(window.innerHeight - r.top + 8)) + 'px');
+  } catch (_) {}
+}
 // 화면 아래 진행률 표시
 function progressBar(label) {
   {   // React 진행 바 (Album.jsx UpProg, 그릇은 main.jsx Layers)
-    const st = { key: 'u', txt: label, pct: 0 }; const draw = hidden => { LY.prog = { hidden: !!hidden, kind: 'upProg', m: { ...st }, act: {} }; renderLayers(); }; draw();
+    const st = { key: 'u', txt: label, pct: 0 }; const draw = hidden => { LY.prog = { hidden: !!hidden, kind: 'upProg', m: { ...st }, act: {} }; renderLayers(); placeUpProg(); }; draw();
     return { set: (txt, pct) => { st.txt = txt; st.pct = pct || 0; draw(); }, done: () => setTimeout(() => draw(true), 600) };
   }
 }
