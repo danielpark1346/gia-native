@@ -1,4 +1,5 @@
 // 웹 푸시(VAPID) + 네이티브 FCM(안드로이드) + 네이티브 APNs(iOS). 가족 단위 발송.
+// v44: 알림 처리를 동시에 최대 4곳(밀리면 하나씩 더), 각자 자리(slot) 표시
 // v42: 알림 대기열(drain) — 트리거가 쌓은 알림을 한 번 실행에 묶어 처리, 실패 시 다시 시도, 수유 점검 후 처리 끝난 기록 정리
 // v41: 광고 공지(is_ad)는 광고 수신 동의자에게만, 제목 앞 (광고)·수신거부 안내, 밤 9시~아침 8시엔 안 보냄
 // v40: 전체 공지를 500명씩 나눠 보냄(시간 넘으면 이어서 다시 부름), 가족 정보 없는 기록은 전체 회원을 읽지 않음, 아기 이름은 저장된 이름 그대로(성 떼기 제거)
@@ -97,24 +98,26 @@ Deno.serve(async (req) => {
     const { data: cfg } = await sb.from("push_config").select("*").eq("id", 1).single();
     if (!cfg || req.headers.get("x-push-secret") !== cfg.hook_secret) return json({ error: "forbidden" }, 403);
 
-    const { table, record: r } = await req.json();
+    const { table, record: r, slot: slot0 } = await req.json();
     webpush.setVapidDetails(cfg.contact, cfg.vapid_public, cfg.vapid_private);
 
     // v42: 대기열 처리 — 트리거가 쌓아둔 알림을 묶어서 처리 (여러 건을 한 번 실행으로)
     if (table === "drain") {
       const t0 = Date.now(), BUDGET = 100000; let done = 0, failed = 0;
-      const beat = () => sb.from("notify_kick").update({ running_until: new Date(Date.now() + 30000).toISOString() }).eq("id", 1);
+      const slot = Math.min(4, Math.max(1, Number(slot0) || 1));   // v44: 동시에 최대 4곳 — 각자 자기 자리(slot)의 "돌고 있음" 표시만 관리
+      const beat = () => sb.from("notify_workers").update({ running_until: new Date(Date.now() + 30000).toISOString() }).eq("slot", slot);
+      const free = () => sb.from("notify_workers").update({ running_until: null }).eq("slot", slot);
       await beat();
       while (Date.now() - t0 < BUDGET) {
         const { data: jobs, error } = await sb.rpc("notify_claim", { p_n: 20 });
-        if (error) { console.error("notify_claim", error.message); return json({ error: error.message }, 500); }   // 다시 부르지 않음(실패가 반복되면 무한 호출되므로) — 1분 안전망이 다시 깨움
+        if (error) { console.error("notify_claim", error.message); await free(); return json({ error: error.message }, 500); }   // 다시 부르지 않음(실패가 반복되면 무한 호출되므로) — 1분 안전망이 다시 깨움
         if (!jobs || !jobs.length) {
           // 곧 처리할 것(새 게시물 5초 대기)이 남았으면 잠깐 기다렸다 다시
           const { data: soon } = await sb.from("notify_queue").select("id").is("done_at", null).lt("attempts", 3)
             .lte("run_after", new Date(Date.now() + 8000).toISOString()).is("claimed_at", null).limit(1);
           if (soon && soon.length) { await new Promise((res) => setTimeout(res, 1000)); await beat(); continue; }
           // 끝내기 전: '돌고 있음' 표시를 먼저 지우고 한 번 더 확인 (그 사이 들어온 것 놓치지 않게)
-          await sb.from("notify_kick").update({ running_until: null }).eq("id", 1);
+          await free();
           const { data: last } = await sb.from("notify_queue").select("id").is("done_at", null).lt("attempts", 3)
             .lte("run_after", new Date().toISOString()).is("claimed_at", null).limit(1);
           if (last && last.length) { await beat(); continue; }
@@ -139,7 +142,7 @@ Deno.serve(async (req) => {
         await beat();
       }
       // 시간이 다 되면 다음 실행에 넘김
-      await sb.from("notify_kick").update({ running_until: null }).eq("id", 1);
+      await free();
       try { await sb.rpc("notify_kick_now"); } catch (_) {}
       return json({ drained: done, failed, continued: true });
     }
