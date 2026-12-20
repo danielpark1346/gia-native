@@ -45,6 +45,9 @@ function isVid(ph) {
 // (← 05-feed.js)
 /* 큰 파일: 이어 올리기(TUS). 끊겨도 같은 파일을 다시 고르면 이어서 올라감 */
 async function uploadResumable(path, file, contentType, onProgress) {
+  // 저장소가 R2로 바뀌었으면(서버 설정) R2에 조각으로 올림, 아니면 예전처럼 Supabase 이어 올리기
+  const tok = await DB.storage.putToken(path);
+  if (tok.mode === 'r2') return DB.storage.putR2(tok, file, contentType, onProgress);
   if (!window.tus) { const { error } = await DB.storage.upload2(path, file, { contentType, cacheControl: '31536000' }); if (error) throw error; return; }
   const { data: { session } } = await DB.auth.getSession();
   await new Promise((resolve, reject) => {

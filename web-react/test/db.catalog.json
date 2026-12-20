@@ -80,13 +80,7 @@
     "deleteByPhone": ".from('invites').delete().eq('phone', a0)"
   },
   "storage": {
-    "createSignedUrl": ".storage.from('photos').createSignedUrl(a0, a1)",
-    "createSignedUrl2": ".storage.from('photos').createSignedUrl(a0, a1, a2)",
-    "upload": ".storage.from('photos').upload(a0, a1, { contentType: 'image/jpeg', cacheControl: '31536000' })",
-    "createSignedUrls": ".storage.from('photos').createSignedUrls(a0, a1)",
-    "download": ".storage.from('photos').download(a0)",
-    "upload2": ".storage.from('photos').upload(a0, a1, a2)",
-    "remove": ".storage.from('photos').remove(a0)"
+    "createSignedUrl2": ".storage.from('photos').createSignedUrl(a0, a1, a2)"
   },
   "babyEvents": {
     "updateById": ".from('baby_events').update(a0).eq('id', a1)",
