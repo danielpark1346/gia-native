@@ -71,9 +71,12 @@ async function uploadResumable(path, file, contentType, onProgress) {
 function videoPoster(file) {
   return new Promise(resolve => {
     const v = document.createElement('video'); const url = URL.createObjectURL(file);
-    let done = false; const finish = r => { if (done) return; done = true; URL.revokeObjectURL(url); resolve(r); };
+    // 다 쓰면 영상 해독기를 바로 돌려줌: iOS는 동시에 쓸 수 있는 해독기가 적어서, 안 돌려주면 두 번째 영상부터 장면을 못 뽑아 썸네일이 빠졌음
+    const release = () => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (_) {} };
+    let done = false; const finish = r => { if (done) return; done = true; release(); URL.revokeObjectURL(url); resolve(r); };
     v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
-    setTimeout(() => finish({ w: v.videoWidth || 720, h: v.videoHeight || 1280, duration: v.duration || null }), 8000);
+    // 8초 안에 장면 이동이 안 끝나면: 이미 받아진 장면이 있으면 그걸로라도 썸네일을 만듦
+    setTimeout(() => { if (!done && v.videoWidth && v.readyState >= 2) v.onseeked(); else finish({ w: v.videoWidth || 720, h: v.videoHeight || 1280, duration: v.duration || null }); }, 8000);
     v.onloadedmetadata = () => { v.currentTime = Math.min(0.5, (v.duration || 1) / 3); };
     v.onloadeddata = () => setTimeout(() => { if (!done && v.videoWidth) v.onseeked(); }, 2500);   // 일부 안드로이드: 장면 이동(seeked)이 안 와서 썸네일이 빠지던 문제 → 지금 장면으로라도
     v.onseeked = () => {
@@ -81,7 +84,8 @@ function videoPoster(file) {
         const r = Math.min(1, 1080 / Math.max(v.videoWidth, v.videoHeight));
         const c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * r); c.height = Math.round(v.videoHeight * r);
         c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
-        c.toBlob(b => finish({ blob: b, w: v.videoWidth, h: v.videoHeight, duration: v.duration }), 'image/jpeg', 0.8);
+        const w = v.videoWidth, h = v.videoHeight, duration = v.duration;   // 해독기를 돌려주기 전에 값을 잡아둠
+        c.toBlob(b => finish({ blob: b || undefined, w, h, duration }), 'image/jpeg', 0.8);
       } catch { finish({ w: v.videoWidth, h: v.videoHeight, duration: v.duration }); }
     };
     v.onerror = () => finish({ w: 720, h: 1280, duration: null });
