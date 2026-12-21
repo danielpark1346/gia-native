@@ -331,7 +331,7 @@ aside{border-left:1px solid var(--line);background:var(--bg);display:flex;flex-d
 .evd-v{flex:1;min-width:0;color:var(--ink);word-break:break-word;line-height:1.45}
 /* 건강기록 */
 .hr-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.hr-h b{font-size:calc(16px*var(--fz,1))}
-.hr-add{background:var(--soft);color:var(--accent2);border-radius:10px;padding:7px 12px;font-weight:700;font-size:calc(13px*var(--fz,1))}
+
 .evd-docs{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}.evd-docs>b{font-size:calc(14px*var(--fz,1))}
 .hr-card{display:flex;align-items:center;gap:4px;background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:4px 6px 4px 4px;margin-bottom:8px}
 .hr-card .hr-open{all:unset;display:flex;gap:10px;align-items:center;flex:1;min-width:0;cursor:pointer;padding:8px}
@@ -1304,7 +1304,9 @@ span.av-s{display:inline-grid}
 @media (max-width:380px){.quick{grid-template-columns:repeat(4,minmax(0,1fr))}.sum b{font-size:calc(16px*var(--fz,1))}.baby small,.bage{display:none}}
 @media (max-width:900px){.desk-only{display:none!important}}
 .prow .sm.danger{padding:5px 10px;font-size:calc(12px*var(--fz,1));margin-left:6px}
-.cm-add{margin-left:auto;flex:0 0 auto;padding:6px 12px;border-radius:999px;border:1px solid color-mix(in srgb, var(--accent) 50%, transparent);background:var(--soft);color:var(--accent2);font-weight:800;font-size:calc(13px*var(--fz,1));cursor:pointer;white-space:nowrap}
+/* 추가 버튼(할일·일정·기록 추가) 한 가지 모양 */
+.cm-add,.hr-add{margin-left:auto;flex:0 0 auto;padding:7px 12px;border-radius:10px;border:0;background:var(--soft);color:var(--accent2);font-weight:700;font-size:calc(13px*var(--fz,1));cursor:pointer;white-space:nowrap}
+.cm-add:active,.hr-add:active{filter:brightness(.95)}
 #devBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + var(--safe-b));z-index:60;border:0;border-radius:999px;padding:8px 14px;background:#FFB020;color:#1a1200;font-weight:700;font-size:calc(12.5px*var(--fz,1));box-shadow:0 6px 20px rgba(0,0,0,.5);white-space:nowrap;cursor:pointer}
 #devBar small{margin-left:6px;text-decoration:underline;font-weight:800}
 @media (min-width:901px){#devBar{bottom:18px}}
@@ -1538,7 +1540,7 @@ span.av-s{display:inline-grid}
 <span id="viewerSlot" style="display:contents"><div id="viewer" class="viewer hidden"><div class="viewer-box" id="viewerBox"></div><div id="viewerNav"></div><div class="viewer-bar"><button id="viewerSave">⬇ 저장</button><button id="viewerShare"><svg class="i" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-4px;width:18px;height:18px;margin-right:5px"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4"/></svg>공유</button></div><button id="viewerX" class="viewer-x">✕</button></div></span>
 
 <span id="toastSlot" style="display:contents"></span><span id="appEnvSlot" hidden></span><span id="layerSlot" style="display:contents"></span>
-<script type="module" src="react/gia-react.js?v=gia-v404"></script>
+<script type="module" src="react/gia-react.js?v=gia-v405"></script>
 <script>
 // React 화면 파일을 못 불러왔으면 빈 화면 대신 안내 (앱 OTA는 '정상 실행' 신호를 안 보내서 이전 버전으로 자동 되돌아감)
 // 화면 파일(모듈)은 문서를 다 읽은 뒤 실행되므로, 확인도 그 뒤(DOMContentLoaded)에 함
@@ -1550,6 +1552,6 @@ document.addEventListener('DOMContentLoaded', () => {
   document.body.appendChild(d);
 });
 </script>
-<script defer src="host.js?v=gia-v404"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
+<script defer src="host.js?v=gia-v405"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
 </body>
 </html>
