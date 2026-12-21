@@ -37,7 +37,7 @@ function Menu({ m }) {
         <div className="smrow smseg-row" id="mBig"><span className="smic">🔠</span><span className="smtx"><b>글자 크기</b><small>글과 댓글·대화</small></span>
           <span className="smseg" role="radiogroup">{['보통', '크게', '더 크게'].map((t, i) => <button key={i} id={'mBig' + i} role="radio" aria-checked={disp.bigText === i} className={disp.bigText === i ? 'on' : ''} onClick={() => setDisp(act.setBigText(i))}>{t}</button>)}</span></div>
         <div className="smrow smseg-row" id="mLight"><span className="smic">🌗</span><span className="smtx"><b>화면 테마</b></span>
-          <span className="smseg" role="radiogroup">{[['폰 설정', 'system', 'mThemeSys'], ['라이트', 'light', 'mThemeLight'], ['다크', 'dark', 'mThemeDark']].map(([t, v, id]) => <button key={v} id={id} role="radio" aria-checked={disp.theme === v} className={disp.theme === v ? 'on' : ''} onClick={() => setDisp(act.setTheme(v))}>{t}</button>)}</span></div>
+          <span className="smseg" role="radiogroup">{[['라이트', 'light', 'mThemeLight'], ['다크', 'dark', 'mThemeDark']].map(([t, v, id]) => <button key={v} id={id} role="radio" aria-checked={disp.theme === v} className={disp.theme === v ? 'on' : ''} onClick={() => setDisp(act.setTheme(v))}>{t}</button>)}</span></div>
         <Row id="mBlocks" ic="🚫" label="차단 목록" onClick={() => act.nav('blocks')} />
         {m.admin ? <Row id="mBroadcast" ic="📢" label="공지 보내기" sub="전체 알림 (관리자)" onClick={() => act.nav('broadcast')} /> : null}
         {m.standalone ? null : <Row id="mInstall" ic="📲" label="앱으로 설치하기" onClick={() => act.nav('install')} />}
