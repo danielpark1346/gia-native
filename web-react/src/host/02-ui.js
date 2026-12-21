@@ -168,6 +168,8 @@ function openNewChat(pre = []) {
   return openReactSheet('newChat', { key: 'nc' + Date.now(), pre, people: pickPeople() }, {
     go: async (ps, name) => {
       if (ps.length === 1) { closeModal(); openRoom(dmRoom(ps[0])); return true; }
+      const ask = ps.filter(ph => !directOK(ph)).map(ph => personByPhone(ph)?.nickname || '가족');
+      if (ask.length && !confirm(`${ask.slice(0, 3).join(', ')}${ask.length > 3 ? ` 외 ${ask.length - 3}명` : ''}님에게 초대 요청을 보낼까요?\n각자 허용해야 단체방에 들어와요.`)) return false;
       const { data, error } = await DB.rpc.createRoom({ p_name: name, p_phones: ps });
       if (error) { toast('만들기 실패: ' + error.message); return false; }
       await loadRooms(); closeModal(); openRoom(data); toast('단체방을 만들었어요'); return true; } });

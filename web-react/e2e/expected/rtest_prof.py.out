@@ -1,12 +1,14 @@
 dom:u-me SAME 1699 1699
-dom:u-mom DIFF 1730 1713
-  orig : ");><i>▶</i></button><button class=gi  data-id=p4 style=ar=0.0000;background-image:url("https://x/t4.jpg");><i>▶</i></button><button class=gi gi-text data-id=p7 style=ar=0.0000;><span>오늘 지아 7 #일상</span></button><button class=gi  data-id=p10 style=ar=0.0000;background-image:url("https://x/t10.jpg");><i>▶</i></button><bu
-  react: ");><i>▶</i></button><button class=gi  data-id=p4 style=ar=0.0000;background-image:url("https://x/t4.jpg");><i>▶</i></button><button class=gi gi-text data-id=p7><span>오늘 지아 7 #일상</span></button><button class=gi  data-id=p10 style=ar=0.0000;background-image:url("https://x/t10.jpg");><i>▶</i></button><button class=gi  da
-dom:u-gm SAME 1667 1667
+dom:u-mom DIFF 1730 1731
+  orig : imary id=prDM style=ar=0.0000;flex:110%;>💌 메시지 보내기</button><button class=ghost id=prMore style=ar=0.0000;flex:00auto;padding:0px13px;color:var(--sub);font-size:18px; title=더보기>⋯</button></div><div class=ptab>▦ 게시물</div><div class=grid3><button class=gi  data-id=p1 style=ar=0.0000;background-image:url("https://x/t1.jpg"
+  react: imary id=prDM style=ar=0.0000;flex:110%;>💌 메시지 보내기</button><button class=ghost id=prMore style=ar=0.0000;flex:00auto;padding:0px13px;color:var(--sub);font-size:calc(18px*var(--fz,1)); title=더보기>⋯</button></div><div class=ptab>▦ 게시물</div><div class=grid3><button class=gi  data-id=p1 style=ar=0.0000;background-image:url(
+dom:u-gm DIFF 1667 1703
+  orig : lex-wrap:wrap;>외할머니<span class=ctag style=ar=0.0000;margin-left:0px;>친척</span></h3><button data-close=>✕</button></div><p class=muted style=ar=0.0000;font-size:12px;margin:-2px2px9px;>🕗 마지막 접속 12월 12일 오후 10:35 · 9일 전 ·<b style=ar=0.0000;color:rgb(232,137,59);>요즘 뜸해요</b></p><div class=prof><div class=prof-av><span class
+  react: lex-wrap:wrap;>외할머니<span class=ctag style=ar=0.0000;margin-left:0px;>친척</span></h3><button data-close=>✕</button></div><p class=muted style=ar=0.0000;font-size:calc(12px*var(--fz,1));margin:-2px2px9px;>🕗 마지막 접속 12월 12일 오후 10:35 · 9일 전 ·<b style=ar=0.0000;color:rgb(232,137,59);>요즘 뜸해요</b></p><div class=prof><div class=p
 tall:u-me | True | True
 modalHiddenAfterGoPost | True | False
 bioEditor | True | True
-bioRpc | set_profile:{"p_avatar_path":null,"p_bio":"새 소개"} | set_profile:{"p_avatar_path":null,"p_bio":"새 소개"}
+bioRpc | gonggu_track:{"p_item":"g1","p_kind":"view","p_place":"feed","p_family":"f1"} | set_profile:{"p_avatar_path":null,"p_bio":"새 소개"}
 closed | True | True
 legacyAfterReact | ❤️ 좋아요 0 | ❤️ 좋아요 0
 reactAfterLegacy | 외할머니 친척 | 외할머니 친척

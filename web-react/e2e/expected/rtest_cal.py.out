@@ -70,13 +70,13 @@ DIFF todo-check
       O: type="button">전체 일정 보기 ▾ <small class="muted">완료 0 · 전체 31</small></button><p class="muted" style="margin: 10px 0px 0px; line-height: 1.5; font-size: 11.5px;">질병관리청 2026 표준예방접종일정·국민건강보험공단 영유아 건강검진 기준 참고용이에요. 국가예방접종과 영유아검진은 무료예요. 정확한 날짜는 소아청소년과와 <a href="https://nip.kdca.go.kr" rel="noopener" style="color: var(--accent2);" target="_blank">예방접종도우미</a>에서 확인하세요.</p></div>
       R: type="button">전체 일정 보기 ▾ <small class="muted">완료 0 · 전체 31</small></button><p class="muted" style="margin: 10px 0px 0px; line-height: 1.5; font-size: calc(11.5px*var(--fz,1));">질병관리청 2026 표준예방접종일정·국민건강보험공단 영유아 건강검진 기준 참고용이에요. 국가예방접종과 영유아검진은 무료예요. 정확한 날짜는 소아청소년과와 <a href="https://nip.kdca.go.kr" rel="noopener" style="color: var(--accent2);" target="_blank">예방접종도우미</a>에서 확인하세요.</p></div>
     log at 83
-      O: ['from:baby_events', 'baby_events.update([{"done":true,"done_at":"2026-12-21T10:44:16.765Z"}])', 'baby_events.update.eq(["id","t1"])', 'toast:할 일 완료! 👏', 'loadEvents']
-      R: ['from:baby_events', 'baby_events.update([{"done":true,"done_at":"2026-12-21T10:44:42.392Z"}])', 'baby_events.update.eq(["id","t1"])', 'toast:할 일 완료! 👏', 'loadEvents']
+      O: ['from:baby_events', 'baby_events.update([{"done":true,"done_at":"2026-12-21T13:31:14.425Z"}])', 'baby_events.update.eq(["id","t1"])', 'toast:할 일 완료! 👏', 'loadEvents']
+      R: ['from:baby_events', 'baby_events.update([{"done":true,"done_at":"2026-12-21T13:31:39.854Z"}])', 'baby_events.update.eq(["id","t1"])', 'toast:할 일 완료! 👏', 'loadEvents']
 SAME todo-row
 DIFF todo-done-btn
     log at 83
-      O: ['from:baby_events', 'baby_events.update([{"done":true,"done_at":"2026-12-21T10:44:17.517Z"}])', 'baby_events.update.eq(["id","t3"])', 'toast:할 일 완료! 👏', 'loadEvents']
-      R: ['from:baby_events', 'baby_events.update([{"done":true,"done_at":"2026-12-21T10:44:43.137Z"}])', 'baby_events.update.eq(["id","t3"])', 'toast:할 일 완료! 👏', 'loadEvents']
+      O: ['from:baby_events', 'baby_events.update([{"done":true,"done_at":"2026-12-21T13:31:15.172Z"}])', 'baby_events.update.eq(["id","t3"])', 'toast:할 일 완료! 👏', 'loadEvents']
+      R: ['from:baby_events', 'baby_events.update([{"done":true,"done_at":"2026-12-21T13:31:40.599Z"}])', 'baby_events.update.eq(["id","t3"])', 'toast:할 일 완료! 👏', 'loadEvents']
 DIFF todo-new
     sheet at 710
       O: >👩 엄마쪽만</option></select></div><p class="muted" id="tdWho" style="margin: 6px 2px 0px;">볼 수 있는 가족: 아빠, 엄마, 외할머니</p><p class="muted" style="font-size: 12px; margin: 8px 2px 0px;">체크하기 전까지 캘린더에 계속 남아 있어요.</p><div class="err" id="tdErr"></div><button class="primary" id="tdSave">추가</button></div>
@@ -91,8 +91,8 @@ DIFF todo-vis
       R: option>👩 엄마쪽만</option></select></div><p class="muted" id="tdWho" style="margin: 6px 2px 0px;">볼 수 있는 가족: 아빠, 엄마</p><p class="muted" style="font-size: calc(12px*var(--fz,1)); margin: 8px 2px 0px;">체크하기 전까지 캘린더에 계속 남아 있어요.</p><div class="err" id="tdErr">할 일을 입력해주세요</div><button class="primary" id="tdSave">추가</button></div>
 DIFF todo-save
     log at 118
-      O: ['from:baby_events', 'baby_events.insert([{"title":"분유 사기","kind":"todo","all_day":true,"starts_at":"2026-12-21T10:44:19.033Z","memo":"3통","vis_chon":1,"vis_side":"M","remind_min":null,"notify_scope":")', 'loadEvents', 'toast:할 일을 추가했어요']
-      R: ['from:baby_events', 'baby_events.insert([{"title":"분유 사기","kind":"todo","all_day":true,"starts_at":"2026-12-21T10:44:44.644Z","memo":"3통","vis_chon":1,"vis_side":"M","remind_min":null,"notify_scope":")', 'loadEvents', 'toast:할 일을 추가했어요']
+      O: ['from:baby_events', 'baby_events.insert([{"title":"분유 사기","kind":"todo","all_day":true,"starts_at":"2026-12-21T13:31:16.654Z","memo":"3통","vis_chon":1,"vis_side":"M","remind_min":null,"notify_scope":")', 'loadEvents', 'toast:할 일을 추가했어요']
+      R: ['from:baby_events', 'baby_events.insert([{"title":"분유 사기","kind":"todo","all_day":true,"starts_at":"2026-12-21T13:31:42.102Z","memo":"3통","vis_chon":1,"vis_side":"M","remind_min":null,"notify_scope":")', 'loadEvents', 'toast:할 일을 추가했어요']
 DIFF todo-edit
     sheet at 720
       O: ption><option>👩 엄마쪽만</option></select></div><p class="muted" id="tdWho" style="margin: 6px 2px 0px;">나만 볼 수 있어요</p><p class="muted" style="font-size: 12px; margin: 8px 2px 0px;">체크하기 전까지 캘린더에 계속 남아 있어요.</p><div class="err" id="tdErr"></div><button class="primary" id="tdSave">수정 완료</button><button class="ghost danger" id="tdDel" style="width: 100%; margin-top: 10px;">삭제</button></div>
@@ -127,8 +127,8 @@ SAME e4-del
 SAME seg-todo
 DIFF tv-check
     log at 83
-      O: ['from:baby_events', 'baby_events.update([{"done":true,"done_at":"2026-12-21T10:44:23.448Z"}])', 'baby_events.update.eq(["id","t3"])', 'toast:할 일 완료! 👏', 'loadEvents']
-      R: ['from:baby_events', 'baby_events.update([{"done":true,"done_at":"2026-12-21T10:44:49.085Z"}])', 'baby_events.update.eq(["id","t3"])', 'toast:할 일 완료! 👏', 'loadEvents']
+      O: ['from:baby_events', 'baby_events.update([{"done":true,"done_at":"2026-12-21T13:31:21.055Z"}])', 'baby_events.update.eq(["id","t3"])', 'toast:할 일 완료! 👏', 'loadEvents']
+      R: ['from:baby_events', 'baby_events.update([{"done":true,"done_at":"2026-12-21T13:31:46.515Z"}])', 'baby_events.update.eq(["id","t3"])', 'toast:할 일 완료! 👏', 'loadEvents']
 SAME tv-uncheck
 SAME tv-row
 DIFF tv-add

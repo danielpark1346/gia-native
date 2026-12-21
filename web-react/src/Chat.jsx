@@ -211,7 +211,7 @@ function InboxRowView({ r }) {
         <b>{r.name}{r.cnt ? <> <i className="cnt-s">{r.cnt}</i></> : null}{r.tag ? <> <i className={'xsp-tag ' + r.tag.gc}>{r.tag.text}</i></> : null}</b>
         <small>{r.preview}{r.ago ? ` · ${r.ago}` : ''}</small>
       </span>
-      {r.unread ? <span className="ibadge">{r.unread > 99 ? '99+' : r.unread}</span> : null}
+      {r.req ? <span className="ireq">요청</span> : r.unread ? <span className="ibadge">{r.unread > 99 ? '99+' : r.unread}</span> : null}
     </button>
   );
 }
@@ -220,6 +220,8 @@ export function Inbox({ model }) {
   const act = useActions();
   return (
     <>
+      {model.reqs && model.reqs.length ? <div className="inbox-req" id="inboxReq"><div className="inbox-sec">💌 메시지 요청 <b>{model.reqs.length}</b></div>
+        {model.reqs.map(r => <InboxRow key={'q' + r.room} r={r} />)}</div> : null}
       {model.rows.map(r => <InboxRow key={'h' + r.room + (r.fam || '')} r={r} />)}
       {model.famRejoin ? (
         <button className="irow" id="famRejoin" onClick={e => { e.stopPropagation(); act.famRejoin(); }}>

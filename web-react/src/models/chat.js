@@ -31,9 +31,12 @@ export function createChat(deps) {
   }
   function inboxModel() {
     const filter = D.S.inboxFilter || 'all', HF = D.homeFam(), atHome = D.ACTIVE_FAM === HF;
-    let rows = [];
+    let rows = [], reqs = [];
     if (atHome) {
-      const all = D.inboxRooms(), mine = filter === 'xspace' ? [] : filter === 'unread' ? all.filter(r => r.unread) : all;
+      const every = D.inboxRooms(), all = every.filter(r => !r.req), mine = filter === 'xspace' ? [] : filter === 'unread' ? all.filter(r => r.unread) : all;
+      reqs = filter === 'xspace' ? [] : every.filter(r => r.req).map(r => { const lm = D.S.allMsgs.find(x => (x.room || 'family') === r.room) || r.last, grp = !r.room.startsWith('dm:');
+        return { room: r.room, unread: 0, req: true, avatar: roomAvModel(r.room), name: D.roomName(r.room), cnt: grp ? D.roomPhones(r.room).length : 0,
+          preview: lm ? (grp ? D.nameOf(lm.created_by) + ': ' : '') + D.msgPreview(lm) : (grp ? '단체방에 초대받았어요' : '메시지 요청이 왔어요'), ago: lm ? D.shortAgo(lm.created_at) : '' }; });
       rows = mine.map(r => { const lm = r.last, grp = !r.room.startsWith('dm:');
         return { room: r.room, unread: r.unread || 0, avatar: roomAvModel(r.room), name: D.roomName(r.room), cnt: grp && r.room !== 'family' ? D.roomPhones(r.room).length : 0,
           preview: lm ? `${D.isMineMsg(lm) ? '나: ' : (grp ? D.nameOf(lm.created_by) + ': ' : '')}${D.msgPreview(lm)}`
@@ -42,8 +45,8 @@ export function createChat(deps) {
     } else if (filter !== 'xspace') rows = ovRowsModel(filter === 'unread', false);
     const famRejoin = (atHome && filter !== 'xspace' && !D.inFamily() && D.S.famLeftSelf) ? roomAvModel('family') : null;
     const xrows = filter === 'all' || filter === 'xspace' ? ovRowsModel(false, true) : filter === 'unread' ? ovRowsModel(true, true) : [];
-    return { rows, famRejoin, xrows, xHeader: xrows.length > 0 && filter !== 'xspace',
-      empty: (!rows.length && !famRejoin && !xrows.length) ? (filter === 'unread' ? '안 읽은 대화가 없어요' : '대화가 없어요') : '', hint: filter === 'all' };
+    return { rows, reqs, famRejoin, xrows, xHeader: xrows.length > 0 && filter !== 'xspace',
+      empty: (!rows.length && !reqs.length && !famRejoin && !xrows.length) ? (filter === 'unread' ? '안 읽은 대화가 없어요' : '대화가 없어요') : '', hint: filter === 'all' };
   }
   function avModel(uid, cls) {
       return ({

@@ -55,6 +55,8 @@ export function createChat(sb) {
     rpc: {
       familyRoomRejoin: () => sb().rpc('family_room_rejoin'),
       createRoom: (a0) => sb().rpc('create_room', a0),
+      myChatConsents: () => sb().rpc('my_chat_consents'),
+      chatAnswer: (a0) => sb().rpc('chat_answer', a0),
       readNotisSection: (a0) => sb().rpc('read_notis_section', a0),
       myChatOverview: () => sb().rpc('my_chat_overview'),
       familyRoomAdd: (a0) => sb().rpc('family_room_add', a0),

@@ -5,8 +5,8 @@ visSheet DIFF 584 592
   orig : <div class=sheet-h><h3>답글 공개 범위</h3><button data-close=>✕</button></div><p class=muted style=ar=0.0000;margin:0px2px8px;>답글은 원댓글보다 넓게는 공개할 수 없어요. 더 좁게만 정할 수 있어요.</p><div class=vispick><select i
   react: <div class=sheet-h><h3>댓글 공개 범위</h3><button data-close=>✕</button></div><p class=muted style=ar=0.0000;margin:0px2px8px;>이 댓글(과 답글)을 누가 볼 수 있을지 정해요. 게시물보다 넓게는 공개할 수 없어요.</p><div class=vispick><
 domEnd DIFF 1973 1968
-  orig : class=cmeta><span>2일</span><button data-ca=reply type=button>답글 달기</button><button data-ca=del type=button>삭제</button></div></div></div><div class=cm reply data-cid=n102><span class=av-s data-act=prof data-u=u-me>아</span><div class=cmb><p><b data-act=prof data-u=u-me>아빠</b><span class=ctx>친가 가족만</span></p><div class=cm
-  react: class=cmeta><span>2일</span><button data-ca=reply type=button>답글 달기</button><button data-ca=del type=button>삭제</button></div></div></div><div class=cm  data-cid=n100><span class=av-s data-act=prof data-u=u-me>아</span><div class=cmb><p><b data-act=prof data-u=u-me>아빠</b><span class=ctx>첫 댓글</span></p><div class=cmeta><sp
+  orig : class=cmeta><span>4일</span><button data-ca=reply type=button>답글 달기</button><button data-ca=del type=button>삭제</button></div></div></div><div class=cm reply data-cid=n102><span class=av-s data-act=prof data-u=u-me>아</span><div class=cmb><p><b data-act=prof data-u=u-me>아빠</b><span class=ctx>친가 가족만</span></p><div class=cm
+  react: class=cmeta><span>4일</span><button data-ca=reply type=button>답글 달기</button><button data-ca=del type=button>삭제</button></div></div></div><div class=cm  data-cid=n100><span class=av-s data-act=prof data-u=u-me>아</span><div class=cmb><p><b data-act=prof data-u=u-me>아빠</b><span class=ctx>첫 댓글</span></p><div class=cmeta><sp
 open | True | True
 replyBar | ['replying', '엄마님에게 답글 남기는 중 · 🔒 엄마쪽 가족 범위✕', '@엄마 ', '답글 달기...', '🔒 엄마쪽 가족'] | ['replying', '엄마님에게 답글 남기는 중 · 🔒 엄마쪽 가족 범위✕', '@엄마 ', '답글 달기...', '🔒 엄마쪽 가족']
 afterReply | ['replying hidden', '👪 전체', '답글 달기...'] | ['replying hidden', '👪 전체', '댓글 달기...']
@@ -41,8 +41,8 @@ log same: False
  = post_comments.single([])                                                                         
  = == edit                                                                                          
  = from:post_comments                                                                               
- ≠ post_comments.update([{"body":"외가에만 (수정)","max_chon":2,"vis_side":"M","edited_at":"2026-12-19T1  
-     post_comments.update([{"body":"외가에만 (수정)","max_chon":2,"vis_side":"M","edited_at":"2026-12-19T1
+ ≠ post_comments.update([{"body":"외가에만 (수정)","max_chon":2,"vis_side":"M","edited_at":"2026-12-21T1  
+     post_comments.update([{"body":"외가에만 (수정)","max_chon":2,"vis_side":"M","edited_at":"2026-12-21T1
  = post_comments.eq(["id","c5"])                                                                    
  = toast:댓글을 수정했어요                                                                                  
  = == edit cancel                                                                                   

@@ -2,42 +2,75 @@ DIFF load
     feed at 38
       O: <div class="pane hidden" id="p-feed"><div class="feed-h"><div><b class="feed-only">🍼 오늘의 수유를 기록하세요</b><b class="nofeed-only hidden"></b><small class="muted feed-only">위쪽 ⊕ 버튼이나 아래 타이머로 기록해요</small></div></div><div class="pet st-full" id="pet"><div class="pet
       R: <div class="pane hidden" id="p-feed"></div>
+    today at 158
+      O: ss="pane" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: 12px;">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" width="18" x="3" y="4
+      R: ss="pane" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: calc(12px*var(--fz,1));">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" wid
 DIFF prev
     feed at 38
       O: <div class="pane hidden" id="p-feed"><div class="feed-h"><div><b class="feed-only">🍼 오늘의 수유를 기록하세요</b><b class="nofeed-only hidden"></b><small class="muted feed-only">위쪽 ⊕ 버튼이나 아래 타이머로 기록해요</small></div></div><div class="pet st-full" id="pet"><div class="pet
       R: <div class="pane hidden" id="p-feed"></div>
+    today at 158
+      O: ss="pane" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 17일 (목)<br><small style="color: var(--accent); font-size: 12px;">생후 9일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" width="18" x="3" y="4.
+      R: ss="pane" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 17일 (목)<br><small style="color: var(--accent); font-size: calc(12px*var(--fz,1));">생후 9일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" widt
 DIFF next
     feed at 38
       O: <div class="pane hidden" id="p-feed"><div class="feed-h"><div><b class="feed-only">🍼 오늘의 수유를 기록하세요</b><b class="nofeed-only hidden"></b><small class="muted feed-only">위쪽 ⊕ 버튼이나 아래 타이머로 기록해요</small></div></div><div class="pet st-full" id="pet"><div class="pet
       R: <div class="pane hidden" id="p-feed"></div>
+    today at 158
+      O: ss="pane" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 17일 (목)<br><small style="color: var(--accent); font-size: 12px;">생후 9일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" width="18" x="3" y="4.
+      R: ss="pane" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 17일 (목)<br><small style="color: var(--accent); font-size: calc(12px*var(--fz,1));">생후 9일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" widt
 DIFF today
     feed at 38
       O: <div class="pane hidden" id="p-feed"><div class="feed-h"><div><b class="feed-only">🍼 오늘의 수유를 기록하세요</b><b class="nofeed-only hidden"></b><small class="muted feed-only">위쪽 ⊕ 버튼이나 아래 타이머로 기록해요</small></div></div><div class="pet st-full" id="pet"><div class="pet
       R: <div class="pane hidden" id="p-feed"></div>
+    today at 158
+      O: ss="pane" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 17일 (목)<br><small style="color: var(--accent); font-size: 12px;">생후 9일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" width="18" x="3" y="4.
+      R: ss="pane" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 17일 (목)<br><small style="color: var(--accent); font-size: calc(12px*var(--fz,1));">생후 9일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" widt
 SAME cal
 SAME cal-next
 DIFF cal-pick
     feed at 38
       O: <div class="pane hidden" id="p-feed"><div class="feed-h"><div><b class="feed-only">🍼 오늘의 수유를 기록하세요</b><b class="nofeed-only hidden"></b><small class="muted feed-only">위쪽 ⊕ 버튼이나 아래 타이머로 기록해요</small></div></div><div class="pet st-full" id="pet"><div class="pet
       R: <div class="pane hidden" id="p-feed"></div>
+    today at 1402
+      O: ormula"><span>🍼</span>분유</button><button data-k="pumped"><span>🥛</span>유축 모유</button><button data-k="pump"><span>💧</span>유축하기</button><button data-k="diaper"><span>🧷</span>기저귀</button><button data-k="sleep"><span>😴</span>수면</button><button data-k="bath"><span>🛁</span>목욕</button><button data-k="temp"><span>🌡️</span>체온</button><button data-k="med"><span>💊</span>투약</butt
+      R: ormula"><span>🍼</span>분유</button><button data-k="pumped"><span>🥛</span>유축 모유</button><button data-k="pump"><span>💧</span>유축하기</button><button data-k="solid"><span>🥣</span>이유식</button><button data-k="diaper"><span>🧷</span>기저귀</button><button data-k="sleep"><span>😴</span>수면</button><button data-k="bath"><span>🛁</span>목욕</button><button data-k="temp"><span>🌡️</span>체온</b
 DIFF back
     feed at 38
       O: <div class="pane hidden" id="p-feed"><div class="feed-h"><div><b class="feed-only">🍼 오늘의 수유를 기록하세요</b><b class="nofeed-only hidden"></b><small class="muted feed-only">위쪽 ⊕ 버튼이나 아래 타이머로 기록해요</small></div></div><div class="pet st-full" id="pet"><div class="pet
       R: <div class="pane hidden" id="p-feed"></div>
+    today at 158
+      O: ss="pane" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 17일 (목)<br><small style="color: var(--accent); font-size: 12px;">생후 9일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" width="18" x="3" y="4.
+      R: ss="pane" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 17일 (목)<br><small style="color: var(--accent); font-size: calc(12px*var(--fz,1));">생후 9일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" widt
 SAME growth-tap
 SAME growth-edit
 SAME growth-new
 SAME growth-new2
 SAME growth-del
-SAME glog
+DIFF glog
+    sheet at 2832
+      O: r(--sub)" font-size="9" text-anchor="middle" x="170" y="267">개월</text></svg><div style="display: flex; gap: 14px; justify-content: center; font-size: 11px; color: var(--sub); margin-top: 2px;"><span><b style="color: rgb(91, 157, 255);">●</b> 키</span><span><b style="color: rgb(46, 204, 113);">●</b> 몸무게</span><span style="opacity: 0.6;">┈ 한국 표준 남녀 평균(2017 성장도표)</span></
+      R: r(--sub)" font-size="9" text-anchor="middle" x="170" y="267">개월</text></svg><div style="display: flex; gap: 14px; justify-content: center; font-size: calc(11px*var(--fz,1)); color: var(--sub); margin-top: 2px;"><span><b style="color: rgb(91, 157, 255);">●</b> 키</span><span><b style="color: rgb(46, 204, 113);">●</b> 몸무게</span><span style="opacity: 0.6;">┈ 한국 표준 남녀 평균(2
 SAME glog-add
 SAME glog-row
 SAME glog-nobirth
-SAME glog-boy
-SAME pattern
+DIFF glog-boy
+    sheet at 2837
+      O: r(--sub)" font-size="9" text-anchor="middle" x="170" y="267">개월</text></svg><div style="display: flex; gap: 14px; justify-content: center; font-size: 11px; color: var(--sub); margin-top: 2px;"><span><b style="color: rgb(91, 157, 255);">●</b> 키</span><span><b style="color: rgb(46, 204, 113);">●</b> 몸무게</span><span style="opacity: 0.6;">┈ 한국 표준 남아 평균(2017 성장도표)</span></
+      R: r(--sub)" font-size="9" text-anchor="middle" x="170" y="267">개월</text></svg><div style="display: flex; gap: 14px; justify-content: center; font-size: calc(11px*var(--fz,1)); color: var(--sub); margin-top: 2px;"><span><b style="color: rgb(91, 157, 255);">●</b> 키</span><span><b style="color: rgb(46, 204, 113);">●</b> 몸무게</span><span style="opacity: 0.6;">┈ 한국 표준 남아 평균(2
+DIFF pattern
+    sheet at 3797
+      O: text-anchor="middle" x="299.3" y="461">17일</text></svg><div style="display: flex; flex-wrap: wrap; gap: 7px 12px; justify-content: center; font-size: 11px; color: var(--sub); margin-top: 10px;"><span><b style="color: rgb(141, 136, 240);">■</b> 수면</span><span><b style="color: rgb(255, 143, 163);">■</b> 모유</span><span><b style="color: rgb(255, 184, 107);">■</b> 분유</span
+      R: text-anchor="middle" x="299.3" y="461">17일</text></svg><div style="display: flex; flex-wrap: wrap; gap: 7px 12px; justify-content: center; font-size: calc(11px*var(--fz,1)); color: var(--sub); margin-top: 10px;"><span><b style="color: rgb(141, 136, 240);">■</b> 수면</span><span><b style="color: rgb(255, 143, 163);">■</b> 모유</span><span><b style="color: rgb(255, 184, 107
 SAME pattern-prev
-SAME pattern-next
-SAME pattern-next2
+DIFF pattern-next
+    sheet at 3797
+      O: text-anchor="middle" x="299.3" y="461">17일</text></svg><div style="display: flex; flex-wrap: wrap; gap: 7px 12px; justify-content: center; font-size: 11px; color: var(--sub); margin-top: 10px;"><span><b style="color: rgb(141, 136, 240);">■</b> 수면</span><span><b style="color: rgb(255, 143, 163);">■</b> 모유</span><span><b style="color: rgb(255, 184, 107);">■</b> 분유</span
+      R: text-anchor="middle" x="299.3" y="461">17일</text></svg><div style="display: flex; flex-wrap: wrap; gap: 7px 12px; justify-content: center; font-size: calc(11px*var(--fz,1)); color: var(--sub); margin-top: 10px;"><span><b style="color: rgb(141, 136, 240);">■</b> 수면</span><span><b style="color: rgb(255, 143, 163);">■</b> 모유</span><span><b style="color: rgb(255, 184, 107
+DIFF pattern-next2
+    sheet at 3797
+      O: text-anchor="middle" x="299.3" y="461">17일</text></svg><div style="display: flex; flex-wrap: wrap; gap: 7px 12px; justify-content: center; font-size: 11px; color: var(--sub); margin-top: 10px;"><span><b style="color: rgb(141, 136, 240);">■</b> 수면</span><span><b style="color: rgb(255, 143, 163);">■</b> 모유</span><span><b style="color: rgb(255, 184, 107);">■</b> 분유</span
+      R: text-anchor="middle" x="299.3" y="461">17일</text></svg><div style="display: flex; flex-wrap: wrap; gap: 7px 12px; justify-content: center; font-size: calc(11px*var(--fz,1)); color: var(--sub); margin-top: 10px;"><span><b style="color: rgb(141, 136, 240);">■</b> 수면</span><span><b style="color: rgb(255, 143, 163);">■</b> 모유</span><span><b style="color: rgb(255, 184, 107
 SAME new-breast
 SAME new-formula
 SAME new-pumped
@@ -52,10 +85,16 @@ DIFF save-formula
     feed at 38
       O: <div class="pane hidden" id="p-feed"><div class="feed-h"><div><b class="feed-only">🍼 오늘의 수유를 기록하세요</b><b class="nofeed-only hidden"></b><small class="muted feed-only">위쪽 ⊕ 버튼이나 아래 타이머로 기록해요</small></div></div><div class="pet st-full" id="pet"><div class="pet
       R: <div class="pane hidden" id="p-feed"></div>
+    today at 158
+      O: ss="pane" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 17일 (목)<br><small style="color: var(--accent); font-size: 12px;">생후 9일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" width="18" x="3" y="4.
+      R: ss="pane" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 17일 (목)<br><small style="color: var(--accent); font-size: calc(12px*var(--fz,1));">생후 9일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" widt
 DIFF save-breast
     feed at 38
       O: <div class="pane hidden" id="p-feed"><div class="feed-h"><div><b class="feed-only">🍼 오늘의 수유를 기록하세요</b><b class="nofeed-only hidden"></b><small class="muted feed-only">위쪽 ⊕ 버튼이나 아래 타이머로 기록해요</small></div></div><div class="pet st-full" id="pet"><div class="pet
       R: <div class="pane hidden" id="p-feed"></div>
+    today at 158
+      O: ss="pane" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: 12px;">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" width="18" x="3" y="4
+      R: ss="pane" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: calc(12px*var(--fz,1));">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" wid
 SAME save-diaper
 SAME save-sleep-err
 SAME save-temp
@@ -70,67 +109,196 @@ DIFF short-breast
     feed at 38
       O: <div class="pane hidden" id="p-feed"><div class="feed-h"><div><b class="feed-only">🍼 오늘의 수유를 기록하세요</b><b class="nofeed-only hidden"></b><small class="muted feed-only">위쪽 ⊕ 버튼이나 아래 타이머로 기록해요</small></div></div><div class="pet st-full" id="pet"><div class="pet
       R: <div class="pane hidden" id="p-feed"></div>
-SAME logpicker
+    today at 158
+      O: ss="pane" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: 12px;">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" width="18" x="3" y="4
+      R: ss="pane" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: calc(12px*var(--fz,1));">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" wid
+DIFF logpicker
+    sheet at 386
+      O: ormula"><span>🍼</span>분유</button><button data-k="pumped"><span>🥛</span>유축 모유</button><button data-k="pump"><span>💧</span>유축하기</button><button data-k="diaper"><span>🧷</span>기저귀</button><button data-k="sleep"><span>😴</span>수면</button><button data-k="bath"><span>🛁</span>목욕</button><button data-k="temp"><span>🌡️</span>체온</button><button data-k="med"><span>💊</span>투약</butt
+      R: ormula"><span>🍼</span>분유</button><button data-k="pumped"><span>🥛</span>유축 모유</button><button data-k="pump"><span>💧</span>유축하기</button><button data-k="solid"><span>🥣</span>이유식</button><button data-k="diaper"><span>🧷</span>기저귀</button><button data-k="sleep"><span>😴</span>수면</button><button data-k="bath"><span>🛁</span>목욕</button><button data-k="temp"><span>🌡️</span>체온</b
 SAME logpicker-pick
-SAME feed-tab
-SAME side-L
-SAME t+90
-SAME side-R
+DIFF feed-tab
+    feed at 8173
+      O: class="fw-leg" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: 10.5px; margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th>13<small>일</small
+      R: class="fw-leg" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: calc(10.5px*var(--fz,1)); margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th
+    today at 165
+      O: e hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: 12px;">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" width="18" x="3" y="4
+      R: e hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: calc(12px*var(--fz,1));">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" wid
+DIFF side-L
+    feed at 8599
+      O: class="fw-leg" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: 10.5px; margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th>13<small>일</small
+      R: class="fw-leg" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: calc(10.5px*var(--fz,1)); margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th
+    today at 165
+      O: e hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: 12px;">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" width="18" x="3" y="4
+      R: e hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: calc(12px*var(--fz,1));">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" wid
+DIFF t+90
+    feed at 8613
+      O: class="fw-leg" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: 10.5px; margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th>13<small>일</small
+      R: class="fw-leg" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: calc(10.5px*var(--fz,1)); margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th
+    today at 165
+      O: e hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: 12px;">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" width="18" x="3" y="4
+      R: e hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: calc(12px*var(--fz,1));">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" wid
+DIFF side-R
+    feed at 8613
+      O: class="fw-leg" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: 10.5px; margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th>13<small>일</small
+      R: class="fw-leg" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: calc(10.5px*var(--fz,1)); margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th
+    today at 165
+      O: e hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: 12px;">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" width="18" x="3" y="4
+      R: e hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: calc(12px*var(--fz,1));">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" wid
 SAME side-B
-SAME bottle
-SAME t+3700
+DIFF bottle
+    feed at 8718
+      O: class="fw-leg" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: 10.5px; margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th>13<small>일</small
+      R: class="fw-leg" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: calc(10.5px*var(--fz,1)); margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th
+    today at 165
+      O: e hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: 12px;">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" width="18" x="3" y="4
+      R: e hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: calc(12px*var(--fz,1));">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" wid
+DIFF t+3700
+    feed at 8726
+      O: class="fw-leg" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: 10.5px; margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th>13<small>일</small
+      R: class="fw-leg" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: calc(10.5px*var(--fz,1)); margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th
+    today at 165
+      O: e hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: 12px;">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" width="18" x="3" y="4
+      R: e hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: calc(12px*var(--fz,1));">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" wid
 SAME bot-edit
-SAME bot-edit-save
+DIFF bot-edit-save
+    feed at 8726
+      O: class="fw-leg" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: 10.5px; margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th>13<small>일</small
+      R: class="fw-leg" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: calc(10.5px*var(--fz,1)); margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th
+    today at 165
+      O: e hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: 12px;">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" width="18" x="3" y="4
+      R: e hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: calc(12px*var(--fz,1));">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" wid
 DIFF bf-save
     feed at 2644
       O: ">00:00</span><small>탭해서 시작</small></button><div class="muted" id="botInfo" style="text-align: center; margin: 6px 0px 0px;"></div><div class="feed1h over hidden" id="feed1h"></div><div class="muted" id="bfTotal" style="text-align: center; margin: 12px 0px 10px;">모유 좌/우 또는 젖병을 누르면 전체 수유 시간이 흘러가요</div><button class="primary" id="feedStart" style="width: 100%;">▶ 수유 시작하
       R: ">00:00</span><small>탭해서 시작</small></button><div class="muted" id="botInfo" style="text-align: center; margin: 6px 0px 0px;"></div><div class="feed1h hidden" id="feed1h"></div><div class="muted" id="bfTotal" style="text-align: center; margin: 12px 0px 10px;">모유 좌/우 또는 젖병을 누르면 전체 수유 시간이 흘러가요</div><button class="primary" id="feedStart" style="width: 100%;">▶ 수유 시작하기</bu
-SAME start-btn
-SAME reset
-SAME save-empty
+    today at 165
+      O: e hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: 12px;">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" width="18" x="3" y="4
+      R: e hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: calc(12px*var(--fz,1));">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" wid
+DIFF start-btn
+    feed at 8287
+      O: class="fw-leg" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: 10.5px; margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th>13<small>일</small
+      R: class="fw-leg" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: calc(10.5px*var(--fz,1)); margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th
+    today at 165
+      O: e hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: 12px;">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" width="18" x="3" y="4
+      R: e hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: calc(12px*var(--fz,1));">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" wid
+DIFF reset
+    feed at 8159
+      O: class="fw-leg" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: 10.5px; margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th>13<small>일</small
+      R: class="fw-leg" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: calc(10.5px*var(--fz,1)); margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th
+    today at 165
+      O: e hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: 12px;">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" width="18" x="3" y="4
+      R: e hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: calc(12px*var(--fz,1));">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" wid
+DIFF save-empty
+    feed at 8159
+      O: class="fw-leg" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: 10.5px; margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th>13<small>일</small
+      R: class="fw-leg" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: calc(10.5px*var(--fz,1)); margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th
+    today at 165
+      O: e hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: 12px;">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" width="18" x="3" y="4
+      R: e hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: calc(12px*var(--fz,1));">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" wid
 SAME feedpicker-formula
-SAME feedpicker-timer
+DIFF feedpicker-timer
+    feed at 8159
+      O: class="fw-leg" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: 10.5px; margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th>13<small>일</small
+      R: class="fw-leg" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: calc(10.5px*var(--fz,1)); margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th
+    today at 165
+      O: e hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: 12px;">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" width="18" x="3" y="4
+      R: e hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: calc(12px*var(--fz,1));">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" wid
 SAME feed-manual
-SAME sleep
-SAME sleep+
+DIFF sleep
+    feed at 8108
+      O: class="fw-leg" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: 10.5px; margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th>13<small>일</small
+      R: class="fw-leg" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: calc(10.5px*var(--fz,1)); margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th
+    today at 165
+      O: e hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: 12px;">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" width="18" x="3" y="4
+      R: e hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: calc(12px*var(--fz,1));">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" wid
+DIFF sleep+
+    feed at 8108
+      O: class="fw-leg" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: 10.5px; margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th>13<small>일</small
+      R: class="fw-leg" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: calc(10.5px*var(--fz,1)); margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th
+    today at 165
+      O: e hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: 12px;">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" width="18" x="3" y="4
+      R: e hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: calc(12px*var(--fz,1));">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" wid
 DIFF sleep-save
+    feed at 8159
+      O: class="fw-leg" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: 10.5px; margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th>13<small>일</small
+      R: class="fw-leg" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: calc(10.5px*var(--fz,1)); margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th
     today at 108
       O: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 17일 (목)<br><small style="color: var(--accent); font-size: 12px;">생후 9일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 2
-      R: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: 12px;">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 
+      R: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: calc(12px*var(--fz,1));">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class
 SAME sleep-manual
 DIFF lullaby
+    feed at 8170
+      O: class="fw-leg" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: 10.5px; margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th>13<small>일</small
+      R: class="fw-leg" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: calc(10.5px*var(--fz,1)); margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th
     today at 108
       O: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 17일 (목)<br><small style="color: var(--accent); font-size: 12px;">생후 9일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 2
-      R: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: 12px;">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 
+      R: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: calc(12px*var(--fz,1));">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class
 DIFF lullaby-2
+    feed at 8170
+      O: class="fw-leg" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: 10.5px; margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th>13<small>일</small
+      R: class="fw-leg" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: calc(10.5px*var(--fz,1)); margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th
     today at 108
       O: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 17일 (목)<br><small style="color: var(--accent); font-size: 12px;">생후 9일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 2
-      R: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: 12px;">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 
+      R: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: calc(12px*var(--fz,1));">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class
 DIFF lullaby-off
+    feed at 8159
+      O: class="fw-leg" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: 10.5px; margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th>13<small>일</small
+      R: class="fw-leg" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: calc(10.5px*var(--fz,1)); margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th
     today at 108
       O: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 17일 (목)<br><small style="color: var(--accent); font-size: 12px;">생후 9일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 2
-      R: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: 12px;">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 
+      R: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: calc(12px*var(--fz,1));">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class
 DIFF week-prev
+    feed at 4965
+      O: y"><p class="muted" style="text-align: center; padding: 24px;">이 주엔 수유 기록이 없어요.</p></div></div><div class="box guide parent-only" id="guide"><h3>📖 지아 시기 수유 가이드 · 생후 9일</h3><ul style="padding-left: 18px; margin: 0px;"><li><b>신생아 (0~4주)</b>: 하루 <b>8~12회</b>, 약 <b>2~3시간</b> 간격이 일반적이에요. (오늘 1회)</li><li>시간표보다 <b>배고픔 신호</b>(입 벌리기, 손 빨기, 고개 돌리기)에 맞춰 주세요.</li><li>모유수유는 한쪽 10분
+      R: y"><p class="muted" style="text-align: center; padding: 24px;">이 주엔 수유 기록이 없어요.</p></div></div><div class="box guide parent-only" id="guide"><h3>📖 지아 수유 가이드 · 2주차</h3><ul style="padding-left: 18px; margin: 0px;"><li><b>생후 2주</b>: 하루 <b>8~12회</b>, 약 <b>2~3시간</b> 간격이 일반적이에요. (오늘 1회)</li><li>태어날 때 몸무게를 되찾는 시기예요. 영유아 검진에서 확인해요.</li><li>2~3주 무렵 급성장기가 오면 갑자기 자주 찾아요. 며칠 지나면 
     today at 108
       O: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 17일 (목)<br><small style="color: var(--accent); font-size: 12px;">생후 9일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 2
-      R: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: 12px;">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 
+      R: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: calc(12px*var(--fz,1));">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class
 DIFF week-next
+    feed at 8159
+      O: class="fw-leg" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: 10.5px; margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th>13<small>일</small
+      R: class="fw-leg" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: calc(10.5px*var(--fz,1)); margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th
     today at 108
       O: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 17일 (목)<br><small style="color: var(--accent); font-size: 12px;">생후 9일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 2
-      R: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: 12px;">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 
+      R: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: calc(12px*var(--fz,1));">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class
 DIFF week-leg
+    feed at 7343
+      O: s="fw-leg off" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: 10.5px; margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th>13<small>일</small
+      R: s="fw-leg off" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: calc(10.5px*var(--fz,1)); margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th
     today at 108
       O: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 17일 (목)<br><small style="color: var(--accent); font-size: 12px;">생후 9일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 2
-      R: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: 12px;">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 
+      R: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: calc(12px*var(--fz,1));">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class
 DIFF hungry
+    feed at 7342
+      O: s="fw-leg off" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: 10.5px; margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th>13<small>일</small
+      R: s="fw-leg off" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: calc(10.5px*var(--fz,1)); margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th
     today at 108
       O: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 17일 (목)<br><small style="color: var(--accent); font-size: 12px;">생후 9일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 2
-      R: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: 12px;">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 
+      R: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: calc(12px*var(--fz,1));">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class
 DIFF family
+    feed at 5892
+      O: s="fw-leg off" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: 10.5px; margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th>13<small>일</small
+      R: s="fw-leg off" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: calc(10.5px*var(--fz,1)); margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th
     today at 108
       O: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 17일 (목)<br><small style="color: var(--accent); font-size: 12px;">생후 9일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 2
-      R: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: 12px;">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 
-SAME family-today
-SAME family-growth
-SAME friend
+      R: <div class="pane hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 18일 (금)<br><small style="color: var(--accent); font-size: calc(12px*var(--fz,1));">생후 10일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class
+DIFF family-today
+    feed at 5899
+      O: s="fw-leg off" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: 10.5px; margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th>13<small>일</small
+      R: s="fw-leg off" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: calc(10.5px*var(--fz,1)); margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th
+    today at 158
+      O: ss="pane" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 17일 (목)<br><small style="color: var(--accent); font-size: 12px;">생후 9일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" width="18" x="3" y="4.
+      R: ss="pane" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 17일 (목)<br><small style="color: var(--accent); font-size: calc(12px*var(--fz,1));">생후 9일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" widt
+DIFF family-growth
+    sheet at 2835
+      O: r(--sub)" font-size="9" text-anchor="middle" x="170" y="267">개월</text></svg><div style="display: flex; gap: 14px; justify-content: center; font-size: 11px; color: var(--sub); margin-top: 2px;"><span><b style="color: rgb(91, 157, 255);">●</b> 키</span><span><b style="color: rgb(46, 204, 113);">●</b> 몸무게</span><span style="opacity: 0.6;">┈ 한국 표준 여아 평균(2017 성장도표)</span></
+      R: r(--sub)" font-size="9" text-anchor="middle" x="170" y="267">개월</text></svg><div style="display: flex; gap: 14px; justify-content: center; font-size: calc(11px*var(--fz,1)); color: var(--sub); margin-top: 2px;"><span><b style="color: rgb(91, 157, 255);">●</b> 키</span><span><b style="color: rgb(46, 204, 113);">●</b> 몸무게</span><span style="opacity: 0.6;">┈ 한국 표준 여아 평균(2
+DIFF friend
+    feed at 4922
+      O: s="fw-leg off" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: 10.5px; margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th>13<small>일</small
+      R: s="fw-leg off" data-k="count"><b style="color: rgb(124, 108, 240);">─●</b> 수유 횟수</button></div><p class="muted" style="text-align: center; font-size: calc(10.5px*var(--fz,1)); margin: 2px 0px 8px;">지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p><div class="fwtable-wrap"><table class="fwtable"><thead><tr><th></th><th>11<small>금</small></th><th>12<small>토</small></th><th
+    today at 165
+      O: e hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 17일 (목)<br><small style="color: var(--accent); font-size: 12px;">생후 9일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" width="18" x="3" y="4.
+      R: e hidden" id="p-today"><div class="datenav"><button id="dPrev">‹</button><b id="dLabel">12월 17일 (목)<br><small style="color: var(--accent); font-size: calc(12px*var(--fz,1));">생후 9일</small></b><button disabled="" id="dNext" style="opacity: 0.3;">›</button><button class="ghost" id="dCal" title="날짜별 보기"><svg class="i" viewBox="0 0 24 24"><rect height="16.5" rx="3.5" widt
 errs [] []

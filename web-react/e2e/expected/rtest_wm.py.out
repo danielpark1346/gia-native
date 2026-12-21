@@ -1,3 +1,3 @@
 wm DIFF | <div class="baby"><b class="wordmark" id="babyName" title="박지아">Gia</b></div> | <div class="baby" id="babyWrap"><b class="wordmark" id="babyName" title="박지아">Gia</b></div>
-log SAME | ['devPicker', 'setDev:null'] | ['devPicker', 'setDev:null']
+log DIFF | [] | ['devPicker', 'setDev:null']
 errs SAME | [] | []

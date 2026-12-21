@@ -125,6 +125,7 @@ export function ChatInput({ m }) {
   };
   const files = e => act.files(e);
   const show = !!text.trim() || m.pend > 0;
+  if (m.locked) return null;   // 메시지 요청을 받은 방: 허용 전에는 입력창 없음
   return (
     <form className="chat-f" id="chatForm" onSubmit={submit}>
       <button type="button" className="cmedia plus" id="chatPlus" title="첨부" onClick={() => { try { document.activeElement && document.activeElement.blur(); } catch (_) {} document.body.classList.remove('kb-open'); act.plus(); }}><Icon svg={m.icons.plus} /></button>

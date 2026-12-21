@@ -26,9 +26,19 @@ export function ViewerFrame({ m }) {
 }
 
 /* ----- 채팅 아래 줄들: 입력 중 · 답장 · 보낼 사진 · 스티커 패널 ----- */
+/* 메시지 요청 줄: 받은 쪽은 허용/거절, 보낸 쪽은 '요청 보냄' */
+function ReqBar({ m }) {
+  const act = useActions();
+  if (m.mode === 'sent') return <div className="reqbar sent" id="reqBar">💌 <b>요청 보냄</b> · {m.text}</div>;
+  return <div className="reqbar" id="reqBar">
+    <p><b>{m.title}</b><span>{m.text}</span></p>
+    <div><button type="button" id="reqNo" onClick={() => act.reqAnswer(false)}>거절</button><button type="button" id="reqYes" className="ok" onClick={() => act.reqAnswer(true)}>허용</button></div>
+  </div>;
+}
 export function ChatBars({ m }) {
   return (
     <>
+      {m.req ? <ReqBar m={m.req} /> : null}
       <div className={'typing-bar' + (m.typing ? '' : ' hidden')} id="typingBar">{m.typing ? <Typing m={m.typing} /> : null}</div>
       <div className={'rbar' + (m.reply ? '' : ' hidden')} id="replyBar">{m.reply ? <ReplyBar m={m.reply} /> : null}</div>
       <div className={'pendbar' + (m.pend ? '' : ' hidden')} id="pendBar">{m.pend ? <Suspense fallback={null}><PendBar m={m.pend} /></Suspense> : null}</div>

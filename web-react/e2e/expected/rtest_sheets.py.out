@@ -17,7 +17,9 @@ dom:msg:sticker DIFF 525 566
 dom:msg:file DIFF 769 810
   orig : ></div><div class=row style=ar=0.0000;margin:10px0px4px;><button class=ghost id=mReply>↩ 답장</button><button class=ghost danger id=mDel>삭제</button></div><div class=slab>읽음 1</div><div class=prow data-act=prof data-u=u-mom><span class=av-m data-act=prof data-u=u
   react: ></div><div class=row style=ar=0.0000;margin:10px0px4px;><button class=ghost id=mReply>↩ 답장</button><button class=ghost id=mFwd>↪ 전달</button><button class=ghost danger id=mDel>삭제</button></div><div class=slab>읽음 1</div><div class=prow data-act=prof data-u=u-mo
-dom:room:family SAME 1156 1156
+dom:room:family DIFF 1156 1192
+  orig : ><button class=ghost id=riNameOk style=ar=0.0000;flex:00auto;>변경</button></div><p class=muted style=ar=0.0000;font-size:12px;margin:4px2px0px;>엄마·아빠만 바꿀 수 있고, 가족 모두에게 적용돼요. 비우면 기본 이름으로 돌아가요.</p><div class=slab>참여자 2</div><div class=prow data-act=prof data-u=u-
+  react: ><button class=ghost id=riNameOk style=ar=0.0000;flex:00auto;>변경</button></div><p class=muted style=ar=0.0000;font-size:calc(12px*var(--fz,1));margin:4px2px0px;>엄마·아빠만 바꿀 수 있고, 가족 모두에게 적용돼요. 비우면 기본 이름으로 돌아가요.</p><div class=slab>참여자 2</div><div class=prow data-
 dom:room:grp SAME 1290 1290
 dom:room:dm SAME 803 803
 editDom SAME 199 199
@@ -63,7 +65,7 @@ log same: False
  ≠ rpc:clear_chat:{"p_room":"family"}                                       toast:엄마님을 내보냈어요
  ≠ toast:대화 기록을 지웠어요                                                        == openRoomInfo('r:abc') #riAdd
  ≠ from:messages                                                            inviteToRoom:r:abc
- ≠ messages.update([{"body":"수정된 메시지","edited_at":"2026-12-20T08:06:55.68   == openRoomInfo('r:abc') #riLeave
+ ≠ messages.update([{"body":"수정된 메시지","edited_at":"2026-12-21T13:36:52.64   == openRoomInfo('r:abc') #riLeave
  ≠ messages.update.eq(["id",102])                                           rpc:leave_room:{"p_room":"r:abc"}
  ≠ toast:수정했어요                                                              toast:대화방에서 나왔어요
  ≠ rpc:rename_room:{"p_room":"r:abc","p_name":"우리끼리"}                       == openRoomInfo('dm:01011112222-01033334444') #riDel
@@ -73,7 +75,7 @@ log same: False
  ≠ ∅                                                                        rpc:clear_chat:{"p_room":"family"}
  ≠ ∅                                                                        toast:대화 기록을 지웠어요
  ≠ ∅                                                                        from:messages
- ≠ ∅                                                                        messages.update([{"body":"수정된 메시지","edited_at":"2026-12-20T08:07:05.00
+ ≠ ∅                                                                        messages.update([{"body":"수정된 메시지","edited_at":"2026-12-21T13:37:02.21
  ≠ ∅                                                                        messages.update.eq(["id",102])
  ≠ ∅                                                                        toast:수정했어요
  ≠ ∅                                                                        rpc:rename_room:{"p_room":"r:abc","p_name":"우리끼리"}

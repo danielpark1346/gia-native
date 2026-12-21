@@ -45,11 +45,46 @@ function roomName(room) {
   return names.length ? names.slice(0, 3).join(', ') + (names.length > 3 ? ` 외 ${names.length - 3}명` : '') : '나만 남은 방';
 }
 // (← 07-chat.js)
+/* ===== 메시지 요청 (같은 스페이스의 엄마·아빠끼리만 바로 대화, 그 외엔 받는 사람이 허용해야 열림) =====
+   S.consents[방][전화] = { st: 'accepted'|'pending'|'declined', by: 요청한 사람 전화 }. 기록이 없으면 허용(가족방·예전 방).
+   다른 사람의 '거절'은 서버가 'pending'으로만 내려줌 → 보낸 사람에겐 계속 '요청 보냄' */
+async function loadConsents() {
+  try { const { data, error } = await DB.rpc.myChatConsents(); if (error || !Array.isArray(data)) return;
+    const o = {}; data.forEach(c => { (o[c.room] ||= {})[c.phone] = { st: c.status, by: c.requested_by }; }); S.consents = o; } catch (_) {}
+}
+function myConsent(room) { if (VFAM || !S.me) return 'accepted'; const c = (S.consents || {})[room]; return (c && c[S.me.phone] && c[S.me.phone].st) || 'accepted'; }
+function isParentPhone(ph) { return Object.values(S.members).some(m => m.phone === ph && m.role === 'parent'); }
+function directOK(ph) { return isParentPhone(S.me.phone) && isParentPhone(ph); }   // 바로 대화: 엄마·아빠끼리만
+function reqWaiting(room) { const c = (S.consents || {})[room] || {}; return Object.keys(c).filter(ph => ph !== S.me.phone && c[ph].st === 'pending'); }   // 내가 보낸 요청에 아직 답 안 한 사람
+// 아직 시작 안 한 1:1 → 첫 메시지가 '요청'이 됨
+function needsRequest(room) {
+  if (VFAM || !room || !room.startsWith('dm:') || (S.consents || {})[room]) return false;
+  if (S.allMsgs.some(m => (m.room || 'family') === room)) return false;
+  const p = roomPeer(room); if (!p || p.phone === S.me.phone) return false;
+  return !directOK(p.phone);
+}
+async function reqGate(room) {
+  const mine = myConsent(room);
+  if (mine === 'pending') { toast('먼저 메시지 요청을 허용해주세요'); return false; }
+  if (mine === 'declined') { const { error } = await DB.rpc.chatAnswer({ p_room: room, p_ok: true }); if (error) { toast('실패: ' + error.message); return false; } await loadConsents(); return true; }   // 거절했던 상대에게 내가 먼저 보내면 다시 열림
+  if (!needsRequest(room)) return true;
+  const nm = roomPeer(room)?.nickname || '상대';
+  return confirm(`${nm}님에게 메시지 요청을 보낼까요?\n상대가 허용하면 대화가 시작돼요.`);
+}
+async function answerRequest(room, ok) {
+  if (!ok && !confirm('이 메시지 요청을 거절할까요?\n상대에게는 알리지 않아요.')) return;
+  const { error } = await DB.rpc.chatAnswer({ p_room: room, p_ok: !!ok }); if (error) return toast('실패: ' + error.message);
+  await loadConsents();
+  if (ok) { S.allMsgs = []; S.msgCursor = null; S.roomMore = {}; await loadMessages(); renderChatAll(true); toast('대화를 시작했어요'); }   // 가려져 있던 메시지까지 다시 받음
+  else { S.allMsgs = S.allMsgs.filter(m => (m.room || 'family') !== room); S.chatView = 'inbox'; pickRoomMsgs(); renderChatAll(); toast('요청을 거절했어요'); }
+}
+// 허용 전에는 사진·영상·파일을 열지 않음(서버도 막음) → 글로만 표시
+function reqMask(m) { return (m.media_path || m.kind === 'post' || m.kind === 'file') ? { ...m, kind: null, post_id: null, media_path: null, media_poster: null, file_name: null, poll: null, body: msgPreview(m) + ' · 허용하면 볼 수 있어요' } : m; }
 function visibleMsg(m) { const c = S.cleared[m.room || 'family']; return !c || m.created_at > c; }
 // (← 07-chat.js)
 async function loadRooms() {
   const [{ data: r }, { data: m }, { data: st }] = await Promise.all([
-    DB.chatRooms.select(), DB.chatRoomMembers.select(), DB.chatState.select()]);
+    DB.chatRooms.select(), DB.chatRoomMembers.select(), DB.chatState.select(), loadConsents()]);
   const { data: fo } = await DB.familyRoomOut.select(); S.famOut = new Set((fo || []).map(x => x.phone));
   S.famLeftSelf = (fo || []).some(x => x.phone === S.me.phone && (x.by_self || isParent()));
   S.rooms = Object.fromEntries((r || []).map(x => [x.id, { ...x, phones: [] }]));
@@ -118,7 +153,7 @@ function inboxRooms() {
   if (S.room.startsWith('dm:') && S.chatView === 'room') set.add(S.room);
   const last = room => { for (let i = S.allMsgs.length - 1; i >= 0; i--) { const m = S.allMsgs[i]; if ((m.room || 'family') === room && visibleMsg(m)) return m; } return null; };
   const tier = r => r === 'family' ? 0 : (r === 'paternal' || r === 'maternal') ? 1 : 2;
-  return [...set].map(room => ({ room, last: last(room), unread: unreadIn(room) }))
+  return [...set].filter(room => myConsent(room) !== 'declined').map(room => ({ room, last: last(room), unread: unreadIn(room), req: myConsent(room) === 'pending' }))
     .sort((a, b) => ((b.last?.id || 0) - (a.last?.id || 0)) || (tier(a.room) - tier(b.room)) || (S.rooms[b.room]?.created_at || '').localeCompare(S.rooms[a.room]?.created_at || ''));
 }
 // (← 07-chat.js)
@@ -152,7 +187,7 @@ function sendTargetRows(exceptRoom) {
   const subtitleOf = room => room === 'family' ? '가족 모두' : room === 'paternal' ? '친가(아빠쪽)' : room === 'maternal' ? '외가(엄마쪽)' : `단체방 · ${roomPhones(room).length}명`;
   const rows = [], seen = new Set();
   const dmRow = ph => { const m = personByPhone(ph); if (!m) return; seen.add(ph); const target = dmRoom(ph); if (target === exceptRoom) return; const name = m.nickname || '가족'; rows.push({ phone: ph, target, av: avModel(m.user_id), name, sub: '1:1 메시지', text: name + '1:1 메시지' }); };
-  inboxRooms().forEach(x => { if (x.room.startsWith('dm:')) { const peer = roomPeer(x.room); if (peer) dmRow(peer.phone); }
+  inboxRooms().filter(x => !x.req).forEach(x => { if (x.room.startsWith('dm:')) { const peer = roomPeer(x.room); if (peer) dmRow(peer.phone); }
     else if (x.room !== exceptRoom) { const name = roomName(x.room), sub = subtitleOf(x.room); rows.push({ room: x.room, target: x.room, roomAv: roomAvModel(x.room), name, sub, text: name + sub }); } });
   otherPhones().filter(ph => !seen.has(ph)).forEach(dmRow);
   return rows;
@@ -180,11 +215,12 @@ function CHAT_SYNC() {   // 처음 부를 때 한 번 만듦 (이 파일엔 함�
   }));
 }
 // (← 07-chat.js)
-function pickRoomMsgs() { msgStoreSave(); S.msgs = S.allMsgs.filter(m => (m.room || 'family') === S.room && visibleMsg(m) && !isBlockedUid(m.created_by)); }
+function pickRoomMsgs() { msgStoreSave(); S.msgs = S.allMsgs.filter(m => (m.room || 'family') === S.room && visibleMsg(m) && !isBlockedUid(m.created_by));
+  if (myConsent(S.room) === 'pending') S.msgs = S.msgs.slice(0, 1).map(reqMask); }
 // (← 07-chat.js)
 function xspaceUnread() { return (S.overview || []).filter(o => o.family_id !== homeFam()).reduce((s, o) => s + (o.unread || 0), 0); }
 // (← 07-chat.js)
-function unreadIn(room) { if (!S.readsReady) return 0; const last = myLastRead(room);
+function unreadIn(room) { if (!S.readsReady || myConsent(room) !== 'accepted') return 0; const last = myLastRead(room);
   const inRoom = S.allMsgs.filter(m => (m.room || 'family') === room), n = inRoom.filter(m => m.id > last && !isMineMsg(m) && visibleMsg(m)).length;
   // 폰에 있는 이 방 메시지가 전부 안 읽은 것이고 서버에 더 있으면(처음 설치 등) → 서버 요약의 안 읽은 수를 씀
   if (n && inRoom.length && inRoom[0].id > last && roomMayHaveOlder(room)) { const ov = (S.overview || []).find(o => o.family_id === ACTIVE_FAM && o.room === room); if (ov && ov.unread > n) return ov.unread; }

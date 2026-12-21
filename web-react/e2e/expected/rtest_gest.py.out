@@ -4,13 +4,13 @@ same calls: False | flash True True | errors [] []
    --text long                              --text long
  ≠ sheet:102                                sheet:102,undefined
    --img tap                                --img tap
-   viewer:url:                              viewer:url:
+ ≠ viewer:url:                              viewer:gal1:
    --img dbl                                --img dbl
    react:103,❤️                             react:103,❤️
    --grid cell2                             --grid cell2
    viewer:gal3:2                            viewer:gal3:2
    --video vx                               --video vx
-   viewer:url::video                        viewer:url::video
+ ≠ viewer:url::video                        viewer:gal1:
    --post                                   --post
    post:p1                                  post:p1
    --link                                   --link

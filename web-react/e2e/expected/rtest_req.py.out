@@ -1,0 +1,10 @@
+me {'phone': '01011112222', 'role': 'parent'} others [('엄마', 'parent'), ('외할머니', 'family')]
+1 parent↔parent  sent True confirm []
+2 request  placeholder: 첫 메시지로 대화를 요청해요 | cancel→ False 0 | ok→ True 1 | confirm: 외할머니님에게 메시지 요청을 보낼까요?
+3 sender bar: 💌 요청 보냄 · 상대가 허용하면 대화가 시작돼요 | input True
+4 inbox req: 💌 메시지 요청 1 | 외 | 외할머니 | 📷 사진 · 방금 | 요청 | unread 0 | in normal list False
+5 room: {'msgs': [['text', '📷 사진 · 허용하면 볼 수 있어요', None]], 'bar': '외할머니님의 메시지 요청 | 허용하면 대화하고 사진·영상을 볼 수 있어요. 거절해도 상대에게 알리지 않아요. |  | 거절 | 허용', 'input': False}
+  send blocked: [False, 0]
+6 accept: {'ans': [{'p_room': 'dm:01011112222-01055556666', 'p_ok': True}], 'st': 'accepted', 'bar': False, 'input': True}
+7 decline: {'ans': {'p_room': 'dm:01011112222-01055556666', 'p_ok': False}, 'conf': '이 메시지 요청을 거절할까요?', 'st': 'declined', 'view': 'inbox', 'listed': False, 'targets': True}
+errors []

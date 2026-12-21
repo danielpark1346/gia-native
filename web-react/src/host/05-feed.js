@@ -445,6 +445,7 @@ function openPostShare(id) {
   return openReactSheet('postShare', { key: 'ps' + id, rows: sendTargetRows(), sendSvg: SVG.send }, { send: room => sharePostTo(p, room) });
 }
 async function sharePostTo(p, room) {
+  if (!(await reqGate(room))) return;
   const photos = [...p.post_photos].sort((a, b) => a.sort - b.sort), f = photos[0];
   const row = { room, kind: 'post', post_id: p.id, body: p.caption || '', media_path: f ? (isVid(f) ? (f.poster || f.path) : f.path) : null };
   const { data, error } = await DB.messages.insertSingle(row);

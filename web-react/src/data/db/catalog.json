@@ -8,6 +8,8 @@
   "familyRoomRejoin": ".rpc('family_room_rejoin')",
   "setGod": ".rpc('set_god', a0)",
   "createRoom": ".rpc('create_room', a0)",
+  "myChatConsents": ".rpc('my_chat_consents')",
+  "chatAnswer": ".rpc('chat_answer', a0)",
   "readNotisSection": ".rpc('read_notis_section', a0)",
   "claimMyMemberships": ".rpc('claim_my_memberships')",
   "reclaimIdentity": ".rpc('reclaim_identity')",

@@ -4,7 +4,7 @@ feed DIFF 26737 26653
 feedEmpty DIFF 26686 26602
   orig : <section id=d-2026-12-17><h3 class=dayhead>12월 17일 (목)<span>생후 9일</span></h3><article class=card data-id=p2><div class=card-h><span class=av data-act=prof data-u=u-gm>외</span><
   react: <section id=d-2026-12-17><article class=card data-id=p2><div class=card-h><span class=av data-act=prof data-u=u-gm>외</span><div data-act=prof data-u=u-gm style=ar=0.0000;cursor
-room:family DIFF 5808 5948
+room:family DIFF 5808 5923
   orig : /div></div></div><div class=dsep>오전 10:30</div><div class=mrow  first  hasrx ismedia  data-id=103><div class=mav></div><div class=mcol><span class=n data-act=prof data-u=u-mom>엄마</span><div class=brow><span class=bwrap><div class=b media shim data-mid=103><img alt= decoding=async src=https://x/p1.jpg style=ar=1080.0000;></img></div><button class=rx
   react: /div></div></div><div class=dsep>오전 10:30</div><div class=mrow  first  hasrx ismedia  data-id=103><div class=mav></div><div class=mcol><span class=n data-act=prof data-u=u-mom>엄마</span><div class=brow style=ar=0.0000;flex-direction:column;align-items:flex-start;gap:2px;><span class=bwrap><div class=b media shim data-mid=103><img alt= decoding=async
 room:r:abc SAME 382 382

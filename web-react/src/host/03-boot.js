@@ -417,6 +417,7 @@ const _msgSyncNow = debounce(async () => {
   pickRoomMsgs(); renderChat(); msgStoreSave();
 }, 120);
 const _overviewNow = debounce(async () => { await loadOverview(); renderInbox(); }, 400);
+const _consentsNow = debounce(async () => { if (VFAM) return; const was = JSON.stringify(S.consents); await loadConsents(); if (JSON.stringify(S.consents) === was) return; await loadMessages(); renderChatAll(); renderBadge(); }, 400);
 const _roomsNow = debounce(async () => { if (VFAM) return; await loadRooms(); renderChatAll(); }, 300);
 const _roomMembersNow = debounce(async () => { if (VFAM) return; await loadRooms(); await loadMessages(); }, 400);
 const _readsNow = debounce(async () => { if (VFAM) return; await loadReads(); renderChat(); }, 500);
@@ -454,6 +455,7 @@ function onFamPing(fid, p) {
   switch (p.t) {
     case 'messages': return _msgSyncNow();
     case 'chat_rooms': return _roomsNow();
+    case 'chat_consents': return _consentsNow();
     case 'chat_room_members': return _roomMembersNow();
     case 'chat_reads':
       if (VFAM) return;

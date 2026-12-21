@@ -207,7 +207,7 @@ function openForward(mid) {
   return openReactSheet('postShare', { key: 'fw' + mid, title: '어디로 전달할까요?', rows: sendTargetRows(m.room), sendSvg: SVG.send }, { send: room => forwardTo(m, room) });
 }
 async function forwardTo(m, room) {
-  if (roGuard()) return;
+  if (roGuard() || !(await reqGate(room))) return;
   closeModal();
   const { data, error } = await DB.messages.insertSingle(forwardRow(m, room));
   if (error) return toast('전달 실패: ' + (/media_not_allowed/.test(error.message) ? '이 파일은 전달할 수 없어요' : error.message));
@@ -221,7 +221,7 @@ function openMediaForward(f) {
   return openReactSheet('postShare', { key: 'fwm' + Date.now(), title: '어디로 전달할까요?', rows: sendTargetRows(), sendSvg: SVG.send }, { send: room => forwardMediaTo(f, room) });
 }
 async function forwardMediaTo(f, room) {
-  if (roGuard()) return;
+  if (roGuard() || !(await reqGate(room))) return;
   closeModal();
   const row = { room, kind: f.video ? 'video' : 'image', body: '', media_path: f.path, width: f.w, height: f.h };
   if (f.video && f.poster) row.media_poster = f.poster;
@@ -245,6 +245,7 @@ function clearReply() { replyTo = null; renderReplyBar(); }
 function openChatPollCompose() {
   return openReactSheet('pollCompose', { key: 'cp' + Date.now() }, { toast,
     send: async poll => {
+      if (!(await reqGate(S.room))) return false;
       const rf = replyTo ? { ...replyTo } : {}; clearReply();
       const { data, error } = await DB.messages.insertSingle({ kind: 'poll', body: '', room: S.room, poll, ...rf });
       if (error) { toast('전송 실패: ' + error.message); return false; }
@@ -292,6 +293,7 @@ async function sendChatFiles(files, rfOverride) {
 // React 채팅 보내기 (기존 제출 처리와 같은 순서). 실패하면 false → 입력창에 글을 되돌림
 async function chatSend(body) {
   if (roGuard()) return false;
+  if ((body || pendImgs.length || pendStk.length) && !(await reqGate(S.room))) return false;
   const imgs = pendImgs.slice(), stks = pendStk.slice();
   if (!body && !imgs.length && !stks.length) return true;
   const rf = replyTo ? { ...replyTo } : {}; clearReply();
@@ -345,7 +347,7 @@ const chatActions = { loadOlder: () => loadOlderChat(), jumpLoad: id => jumpLoad
 // (← 02-ui.js)
 function renderChatInput() {   // 채팅 입력창 (Shell.jsx ChatInput)
   let pend = 0; try { pend = pendImgs.length + pendStk.length; } catch (_) { return; }
-  GiaReact.live($('#chatFormSlot'), 'chatInput', { get: () => ({ key: 'ci', icons: SHELL_ICONS.chat, placeholder: S._chatPh || '메시지 입력', pend, focusN: _chatFocusN, desktop: () => matchMedia('(min-width:901px)').matches }) }, { send: body => chatSend(body), files: e => addPendFiles(e), plus: () => openChatAttach(), stk: () => { renderStk(); stkSet('toggle'); },
+  GiaReact.live($('#chatFormSlot'), 'chatInput', { get: () => ({ key: 'ci', locked: S.chatView === 'room' && myConsent(S.room) === 'pending', icons: SHELL_ICONS.chat, placeholder: needsRequest(S.room) ? '첫 메시지로 대화를 요청해요' : (S._chatPh || '메시지 입력'), pend, focusN: _chatFocusN, desktop: () => matchMedia('(min-width:901px)').matches }) }, { send: body => chatSend(body), files: e => addPendFiles(e), plus: () => openChatAttach(), stk: () => { renderStk(); stkSet('toggle'); },
       typing: () => sendTyping(), focused: () => { setTimeout(scrollChat, 100); setTimeout(scrollChat, 350); } });
 }
 // (← 02-ui.js)
@@ -354,8 +356,15 @@ function renderChatBars() {
   let pend = null; try { if (pendImgs.length || pendStk.length) pend = { key: 'pb', stk: [...pendStk], files: pendImgs.map(f => { const img = f.type.startsWith('image/'); return { img, name: f.name, url: img ? (f._u || (f._u = URL.createObjectURL(f))) : '' }; }) }; } catch (_) { return; }
   const reply = replyTo ? { name: nameOf(replyTo.reply_uid), text: replyTo.reply_text } : null;
   const typing = RF.typing.length ? { names: RF.typing } : null;
-  GiaReact.live($('#chatBarsSlot'), 'chatBars', { get: () => ({ key: 'cb', typing, reply, pend, stk: { open: RF.stkOpen, ids: RF.stkReady ? Array.from({ length: STK_N }, (_, i) => String(i + 1).padStart(2, '0')) : null } }) }, {
-    cancel: () => clearReply(),
+  let req = null;
+  try { if (S.chatView === 'room' && S.me && !isVirtualRoom(S.room)) {
+    const grp = S.room.startsWith('r:'), mine = myConsent(S.room), c = (S.consents[S.room] || {})[S.me.phone], by = c && c.by ? personByPhone(c.by) : null, wait = reqWaiting(S.room);
+    if (mine === 'pending') req = { mode: 'in', title: grp ? `${by?.nickname || '가족'}님이 단체방에 초대했어요` : `${roomPeer(S.room)?.nickname || '가족'}님의 메시지 요청`,
+      text: '허용하면 대화하고 사진·영상을 볼 수 있어요. 거절해도 상대에게 알리지 않아요.' };
+    else if (wait.length) req = { mode: 'sent', text: grp ? `${wait.map(ph => personByPhone(ph)?.nickname || '가족').slice(0, 3).join(', ')}${wait.length > 3 ? ` 외 ${wait.length - 3}명` : ''}님이 허용하면 들어와요` : '상대가 허용하면 대화가 시작돼요' };
+  } } catch (_) {}
+  GiaReact.live($('#chatBarsSlot'), 'chatBars', { get: () => ({ key: 'cb', req, typing, reply, pend, stk: { open: RF.stkOpen, ids: RF.stkReady ? Array.from({ length: STK_N }, (_, i) => String(i + 1).padStart(2, '0')) : null } }) }, {
+    cancel: () => clearReply(), reqAnswer: ok => answerRequest(S.room, ok),
     remove: i => { const f = pendImgs[i]; if (f && f._u) URL.revokeObjectURL(f._u); pendImgs.splice(i, 1); renderPendBar(); },
     edit: i => { const f = pendImgs[i]; if (!f || !f.type.startsWith('image/')) return; openPhotoEditor(f, blob => { const nf = editedFile(blob); if (f._u) URL.revokeObjectURL(f._u); pendImgs[i] = nf; renderPendBar(); }); },
     removeStk: i => { pendStk.splice(i, 1); renderPendBar(); },
@@ -387,6 +396,7 @@ function renderChatAll(forceBottom) {
   renderChatHead();updateAddBtn();
   if (inbox) renderInbox(); else renderChat(forceBottom);
   renderTyping();
+  try { renderChatInput(); } catch (_) {}   // 메시지 요청 상태에 따라 입력창 잠금/문구
   renderBadge();
 }
 // (← 02-ui.js)
