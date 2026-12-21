@@ -133,6 +133,7 @@ function b64ToU8(b) { const p = '='.repeat((4 - b.length % 4) % 4); const s = at
 function setAppH() { try { const h = Math.round((window.visualViewport && window.visualViewport.height) || window.innerHeight); if (h > 80) document.documentElement.style.setProperty('--app-h', h + 'px'); } catch (_) {} }
 function maybeShowInstall() {
   if (ENV.standalone) return;
+  if (window.giaDesktop || !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '')) return;   /* PC(앱·브라우저)는 설치 안내 없이 바로 로그인 화면 */
   if (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) return;  // 네이티브 앱은 이미 설치됨 → 안내 숨김
   try { if (sessionStorage.getItem('jia_inst_skip')) return; } catch {}
   showInstall(true);

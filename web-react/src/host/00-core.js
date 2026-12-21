@@ -670,7 +670,8 @@ function bigTextOn() { return bigTextLevel() > 0; }
 // 테마 고른 값: 'system'(폰 설정 따라감) · 'light' · 'dark'. 직접 고르기 전엔 모두 '폰 설정'
 // (예전 'gia_theme'은 자동으로 저장된 값이 섞여 있어서 안 씀 → 새 칸 'gia_theme2')
 function themePref() { const t = LS.get('gia_theme2', null); return t === 'light' || t === 'dark' ? t : 'system'; }
-const _sysDark = () => { try { return matchMedia('(prefers-color-scheme: dark)').matches; } catch (_) { return false; } };
+const _sysDark = () => { if (window.giaDesktop) return false;   /* PC 앱은 따로 고르기 전엔 밝은 화면 */
+  try { return matchMedia('(prefers-color-scheme: dark)').matches; } catch (_) { return false; } };
 // 지금 실제로 보이는 테마
 function themeNow() { const t = themePref(); return t === 'system' ? (_sysDark() ? 'dark' : 'light') : t; }
 try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (themePref() === 'system') applyDisplay(); }); } catch (_) {}   // 폰이 밤에 다크로 바뀌면 같이
