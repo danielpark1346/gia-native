@@ -33,6 +33,9 @@
   .nav.scrolled{border-bottom-color:var(--line)}
   .nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
   @font-face{font-family:"Grand Hotel";src:url(/fonts/grand-hotel.woff2) format("woff2");font-display:block}
+  .lead{word-break:keep-all}
+  .m-br{display:none}
+  @media (max-width:420px){.lead{font-size:15px}.m-br{display:inline}}
   .gia-w{font-family:"Grand Hotel",cursive;font-weight:400;font-size:1.3em;color:var(--accent2)}
   .brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none}
   .brand img{width:36px;height:36px;border-radius:10px;box-shadow:0 2px 8px rgba(120,60,200,.25)}
@@ -148,7 +151,7 @@
       <div>
         <span class="eyebrow">👶 지아 아빠가 만든 우리 가족만의 육아 SNS</span>
         <h1><em>지</em>금, 우리<br><em>아</em>이는?</h1>
-        <p class="lead">지금 우리 아이가 뭘 하는지, 가족 모두가 궁금하잖아요. 사진·영상, 수유·수면 기록, 가족 대화까지 우리 가족끼리만 나누는 육아 SNS, <b class="gia-w">Gia</b>예요.</p>
+        <p class="lead">지금 우리 아이가 뭘 하는지,<br class="m-br"> 가족 모두가 궁금하잖아요.<br>사진·영상, 수유·수면 기록, 가족 대화까지<br>우리 가족끼리만 나누는 육아 SNS, <b class="gia-w">Gia</b>예요.</p>
         <div class="stores" id="download">
           <a class="store" href="https://play.google.com/store/apps/details?id=com.giafamily.gia" target="_blank" rel="noopener">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#34A853" d="M3.6 2.3 13.4 12l-9.8 9.7c-.4-.2-.6-.7-.6-1.2V3.5c0-.5.2-1 .6-1.2z"/><path fill="#FBBC04" d="m16.9 8.5-3.5 3.5 3.5 3.5 4-2.3c.9-.5.9-1.9 0-2.4l-4-2.3z"/><path fill="#4285F4" d="M3.6 21.7 13.4 12l3.5 3.5L5.3 22c-.6.3-1.2.2-1.7-.3z"/><path fill="#EA4335" d="M3.6 2.3c.5-.5 1.1-.6 1.7-.3l11.6 6.5-3.5 3.5-9.8-9.7z"/></svg>
