@@ -680,12 +680,13 @@ function applyDisplay() {
   root.style.setProperty('--bigk', ['1', '1.25', '1.5'][bigTextLevel()]);
   root.classList.toggle('big', bigTextLevel() > 0);
   const light = themeNow() === 'light'; root.classList.toggle('light', light);
-  // 위 상태 줄·아래 줄: 안드로이드는 항상 검게(흰 버튼이 잘 보이게). 아이폰은 라이트 테마면 화면 색 그대로(밝게) + 검은 글자
-  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent), bright = light && ios;
+  // 위 상태 줄(시계·배터리): 라이트 테마면 앱 위쪽 줄과 같은 크림색 + 검은 글자, 다크면 검정 + 흰 글자 (아이폰·안드로이드 같음)
+  // 아래 시스템 버튼 줄: 안드로이드는 항상 검게(CSS), 아이폰은 화면 색 그대로
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent), BAR = light ? '#FAF7F2' : '#000000';
   root.classList.toggle('ios', ios);
-  const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.setAttribute('content', bright ? '#FAF7F2' : '#000000');
+  const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.setAttribute('content', BAR);
   try { const SB = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.StatusBar;
-    if (SB && Capacitor.isNativePlatform()) { SB.setStyle({ style: bright ? 'LIGHT' : 'DARK' }).catch(() => {}); if (!ios) SB.setBackgroundColor({ color: '#000000' }).catch(() => {}); } } catch (_) {}
+    if (SB && Capacitor.isNativePlatform()) { SB.setStyle({ style: light ? 'LIGHT' : 'DARK' }).catch(() => {}); if (!ios) SB.setBackgroundColor({ color: BAR }).catch(() => {}); } } catch (_) {}
 }
 function setBigText(lv) { LS.set('gia_bigtext', String(lv === true ? 1 : +lv || 0)); applyDisplay(); }
 function setTheme(t) { LS.set('gia_theme2', t === 'light' || t === 'dark' ? t : 'system'); applyDisplay(); }
