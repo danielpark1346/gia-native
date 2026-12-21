@@ -165,13 +165,11 @@ export function FeedTab({ m }) {
       <div className="fw-nav"><button id="fwPrev" aria-label="이전 주" onClick={() => act.week(-7)}>‹</button><b id="fwRange">{m.week ? m.week.range : ''}</b><button id="fwNext" aria-label="다음 주" disabled={m.week ? m.week.atToday : undefined} onClick={() => act.week(7)}>›</button></div>
       <div id="fwBody">{m.week ? <FeedWeekBody w={m.week} parent={m.week.parent} wd={m.wd} /> : null}</div></div>
     <div className={'box guide parent-only' + po} id="guide">{m.guide ? (() => { const g = m.guide; return <>
-      <h3>{`📖 ${g.name} 시기 수유 가이드 · 생후 ${g.n}일`}</h3>
+      <h3>{`📖 ${g.name} 수유 가이드 · ${g.week}주차`}</h3>
       <ul style={{ paddingLeft: 18, margin: 0 }}>
         <li><b>{g.g[0]}</b>: 하루 <b>{g.g[1]}</b>, 약 <b>{g.g[2]}</b>{` 간격이 일반적이에요. (오늘 ${g.today}회)`}</li>
+        {g.tips.map((t, i) => <li key={i}>{t}</li>)}
         <li>시간표보다 <b>배고픔 신호</b>(입 벌리기, 손 빨기, 고개 돌리기)에 맞춰 주세요.</li>
-        <li>모유수유는 한쪽 10분 이상, 양쪽을 번갈아 물려주세요.</li>
-        <li>충분히 먹는지는 소변 하루 6회 이상, 대변 횟수로 확인해요.</li>
-        <li>첫 달에 4~5시간 이상 수유 없이 자는 게 반복되면 소아청소년과와 상의하세요.</li>
       </ul>
       <p className="muted" style={{ marginBottom: 0 }}>{`일반 참고 정보예요. 걱정되는 점은 담당 소아청소년과와 상담하세요. 알림 간격(현재 ${g.interval})은 설정에서 바꿀 수 있어요.`}</p></>; })() : null}</div>
   </>;
