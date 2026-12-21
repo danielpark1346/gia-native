@@ -93,6 +93,10 @@
   /* 글자 크기: --inv = 폰의 '글자 크게' 설정을 되돌리는 값(1/배율), --bigk = 큰 글씨 모드 배율. 모든 글자 크기에 --fz 가 곱해짐 */
   --inv:1; --bigk:1; --fz:calc(var(--bigk)*var(--inv));
 }
+.smseg{flex:0 0 auto;display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--s3);--fz:var(--inv)}
+.smseg button{padding:7px 10px;border-radius:9px;font-size:calc(13px*var(--fz,1));font-weight:700;color:var(--sub);white-space:nowrap}
+.smseg button.on{background:var(--accent);color:#fff}
+.smseg-row{cursor:default}
 .smsw{flex:0 0 auto;width:46px;height:28px;border-radius:999px;background:var(--s3);border:1px solid var(--line2);position:relative;transition:background .15s}
 .smsw i{position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .15s}
 .smsw.on{background:var(--accent);border-color:var(--accent)}
@@ -112,6 +116,8 @@ html.light .xr-top{background:rgba(250,247,242,.96)}
 html.light .filt button.on{color:#fff}html.light .filt button.on small{color:#d8d0c8}
 html.light .hl,html.light .mention{color:#2F6FD6}
 html.light .toast{background:#2A2521;color:#fff}
+/* 라이트 테마: 폰 맨 아래 시스템 버튼 줄(뒤로·홈) 자리는 검게 → 흰 버튼이 잘 보이게 */
+html.light body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:var(--safe-b);background:#000;z-index:9999;pointer-events:none}
 html.light body.boy{ --accent:#1F78E8; --accent2:#1B66C9; --soft:rgba(31,120,232,.12); }
 /* 남아 = 파랑 (앱 전체 강조색까지 전환) */
 body.boy{
@@ -1498,7 +1504,7 @@ span.av-s{display:inline-grid}
 <span id="viewerSlot" style="display:contents"><div id="viewer" class="viewer hidden"><div class="viewer-box" id="viewerBox"></div><div id="viewerNav"></div><div class="viewer-bar"><button id="viewerSave">⬇ 저장</button><button id="viewerShare"><svg class="i" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-4px;width:18px;height:18px;margin-right:5px"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4"/></svg>공유</button></div><button id="viewerX" class="viewer-x">✕</button></div></span>
 
 <span id="toastSlot" style="display:contents"></span><span id="appEnvSlot" hidden></span><span id="layerSlot" style="display:contents"></span>
-<script type="module" src="react/gia-react.js?v=gia-v389"></script>
+<script type="module" src="react/gia-react.js?v=gia-v392"></script>
 <script>
 // React 화면 파일을 못 불러왔으면 빈 화면 대신 안내 (앱 OTA는 '정상 실행' 신호를 안 보내서 이전 버전으로 자동 되돌아감)
 // 화면 파일(모듈)은 문서를 다 읽은 뒤 실행되므로, 확인도 그 뒤(DOMContentLoaded)에 함
@@ -1510,6 +1516,6 @@ document.addEventListener('DOMContentLoaded', () => {
   document.body.appendChild(d);
 });
 </script>
-<script defer src="host.js?v=gia-v389"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
+<script defer src="host.js?v=gia-v392"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
 </body>
 </html>
