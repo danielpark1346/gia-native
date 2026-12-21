@@ -134,7 +134,8 @@ function Baby({ m }) {
 /* ----- 가족 초대 (번호) ----- */
 function InviteRow({ i, chonOpts, sideOpts, reload }) {
   const act = useActions();
-  const [label, setLabel] = useState(i.label || ''), [chon, setChon] = useState(String(i.chon)), [side, setSide] = useState(i.side === 'M' ? 'M' : 'P');
+  const [label, setLabel] = useState(i.label || ''), [chon, setChon] = useState(i.chon === 0 ? (i.kind === 'mom' ? '0m' : i.kind === 'dad' ? '0d' : '0') : String(i.chon)), [side, setSide] = useState(i.side === 'M' ? 'M' : 'P');
+  const opts = chon === '0' ? [{ v: '0', t: '엄마·아빠 (엄마/아빠를 골라주세요)' }, ...chonOpts] : chonOpts;
   return (
     <div className="inv" data-p={i.phone}>
       <div className="grow">
@@ -145,9 +146,9 @@ function InviteRow({ i, chonOpts, sideOpts, reload }) {
         {i.self ? <small>{i.chonName}</small> : (
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
             <select data-a="chon" style={{ padding: '5px 30px 5px 8px', fontSize: 'calc(16px*var(--fz,1))', width: 'auto', maxWidth: '100%' }} value={chon}
-              onChange={e => { setChon(e.target.value); act.inviteScope(i.phone, +e.target.value, side); }}>{chonOpts.map(o => <Opt key={o.v} v={o.v} t={o.t} />)}</select>
-            {chon !== '0' ? <select data-a="side" style={{ padding: '5px 30px 5px 8px', fontSize: 'calc(16px*var(--fz,1))', width: 'auto', maxWidth: '100%' }} value={side}
-              onChange={e => { setSide(e.target.value); act.inviteScope(i.phone, +chon, e.target.value); }}>{sideOpts.map(o => <Opt key={o.v} v={o.v} t={o.t} />)}</select> : null}
+              onChange={e => { setChon(e.target.value); act.inviteScope(i.phone, e.target.value, side); }}>{opts.map(o => <Opt key={o.v} v={o.v} t={o.t} />)}</select>
+            {chon[0] !== '0' || chon.length > 2 ? <select data-a="side" style={{ padding: '5px 30px 5px 8px', fontSize: 'calc(16px*var(--fz,1))', width: 'auto', maxWidth: '100%' }} value={side}
+              onChange={e => { setSide(e.target.value); act.inviteScope(i.phone, chon, e.target.value); }}>{sideOpts.map(o => <Opt key={o.v} v={o.v} t={o.t} />)}</select> : null}
           </div>)}
       </div>
       <button data-a="share" onClick={() => act.shareInvite(i.phone)}>초대 보내기</button>
@@ -161,7 +162,7 @@ function Invite({ m }) {
   const [list, setList] = useState(null);
   const reload = () => act.loadInvites().then(setList);
   useEffect(() => { reload(); }, []);
-  const ex = m.chonInfo.find(c => String(c.v) === chon);
+  const isPar = chon === '0m' || chon === '0d', ex = m.chonInfo.find(c => String(c.v) === (isPar ? '0' : chon));
   return (
     <>
       <BackHead title="💌 가족 초대" />
@@ -174,7 +175,7 @@ function Invite({ m }) {
         <label>공개 단계 (볼 수 있는 사진이 달라져요)</label>
         <select id="iChon" value={chon} onChange={e => setChon(e.target.value)}>{m.chonOpts.map(o => <Opt key={o.v} v={o.v} t={o.t} />)}</select>
         <p className="muted" id="iChonEx" style={{ margin: '6px 2px 0' }}>{ex ? `예) ${ex.ex}` : ''}</p>
-        <div id="iSideBox" style={chon === '0' ? { display: 'none' } : undefined}>
+        <div id="iSideBox" style={isPar ? { display: 'none' } : undefined}>
           <label>아빠쪽 / 엄마쪽</label>
           <select id="iSide" value={side} onChange={e => setSide(e.target.value)}>{m.sideOpts.map(o => <Opt key={o.v} v={o.v} t={o.t} />)}</select>
           <p className="muted" style={{ margin: '6px 2px 0', fontSize: 'calc(12px*var(--fz,1))' }}>아빠쪽·엄마쪽으로 나누면, 공개 범위에서 "아빠쪽만/엄마쪽만"을 고를 수 있고 친가·외가 대화방도 자동으로 생겨요.</p>
@@ -185,7 +186,7 @@ function Invite({ m }) {
             <p className="muted">가까울수록(엄마·아빠 → 가족 → 친척 → 친구) 더 많은 사진을 봐요. 엄마·아빠는 관리자예요.</p>
           </div></details>
         <button className="ghost" id="iAdd" style={{ width: '100%', marginTop: 8 }} onClick={async () => {
-          const ok = await act.addInvite(phone, label.trim() || null, +chon, +chon === 0 ? 'B' : (side || 'B'));
+          const ok = await act.addInvite(phone, label.trim() || null, chon, isPar ? 'B' : (side || 'B'));
           if (ok) { setPhone(''); setLabel(''); reload(); } }}>초대 명단에 추가</button>
         <div id="invList" style={{ marginTop: 6 }}>
           {(list || []).map(i => <InviteRow key={i.phone + ':' + i.chon + ':' + i.side} i={i} chonOpts={m.chonOpts} sideOpts={m.sideOpts} reload={reload} />)}

@@ -10,6 +10,7 @@
   "createRoom": ".rpc('create_room', a0)",
   "myChatConsents": ".rpc('my_chat_consents')",
   "setParentKind": ".rpc('set_parent_kind', a0)",
+  "setMemberKind": ".rpc('set_member_kind', a0)",
   "chatAnswer": ".rpc('chat_answer', a0)",
   "readNotisSection": ".rpc('read_notis_section', a0)",
   "claimMyMemberships": ".rpc('claim_my_memberships')",

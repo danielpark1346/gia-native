@@ -105,23 +105,52 @@ DIFF create-go
       R: older="010-0000-0000" type="tel"><button class="ghost" id="obPick" style="flex: 0 0 auto; padding: 0px 14px; font-size: calc(20px*var(--fz,1));" title="연락처에서 불러오기" type="button">📇</button></div><div class="row" style="margin-top: 6px;"><input id="obLabel" placeholder="관계·호칭 (예: 외할머니)"></div><label style="margin-top: 8p
     log at 283
       O: from:members', 'members.select(["*"])', 'members.eq(["user_id","u-new"])', 'members.eq(["family_id","fnew"])', 'rpc:set_nickname:{"p_nickname":"지아아빠","p_real_name":"박지훈"}', 'rpc:add_baby:{"p_first":"하준","p_surname":null,"p_gender":"M","p_birth":null,"p_feed_interval_min":180}']
-      R: from:members', 'members.select(["*"])', 'members.eq(["user_id","u-new"])', 'members.eq(["family_id","fnew"])', 'rpc:set_consents:{"p_terms":true,"p_privacy":true,"p_marketing":false}', 'rpc:set_nickname:{"p_nickname":"지아아빠","p_real_name":"박지훈"}', 'rpc:add_baby:{"p_first":"하준","p_surname":null,"p_gender":"M","p_birth":n
+      R: from:members', 'members.select(["*"])', 'members.eq(["user_id","u-new"])', 'members.eq(["family_id","fnew"])', 'rpc:set_consents:{"p_terms":true,"p_privacy":true,"p_marketing":false}', 'rpc:set_nickname:{"p_nickname":"지아아빠","p_real_name":"박지훈"}', 'rpc:set_parent_kind:{"p_kind":"dad"}', 'rpc:add_baby:{"p_first":"하준","p_
 DIFF i-empty
     dom at 517
       O: older="010-0000-0000" type="tel"><button class="ghost" id="obPick" style="flex: 0 0 auto; padding: 0px 14px; font-size: 20px;" title="연락처에서 불러오기" type="button">📇</button></div><div class="row" style="margin-top: 6px;"><input id="obLabel" placeholder="관계·호칭 (예: 외할머니)"></div><label style="margin-top: 8px;">공개 단계 <span cl
       R: older="010-0000-0000" type="tel"><button class="ghost" id="obPick" style="flex: 0 0 auto; padding: 0px 14px; font-size: calc(20px*var(--fz,1));" title="연락처에서 불러오기" type="button">📇</button></div><div class="row" style="margin-top: 6px;"><input id="obLabel" placeholder="관계·호칭 (예: 외할머니)"></div><label style="margin-top: 8p
 DIFF i-parent
-    dom at 517
-      O: older="010-0000-0000" type="tel"><button class="ghost" id="obPick" style="flex: 0 0 auto; padding: 0px 14px; font-size: 20px;" title="연락처에서 불러오기" type="button">📇</button></div><div class="row" style="margin-top: 6px;"><input id="obLabel" placeholder="관계·호칭 (예: 외할머니)"></div><label style="margin-top: 8px;">공개 단계 <span cl
-      R: older="010-0000-0000" type="tel"><button class="ghost" id="obPick" style="flex: 0 0 auto; padding: 0px 14px; font-size: calc(20px*var(--fz,1));" title="연락처에서 불러오기" type="button">📇</button></div><div class="row" style="margin-top: 6px;"><input id="obLabel" placeholder="관계·호칭 (예: 외할머니)"></div><label style="margin-top: 8p
+    ERR at 0
+      O: None
+      R: Page.select_option: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator("#obChon")
+    - locator resolved to <select id="obChon">…</select>
+  - attempting select option action
+    2 × waiting 
+    app at 0
+      O: app-hidden
+      R: None
+    boy at 0
+      O: False
+      R: None
+    cur at 0
+      O: invite
+      R: None
+    dom at 0
+      O: <section class="screen" id="s-invite"><div class="gate"><div class="hero">👨‍👩‍👧</div><h1>가족을 초대해요</h1><p>초대할 가족의 전화번호를 등록해주세요.<br>초대받은 가족은 <b>본인 번호 인증</b>으로 입장해요.<br><span class="muted">나중에 설정에서도 할 수 
+      R: None
+    log at 0
+      O: []
+      R: None
+    modal at 0
+      O: -
+      R: None
 DIFF i-add
     dom at 517
       O: older="010-0000-0000" type="tel"><button class="ghost" id="obPick" style="flex: 0 0 auto; padding: 0px 14px; font-size: 20px;" title="연락처에서 불러오기" type="button">📇</button></div><div class="row" style="margin-top: 6px;"><input id="obLabel" placeholder="관계·호칭 (예: 외할머니)"></div><label style="margin-top: 8px;">공개 단계 <span cl
       R: older="010-0000-0000" type="tel"><button class="ghost" id="obPick" style="flex: 0 0 auto; padding: 0px 14px; font-size: calc(20px*var(--fz,1));" title="연락처에서 불러오기" type="button">📇</button></div><div class="row" style="margin-top: 6px;"><input id="obLabel" placeholder="관계·호칭 (예: 외할머니)"></div><label style="margin-top: 8p
+    log at 105
+      O: ['from:invites', 'invites.upsert([{"phone":"01033334444","label":"엄마","chon":2,"side":"P","role":"family"}])']
+      R: ['from:invites', 'invites.upsert([{"phone":"01033334444","label":"엄마","chon":2,"side":"P","role":"family","parent_kind":null}])']
 DIFF i-add2
     dom at 517
       O: older="010-0000-0000" type="tel"><button class="ghost" id="obPick" style="flex: 0 0 auto; padding: 0px 14px; font-size: 20px;" title="연락처에서 불러오기" type="button">📇</button></div><div class="row" style="margin-top: 6px;"><input id="obLabel" placeholder="관계·호칭 (예: 외할머니)"></div><label style="margin-top: 8px;">공개 단계 <span cl
       R: older="010-0000-0000" type="tel"><button class="ghost" id="obPick" style="flex: 0 0 auto; padding: 0px 14px; font-size: calc(20px*var(--fz,1));" title="연락처에서 불러오기" type="button">📇</button></div><div class="row" style="margin-top: 6px;"><input id="obLabel" placeholder="관계·호칭 (예: 외할머니)"></div><label style="margin-top: 8p
+    log at 107
+      O: ['from:invites', 'invites.upsert([{"phone":"01055556666","label":"외할머니","chon":2,"side":"M","role":"family"}])']
+      R: ['from:invites', 'invites.upsert([{"phone":"01055556666","label":"외할머니","chon":2,"side":"M","role":"family","parent_kind":null}])']
 DIFF i-dup
     dom at 517
       O: older="010-0000-0000" type="tel"><button class="ghost" id="obPick" style="flex: 0 0 auto; padding: 0px 14px; font-size: 20px;" title="연락처에서 불러오기" type="button">📇</button></div><div class="row" style="margin-top: 6px;"><input id="obLabel" placeholder="관계·호칭 (예: 외할머니)"></div><label style="margin-top: 8px;">공개 단계 <span cl

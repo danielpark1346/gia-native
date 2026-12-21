@@ -1,69 +1,49 @@
-dom:menu DIFF 1945 2615
-  orig : /span></button><button class=smrow id=mNoti><span class=smic>🔔</span><span class=smtx><b>알림 설정</b></span><span class=smar>›</span></button><button class=smrow id=mBlocks><span class=smic>🚫</span><span class=smtx><b>차단 목록</b></span><span class=smar>›</span></button><button class=smrow id=mInstall><sp
-  react: /span></button><button class=smrow id=mNoti><span class=smic>🔔</span><span class=smtx><b>알림 설정</b></span><span class=smar>›</span></button><div class=smrow smseg-row id=mBig><span class=smic>🔠</span><span class=smtx><b>글자 크기</b><small>글과 댓글·대화</small></span><span class=smseg role=radiogroup><button 
-form:menu SAME 0 0
-dom:babies DIFF 3856 3892
-  orig : 4px;border-radius:50%;object-fit:cover;flex:00auto;></img><span class=smtx><b>지아<span class=muted style=ar=0.0000;font-weight:400;font-size:12px;>· 보는 중</span></b><small>여아 · 2026-12-08</small></span><span class=smar>›</span></button><button class=smrow data-bid=b2 type=button><img src=data:image/sv
-  react: 4px;border-radius:50%;object-fit:cover;flex:00auto;></img><span class=smtx><b>지아<span class=muted style=ar=0.0000;font-weight:400;font-size:calc(12px*var(--fz,1));>· 보는 중</span></b><small>여아 · 2026-12-08</small></span><span class=smar>›</span></button><button class=smrow data-bid=b2 type=button><img
-form:babies SAME 0 0
-dom:baby:b1 DIFF 2933 2991
-  orig : flex:110%;>👶 지아</h3><button data-close=>✕</button></div><div class=sec><label>성별<span class=muted style=ar=0.0000;font-weight:400;font-size:12px;>· 선택 시 앱 테마색</span></label><div class=segpick id=fGender><button class=spk boy data-g=M type=button>👦 남아</button><button class=spk girl on data-g=F type=b
-  react: flex:110%;>👶 지아</h3><button data-close=>✕</button></div><div class=sec><label>성별<span class=muted style=ar=0.0000;font-weight:400;font-size:calc(12px*var(--fz,1));>· 선택 시 앱 테마색</span></label><div class=segpick id=fGender><button class=spk boy data-g=M type=button>👦 남아</button><button class=spk girl 
-form:baby:b1 SAME 59 59
-dom:baby:b2 DIFF 2933 2991
-  orig : flex:110%;>👶 하윤</h3><button data-close=>✕</button></div><div class=sec><label>성별<span class=muted style=ar=0.0000;font-weight:400;font-size:12px;>· 선택 시 앱 테마색</span></label><div class=segpick id=fGender><button class=spk boy on data-g=M type=button>👦 남아</button><button class=spk girl data-g=F type=b
-  react: flex:110%;>👶 하윤</h3><button data-close=>✕</button></div><div class=sec><label>성별<span class=muted style=ar=0.0000;font-weight:400;font-size:calc(12px*var(--fz,1));>· 선택 시 앱 테마색</span></label><div class=segpick id=fGender><button class=spk boy on data-g=M type=button>👦 남아</button><button class=spk gi
-form:baby:b2 SAME 49 49
-dom:baby:new DIFF 2833 2891
-  orig : x:110%;>👶 아기 추가</h3><button data-close=>✕</button></div><div class=sec><label>성별<span class=muted style=ar=0.0000;font-weight:400;font-size:12px;>· 선택 시 앱 테마색</span></label><div class=segpick id=fGender><button class=spk boy data-g=M type=button>👦 남아</button><button class=spk girl data-g=F type=butt
-  react: x:110%;>👶 아기 추가</h3><button data-close=>✕</button></div><div class=sec><label>성별<span class=muted style=ar=0.0000;font-weight:400;font-size:calc(12px*var(--fz,1));>· 선택 시 앱 테마색</span></label><div class=segpick id=fGender><button class=spk boy data-g=M type=button>👦 남아</button><button class=spk girl 
-form:baby:new SAME 46 46
-dom:invite DIFF 3579 3582
-  orig : 한 사람만 들어올 수 있어요. 초대받은 가족은 본인 번호 인증으로 입장해요.</p><div class=row><input id=iPhone inputmode=numeric placeholder=010-0000-0000 type=tel></input><button class=ghost id=iPick style=ar=0.0000;flex:00auto;padding:0px14px;font-size:20px;display:none; title=연락처에서 불러오기 type=button>📇</button></div><div class=row
-  react: 한 사람만 들어올 수 있어요. 초대받은 가족은 본인 번호 인증으로 입장해요.</p><div class=row><input id=iPhone inputmode=numeric placeholder=010-0000-0000 type=tel></input></div><div class=row style=ar=0.0000;margin-top:6px;><input id=iLabel placeholder=관계·호칭 (예: 외할머니)></input></div><label>공개 단계 (볼 수 있는 사진이 달라져요)</label><select id=
-form:invite SAME 98 98
-dom:invitecode DIFF 2009 2099
-  orig : utton><h3 style=ar=0.0000;flex:110%;>🔗 초대코드</h3><button data-close=>✕</button></div><div class=sec><p class=muted style=ar=0.0000;font-size:13px;line-height:1.6;>번호를 하나하나 넣지 않아도 돼요. 아래에서<b>사이·쪽</b>을 고르고 코드를 발급해 전해주면, 받은 사람은 번호 인증 후<b>코드만 입력</b>하면 바로 그 권한으로 들어와요.</p><label>공개 단계<span class=muted styl
-  react: utton><h3 style=ar=0.0000;flex:110%;>🔗 초대코드</h3><button data-close=>✕</button></div><div class=sec><p class=muted style=ar=0.0000;font-size:calc(13px*var(--fz,1));line-height:1.6;>번호를 하나하나 넣지 않아도 돼요. 아래에서<b>사이·쪽</b>을 고르고 코드를 발급해 전해주면, 받은 사람은 번호 인증 후<b>코드만 입력</b>하면 바로 그 권한으로 들어와요.</p><label>공개 단계<spa
-form:invitecode SAME 30 30
-dom:broadcast DIFF 985 1039
-  orig : ton><h3 style=ar=0.0000;flex:110%;>📢 공지 보내기</h3><button data-close=>✕</button></div><div class=sec><p class=muted style=ar=0.0000;font-size:13px;line-height:1.6;>알림을 켠(소식·이벤트 수신 동의)<b>모든 사용자</b>에게 푸시 공지를 보내요. 공동구매·이벤트 안내에 사용하세요.</p><label>제목</label><input id=bcTitle maxlength=40 placeholder=예: 🧦 겨울 
-  react: ton><h3 style=ar=0.0000;flex:110%;>📢 공지 보내기</h3><button data-close=>✕</button></div><div class=sec><p class=muted style=ar=0.0000;font-size:calc(13px*var(--fz,1));line-height:1.6;>알림을 켠(소식·이벤트 수신 동의)<b>모든 사용자</b>에게 푸시 공지를 보내요. 공동구매·이벤트 안내에 사용하세요.</p><label>제목</label><input id=bcTitle maxlength=40 pl
-form:broadcast SAME 27 27
-dom:blocks SAME 450 450
-form:blocks SAME 0 0
-dom:install SAME 276 276
-form:install SAME 0 0
-boyClass | False | False
-sideHidden | none | none
-bcErr | 제목을 입력해주세요. | 제목을 입력해주세요.
-errors | [] | []
-log same: False
- ≠ toast:가족 · 엄마쪽(으)로 바꿨어요                                                       from:messages
- ≠ == scope @💌 가족 초대                                                             messages.select(["id"])
- ≠ shareInvite:01055556666                                                       messages.select.eq(["room","family"])
- ≠ from:invites                                                                  messages.select.eq.lt(["id",100])
- ≠ invites.delete([])                                                            messages.select.eq.lt.limit([1])
- ≠ invites.delete.eq(["phone","01099998888"])                                    toast:가족 · 엄마쪽(으)로 바꿨어요
- ≠ from:invites                                                                  == scope @💌 가족 초대
- ≠ invites.select(["*"])                                                         shareInvite:01055556666
- ≠ toast:초대를 삭제했어요                                                               from:invites
- ≠ == deleted @💌 가족 초대                                                           invites.delete([])
- ≠ rpc:list_invite_codes:{}                                                      invites.delete.eq(["phone","01099998888"])
- ≠ rpc:issue_invite_code:{"p_chon":2,"p_side":"M","p_label":"고모"}                toast:초대를 삭제했어요
- ≠ toast:코드 NEW123 발급·복사됨 (친척 · 엄마쪽),3500                                        from:invites
- ≠ rpc:list_invite_codes:{}                                                      invites.select(["*"])
- ≠ == issued @🔗 초대코드                                                             == deleted @💌 가족 초대
- ≠ rpc:revoke_invite_code:{"p_code":"Q7XK21"}                                    rpc:list_invite_codes:{}
- ≠ rpc:list_invite_codes:{}                                                      rpc:issue_invite_code:{"p_chon":2,"p_side":"M","p_label":"고모"}
- ≠ == revoked @🔗 초대코드                                                            toast:코드 NEW123 발급·복사됨 (친척 · 엄마쪽),3500
- ≠ rpc:send_broadcast:{"p_title":"공지","p_body":"내용","p_url":"./"}                rpc:list_invite_codes:{}
- ≠ toast:공지를 보냈어요 📢,3000                                                         == issued @🔗 초대코드
- ≠ == broadcast @⚙️ 설정                                                           rpc:revoke_invite_code:{"p_code":"Q7XK21"}
- ≠ rpc:unblock_user:{"p_phone":"01077778888"}                                    rpc:list_invite_codes:{}
- ≠ == unblocked @🚫 차단 목록                                                         == revoked @🔗 초대코드
- ≠ ∅                                                                             rpc:send_broadcast:{"p_title":"공지","p_body":"내용","p_url":"./"}
- ≠ ∅                                                                             toast:공지를 보냈어요 📢,3000
- ≠ ∅                                                                             == broadcast @⚙️ 설정
- ≠ ∅                                                                             rpc:unblock_user:{"p_phone":"01077778888"}
- ≠ ∅                                                                             == unblocked @🚫 차단 목록
+Traceback (most recent call last):
+  File "/tmp/rtest_set.py", line 59, in <module>
+    pg.select_option('#iChon', '0'); out['sideHidden'] = pg.evaluate("() => getComputedStyle(document.getElementById('iSideBox')).display")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/site-packages/playwright/sync_api/_generated.py", line 12333, in select_option
+    self._sync(
+    ~~~~~~~~~~^
+        self._impl_obj.select_option(
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<9 lines>...
+        )
+        ^
+    )
+    ^
+  File "/usr/local/lib/python3.13/site-packages/playwright/_impl/_sync_base.py", line 115, in _sync
+    return task.result()
+           ~~~~~~~~~~~^^
+  File "/usr/local/lib/python3.13/site-packages/playwright/_impl/_page.py", line 1085, in select_option
+    return await self._main_frame.select_option(**params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/site-packages/playwright/_impl/_frame.py", line 815, in select_option
+    return await self._channel.send("selectOption", self._timeout, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/site-packages/playwright/_impl/_connection.py", line 76, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+    )
+    ^
+  File "/usr/local/lib/python3.13/site-packages/playwright/_impl/_connection.py", line 632, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.TimeoutError: Page.select_option: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator("#iChon")
+    - locator resolved to <select id="iChon">…</select>
+  - attempting select option action
+    2 × waiting for element to be visible and enabled
+      - did not find some options
+    - retrying select option action
+    - waiting 20ms
+    2 × waiting for element to be visible and enabled
+      - did not find some options
+    - retrying select option action
+      - waiting 100ms
+    60 × waiting for element to be visible and enabled
+       - did not find some options
+     - retrying select option action
+       - waiting 500ms
+

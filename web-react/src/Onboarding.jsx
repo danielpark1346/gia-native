@@ -237,7 +237,7 @@ function Invite({ cur, n }) {
     const phone = onlyDigits(phoneRef.current && phoneRef.current.value); setErr('');
     if (phone.length < 10) { setErr('전화번호를 정확히 입력해주세요.'); return; }
     if (list.some(x => x.phone === phone)) { setErr('이미 추가된 번호예요.'); return; }
-    const c = +chon || 2, row = { phone, label: label.trim() || null, chon: c, side: c === 0 ? 'B' : (side || 'B') };
+    const par = chon === '0m' || chon === '0d', c = par ? 0 : (+chon || 2), row = { phone, label: label.trim() || null, chon: c, side: c === 0 ? 'B' : (side || 'B'), kind: par ? (chon === '0m' ? 'mom' : 'dad') : null };
     const e = await act.addInvite(row); if (e) { setErr('추가 실패: ' + e); return; }
     setList(l => [...l, row]); if (phoneRef.current) phoneRef.current.value = ''; setLabel('');
   };
@@ -251,11 +251,11 @@ function Invite({ cur, n }) {
       <div className="row"><input id="obPhone" type="tel" inputMode="numeric" placeholder="010-0000-0000" ref={phoneRef} /><button type="button" className="ghost" id="obPick" title="연락처에서 불러오기" style={{ flex: '0 0 auto', padding: '0 14px', fontSize: 'calc(20px*var(--fz,1))' }} onClick={pick}>📇</button></div>
       <div className="row" style={{ marginTop: 6 }}><input id="obLabel" placeholder="관계·호칭 (예: 외할머니)" value={label} onChange={e => setLabel(e.target.value)} /></div>
       <label style={{ marginTop: 8 }}>공개 단계 <span className="muted" style={{ fontWeight: 400, fontSize: 'calc(12px*var(--fz,1))' }}>(볼 수 있는 사진 범위)</span></label>
-      <select id="obChon" value={chon} onChange={e => setChon(e.target.value)}><option value="0">💑 엄마·아빠 (배우자 · 관리자)</option><option value="1">가족 (가장 가까운 가족)</option><option value="2">친척 (할머니·삼촌 등)</option><option value="99">친구 (모두 공개)</option></select>
-      <div id="obSideBox" style={{ marginTop: 6, ...(+chon === 0 ? { display: 'none' } : {}) }}><label>아빠쪽 / 엄마쪽</label>
+      <select id="obChon" value={chon} onChange={e => setChon(e.target.value)}><option value="0m">👩 엄마 (배우자 · 관리자)</option><option value="0d">👨 아빠 (배우자 · 관리자)</option><option value="1">가족 (가장 가까운 가족)</option><option value="2">친척 (할머니·삼촌 등)</option><option value="99">친구 (모두 공개)</option></select>
+      <div id="obSideBox" style={{ marginTop: 6, ...(chon === '0m' || chon === '0d' ? { display: 'none' } : {}) }}><label>아빠쪽 / 엄마쪽</label>
         <select id="obSide" value={side} onChange={e => setSide(e.target.value)}><option value="P">👨 아빠쪽</option><option value="M">👩 엄마쪽</option></select></div>
       <button type="button" className="ghost" id="obAdd" style={{ width: '100%', marginTop: 8 }} onClick={add}>＋ 초대 명단에 추가</button>
-      <div id="obList" className="ob-list">{list.map((x, i) => <div key={x.phone} className="ob-row"><b>{x.label || act.fmtPhone(x.phone)}</b><small>{act.fmtPhone(x.phone)} · {act.chonName(x.chon)}{x.chon === 0 ? '' : ' · ' + sideL(x.side)}</small>
+      <div id="obList" className="ob-list">{list.map((x, i) => <div key={x.phone} className="ob-row"><b>{x.label || act.fmtPhone(x.phone)}</b><small>{act.fmtPhone(x.phone)} · {x.chon === 0 && x.kind ? (x.kind === 'mom' ? '엄마' : '아빠') : act.chonName(x.chon)}{x.chon === 0 ? '' : ' · ' + sideL(x.side)}</small>
         <button type="button" data-rm={i} onClick={async () => { await act.rmInvite(x.phone); setList(l => l.filter(y => y !== x)); }}>✕</button></div>)}</div>
       <div className="err" id="obErr">{err}</div>
       <button type="button" className="primary" id="obDone" style={{ marginTop: 12 }} onClick={() => act.finish()}>시작하기</button>

@@ -109,7 +109,7 @@ const SCREEN_ACT = {
   addBaby: cb => openOnbBabyModal(cb),
   createFamily: async f => { try { await createFamilyFlow(f); SCR.inviteN++; show('invite'); return null; } catch (err) { return { error: String(err.message || err) }; } },
   addInvite: async v => { const { error } = await DB.invites.upsert(
-    { phone: v.phone, label: v.label, chon: v.chon, side: v.side, role: v.chon === 0 ? 'parent' : 'family' }
+    { phone: v.phone, label: v.label, chon: v.chon, side: v.side, role: v.chon === 0 ? 'parent' : 'family', parent_kind: v.chon === 0 ? (v.kind || null) : null }
   ); return error ? error.message : null; },
   rmInvite: async phone => { try { await DB.invites.deleteByPhoneFamilyId(phone, S.me.family_id); } catch (e) {} },
   pickContact: () => pickContactData(),

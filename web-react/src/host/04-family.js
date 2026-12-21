@@ -360,7 +360,10 @@ async function reactSettings(page, arg) {
   const standalone = isNativeApp || matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const parent = isParent();
   const nav = (p, a) => settingsNav(p, a);
-  const chonOptsM = CHON_ASSIGN.map(c => ({ v: String(c), t: CHON[c].n }));
+  // 엄마·아빠는 '엄마' / '아빠'로 따로 고름 (값 '0m' / '0d'). 내가 아빠면 엄마가 먼저 나옴
+  const _pk = S.me && S.me.parent_kind === 'mom' ? [['0d', '👨 아빠 (배우자 · 관리자)'], ['0m', '👩 엄마 (배우자 · 관리자)']] : [['0m', '👩 엄마 (배우자 · 관리자)'], ['0d', '👨 아빠 (배우자 · 관리자)']];
+  const chonOptsM = CHON_ASSIGN.flatMap(c => c === 0 ? _pk.map(([v, t]) => ({ v, t })) : [{ v: String(c), t: CHON[c].n }]);
+  const chonParse = v => { const s = String(v); return { chon: s[0] === '0' && s.length <= 2 ? 0 : +s, kind: s === '0m' ? 'mom' : s === '0d' ? 'dad' : null }; };
   const sideOptsM = [{ v: 'P', t: '👨 아빠쪽' }, { v: 'M', t: '👩 엄마쪽' }];
   const sideLabel = s => s === 'M' ? '엄마쪽' : '아빠쪽';
   const A = { nav, back: () => nav('menu') };
@@ -424,9 +427,10 @@ async function reactSettings(page, arg) {
       else toast('불러왔어요' + (cname ? ` · ${String(cname).trim()}` : '') + (d ? ` · ${fmtPhone(d)}` : ''));
       return { phone: d ? fmtPhone(d) : '', name: cname ? String(cname).trim() : '' };
     };
-    A.addInvite = async (phoneIn, label, chon, side) => {
+    A.addInvite = async (phoneIn, label, chonV, side) => {
       const phone = digits(phoneIn); if (!/^01\d{8,9}$/.test(phone)) { toast('휴대폰 번호를 확인해주세요'); return false; }
-      const { error } = await DB.invites.upsert({ phone, label, chon, side, role: chon === 0 ? 'parent' : 'family' });
+      const { chon, kind } = chonParse(chonV); if (chon === 0) side = 'B';
+      const { error } = await DB.invites.upsert({ phone, label, chon, side, role: chon === 0 ? 'parent' : 'family', parent_kind: chon === 0 ? kind : null });
       if (error) { toast(error.message); return false; }
       setTimeout(() => shareInvite(phone), 0); return true;
     };
@@ -435,12 +439,13 @@ async function reactSettings(page, arg) {
       const list = (data || []).slice().sort((a, b) => ((b.phone === S.me.phone) - (a.phone === S.me.phone)) || ((b.role === 'parent') - (a.role === 'parent')) || String(a.created_at || '').localeCompare(String(b.created_at || '')));
       const joined = {}; Object.values(S.members).forEach(mm => { joined[mm.phone] = mm.nickname || '입장함'; });
       return list.map(i => ({ phone: i.phone, self: i.phone === S.me.phone, label: i.label || '', title: i.label || joined[i.phone] || '이름 없음', parent: i.role === 'parent',
-        phoneText: fmtPhone(i.phone), joined: joined[i.phone] || '', chon: i.chon, side: i.side || 'B', chonName: CHON[i.chon] ? CHON[i.chon].n : '' }));
+        phoneText: fmtPhone(i.phone), joined: joined[i.phone] || '', chon: i.chon, side: i.side || 'B', kind: i.parent_kind || (personByPhone(i.phone) || {}).parent_kind || null, chonName: CHON[i.chon] ? CHON[i.chon].n : '' }));
     };
     A.inviteLabel = async (phone, label) => { const { error } = await DB.invites.updateByPhone({ label }, phone); if (error) toast(error.message); };
-    A.inviteScope = async (phone, chon, side) => { side = chon === 0 ? 'B' : (side || 'B');
+    A.inviteScope = async (phone, chonV, side) => { const { chon, kind } = chonParse(chonV); side = chon === 0 ? 'B' : (side || 'B');
       const { error } = await DB.rpc.setMemberScope({ p_phone: phone, p_chon: chon, p_side: side }); if (error) return toast(error.message);
-      await loadMembers(); renderPeople(); renderChatAll?.(); toast(`${CHON[chon].n}${chon === 0 ? '' : ' · ' + sideShort(side)}(으)로 바꿨어요`); };
+      if (chon === 0 && kind) { const r = await DB.rpc.setMemberKind({ p_phone: phone, p_kind: kind }); if (r.error) return toast(r.error.message); }
+      await loadMembers(); renderPeople(); renderChatAll?.(); toast(`${chon === 0 && kind ? (kind === 'mom' ? '엄마' : '아빠') : CHON[chon].n}${chon === 0 ? '' : ' · ' + sideShort(side)}(으)로 바꿨어요`); };
     A.shareInvite = phone => shareInvite(phone);
     A.deleteInvite = async phone => {
       const mem = Object.values(S.members).find(mm => mm.phone === phone), nm = (mem && mem.nickname) || '이 사람';
