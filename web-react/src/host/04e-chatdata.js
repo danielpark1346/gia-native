@@ -54,13 +54,14 @@ async function loadConsents() {
 }
 function myConsent(room) { if (VFAM || !S.me) return 'accepted'; const c = (S.consents || {})[room]; return (c && c[S.me.phone] && c[S.me.phone].st) || 'accepted'; }
 function isParentPhone(ph) { return Object.values(S.members).some(m => m.phone === ph && m.role === 'parent'); }
-// 바로 대화(요청 없이): 엄마·아빠끼리 / 엄마→엄마쪽 전체·아빠→아빠쪽 전체 / 같은 쪽 가족(1촌 이내)끼리와 그 가족→자기 쪽 엄마·아빠. 그 외는 요청 (서버 chat_both_parents 와 같은 규칙)
+// 바로 대화(요청 없이): 엄마·아빠끼리 / 엄마→엄마쪽 전체·아빠→아빠쪽 전체 / 같은 쪽 가족·친척→자기 쪽 엄마·아빠, 가족↔가족, 가족↔친척. 그 외는 요청 (서버 chat_both_parents 와 같은 규칙)
 function chatSideOf(m) { if (!m) return null; if (m.role !== 'parent') return m.side || null; return m.parent_kind === 'mom' ? 'M' : m.parent_kind === 'dad' ? 'P' : 'B'; }   // 엄마/아빠 구분: 프로필의 '나는 엄마/아빠' (없으면 양쪽)
 function directOK(ph) {
   const a = S.me, b = personByPhone(ph); if (!a || !b) return false;
   const sa = chatSideOf(a), sb = chatSideOf(b), same = sa === 'B' || sb === 'B' || (sa && sa === sb);
   if (a.role === 'parent') return b.role === 'parent' || same;
-  return (a.chon ?? 99) <= 1 && (b.role === 'parent' || (b.chon ?? 99) <= 1) && !!same;
+  const ca = a.chon ?? 99, cb = b.chon ?? 99;   // 같은 쪽: 가족·친척 → 엄마·아빠, 가족↔가족, 가족↔친척 (친척↔친척·친구는 요청)
+  return !!same && ca <= 2 && (b.role === 'parent' || (cb <= 2 && (ca <= 1 || cb <= 1)));
 }
 function reqWaiting(room) { const c = (S.consents || {})[room] || {}; return Object.keys(c).filter(ph => ph !== S.me.phone && c[ph].st === 'pending'); }   // 내가 보낸 요청에 아직 답 안 한 사람
 // 아직 시작 안 한 1:1 → 첫 메시지가 '요청'이 됨
