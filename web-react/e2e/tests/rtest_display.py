@@ -9,11 +9,11 @@ with sync_playwright() as p:
     print('기본: 큰 글씨', pg.evaluate("() => bigTextOn()"), '| 테마', pg.evaluate("() => themeNow()"), '| 본문', fs('body'), '| 로고', fs('.wordmark'), '| 아래 탭', fs('#tabs button span'))
     pg.screenshot(path='/tmp/disp_dark.png')
     pg.evaluate("() => openSettings()"); pg.wait_for_timeout(500)
-    print('설정 줄:', pg.evaluate("() => ['mBig0','mBig1','mBig2','mLight'].map(i => document.getElementById(i) ? i + '=' + document.getElementById(i).getAttribute('aria-checked') : i + ' 없음').join(' ')"))
+    print('설정 줄:', pg.evaluate("() => ['mBig0','mBig1','mBig2','mThemeLight','mThemeDark'].map(i => document.getElementById(i) ? i + '=' + document.getElementById(i).getAttribute('aria-checked') : i + ' 없음').join(' ')"))
     for i, nm in ((1, '크게'), (2, '더 크게')):
         pg.click('#mBig%d' % i); pg.wait_for_timeout(200)
         print(nm + ':', pg.evaluate("i => document.getElementById('mBig' + i).getAttribute('aria-checked')", i), '| 본문', fs('body'), '| 로고', fs('.wordmark'), '| 아래 탭', fs('#tabs button span'))
-    pg.click('#mLight'); pg.wait_for_timeout(200)
+    pg.click('#mThemeLight'); pg.wait_for_timeout(200)
     print('밝은 화면 켬:', pg.evaluate("() => document.documentElement.classList.contains('light')"), '| 배경', pg.evaluate("() => getComputedStyle(document.body).backgroundColor"))
     pg.screenshot(path='/tmp/disp_set.png')
     pg.evaluate("() => closeModal()"); pg.wait_for_timeout(300); pg.screenshot(path='/tmp/disp_light_big.png')
