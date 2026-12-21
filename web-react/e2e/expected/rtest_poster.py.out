@@ -1,0 +1,5 @@
+  upload <나>/posters/p21-poster.jpg image/jpeg 160B
+  rpc u/p21.jpg -> <나>/posters/p21-poster.jpg
+썸네일 저장됨: <나>/posters/p21-poster.jpg | 세 번째 호출 추가 작업: 0
+훅 연결: function
+errors []

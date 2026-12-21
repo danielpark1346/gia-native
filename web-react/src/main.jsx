@@ -141,7 +141,7 @@ export { setProfileOpener } from './profile.js';
 export { parseHash } from './Frame.jsx';
 export { runBack } from './backstack.js';
 export { chatBottom } from './chatShared.jsx';
-export const version = 'react-56';
+export const version = 'react-57';
 export * as chatData from './data/chatSync.js';   // 채팅 데이터 계층 (host.js에서 GiaReact.chatData로 씀)
 export * as feedData from './data/feedData.js';   // 피드 데이터 계층
 export * as familyData from './data/familyData.js';   // 가족 데이터 계층
@@ -149,4 +149,5 @@ export * as storyData from './data/storyData.js';   // 스토리 데이터 계�
 export * as notiData from './data/notiData.js';   // 알림함 데이터 계층
 export * as db from './data/db/index.js';   // 서버 요청 모듈 (host.js에서 GiaReact.db.createDB로 씀)
 export * as models from './models/index.js';
+export { setFrameHook } from './frames.js';   // 썸네일 없는 영상 고치기
 export * as mediaTime from './data/mediaTime.js';   // 사진·영상 찍은 시각 읽기   // 화면 계산 모듈

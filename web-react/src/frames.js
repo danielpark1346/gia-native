@@ -70,16 +70,20 @@ function capture(src) {
 }
 
 export function cachedFrame(src) { const k = keyOf(src); return k ? (mem.get(k) || null) : null; }
+// 첫 장면을 뜨는 데 성공했을 때 알려줄 곳 (앱이 '썸네일 없는 영상'이면 서버에 진짜 썸네일로 저장 → 다음부터 모두 바로 보임)
+let onFrame = null;
+export function setFrameHook(fn) { onFrame = fn; }
+const tell = (src, d) => { try { if (onFrame && d) onFrame(src, d); } catch (_) {} };
 export function firstFrame(src) {
   const k = keyOf(src); if (!k) return Promise.resolve(null);
   if (mem.has(k)) return Promise.resolve(mem.get(k));
   if (pending.has(k)) return pending.get(k);
   const p = (async () => {
-    const saved = await idbGet(k); if (saved) { mem.set(k, saved); return saved; }
+    const saved = await idbGet(k); if (saved) { mem.set(k, saved); tell(src, saved); return saved; }
     await slot();
     try {
       const d = await capture(src);
-      if (d) { mem.set(k, d); idbPut(k, d); return d; }
+      if (d) { mem.set(k, d); idbPut(k, d); tell(src, d); return d; }
       const old = legacyGet(k); if (old) { mem.set(k, old); return old; }
       return null;
     } finally { release(); pending.delete(k); }

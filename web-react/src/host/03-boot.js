@@ -193,6 +193,7 @@ async function uploadOnbAvatar(f) {
 }
 
 async function startApp() {
+  try { GiaReact.setFrameHook && GiaReact.setFrameHook(fixMissingPoster); } catch (_) {}   // 썸네일 없는 영상 고치기 연결
   show('app');
   TAB.preload(S.tab === 'feed' ? 'today' : S.tab);   // 탭별 본체 파일: 지금 탭부터, 나머지도 바로 이어서 (화면은 공통 파일만으로 먼저 뜸)
   applyRoleUI();

@@ -49,6 +49,7 @@ export function createFeed(sb) {
       gongguTrack: (a0) => sb().rpc('gonggu_track', a0),
       pathsInUse: (a0) => sb().rpc('paths_in_use', a0),
       clearPostTaken: (a0) => sb().rpc('clear_post_taken', a0),
+      setVideoPoster: (a0) => sb().rpc('set_video_poster', a0),
       albumMonth: (a0) => sb().rpc('album_month', a0),
       amDev: () => sb().rpc('admin_ok'),
       setConsents: (a0) => sb().rpc('set_consents', a0),   // 약관·광고 수신 동의 저장(동의 시각 기록)

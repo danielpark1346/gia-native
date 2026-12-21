@@ -50,6 +50,7 @@
   "gongguTrack": ".rpc('gonggu_track', a0)",
   "pathsInUse": ".rpc('paths_in_use', a0)",
   "clearPostTaken": ".rpc('clear_post_taken', a0)",
+  "setVideoPoster": ".rpc('set_video_poster', a0)",
   "familyRoomAdd": ".rpc('family_room_add', a0)",
   "addRoomMembers": ".rpc('add_room_members', a0)",
   "clearChat": ".rpc('clear_chat', a0)",

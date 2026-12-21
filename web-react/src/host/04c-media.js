@@ -144,6 +144,32 @@ function mediaAccept() {
 async function keepTaken(orig, nf) { if (!nf || !orig) return nf; try { nf._takenAt = orig._takenAt ?? await GiaReact.mediaTime.captureTime(orig); nf._loc = orig._loc !== undefined ? orig._loc : await GiaReact.mediaTime.captureLocation(orig); } catch (_) {} return nf; }
 // 찍은 위치 { lat, lng } (없으면 빈 객체 → 그대로 펼쳐 넣음). 동네 이름은 DB 예약작업(geo_tick)이 1~2분 안에 채움
 async function locOf(f) { try { const g = f && f._loc !== undefined ? f._loc : await GiaReact.mediaTime.captureLocation(f); return g ? { lat: g.lat, lng: g.lng } : {}; } catch (_) { return {}; } }
+// 썸네일 없는 영상 고치기: 폰이 첫 장면을 떴으면 내 폴더에 올리고 서버에 '진짜 썸네일'로 저장 (한 영상에 한 번만, 한 번에 하나씩)
+// 서버(set_video_poster)는 볼 수 있는 영상의 '비어 있는' 썸네일만 채움 → 다음부터 모든 폰에서 바로 보임
+const _posterFixed = new Set();
+function _noPosterPath(path) {
+  for (const p of S.posts || []) for (const ph of p.post_photos || []) if (ph.path === path) return isVid(ph) && !ph.poster ? ph : null;
+  for (const m of S.allMsgs || []) if (m.media_path === path) return m.kind === 'video' && !m.media_poster ? m : null;
+  return null;
+}
+let _posterQ = Promise.resolve();
+function fixMissingPoster(src, dataUrl) {
+  const mm = /\/o\/([^?]+)\?e=/.exec(String(src || '')) || /\/sign\/photos\/([^?]+)/.exec(String(src || ''));
+  if (!mm || !S.me || VFAM) return;
+  const path = decodeURIComponent(mm[1]);
+  if (_posterFixed.has(path) || !_noPosterPath(path)) return;
+  _posterFixed.add(path);
+  _posterQ = _posterQ.then(async () => {
+    try {
+      const blob = await (await fetch(dataUrl)).blob();
+      const poster = `${S.me.user_id}/posters/${(path.split('/').pop() || 'v').replace(/\.[^.]+$/, '')}-poster.jpg`;
+      const { error } = await DB.storage.upload(poster, blob); if (error) throw error;
+      const r = await DB.rpc.setVideoPoster({ p_path: path, p_poster: poster }); if (r.error) throw r.error;
+      const ph = _noPosterPath(path); if (ph) { if ('poster' in ph || ph.post_id) ph.poster = poster; else ph.media_poster = poster; }
+      await signUrls([poster]).catch(() => {});
+    } catch (e) { window.giaLogError && giaLogError('media', '썸네일 고치기 실패: ' + path + ' ' + String(e && e.message || e), '', 'poster'); }
+  });
+}
 // 채팅방에서는 진행 바를 입력창 바로 위에 붙임 → 키보드가 올라오고 내려갈 때 같이 움직임(키보드 뒤로 숨지 않게)
 function placeUpProg() {
   try {
