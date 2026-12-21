@@ -163,16 +163,25 @@ function renderLullaby() {
 
 
 
-function openNewChat(pre = []) {
+// 스페이스를 섞는 단체방: 엄마·아빠는 '내가 속한 다른 스페이스 사람'도 고를 수 있음 → 고르면 이 스페이스에 친구로 초대되고, 수락하면 방에 들어옴
+async function outsidePeople() {
+  if (!isParent() || VFAM) return [];
+  try { const { data, error } = await DB.rpc.mySpacePeople(); if (error || !Array.isArray(data)) return [];
+    return data.map(o => ({ phone: o.phone, uid: null, url: '', av: o.nickname || '친구', name: o.nickname || '친구', sub: `${o.space_name || '다른'}네 스페이스 · 초대하면 우리 스페이스에 친구로 들어와요`, out: true })); } catch (_) { return []; }
+}
+async function openNewChat(pre = []) {
   if (!Array.isArray(pre)) pre = [];
-  return openReactSheet('newChat', { key: 'nc' + Date.now(), pre, people: pickPeople() }, {
+  const outs = await outsidePeople(), outSet = new Set(outs.map(o => o.phone)), outName = ph => (outs.find(o => o.phone === ph) || {}).name || '친구';
+  return openReactSheet('newChat', { key: 'nc' + Date.now(), pre, people: pickPeople().concat(outs) }, {
     go: async (ps, name) => {
-      if (ps.length === 1) { closeModal(); openRoom(dmRoom(ps[0])); return true; }
-      const ask = ps.filter(ph => !directOK(ph)).map(ph => personByPhone(ph)?.nickname || '가족');
+      const xs = ps.filter(ph => outSet.has(ph)); ps = ps.slice();
+      if (ps.length === 1 && !xs.length) { closeModal(); openRoom(dmRoom(ps[0])); return true; }
+      if (xs.length && !confirm(`${xs.slice(0, 3).map(outName).join(', ')}${xs.length > 3 ? ` 외 ${xs.length - 3}명` : ''}님은 다른 스페이스 사람이에요.\n초대하면 ${shortName()}네 스페이스에 '친구'로 들어오고(친구 공개 게시물이 보여요), 수락하면 이 대화방에 들어와요.\n초대할까요?`)) return false;
+      const ask = ps.filter(ph => !outSet.has(ph) && !directOK(ph)).map(ph => personByPhone(ph)?.nickname || '가족');
       if (ask.length && !confirm(`${ask.slice(0, 3).join(', ')}${ask.length > 3 ? ` 외 ${ask.length - 3}명` : ''}님에게 초대 요청을 보낼까요?\n각자 허용해야 단체방에 들어와요.`)) return false;
       const { data, error } = await DB.rpc.createRoom({ p_name: name, p_phones: ps });
       if (error) { toast('만들기 실패: ' + error.message); return false; }
-      await loadRooms(); closeModal(); openRoom(data); toast('단체방을 만들었어요'); return true; } });
+      await loadRooms(); closeModal(); openRoom(data); toast(xs.length ? '단체방을 만들고 초대를 보냈어요' : '단체방을 만들었어요'); return true; } });
 }
 
 function sectionOfTab(t) { return SEC_TABS.includes(t) ? t : null; }

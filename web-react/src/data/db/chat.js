@@ -58,6 +58,7 @@ export function createChat(sb) {
       myChatConsents: () => sb().rpc('my_chat_consents'),
       setParentKind: (a0) => sb().rpc('set_parent_kind', a0),
       setMemberKind: (a0) => sb().rpc('set_member_kind', a0),
+      mySpacePeople: () => sb().rpc('my_space_people'),
       chatAnswer: (a0) => sb().rpc('chat_answer', a0),
       readNotisSection: (a0) => sb().rpc('read_notis_section', a0),
       myChatOverview: () => sb().rpc('my_chat_overview'),
