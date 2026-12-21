@@ -175,6 +175,7 @@ async function createFamilyFlow({ phone, role, real, nick, av, babies: list, mar
     // 2단계에서 정한 닉네임·실명 저장
     try { const nk = nick || (first.first + ' ' + (role === 'dad' ? '아빠' : '엄마'));
       await DB.rpc.setNickname({ p_nickname: nk, p_real_name: real || null }); if (S.me) S.me.nickname = nk; } catch (_) {}
+    try { const pk = role === 'dad' ? 'dad' : role === 'mom' ? 'mom' : null; if (pk) { await DB.rpc.setParentKind({ p_kind: pk }); if (S.me) S.me.parent_kind = pk; } } catch (_) {}
     // 2단계에서 고른 본인 프로필 사진
     if (av) { try { await uploadOnbAvatar(av); } catch (_) {} }
     // 첫 아기 사진

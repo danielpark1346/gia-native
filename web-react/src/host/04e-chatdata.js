@@ -55,7 +55,7 @@ async function loadConsents() {
 function myConsent(room) { if (VFAM || !S.me) return 'accepted'; const c = (S.consents || {})[room]; return (c && c[S.me.phone] && c[S.me.phone].st) || 'accepted'; }
 function isParentPhone(ph) { return Object.values(S.members).some(m => m.phone === ph && m.role === 'parent'); }
 // 바로 대화(요청 없이): 엄마·아빠끼리 / 엄마→엄마쪽 전체·아빠→아빠쪽 전체 / 같은 쪽 가족(1촌 이내)끼리와 그 가족→자기 쪽 엄마·아빠. 그 외는 요청 (서버 chat_both_parents 와 같은 규칙)
-function chatSideOf(m) { if (!m) return null; if (m.role !== 'parent') return m.side || null; const n = m.nickname || ''; return /엄마|맘|mom/i.test(n) ? 'M' : /아빠|파파|dad/i.test(n) ? 'P' : 'B'; }
+function chatSideOf(m) { if (!m) return null; if (m.role !== 'parent') return m.side || null; return m.parent_kind === 'mom' ? 'M' : m.parent_kind === 'dad' ? 'P' : 'B'; }   // 엄마/아빠 구분: 프로필의 '나는 엄마/아빠' (없으면 양쪽)
 function directOK(ph) {
   const a = S.me, b = personByPhone(ph); if (!a || !b) return false;
   const sa = chatSideOf(a), sb = chatSideOf(b), same = sa === 'B' || sb === 'B' || (sa && sa === sb);

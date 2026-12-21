@@ -18,7 +18,7 @@ export function createFamily(sb) {
     // 표 members
     members: {
       selectByUserIdFamilyIdOne: (a0, a1) => sb().from('members').select('*').eq('user_id', a0).eq('family_id', a1).maybeSingle(),
-      select: () => sb().from('members').select('user_id,nickname,role,chon,side,phone,avatar_path,bio,last_seen,visit_count,active_sec'),
+      select: () => sb().from('members').select('user_id,nickname,role,chon,side,phone,avatar_path,bio,last_seen,visit_count,active_sec,parent_kind'),
     },
     // 서버 함수(rpc)
     rpc: {

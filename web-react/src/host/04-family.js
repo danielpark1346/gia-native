@@ -149,8 +149,9 @@ async function toggleBlock(phone, nick) {
 }
 
 function openRename() {
-  return openReactSheet('rename', { key: 'ren', nick: S.me.nickname }, {
-    save: async v => { const { error } = await DB.rpc.setNickname({ p_nickname: v }); if (error) return error.message;
+  return openReactSheet('rename', { key: 'ren', nick: S.me.nickname, parent: S.me.role === 'parent', kind: S.me.parent_kind || '' }, {
+    save: async (v, kind) => { const { error } = await DB.rpc.setNickname({ p_nickname: v }); if (error) return error.message;
+      if (kind && kind !== (S.me.parent_kind || '')) { const r = await DB.rpc.setParentKind({ p_kind: kind }); if (r.error) return r.error.message; S.me.parent_kind = kind; }
       S.me.nickname = v; await loadMembers(); renderHeader(); renderAlbum(); renderChat(); renderDay();
       famTrack({ nickname: v, at: Date.now() }); closeModal(); toast('이름을 바꿨어요'); return null; } });
 }

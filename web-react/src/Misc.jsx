@@ -110,12 +110,16 @@ export function Rename({ m }) {
   const [err, setErr] = useState('');
   const ref = useRef(null);
   useEffect(() => { ref.current && ref.current.focus(); }, []);
-  const save = async () => { const t = v.trim(); if (!t) return; const e = await act.save(t); if (e) setErr(e); };
+  const [kind, setKind] = useState(m.kind || '');
+  const save = async () => { const t = v.trim(); if (!t) return; const e = await act.save(t, m.parent ? kind : undefined); if (e) setErr(e); };
   return (
     <>
       <H>이름 변경</H>
       <p className="muted">가족들에게 보이는 내 닉네임이에요.</p>
       <input ref={ref} id="renIn" maxLength={20} value={v} onChange={e => setV(e.target.value)} />
+      {m.parent ? <><label style={{ marginTop: 12 }}>나는</label>
+        <div className="seg" id="renKind">{[['mom', '👩 엄마'], ['dad', '👨 아빠']].map(([k, t]) => <button key={k} type="button" className={kind === k ? 'on' : undefined} onClick={() => setKind(k)}>{t}</button>)}</div>
+        <p className="muted" style={{ fontSize: 'calc(12px*var(--fz,1))', margin: '6px 2px 0' }}>엄마는 엄마쪽(외가), 아빠는 아빠쪽(친가) 가족에게 요청 없이 바로 메시지를 보낼 수 있어요.</p></> : null}
       <div className="err" id="renErr">{err}</div>
       <button className="primary" id="renOk" style={{ marginTop: 8 }} onClick={save}>저장</button>
     </>

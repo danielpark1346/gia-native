@@ -9,6 +9,7 @@
   "setGod": ".rpc('set_god', a0)",
   "createRoom": ".rpc('create_room', a0)",
   "myChatConsents": ".rpc('my_chat_consents')",
+  "setParentKind": ".rpc('set_parent_kind', a0)",
   "chatAnswer": ".rpc('chat_answer', a0)",
   "readNotisSection": ".rpc('read_notis_section', a0)",
   "claimMyMemberships": ".rpc('claim_my_memberships')",
@@ -104,7 +105,7 @@
  },
  "members": {
   "selectByUserIdFamilyIdOne": ".from('members').select('*').eq('user_id', a0).eq('family_id', a1).maybeSingle()",
-  "select": ".from('members').select('user_id,nickname,role,chon,side,phone,avatar_path,bio,last_seen,visit_count,active_sec')"
+  "select": ".from('members').select('user_id,nickname,role,chon,side,phone,avatar_path,bio,last_seen,visit_count,active_sec,parent_kind')"
  },
  "gonggu": {
   "select": ".from('gonggu').select('*').order('sort').order('created_at', { ascending: false })"
