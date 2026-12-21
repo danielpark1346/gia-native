@@ -32,7 +32,7 @@ export function Profile({ m }) {
         <button data-close="" onClick={() => act.close()}>✕</button>
       </div>
       {!m.online && m.lastSeen ? (
-        <p className="muted" style={{ fontSize: 12, margin: '-2px 2px 9px' }}>🕗 {m.lastSeen}{m.wilt ? <> · <b style={{ color: '#E8893B' }}>요즘 뜸해요</b></> : null}</p>
+        <p className="muted" style={{ fontSize: 'calc(12px*var(--fz,1))', margin: '-2px 2px 9px' }}>🕗 {m.lastSeen}{m.wilt ? <> · <b style={{ color: '#E8893B' }}>요즘 뜸해요</b></> : null}</p>
       ) : null}
       <div className="prof">
         <div className="prof-av">
@@ -63,7 +63,7 @@ export function Profile({ m }) {
       {!m.mine ? (
         <div className="row prof-btns" style={{ alignItems: 'center', gap: 6 }}>
           <button className="primary" id="prDM" style={{ flex: 1 }} onClick={() => act.dm()}>💌 메시지 보내기</button>
-          <button className="ghost" id="prMore" title="더보기" style={{ flex: '0 0 auto', padding: '0 13px', color: 'var(--sub)', fontSize: 18 }} onClick={() => act.more()}>⋯</button>
+          <button className="ghost" id="prMore" title="더보기" style={{ flex: '0 0 auto', padding: '0 13px', color: 'var(--sub)', fontSize: 'calc(18px*var(--fz,1))' }} onClick={() => act.more()}>⋯</button>
         </div>
       ) : (
         <div className="row prof-btns">

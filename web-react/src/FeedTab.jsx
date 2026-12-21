@@ -104,7 +104,7 @@ function FeedWeekBody({ w, parent, wd }) {
         {data.map((d, i) => <circle key={'c' + i} cx={cxOf(i).toFixed(1)} cy={yCnt(d.cnt).toFixed(1)} r="2.6" fill="#7C6CF0" />)}</> : null}
     </svg>
     <div className="fw-legs">{leg('formula', '#FFB86B', '분유')}{leg('pumped', '#F5C84C', '유축')}{leg('breast', '#FF8FA3', '모유 시간')}{leg('count', '#7C6CF0', '수유 횟수', true)}</div>
-    <p className="muted" style={{ textAlign: 'center', fontSize: 10.5, margin: '2px 0 8px' }}>지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p>
+    <p className="muted" style={{ textAlign: 'center', fontSize: 'calc(10.5px*var(--fz,1))', margin: '2px 0 8px' }}>지표를 눌러 켜고 끄며 비교하세요 · 분유·유축은 ㎖, 모유 시간은 분 기준</p>
     <div className="fwtable-wrap"><table className="fwtable">
       <thead><tr><th />{data.map(d => <th key={d.dk}>{d.date}<small>{wd[d.dow]}</small></th>)}</tr></thead>
       <tbody>
@@ -116,7 +116,7 @@ function FeedWeekBody({ w, parent, wd }) {
         {parent ? row('└ 좌', data.map(d => d.lMin ? d.lMin + '분' : '—'), 'muted') : null}
         {parent ? row('└ 우', data.map(d => d.rMin ? d.rMin + '분' : '—'), 'muted') : null}
       </tbody></table></div>
-    {parent ? <p className="muted" style={{ textAlign: 'center', fontSize: 10.5, margin: '8px 0 2px' }}>🔒 모유 좌·우 시간은 엄마·아빠에게만 보여요</p> : null}
+    {parent ? <p className="muted" style={{ textAlign: 'center', fontSize: 'calc(10.5px*var(--fz,1))', margin: '8px 0 2px' }}>🔒 모유 좌·우 시간은 엄마·아빠에게만 보여요</p> : null}
   </>;
 }
 

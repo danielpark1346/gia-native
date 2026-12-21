@@ -59,7 +59,7 @@ export function NotiInbox({ m }) {
   return (
     <>
       <div className="sheet-h"><h3>🔔 알림</h3><span style={{ display: 'flex', gap: 8, alignItems: 'center', marginLeft: 'auto' }}>
-        <button type="button" className="ghost" id="niSet" style={{ padding: '6px 11px', fontSize: 13 }} onClick={() => act.settings()}>⚙️ 설정</button><Close /></span></div>
+        <button type="button" className="ghost" id="niSet" style={{ padding: '6px 11px', fontSize: 'calc(13px*var(--fz,1))' }} onClick={() => act.settings()}>⚙️ 설정</button><Close /></span></div>
       {m.items.length > 1 ? <button type="button" className="ghost" id="niClear" style={{ width: '100%', marginBottom: 10 }} onClick={() => act.clearAll()}>모두 지우기</button> : null}
       {m.items.length ? (
         <div className="noti-list">{m.items.map((n, i) => gone.has(i) ? null : (
@@ -94,7 +94,7 @@ export function Report({ m }) {
     <>
       <H flex>🚩 신고</H>
       <div className="sec">
-        <p className="muted" style={{ fontSize: 13, lineHeight: 1.6 }}>{m.label || '이 콘텐츠'}에 대한 신고 사유를 선택해주세요. 접수된 신고는 <b>24시간 이내</b> 검토돼요.</p>
+        <p className="muted" style={{ fontSize: 'calc(13px*var(--fz,1))', lineHeight: 1.6 }}>{m.label || '이 콘텐츠'}에 대한 신고 사유를 선택해주세요. 접수된 신고는 <b>24시간 이내</b> 검토돼요.</p>
         <div id="rpReasons" style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 4 }}>
           {REASONS.map(r => <button key={r} type="button" className="ghost rp-r" style={{ textAlign: 'left' }} onClick={() => act.pick(r)}>{r}</button>)}
         </div>
@@ -173,7 +173,7 @@ export function Gonggu({ m }) {
             {g.descr ? <p>{g.descr}</p> : null}<button type="button" className="gg-buy" data-ggbuy={i} onClick={() => act.buy(i)}>공구 보러가기 ›</button></div>
         </div>))}</div>
       {m.items.length > 1 ? <div className="gg-dots">{m.items.map((_, i) => <i key={i} className={i === cur ? 'on' : ''} />)}</div> : null}
-      <p className="muted" style={{ fontSize: 11, textAlign: 'center', margin: '10px 0 0' }}>지아아빠가 직접 고른 공동구매예요 · 구매 시 판매 수수료를 받을 수 있어요</p>
+      <p className="muted" style={{ fontSize: 'calc(11px*var(--fz,1))', textAlign: 'center', margin: '10px 0 0' }}>지아아빠가 직접 고른 공동구매예요 · 구매 시 판매 수수료를 받을 수 있어요</p>
     </>
   );
 }
@@ -195,9 +195,9 @@ export function JoinByCode() {
     <>
       <H flex>🔗 초대코드로 참여</H>
       <div className="sec">
-        <p className="muted" style={{ fontSize: 13, lineHeight: 1.6 }}>가족에게 받은 <b>초대코드</b>를 입력하면 그 가족 공간에 바로 들어가요.</p>
+        <p className="muted" style={{ fontSize: 'calc(13px*var(--fz,1))', lineHeight: 1.6 }}>가족에게 받은 <b>초대코드</b>를 입력하면 그 가족 공간에 바로 들어가요.</p>
         <input ref={ref} id="jcCode" type="text" placeholder="예: 835CF6" autoCapitalize="characters" autoCorrect="off" spellCheck="false" maxLength={6} value={code} onChange={e => setCode(e.target.value)}
-          style={{ textTransform: 'uppercase', fontSize: 22, letterSpacing: 3, textAlign: 'center' }} />
+          style={{ textTransform: 'uppercase', fontSize: 'calc(22px*var(--fz,1))', letterSpacing: 3, textAlign: 'center' }} />
         <div className="err" id="jcErr">{err}</div>
         <button className="primary" id="jcGo" style={{ marginTop: 12 }} disabled={busy} onClick={go}>참여하기</button>
       </div>
@@ -245,13 +245,13 @@ export function PendingInvite({ m }) {
     <>
       <H>💌 가족 초대</H>
       <div className="sec" style={{ textAlign: 'center' }}>
-        <p style={{ fontSize: 16, margin: '10px 0 4px' }}><b>{m.fname}네 가족 앨범</b>에서<br />당신을 <b style={{ color: 'var(--accent)' }}>{m.role}</b>(으)로 초대했어요.</p>
-        <p className="muted" style={{ fontSize: 13 }}>수락하면 상단 전환 메뉴에서 이 가족을 오갈 수 있어요.</p>
+        <p style={{ fontSize: 'calc(16px*var(--fz,1))', margin: '10px 0 4px' }}><b>{m.fname}네 가족 앨범</b>에서<br />당신을 <b style={{ color: 'var(--accent)' }}>{m.role}</b>(으)로 초대했어요.</p>
+        <p className="muted" style={{ fontSize: 'calc(13px*var(--fz,1))' }}>수락하면 상단 전환 메뉴에서 이 가족을 오갈 수 있어요.</p>
         <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
           <button className="ghost" id="invDecline" style={{ flex: 1, padding: 11 }} onClick={() => act.decline()}>거절</button>
           <button className="primary" id="invAccept" style={{ flex: 1, padding: 11 }} onClick={() => act.accept()}>수락</button>
         </div>
-        {m.count > 1 ? <p className="muted" style={{ fontSize: 12, marginTop: 10 }}>대기 중인 초대 {m.count}건</p> : null}
+        {m.count > 1 ? <p className="muted" style={{ fontSize: 'calc(12px*var(--fz,1))', marginTop: 10 }}>대기 중인 초대 {m.count}건</p> : null}
       </div>
     </>
   );
@@ -292,7 +292,7 @@ export function GodFamilies() {
   return (
     <>
       <H flex>👑 모든 가족 보기</H>
-      <p className="muted" style={{ fontSize: 12.5, lineHeight: 1.6 }}>읽기 전용으로 다른 가족을 둘러볼 수 있어요. 작성·수정·삭제는 불가합니다.</p>
+      <p className="muted" style={{ fontSize: 'calc(12.5px*var(--fz,1))', lineHeight: 1.6 }}>읽기 전용으로 다른 가족을 둘러볼 수 있어요. 작성·수정·삭제는 불가합니다.</p>
       <div id="godFamList" className="smlist">{st === null ? msg('불러오는 중…') : st === 'err' ? msg('불러오기 실패') : !st.length ? msg('가족이 없어요.')
         : st.map(f => <button key={f.id} type="button" className="smrow" data-gfid={f.id} onClick={() => act.pick(f.id)}>
             <span className="smic">👶</span><span className="smtx"><b>{f.name}</b><small>{f.sub}</small></span><span className="smar">›</span></button>)}</div>
@@ -310,7 +310,7 @@ export function DevPicker({ m: m0 }) {
       <H>🛠 개발자 모드</H>
       <p className="muted" style={{ margin: '0 0 10px' }}>다른 촌수·쪽 가족에게 앱이 어떻게 보이는지 확인해요. 내 화면에서만 바뀌고 실제 권한·데이터는 그대로예요.<br />고른 뒤 ✕로 닫으면 그 화면으로 둘러볼 수 있어요. 로고를 5번 누르면 원래대로 돌아와요.</p>
       <div id="devBody">
-        <button className={'ghost ' + (m.god ? 'on' : '')} data-dc="god" style={{ width: '100%', marginBottom: 10, padding: 12 }} onClick={() => run(act.pick('god'))}><b>👑 모든 권한</b><small style={{ display: 'block', color: 'var(--sub)', fontSize: 12, marginTop: 2 }}>나만 보기 기록까지 모두 보기 · 모든 게시물·댓글·기록 수정/삭제</small></button>
+        <button className={'ghost ' + (m.god ? 'on' : '')} data-dc="god" style={{ width: '100%', marginBottom: 10, padding: 12 }} onClick={() => run(act.pick('god'))}><b>👑 모든 권한</b><small style={{ display: 'block', color: 'var(--sub)', fontSize: 'calc(12px*var(--fz,1))', marginTop: 2 }}>나만 보기 기록까지 모두 보기 · 모든 게시물·댓글·기록 수정/삭제</small></button>
         <div className="devgrid" style={{ gridTemplateColumns: 'repeat(4,1fr)' }}>{m.opts.map(o => <button key={o.c} className={'ghost ' + (m.chon === o.c ? 'on' : '')} data-dc={o.c} onClick={() => run(act.pick(o.c))}><b>{o.n}</b><small>{o.who}</small></button>)}</div>
         {m.sideRow ? <>
           <p className="muted" style={{ margin: '14px 0 6px' }}>어느 쪽 가족으로 볼까요?</p>
@@ -324,7 +324,7 @@ export function DevPicker({ m: m0 }) {
 }
 
 /* ----- 📻 라디오 ----- */
-const RdMsg = ({ t }) => <p className="muted" style={{ textAlign: 'center', padding: '18px 0', fontSize: 13 }}>{t}</p>;
+const RdMsg = ({ t }) => <p className="muted" style={{ textAlign: 'center', padding: '18px 0', fontSize: 'calc(13px*var(--fz,1))' }}>{t}</p>;
 export function Radio({ m }) {
   const act = useActions();
   const [cat, setCat] = useState(null);       // 지금 칩 (search 포함)
@@ -351,11 +351,11 @@ export function Radio({ m }) {
     <>
       <H flex>📻 라디오</H>
       <div className="sec">
-        <p className="muted" id="rdLive" ref={live} style={{ fontSize: 12, minHeight: 16, color: 'var(--accent)' }}>{liveText}</p>
+        <p className="muted" id="rdLive" ref={live} style={{ fontSize: 'calc(12px*var(--fz,1))', minHeight: 16, color: 'var(--accent)' }}>{liveText}</p>
         <div id="rdChips" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-          {m.cats.map(c => <button key={c.k} type="button" className={'ghost rd-cat' + (cat === c.k ? ' on' : '')} data-k={c.k} style={{ padding: '7px 12px', fontSize: 13 }}
+          {m.cats.map(c => <button key={c.k} type="button" className={'ghost rd-cat' + (cat === c.k ? ' on' : '')} data-k={c.k} style={{ padding: '7px 12px', fontSize: 'calc(13px*var(--fz,1))' }}
             onClick={() => { setShowSearch(false); load(c.k); }}>{c.label}</button>)}
-          <button type="button" className={'ghost rd-cat' + (cat === 'search' ? ' on' : '')} data-k="search" style={{ padding: '7px 12px', fontSize: 13 }}
+          <button type="button" className={'ghost rd-cat' + (cat === 'search' ? ' on' : '')} data-k="search" style={{ padding: '7px 12px', fontSize: 'calc(13px*var(--fz,1))' }}
             onClick={() => { setShowSearch(true); setCat('search'); setTimeout(() => qRef.current && qRef.current.focus(), 50); }}>🔍 검색</button>
         </div>
         <div id="rdSearchBox" className={'pwbox' + (showSearch ? '' : ' hidden')} style={{ marginTop: 8 }}>
@@ -370,14 +370,14 @@ export function Radio({ m }) {
               <div key={s.url + i} className="rd-row" style={{ display: 'flex', gap: 4, alignItems: 'center', marginTop: 6 }}>
                 <button type="button" className="ghost rd-st" data-i={i} style={{ flex: 1, minWidth: 0, textAlign: 'left', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} onClick={() => act.play(s)}>
                   📻 {s.name}{s.bitrate ? <> <small className="muted">{s.bitrate}k</small></> : null}</button>
-                <button type="button" className="ghost rd-fav" data-i={i} title="즐겨찾기" style={{ flex: '0 0 auto', padding: '7px 10px', fontSize: 16, color: fav ? '#F5B301' : 'var(--sub)' }}
+                <button type="button" className="ghost rd-fav" data-i={i} title="즐겨찾기" style={{ flex: '0 0 auto', padding: '7px 10px', fontSize: 'calc(16px*var(--fz,1))', color: fav ? '#F5B301' : 'var(--sub)' }}
                   onClick={() => { act.toggleFav(s); if (isFavTab) setList(act.load('fav')); else bump(x => x + 1); }}>{fav ? '★' : '☆'}</button>
-                <button type="button" className="ghost rd-del" data-i={i} title="목록에서 삭제" style={{ flex: '0 0 auto', padding: '7px 9px', fontSize: 13, color: 'var(--sub)' }}
+                <button type="button" className="ghost rd-del" data-i={i} title="목록에서 삭제" style={{ flex: '0 0 auto', padding: '7px 9px', fontSize: 'calc(13px*var(--fz,1))', color: 'var(--sub)' }}
                   onClick={() => { if (isFavTab) { act.toggleFav(s); setList(act.load('fav')); } else { act.hide(s); setList({ ...list, items: items.filter(x => x.url !== s.url), empty: '목록이 비었어요.' }); } }}>✕</button>
               </div>);
           })}
         </div>
-        <p className="muted" style={{ fontSize: 11, marginTop: 8, lineHeight: 1.5 }}>수면·클래식·로파이는 <b>잘 열리는 방송만 선별</b>했어요. 한국·미국·영국은 재생 가능한(https·mp3) 공개 방송만 보여줘요.</p>
+        <p className="muted" style={{ fontSize: 'calc(11px*var(--fz,1))', marginTop: 8, lineHeight: 1.5 }}>수면·클래식·로파이는 <b>잘 열리는 방송만 선별</b>했어요. 한국·미국·영국은 재생 가능한(https·mp3) 공개 방송만 보여줘요.</p>
       </div>
     </>
   );

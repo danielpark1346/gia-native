@@ -21,10 +21,10 @@ export class Boundary extends Component {
   render() {
     if (!this.state.err) return this.props.children;
     return (
-      <div role="alert" style={{ padding: '28px 20px', textAlign: 'center', color: 'var(--sub, #888)', fontSize: 14, lineHeight: 1.6 }}>
+      <div role="alert" style={{ padding: '28px 20px', textAlign: 'center', color: 'var(--sub, #888)', fontSize: 'calc(14px*var(--fz,1))', lineHeight: 1.6 }}>
         <div>이 부분을 불러오지 못했어요.</div>
         <button type="button" onClick={() => this.setState({ err: null })}
-          style={{ marginTop: 10, padding: '8px 16px', borderRadius: 999, border: '1px solid var(--line, #ddd)', background: 'transparent', color: 'inherit', fontSize: 14 }}>
+          style={{ marginTop: 10, padding: '8px 16px', borderRadius: 999, border: '1px solid var(--line, #ddd)', background: 'transparent', color: 'inherit', fontSize: 'calc(14px*var(--fz,1))' }}>
           다시 시도
         </button>
       </div>

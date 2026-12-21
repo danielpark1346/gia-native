@@ -97,23 +97,23 @@ export function RoomInfo({ m }) {
       {m.canName ? <>
         <label>방 이름</label>
         <div className="row"><input id="riName" maxLength={30} value={name} placeholder={m.defName} onChange={e => setName(e.target.value)} /><button className="ghost" id="riNameOk" style={{ flex: '0 0 auto' }} onClick={() => act.rename(name)}>변경</button></div>
-        {m.preset ? <p className="muted" style={{ fontSize: 12, margin: '4px 2px 0' }}>엄마·아빠만 바꿀 수 있고, 가족 모두에게 적용돼요. 비우면 기본 이름으로 돌아가요.</p> : null}
+        {m.preset ? <p className="muted" style={{ fontSize: 'calc(12px*var(--fz,1))', margin: '4px 2px 0' }}>엄마·아빠만 바꿀 수 있고, 가족 모두에게 적용돼요. 비우면 기본 이름으로 돌아가요.</p> : null}
       </> : null}
       <div className="slab">참여자 {m.members.length}</div>
       {m.members.map(p => (
         <PersonRow key={p.uid} p={p} onClick={e => { if (e.target.closest('[data-kick]')) return; act.profile(p.uid); }}>
-          {p.me ? '나' : p.online ? <span className="onl" style={{ fontSize: 12 }}>● </span> : null}
+          {p.me ? '나' : p.online ? <span className="onl" style={{ fontSize: 'calc(12px*var(--fz,1))' }}>● </span> : null}
           {p.kick ? <button className="ghost sm danger" data-kick={p.phone} onClick={e => { e.stopPropagation(); act.kick(p.phone); }}>내보내기</button> : null}
         </PersonRow>))}
       {m.canAdd ? <button className="ghost" id="riAdd" style={{ width: '100%', marginTop: 8 }} onClick={() => act.add()}>＋ 대화상대 초대</button> : null}
-      {m.notes.famOnlyParents ? <p className="muted" style={{ fontSize: 12, marginTop: 6 }}>가족 대화방 초대·내보내기는 엄마·아빠만 할 수 있어요.</p> : null}
-      {m.notes.kickRule ? <p className="muted" style={{ fontSize: 12, marginTop: 6 }}>내보내기는 방을 만든 사람과 엄마·아빠만 할 수 있어요.</p> : null}
+      {m.notes.famOnlyParents ? <p className="muted" style={{ fontSize: 'calc(12px*var(--fz,1))', marginTop: 6 }}>가족 대화방 초대·내보내기는 엄마·아빠만 할 수 있어요.</p> : null}
+      {m.notes.kickRule ? <p className="muted" style={{ fontSize: 'calc(12px*var(--fz,1))', marginTop: 6 }}>내보내기는 방을 만든 사람과 엄마·아빠만 할 수 있어요.</p> : null}
       <div className="slab">관리</div>
       <button className="ghost" id="riClear" style={{ width: '100%' }} onClick={() => act.clear()}>대화 기록 지우기 <small className="muted">(내 화면에서만)</small></button>
       {m.canDelete ? <button className="ghost danger" id="riDel" style={{ width: '100%', marginTop: 8 }} onClick={() => act.del()}>대화 삭제</button> : null}
       {m.canLeave ? <button className="ghost danger" id="riLeave" style={{ width: '100%', marginTop: 8 }} onClick={() => act.leave()}>대화방 나가기</button> : null}
-      {m.notes.leaveRejoin ? <p className="muted" style={{ fontSize: 12, marginTop: 6 }}>나가도 대화 목록에서 언제든 다시 참여할 수 있어요.</p> : null}
-      {m.notes.parentManage ? <p className="muted" style={{ fontSize: 12, marginTop: 6 }}>엄마·아빠는 가족 대화방을 관리해요. 위 참여자 옆 <b style={{ color: 'var(--accent2)' }}>내보내기</b>로 가족을 내보낼 수 있어요.</p> : null}
+      {m.notes.leaveRejoin ? <p className="muted" style={{ fontSize: 'calc(12px*var(--fz,1))', marginTop: 6 }}>나가도 대화 목록에서 언제든 다시 참여할 수 있어요.</p> : null}
+      {m.notes.parentManage ? <p className="muted" style={{ fontSize: 'calc(12px*var(--fz,1))', marginTop: 6 }}>엄마·아빠는 가족 대화방을 관리해요. 위 참여자 옆 <b style={{ color: 'var(--accent2)' }}>내보내기</b>로 가족을 내보낼 수 있어요.</p> : null}
     </>
   );
 }

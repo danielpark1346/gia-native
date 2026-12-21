@@ -38,8 +38,8 @@ function bootFail(why, soft) {
   if (document.getElementById('bootFail')) return;
   const d = document.createElement('div'); d.id = 'bootFail';
   d.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#000;color:#fff;font:15px/1.6 -apple-system,system-ui,sans-serif;text-align:center;padding:24px';
-  const t = document.createElement('div'); t.textContent = '서버에 연결하지 못했어요.'; const t2 = document.createElement('div'); t2.style.cssText = 'color:#aaa;font-size:13px'; t2.textContent = '인터넷 연결을 확인하고 다시 시도해주세요.';
-  const b = document.createElement('button'); b.type = 'button'; b.textContent = '다시 시도'; b.style.cssText = 'margin-top:6px;padding:10px 22px;border-radius:999px;border:1px solid #444;background:transparent;color:#fff;font-size:15px';
+  const t = document.createElement('div'); t.textContent = '서버에 연결하지 못했어요.'; const t2 = document.createElement('div'); t2.style.cssText = 'color:#aaa;font-size:calc(13px*var(--fz,1))'; t2.textContent = '인터넷 연결을 확인하고 다시 시도해주세요.';
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = '다시 시도'; b.style.cssText = 'margin-top:6px;padding:10px 22px;border-radius:999px;border:1px solid #444;background:transparent;color:#fff;font-size:calc(15px*var(--fz,1))';
   b.onclick = () => location.reload(); d.append(t, t2, b); document.body.appendChild(d);
 }
 

@@ -28,7 +28,7 @@ export function TodayTab({ m }) {
   return <>
     <div className="datenav">
       <button id="dPrev" onClick={() => act.prev()}>‹</button>
-      <b id="dLabel">{d ? <>{d.label}{d.age ? <><br /><small style={{ color: 'var(--accent)', fontSize: 12 }}>{d.age}</small></> : null}</> : null}</b>
+      <b id="dLabel">{d ? <>{d.label}{d.age ? <><br /><small style={{ color: 'var(--accent)', fontSize: 'calc(12px*var(--fz,1))' }}>{d.age}</small></> : null}</> : null}</b>
       <button id="dNext" disabled={d ? d.isToday : undefined} style={d ? { opacity: d.isToday ? .3 : 1 } : undefined} onClick={() => act.next()}>›</button>
       <button className="ghost" id="dCal" title="날짜별 보기" onClick={() => act.cal()}>{CAL_SVG}</button>
       <button className="ghost" id="dToday" onClick={() => act.today()}>오늘</button>
@@ -104,7 +104,7 @@ function GrowthChart({ c }) {
       <text x={W - 4} y={PT + 8} fontSize="9" fill="#2ecc71" textAnchor="end">{c.wMax}</text><text x={W - 4} y={PT + ph} fontSize="9" fill="#2ecc71" textAnchor="end">0</text>
       <text x={W / 2} y={H - 1} fontSize="9" fill="var(--sub)" textAnchor="middle">{c.unit}</text>
     </svg>
-    <div style={{ display: 'flex', gap: 14, justifyContent: 'center', fontSize: 11, color: 'var(--sub)', marginTop: 2 }}>
+    <div style={{ display: 'flex', gap: 14, justifyContent: 'center', fontSize: 'calc(11px*var(--fz,1))', color: 'var(--sub)', marginTop: 2 }}>
       <span><b style={{ color: '#5b9dff' }}>●</b> 키</span><span><b style={{ color: '#2ecc71' }}>●</b> 몸무게</span><span style={{ opacity: .6 }}>{`┈ 한국 표준 ${c.gender} 평균(2017 성장도표)`}</span></div>
   </>;
 }
@@ -161,7 +161,7 @@ function PatternChart({ days, logs, strip, todayK }) {
   const LG = [['sleep', '수면'], ['breast', '모유'], ['formula', '분유'], ['pumped', '유축'], ['pump', '유축기'], ['diaper', '기저귀'], ['bath', '목욕'], ['temp', '체온'], ['med', '투약']];
   return <>
     <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', display: 'block' }}>{grid}{cols}{marks}</svg>
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '7px 12px', justifyContent: 'center', fontSize: 11, color: 'var(--sub)', marginTop: 10 }}>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '7px 12px', justifyContent: 'center', fontSize: 'calc(11px*var(--fz,1))', color: 'var(--sub)', marginTop: 10 }}>
       {LG.map(([k, n]) => <span key={k}><b style={{ color: strip[k] }}>■</b>{' ' + n}</span>)}</div>
   </>;
 }

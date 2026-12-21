@@ -57,14 +57,14 @@ export function StoryCompose({ m }) {
       )}
       <label style={{ marginTop: 10 }}>누가 볼 수 있나요? (공개 범위)</label>
       <VisPicker id="st" env={m.visEnv} max={vis.max_chon} side={vis.vis_side} onChange={setVis} />
-      <p className="muted" id="stWho" style={{ fontSize: 12, margin: '6px 2px 0' }}>{whoText(act, vis)}</p>
-      <label className="st-keeptog" style={{ display: 'flex', alignItems: 'center', gap: 9, marginTop: 12, fontSize: 13.5, cursor: 'pointer' }}>
+      <p className="muted" id="stWho" style={{ fontSize: 'calc(12px*var(--fz,1))', margin: '6px 2px 0' }}>{whoText(act, vis)}</p>
+      <label className="st-keeptog" style={{ display: 'flex', alignItems: 'center', gap: 9, marginTop: 12, fontSize: 'calc(13.5px*var(--fz,1))', cursor: 'pointer' }}>
         <input type="checkbox" id="stKeepPost" checked={keep} onChange={e => setKeep(e.target.checked)} style={{ width: 20, height: 20, accentColor: 'var(--accent)', flex: 'none' }} />{' '}
         <span>24시간 뒤 <b>게시물로 남기기</b> (그 날짜 앨범에 자동 저장)</span>
       </label>
       <div id="stTagWrap" className={keep ? '' : 'hidden'} style={{ marginTop: 8 }}><label>해시태그</label><TagEditor ref={tagRef} id="stTags" env={m.tagEnv} /></div>
       <div className="row" style={{ marginTop: 12 }}><button className="primary" id="stGo" onClick={go} disabled={busy || undefined}>스토리 올리기</button></div>
-      <p className="muted" style={{ fontSize: 12, textAlign: 'center', marginTop: 8 }}>24시간 뒤 사라져요 · <b>게시물로 남기기</b>를 켜면 그 날짜 앨범에 자동 저장돼요</p>
+      <p className="muted" style={{ fontSize: 'calc(12px*var(--fz,1))', textAlign: 'center', marginTop: 8 }}>24시간 뒤 사라져요 · <b>게시물로 남기기</b>를 켜면 그 날짜 앨범에 자동 저장돼요</p>
     </>
   );
 }
@@ -91,9 +91,9 @@ export function StoryToPost({ m }) {
       <label style={{ marginTop: 10 }}>해시태그</label><TagEditor ref={tagRef} id="spTags" env={m.tagEnv} />
       <label style={{ marginTop: 4 }}>누가 볼 수 있나요? (공개 범위)</label>
       <VisPicker id="sp" env={m.visEnv} max={vis.max_chon} side={vis.vis_side} onChange={setVis} />
-      <p className="muted" id="spWho" style={{ fontSize: 12, margin: '6px 2px 0' }}>{whoText(act, vis)}</p>
+      <p className="muted" id="spWho" style={{ fontSize: 'calc(12px*var(--fz,1))', margin: '6px 2px 0' }}>{whoText(act, vis)}</p>
       <div className="row" style={{ marginTop: 12 }}><button className="primary" id="spGo" onClick={go} disabled={busy || undefined}>게시물로 저장</button></div>
-      <p className="muted" style={{ fontSize: 12, textAlign: 'center', marginTop: 8 }}>스토리는 24시간 뒤 사라지지만, 게시물은 앨범에 계속 남아요</p>
+      <p className="muted" style={{ fontSize: 'calc(12px*var(--fz,1))', textAlign: 'center', marginTop: 8 }}>스토리는 24시간 뒤 사라지지만, 게시물은 앨범에 계속 남아요</p>
     </>
   );
 }

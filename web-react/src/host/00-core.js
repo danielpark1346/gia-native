@@ -647,3 +647,32 @@ const BOOT_TIMER = setTimeout(() => bootFail(new Error('앱 시작 15초 초과 
 boot().then(bootDone, err => { bootDone(); throw err; }).catch(err => { console.error(err); if (isNetErr(err)) return bootFail(err); try { window.giaLogError && window.giaLogError('boot', err && err.message, err && err.stack, 'boot'); } catch (_) {} toast('연결에 실패했어요: ' + err.message, 5000); show('gate'); });
 if (GiaReact.setProfileOpener) GiaReact.setProfileOpener(u => openProfile(u));   // React 화면의 사람 사진·이름 누르기
 try { renderScreens(); renderTodayR(); renderFeedR(); renderTabsR(); renderAlbumBar(); renderFab($('#fab')?.classList.contains('hidden')); renderChatInput(); renderChatBars(); renderAppEnv(); } catch (e) { console.warn('shell', e); }
+
+// ===== 화면 설정: 큰 글씨 모드 · 밝은/어두운 테마 =====
+// 안드로이드는 폰 설정의 '글자 크게'가 앱 안 글자를 전부(로고까지) 키움 → 그 배율을 재서 되돌리고(--inv),
+// 큰 글씨 모드를 켠 사람만 '읽는 글자'를 1.25배로 키움(--bigk). 로고·위아래 메뉴 줄은 그대로.
+function sysTextZoom() {
+  try {
+    const p = document.createElement('div');
+    p.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;font-size:100px;line-height:1;white-space:nowrap';
+    p.textContent = '가'; document.body.appendChild(p);
+    const z = p.getBoundingClientRect().height / 100; p.remove();
+    return z > 0.5 && z < 4 ? Math.round(z * 100) / 100 : 1;
+  } catch (_) { return 1; }
+}
+function bigTextOn() { const v = LS.get('gia_bigtext', null); return v == null ? sysTextZoom() >= 1.3 : v === '1' || v === 1 || v === true; }   // 안 골랐으면: 폰 글자를 크게 쓰는 분은 켜짐
+function themeNow() { return LS.get('gia_theme', 'dark') === 'light' ? 'light' : 'dark'; }
+function applyDisplay() {
+  if (!document.body) return;
+  const z = sysTextZoom(), root = document.documentElement;
+  root.style.setProperty('--inv', String(Math.round(10000 / z) / 10000));
+  root.style.setProperty('--bigk', bigTextOn() ? '1.25' : '1');
+  const light = themeNow() === 'light'; root.classList.toggle('light', light);
+  const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.setAttribute('content', light ? '#F3EEE7' : '#000000');
+  try { const SB = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.StatusBar;   // 위 상태 줄(시계·배터리) 글자색도 맞춤
+    if (SB && Capacitor.isNativePlatform()) { SB.setStyle({ style: light ? 'LIGHT' : 'DARK' }).catch(() => {}); if (/android/i.test(navigator.userAgent)) SB.setBackgroundColor({ color: light ? '#F3EEE7' : '#000000' }).catch(() => {}); } } catch (_) {}
+}
+function setBigText(on) { LS.set('gia_bigtext', on ? '1' : '0'); applyDisplay(); }
+function setTheme(t) { LS.set('gia_theme', t === 'light' ? 'light' : 'dark'); applyDisplay(); }
+if (document.body) applyDisplay(); else document.addEventListener('DOMContentLoaded', applyDisplay);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) applyDisplay(); });   // 폰 설정을 바꾸고 돌아오면 다시 맞춤

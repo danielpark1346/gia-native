@@ -1,0 +1,7 @@
+기본: 큰 글씨 False | 테마 dark | 본문 15 | 로고 30 | 아래 탭 10
+설정 줄: mBig=false mLight=false
+큰 글씨 켬: true | 본문 18.8 | 로고 30 | 아래 탭 10
+밝은 화면 켬: True | 배경 rgb(243, 238, 231)
+배율 1.5 흉내 → --inv ['0.6667', True]
+다시 열어도 밝은 화면 유지: True
+errors []

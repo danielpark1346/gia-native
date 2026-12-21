@@ -15,7 +15,7 @@ export function Install({ m }) {
         <p>홈 화면에 설치하면 앱처럼 바로 열리고<br />수유 알림도 받을 수 있어요.</p>
         <div className="steps" id="instSteps">{m.steps.map((t, i) => <div key={i}><i>{i + 1}</i><span><Bold t={t} /></span></div>)}</div>
         {m.btn ? <button className="primary" id="instBtn" onClick={() => act.press()}>{m.btn}</button> : null}
-        <button className="muted" id="instSkip" style={{ marginTop: 14, padding: 10, fontSize: 14, textDecoration: 'underline' }} onClick={() => act.skip()}>설치 없이 웹에서 볼게요</button>
+        <button className="muted" id="instSkip" style={{ marginTop: 14, padding: 10, fontSize: 'calc(14px*var(--fz,1))', textDecoration: 'underline' }} onClick={() => act.skip()}>설치 없이 웹에서 볼게요</button>
       </div>
       <div className={'arrow' + (m.arrow ? '' : ' hidden')} id="instArrow">⬇️</div>
     </div>

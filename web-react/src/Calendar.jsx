@@ -61,7 +61,7 @@ function VaxBox({ v }) {
       <button type="button" className="ghost sm vx-all" id="vxAllBtn" onClick={() => setAll(a => !a)}>
         {all ? '전체 일정 접기 ▴' : <>전체 일정 보기 ▾ <small className="muted">완료 {done.length} · 전체 {v.rows.length}</small></>}</button>
       {all ? <div className="vx-sec">{v.rows.map(row)}</div> : null}
-      <p className="muted" style={{ margin: '10px 0 0', lineHeight: 1.5, fontSize: 11.5 }}>질병관리청 2026 표준예방접종일정·국민건강보험공단 영유아 건강검진 기준 참고용이에요. 국가예방접종과 영유아검진은 무료예요. 정확한 날짜는 소아청소년과와 <a href="https://nip.kdca.go.kr" target="_blank" rel="noopener" style={{ color: 'var(--accent2)' }}>예방접종도우미</a>에서 확인하세요.</p>
+      <p className="muted" style={{ margin: '10px 0 0', lineHeight: 1.5, fontSize: 'calc(11.5px*var(--fz,1))' }}>질병관리청 2026 표준예방접종일정·국민건강보험공단 영유아 건강검진 기준 참고용이에요. 국가예방접종과 영유아검진은 무료예요. 정확한 날짜는 소아청소년과와 <a href="https://nip.kdca.go.kr" target="_blank" rel="noopener" style={{ color: 'var(--accent2)' }}>예방접종도우미</a>에서 확인하세요.</p>
     </>);
 }
 
@@ -180,7 +180,7 @@ export function CalTab({ m }) {
       <div className={'box cm-day' + (m.view === 'health' ? '' : ' hidden')} id="cmHealth">
         {m.health ? (m.health.loading ? <p className="muted" style={{ padding: '20px 2px' }}>불러오는 중…</p> : <>
           <div className="hr-h"><b>🏥 건강기록</b>{m.health.canAdd ? <button type="button" className="hr-add" id="hrAdd" onClick={() => act.healthAdd()}>＋ 기록 추가</button> : null}</div>
-          <p className="muted" style={{ fontSize: 12.5, margin: '-4px 0 12px' }}>캘린더의 병원·접종·검진 일정이 자동으로 여기 나타나요. 탭하면 서류를 보고, 왼쪽으로 밀거나 길게 누르면 편집해요.</p>
+          <p className="muted" style={{ fontSize: 'calc(12.5px*var(--fz,1))', margin: '-4px 0 12px' }}>캘린더의 병원·접종·검진 일정이 자동으로 여기 나타나요. 탭하면 서류를 보고, 왼쪽으로 밀거나 길게 누르면 편집해요.</p>
           {m.health.entries.length ? m.health.entries.map(e => <HrCard key={e.t + e.id} e={e} />)
             : <div className="empty" style={{ padding: '30px 10px' }}><div className="big">🗂️</div>아직 건강기록이 없어요.<br /><small className="muted">캘린더에 병원·접종 일정을 넣거나 위 버튼으로 등록해 보세요.</small></div>}
         </>) : null}
@@ -221,7 +221,7 @@ export function TodoForm({ m }) {
     <label>메모 (선택)</label><textarea id="tdM" maxLength={500} placeholder="자세한 내용" value={memo} onChange={e => setMemo(e.target.value)} />
     <label>공개 범위</label><VisPicker id="td" env={m.visEnv} max={m.vis.max} side={m.vis.side} opt={{ self: true }} onChange={setVis} />
     <p className="muted" id="tdWho" style={{ margin: '6px 2px 0' }}>{act.who(vis.max_chon, vis.vis_side)}</p>
-    <p className="muted" style={{ fontSize: 12, margin: '8px 2px 0' }}>체크하기 전까지 캘린더에 계속 남아 있어요.</p>
+    <p className="muted" style={{ fontSize: 'calc(12px*var(--fz,1))', margin: '8px 2px 0' }}>체크하기 전까지 캘린더에 계속 남아 있어요.</p>
     <div className="err" id="tdErr">{err}</div>
     <button className="primary" id="tdSave" onClick={async () => { const t = title.trim(); if (!t) { setErr('할 일을 입력해주세요'); return; }
       const e = await act.save({ title: t, memo: memo.trim() || null, vis_chon: vis.max_chon, vis_side: vis.vis_side }); if (e) setErr(e); }}>{m.editing ? '수정 완료' : '추가'}</button>
@@ -296,7 +296,7 @@ function EventFormEdit({ m }) {
     <label>종류</label><div className="chips" id="evK">{m.kinds.map(k => <button key={k.k} type="button" data-v={k.k} className={k.k === f.kind ? 'on' : undefined} onClick={() => set({ kind: k.k })}>{`${k.i} ${k.n}`}</button>)}</div>
     <div className="row" style={{ marginTop: 4 }}><div><label>날짜</label><input id="evD" type="date" value={f.day} onChange={e => set({ day: e.target.value })} /></div>
       <div id="evTimeBox" className={f.allDay ? 'hidden' : undefined}><label>시간</label><input id="evTm" type="time" value={f.time} onChange={e => set({ time: e.target.value })} /></div></div>
-    <label className="nrow" style={{ padding: '10px 0 0' }}><span className="ntx"><b style={{ fontSize: 14 }}>종일</b></span><input type="checkbox" className="sw" id="evAll" checked={f.allDay} onChange={e => set({ allDay: e.target.checked })} /></label>
+    <label className="nrow" style={{ padding: '10px 0 0' }}><span className="ntx"><b style={{ fontSize: 'calc(14px*var(--fz,1))' }}>종일</b></span><input type="checkbox" className="sw" id="evAll" checked={f.allDay} onChange={e => set({ allDay: e.target.checked })} /></label>
     <label>공개 범위 (누가 볼 수 있나요?)</label><VisPicker id="ev" env={m.visEnv} max={m.vis.max} side={m.vis.side} opt={{ self: true }} onChange={setVis} />
     <p className="muted" id="evVisWho" style={{ margin: '6px 2px 0' }}>{act.visWho(vis.max_chon, vis.vis_side)}</p>
     <label>알림</label><select id="evR" value={f.remind} onChange={e => set({ remind: e.target.value })}>{m.reminds.map(([mm, t]) => <option key={String(mm)} value={mm ?? ''}>{t}</option>)}</select>
@@ -308,7 +308,7 @@ function EventFormEdit({ m }) {
         <Avatar uid={p.uid} url={p.url} name={p.avName} cls="av-m" /><span><b>{p.name}{p.me ? ' (나)' : ''}</b><small>{p.chon}</small></span><i className="ck" /></label>)}
     </div>
     <label>메모</label><textarea id="evM" maxLength={500} placeholder="병원 이름, 준비물 등" value={f.memo} onChange={e => set({ memo: e.target.value })} />
-    {m.editing ? <label className="nrow" style={{ padding: '10px 0 0' }}><span className="ntx"><b style={{ fontSize: 14 }}>완료</b><small>접종·진료를 마쳤으면 켜주세요</small></span><input type="checkbox" className="sw" id="evDone" checked={f.done} onChange={e => set({ done: e.target.checked })} /></label> : null}
+    {m.editing ? <label className="nrow" style={{ padding: '10px 0 0' }}><span className="ntx"><b style={{ fontSize: 'calc(14px*var(--fz,1))' }}>완료</b><small>접종·진료를 마쳤으면 켜주세요</small></span><input type="checkbox" className="sw" id="evDone" checked={f.done} onChange={e => set({ done: e.target.checked })} /></label> : null}
     <div className="err" id="evErr">{err}</div>
     <button className="primary" id="evSave" onClick={async () => {
       const title = f.title.trim(); if (!title) { setErr('제목을 입력해주세요'); return; }
@@ -336,7 +336,7 @@ export function HealthAdd({ m }) {
     <label style={{ marginTop: 4 }}>날짜</label><input id="hrD" type="date" value={date} onChange={e => setDate(e.target.value)} />
     <label>서류 (사진·PDF)</label>
     <div id="hrFiles" className="hr-files">{fl.length ? fl.map((x, i) => <div key={i} className="hr-f"><span>{`${x.f.type === 'pdf' ? '📄' : '🖼'} ${x.f.name || '파일'}`}</span><button type="button" {...x.a} onClick={x.rm}>✕</button></div>)
-      : <p className="muted" style={{ fontSize: 12, margin: 2 }}>첨부한 서류가 없어요.</p>}</div>
+      : <p className="muted" style={{ fontSize: 'calc(12px*var(--fz,1))', margin: 2 }}>첨부한 서류가 없어요.</p>}</div>
     <button type="button" className="ghost" id="hrPick" style={{ width: '100%', marginTop: 6 }} onClick={() => fileRef.current && fileRef.current.click()}>＋ 사진·PDF 추가</button>
     <input type="file" id="hrFile" accept="image/*,application/pdf" multiple hidden ref={fileRef}
       onChange={e => { const fs = [...e.target.files].map(f => ({ file: f, type: f.type === 'application/pdf' ? 'pdf' : 'image', name: f.name })); e.target.value = ''; setPend(a => [...a, ...fs]); }} />
@@ -359,10 +359,10 @@ export function HealthDetail({ m }) {
       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{`${m.icon} ${m.title}`}</span>
       {m.canEdit ? <button type="button" className="hd-edit" id="hdEdit" onClick={() => act.add()}>편집</button> : null}
     </Head>
-    <p className="muted" style={{ fontSize: 13, margin: '-4px 0 12px' }}>{m.sub || ''}</p>
+    <p className="muted" style={{ fontSize: 'calc(13px*var(--fz,1))', margin: '-4px 0 12px' }}>{m.sub || ''}</p>
     {m.memo ? <div className="hd-memo">{m.memo}</div> : null}
     {m.files.length ? <DocGrid id="hdGrid" files={m.files} />
-      : <div className="hd-grid" id="hdGrid"><p className="muted" style={{ fontSize: 13, gridColumn: '1/-1', textAlign: 'center', padding: '18px 0' }}>아직 첨부한 서류가 없어요.</p></div>}
+      : <div className="hd-grid" id="hdGrid"><p className="muted" style={{ fontSize: 'calc(13px*var(--fz,1))', gridColumn: '1/-1', textAlign: 'center', padding: '18px 0' }}>아직 첨부한 서류가 없어요.</p></div>}
     {m.canEdit ? <button type="button" className="ghost" id="hdAdd" style={{ width: '100%', marginTop: 12 }} onClick={() => act.add()}>＋ 사진·PDF 추가</button> : null}
   </>;
 }

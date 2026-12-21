@@ -32,7 +32,7 @@ function Comments({ s, m, onClose }) {
           : <p className="muted" style={{ padding: '14px 2px' }}>아직 댓글이 없어요. 첫 댓글을 남겨보세요!</p>}
       </div>
       <div className="sc-foot">
-        <div className="sc-visrow"><span className="muted" style={{ fontSize: 12 }}>공개 범위</span><VisPicker id="sc" env={m.visEnv} max={m.defVis.max_chon} side={m.defVis.vis_side} onChange={setVis} /></div>
+        <div className="sc-visrow"><span className="muted" style={{ fontSize: 'calc(12px*var(--fz,1))' }}>공개 범위</span><VisPicker id="sc" env={m.visEnv} max={m.defVis.max_chon} side={m.defVis.vis_side} onChange={setVis} /></div>
         <div className="sc-inrow"><input id="scIn" placeholder="댓글 달기…" maxLength={300} enterKeyHint="send" value={text} onChange={e => setText(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} /><button id="scSend" onClick={send}>게시</button></div>
       </div>

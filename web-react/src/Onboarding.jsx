@@ -125,7 +125,7 @@ function Gate({ cur, onCreate }) {
     </form>
     <div className="gate-or"><span>또는</span></div>
     <button type="button" className="ghost gate-create" id="goCreate" onClick={onCreate}>✨ 새 가족 시작하기</button>
-    <div style={{ marginTop: 20, textAlign: 'center', fontSize: 11, color: 'var(--sub)', opacity: .5, lineHeight: 1.6 }}>
+    <div style={{ marginTop: 20, textAlign: 'center', fontSize: 'calc(11px*var(--fz,1))', color: 'var(--sub)', opacity: .5, lineHeight: 1.6 }}>
       {' © BONDI · '}<span id="lgPriv" style={{ textDecoration: 'underline', cursor: 'pointer' }} onClick={() => act.legal('privacy')}>개인정보처리방침</span> <span style={{ opacity: .5 }}>|</span> <span id="lgTerms" style={{ textDecoration: 'underline', cursor: 'pointer' }} onClick={() => act.legal('terms')}>이용약관</span>
     </div>
   </div></Sec>;
@@ -164,7 +164,7 @@ function CreateFlow({ cur, resetN }) {
     setBusy(false);
   };
   const ok = !!(f.role && v.st.verified && f.babies.length);
-  const regNote = n => <p className="muted" style={{ fontSize: 12, marginTop: 6, color: '#E8893B' }}>{n === 'space'
+  const regNote = n => <p className="muted" style={{ fontSize: 'calc(12px*var(--fz,1))', marginTop: 6, color: '#E8893B' }}>{n === 'space'
     ? <>이미 이 번호로 만든 가족이 있어요. 새로 만들면 또 다른 가족이 생겨요. 기존 가족으로 들어가려면 <b>‹ 이미 초대받았어요(참여하기)</b>를 눌러주세요.</>
     : <>이미 가입된 번호예요. 초대받은 가족으로 들어가려면 <b>‹ 참여하기</b>를 눌러주세요.</>}</p>;
   return <>
@@ -209,8 +209,8 @@ function CreateFlow({ cur, resetN }) {
               <img src={b.img} style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover', flex: 'none' }} />
               <span className="smtx"><b>{(b.sur || '') + b.first}</b><small>{b.gender === 'M' ? '남아' : b.gender === 'F' ? '여아' : '성별 미설정'}{b.birth ? ' · ' + b.birth : ''}</small></span>
               <button type="button" className="ghost cbDel" data-i={i} style={{ flex: 'none', padding: '7px 11px' }} onClick={() => set({ babies: f.babies.filter((_, j) => j !== i) })}>✕</button></div>)}</div>
-          : <p className="muted" style={{ textAlign: 'center', padding: '16px 0', fontSize: 13 }}>아직 등록된 아기가 없어요.<br />아래 ＋ 아기 추가를 눌러주세요.</p>}</div>
-        <button type="button" className="ghost" id="obAddBaby" style={{ width: '100%', marginTop: 4 }} onClick={() => act.addBaby(b => setF(s => ({ ...s, babies: [...s.babies, b] })))}>＋ 아기 추가 <span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>(쌍둥이·형제자매는 더 추가)</span></button>
+          : <p className="muted" style={{ textAlign: 'center', padding: '16px 0', fontSize: 'calc(13px*var(--fz,1))' }}>아직 등록된 아기가 없어요.<br />아래 ＋ 아기 추가를 눌러주세요.</p>}</div>
+        <button type="button" className="ghost" id="obAddBaby" style={{ width: '100%', marginTop: 4 }} onClick={() => act.addBaby(b => setF(s => ({ ...s, babies: [...s.babies, b] })))}>＋ 아기 추가 <span className="muted" style={{ fontWeight: 400, fontSize: 'calc(12px*var(--fz,1))' }}>(쌍둥이·형제자매는 더 추가)</span></button>
         <div className="err" id="cErr2">{err2}</div>
         <button className="primary" id="cGo" style={{ marginTop: 12 }} disabled={busy || !ok}>가족 만들기</button>
         <button type="button" className="ghost" id="cBabyBack" style={{ marginTop: 8 }} onClick={() => act.show('welcome')}>← 이전</button>
@@ -241,9 +241,9 @@ function Invite({ cur, n }) {
     <p>초대할 가족의 전화번호를 등록해주세요.<br />초대받은 가족은 <b>본인 번호 인증</b>으로 입장해요.<br /><span className="muted">나중에 설정에서도 할 수 있어요.</span></p>
     <form id="inviteForm" autoComplete="off" onSubmit={e => e.preventDefault()}>
       <label>가족 초대 <span className="muted" style={{ fontWeight: 400 }}>(선택)</span></label>
-      <div className="row"><input id="obPhone" type="tel" inputMode="numeric" placeholder="010-0000-0000" ref={phoneRef} /><button type="button" className="ghost" id="obPick" title="연락처에서 불러오기" style={{ flex: '0 0 auto', padding: '0 14px', fontSize: 20 }} onClick={pick}>📇</button></div>
+      <div className="row"><input id="obPhone" type="tel" inputMode="numeric" placeholder="010-0000-0000" ref={phoneRef} /><button type="button" className="ghost" id="obPick" title="연락처에서 불러오기" style={{ flex: '0 0 auto', padding: '0 14px', fontSize: 'calc(20px*var(--fz,1))' }} onClick={pick}>📇</button></div>
       <div className="row" style={{ marginTop: 6 }}><input id="obLabel" placeholder="관계·호칭 (예: 외할머니)" value={label} onChange={e => setLabel(e.target.value)} /></div>
-      <label style={{ marginTop: 8 }}>공개 단계 <span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>(볼 수 있는 사진 범위)</span></label>
+      <label style={{ marginTop: 8 }}>공개 단계 <span className="muted" style={{ fontWeight: 400, fontSize: 'calc(12px*var(--fz,1))' }}>(볼 수 있는 사진 범위)</span></label>
       <select id="obChon" value={chon} onChange={e => setChon(e.target.value)}><option value="0">💑 엄마·아빠 (배우자 · 관리자)</option><option value="1">가족 (가장 가까운 가족)</option><option value="2">친척 (할머니·삼촌 등)</option><option value="99">친구 (모두 공개)</option></select>
       <div id="obSideBox" style={{ marginTop: 6, ...(+chon === 0 ? { display: 'none' } : {}) }}><label>아빠쪽 / 엄마쪽</label>
         <select id="obSide" value={side} onChange={e => setSide(e.target.value)}><option value="P">👨 아빠쪽</option><option value="M">👩 엄마쪽</option></select></div>
@@ -305,7 +305,7 @@ export function Screens({ m }) {
 export function Legal({ m }) {
   const act = useActions();
   const head = t => <div className="sheet-h"><h3>{t}</h3><button data-close="" onClick={() => act.close()}>✕</button></div>;
-  const box = { fontSize: 13, lineHeight: 1.7, color: 'var(--ink)' };
+  const box = { fontSize: 'calc(13px*var(--fz,1))', lineHeight: 1.7, color: 'var(--ink)' };
   if (m.which === 'privacy') return <>{head('개인정보처리방침')}<div className="sec" style={box}>
     <p className="muted">Gia(이하 "서비스")는 이용자의 개인정보를 소중히 다루며, 아래와 같이 개인정보처리방침을 둡니다.</p>
     <p><b>1. 수집하는 항목</b><br />· 휴대전화번호(본인 인증용)<br />· 닉네임·실명, 가족 관계·호칭<br />· 프로필 사진, 아기 사진, 이용자가 올린 사진·영상·육아 기록·대화 내용<br />· 푸시 알림 발송을 위한 기기 토큰</p>

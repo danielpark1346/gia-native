@@ -206,7 +206,7 @@ function InboxRowView({ r }) {
     <button className={'irow ' + (r.xspace ? 'xspace ' : '') + (r.unread ? 'unread' : '')} data-room={r.room} {...(r.fam ? { 'data-fam': r.fam, 'data-space': r.space } : {})} {...press}>
       {r.avatar ? <RoomAvatar a={r.avatar} /> : r.badge.img
         ? <img className="xsp-badge" style={{ objectFit: 'cover' }} src={r.badge.img} alt="" />
-        : <span className={'xsp-badge' + (r.badge.grp ? ' grp' : '')} style={r.badge.grp ? { fontSize: 22 } : undefined}>{r.badge.text}</span>}
+        : <span className={'xsp-badge' + (r.badge.grp ? ' grp' : '')} style={r.badge.grp ? { fontSize: 'calc(22px*var(--fz,1))' } : undefined}>{r.badge.text}</span>}
       <span className="itx">
         <b>{r.name}{r.cnt ? <> <i className="cnt-s">{r.cnt}</i></> : null}{r.tag ? <> <i className={'xsp-tag ' + r.tag.gc}>{r.tag.text}</i></> : null}</b>
         <small>{r.preview}{r.ago ? ` · ${r.ago}` : ''}</small>

@@ -249,11 +249,11 @@ export function PhotoEditor({ m }) {
   const TOOLS = [['filter', '🎨', '필터'], ['crop', '✂️', '자르기'], ['rotate', '🔄', '회전'], ['emoji', '😊', '이모지'], ['sticker', '🧷', '스티커'], ['shape', '⬜', '도형'], ['pen', '✏️', '펜'], ['text', '🔤', '글자']];
   const SHAPES = [['draw', '⬚ 그리기'], ['rect', '⬜'], ['rectf', '⬛'], ['circle', '⭕'], ['circlef', '⚫']];
   const pal = S.pal === 'filter' ? m.filters.map(([nm, fv]) => (
-      <button key={fv} data-f={fv} style={{ fontSize: 12, width: 'auto', padding: '0 14px', outline: fv === S.filter ? '2px solid var(--accent2)' : undefined }}
+      <button key={fv} data-f={fv} style={{ fontSize: 'calc(12px*var(--fz,1))', width: 'auto', padding: '0 14px', outline: fv === S.filter ? '2px solid var(--accent2)' : undefined }}
         onClick={() => { if (S.filter !== fv) ed.pushUndo(); S.filter = fv; bumpR(); }}>{nm}</button>))
     : S.pal === 'emoji' ? m.emoji.map(e => <button key={e} data-e={e} onClick={() => { ed.pushUndo(); ed.add('emoji', e); hidePanels(); bumpR(); }}>{e}</button>)
     : S.pal === 'sticker' ? m.stickers.map(u => <button key={u} data-s={u} onClick={() => { ed.pushUndo(); ed.add('sticker', u); hidePanels(); bumpR(); }}><img src={u} /></button>)
-    : S.pal === 'shape' ? SHAPES.map(([k, e]) => <button key={k} data-sh={k} style={k === 'draw' ? { width: 'auto', padding: '0 12px', fontSize: 13 } : undefined}
+    : S.pal === 'shape' ? SHAPES.map(([k, e]) => <button key={k} data-sh={k} style={k === 'draw' ? { width: 'auto', padding: '0 12px', fontSize: 'calc(13px*var(--fz,1))' } : undefined}
         onClick={() => { if (k === 'draw') { S.mode = 'frect'; hidePanels(); showSw('frect'); bumpR(); act.toast('이미지 위에 드래그해서 사각형을 그리세요'); } else { ed.pushUndo(); ed.add('shape', k, S.color); } }}>{e}</button>)
     : null;
   return (
