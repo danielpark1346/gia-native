@@ -354,7 +354,7 @@ const FEED_ACT = {
   start: () => feedStartFn(), reset: () => feedResetFn(), save: () => feedSaveFn(), manual: () => openFeedPicker(), bottle: () => openBottleModal(),
   sleep: () => sleepBtnFn(), sleepManual: () => logModal({ kind: 'sleep' }),
   lullaby: id => { Lullaby.toggle(id); renderLullaby(); }, radio: () => { if (Radio.current) Radio.stop(); else openRadio(); },
-  week: d => shiftFwWeek(d),
+  week: d => shiftFwWeek(d), alarm: () => openFeedAlarm(),
 };
 // (← 02-ui.js)
 // 기록 추가: 종류 고르기
@@ -401,7 +401,22 @@ async function feedSaveFn() {
   toast(`수유 완료 · ${parts.join(' + ')} 🍼`); BT = T0(); LS.set('jia_bf', BT); renderTimers(); renderBottleUI(); loadFeeds(); loadDay();
 }
 // (← 05-feed.js)
-function feedTabModel(...a) { return FEED_M().feedTabModel(...a); }
+function feedTabModel(...a) {
+  const m = FEED_M().feedTabModel(...a);
+  try { const b = currentBaby(); if (S.me && b && (isParent() || isGod())) m.alarm = { on: feedAlarmOn(), t: hm(intervalMin()) }; } catch (_) {}
+  return m;
+}
+// 수유 탭에서 바로 수유 알림 간격 바꾸기 — 아기 프로필(update_baby)과 같은 칸에 저장
+function openFeedAlarm() {
+  const b = currentBaby(); if (!b) return;
+  const cur = b.feed_alarm === false ? '0' : String(b.feed_interval_min || intervalMin());
+  const opts = feedIntervals(); if (!opts.some(o => o.v === cur)) opts.push({ v: cur, t: hm(+cur) });
+  return openReactSheet('feedAlarm', { key: 'fa' + Date.now(), name: shortName(), cur, opts }, { pick: async v => {
+    const { error } = await DB.rpc.updateBaby({ p_id: b.id, p_feed_interval_min: v });
+    if (error) return toast(error.message.includes('forbidden') ? '엄마·아빠만 바꿀 수 있어요' : error.message);
+    closeModal(); await loadBabies(); renderFeedStatus(); renderFeedR(); scheduleNotify();
+    toast(v ? `수유 알림: ${hm(v)}마다` : '수유 알림을 껐어요'); } });
+}
 // (← 06-story.js)
 function openGrowthHistory() {
   const list = S.growth || [], canRec = isParent() || isGod();

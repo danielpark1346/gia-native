@@ -130,7 +130,8 @@ export function FeedTab({ m }) {
     return <button className={cls + (x && x.run ? ' run' : '')} id={'side' + s} onClick={() => act.side(s)}><b>{label}</b><span className="t">{x ? x.t : '00:00'}</span><small>{x ? x.sub : (s === 'B' ? '탭해서 시작 · 분유·ml 선택' : '탭해서 시작')}</small></button>; };
   const t = m.timer;
   return <>
-    <div className="feed-h"><div><b className={'feed-only' + fo}>🍼 오늘의 수유를 기록하세요</b><b className={'nofeed-only' + nfo}>🍼 <span className="js-baby">{m.babyName}</span>의 오늘 맘마 기록</b><small className={'muted feed-only' + fo}>위쪽 ⊕ 버튼이나 아래 타이머로 기록해요</small></div></div>
+    <div className="feed-h"><div><b className={'feed-only' + fo}>🍼 오늘의 수유를 기록하세요</b><b className={'nofeed-only' + nfo}>🍼 <span className="js-baby">{m.babyName}</span>의 오늘 맘마 기록</b><small className={'muted feed-only' + fo}>위쪽 ⊕ 버튼이나 아래 타이머로 기록해요</small></div>
+      {m.alarm ? <button type="button" className={'feed-alarm' + (m.alarm.on ? '' : ' off')} id="feedAlarmBtn" onClick={() => act.alarm()}><span>{m.alarm.on ? '⏰' : '🔕'}</span>{m.alarm.on ? `${m.alarm.t}마다` : '알림 꺼짐'}</button> : null}</div>
     {m.pet ? <Pet p={m.pet} /> : <div className="pet" id="pet" />}
     <div className={'box feed-only' + fo}>
       <h3>🍼 수유 타이머</h3>
@@ -176,6 +177,16 @@ export function FeedTab({ m }) {
 }
 
 /* ===== 수유 기록하기 (모유는 타이머로, 나머지는 바로 입력) ===== */
+/* 수유 알림 간격 (아기 프로필의 '수유 알림'과 같은 값 — 여기서 바꾸면 프로필에도 그대로) */
+export function FeedAlarm({ m }) {
+  const act = useActions();
+  return <>
+    <Head>⏰ {m.name} 수유 알림</Head>
+    <p className="muted" style={{ margin: '0 2px 12px' }}>마지막 수유 후 이 시간이 지나면 엄마·아빠에게 알림을 보내요.<br />아기 프로필 설정과 같은 값이에요.</p>
+    <div className="fa-grid" id="faGrid">{m.opts.map(o => <button key={o.v} type="button" data-v={o.v} className={o.v === m.cur ? 'on' : undefined} onClick={() => act.pick(+o.v)}>{o.v === '0' ? '🔕 ' : ''}{o.t}</button>)}</div>
+  </>;
+}
+
 export function FeedPicker() {
   const act = useActions();
   const b = (f, t) => <button data-f={f} onClick={() => act.pick(f)}>{t}</button>;

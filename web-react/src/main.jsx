@@ -77,7 +77,7 @@ const SHEETS = { profile: Profile, settings: L('settings', 'Settings'), postMenu
   modalFrame: Frame.ModalFrame, viewerFrame: Frame.ViewerFrame, chatBars: Frame.ChatBars, toasts: Frame.Toasts, appEnv: Frame.AppEnv,
   screens: Screens, legal: Legal, consent: ConsentSheet, install: Install,
   todayTab: L('today', 'TodayTab'), todayCal: L('today', 'TodayCal'), growthHistory: L('today', 'GrowthHistory'), growthForm: L('today', 'GrowthForm'), weekPattern: L('today', 'WeekPattern'), logForm: L('today', 'LogForm'), logPicker: L('today', 'LogPicker'),
-  feedTab: L('feedTab', 'FeedTab'), feedPicker: L('feedTab', 'FeedPicker'), bottle: L('feedTab', 'Bottle'), calTab: L('calendar', 'CalTab'), calTodo: L('calendar', 'TodoForm'), calDetail: L('calendar', 'EventDetail'), calEvent: L('calendar', 'EventForm'), healthAdd: L('calendar', 'HealthAdd'), healthDetail: L('calendar', 'HealthDetail') };
+  feedTab: L('feedTab', 'FeedTab'), feedPicker: L('feedTab', 'FeedPicker'), feedAlarm: L('feedTab', 'FeedAlarm'), bottle: L('feedTab', 'Bottle'), calTab: L('calendar', 'CalTab'), calTodo: L('calendar', 'TodoForm'), calDetail: L('calendar', 'EventDetail'), calEvent: L('calendar', 'EventForm'), healthAdd: L('calendar', 'HealthAdd'), healthDetail: L('calendar', 'HealthDetail') };
 // 화면 위에 뜨는 층들: 개발자 바 · 올리기 진행 바 · 스토리 보기 · 댓글 시트 · 사진/영상 편집기.
 // 앱은 무엇이 떠 있는지(목록)만 넘기고, 그릇(바깥 div)과 안쪽은 여기서 그림.
 function LayerBody({ it }) { const C = SHEETS[it.kind]; return <ActionsCtx.Provider value={it.act}><Suspense fallback={null}><C key={it.kind + ':' + (it.m.key || '')} m={it.m} /></Suspense></ActionsCtx.Provider>; }
@@ -141,7 +141,7 @@ export { setProfileOpener } from './profile.js';
 export { parseHash } from './Frame.jsx';
 export { runBack } from './backstack.js';
 export { chatBottom } from './chatShared.jsx';
-export const version = 'react-80';
+export const version = 'react-81';
 export * as chatData from './data/chatSync.js';   // 채팅 데이터 계층 (host.js에서 GiaReact.chatData로 씀)
 export * as feedData from './data/feedData.js';   // 피드 데이터 계층
 export * as familyData from './data/familyData.js';   // 가족 데이터 계층
