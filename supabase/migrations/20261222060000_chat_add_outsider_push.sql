@@ -1,0 +1,2 @@
+-- 다른 스페이스 사람을 단체방에 초대하면 그 사람 폰으로 '대화방 초대' 알림을 보냄: chat_add_outsider 가 notify_queue 에
+-- ('invites', {family_id, phone, chon:99, room, room_name, by_name}) 를 넣음. 서버에 적용된 함수 정의와 같음. notify v47 가 문구 처리.

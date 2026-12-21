@@ -281,6 +281,13 @@ Deno.serve(async (req) => {
         if (!recipients.length) return ({ table, skipped: "no_account" });
         const { data: fam2 } = await sb.from("families").select("baby_first,baby_name").eq("id", fid).maybeSingle();
         const bn = String(fam2?.baby_first || fam2?.baby_name || "가족");
+        // 다른 스페이스 단체방 초대 (chat_add_outsider 가 직접 넣은 알림): 누가 어느 방에 초대했는지 알려줌
+        if (r.room_name) return (await send(recipients, "notify_msg", {
+          title: "💌 대화방 초대", body: `${r.by_name || "가족"}님이 '${r.room_name}' 대화방에 초대했어요. (${bn}네)`, url: "./#chat", tag: "invite-" + fid, target: "invite" }));
+        if (Number(r.chon) === 99) {   // 방 초대로 같이 만들어진 초대 줄이면 위 알림 하나만 보냄
+          const { data: rc } = await sb.from("chat_consents").select("room").eq("family_id", fid).eq("phone", phone).gte("created_at", new Date(Date.now() - 60000).toISOString()).limit(1);
+          if (rc && rc.length) return ({ table, skipped: "room_invite" });
+        }
         return (await send(recipients, "notify_msg", {
           title: "💌 가족 초대", body: `${bn}네 가족 앨범에 초대받았어요. 앱에서 수락해주세요.`, url: "./", tag: "invite-" + fid, target: "invite" }));
       }
