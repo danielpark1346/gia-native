@@ -118,6 +118,15 @@ html.light .hl,html.light .mention{color:#2F6FD6}
 html.light .toast{background:#2A2521;color:#fff}
 /* 라이트 테마: 폰 맨 아래 시스템 버튼 줄(뒤로·홈) 자리는 검게 → 흰 버튼이 잘 보이게 */
 html.light body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:var(--safe-b);background:#000;z-index:9999;pointer-events:none}
+html.light .tl .de{color:var(--sub)}
+.datenav .ghost,.gt-item span{white-space:nowrap}
+/* 글자를 크게 볼 때(크게·더 크게): 좁은 칸은 줄을 바꿔 깨지지 않게 */
+html.big .sum{grid-template-columns:repeat(2,minmax(0,1fr))}
+html.big .gt-card{flex-wrap:wrap;row-gap:8px}
+html.big .gt-item{white-space:nowrap}
+html.big .gt-tap{display:none}
+html.big .gt-log{margin-left:auto}
+html.big .datenav{flex-wrap:wrap}
 html.light body.boy{ --accent:#1F78E8; --accent2:#1B66C9; --soft:rgba(31,120,232,.12); }
 /* 남아 = 파랑 (앱 전체 강조색까지 전환) */
 body.boy{
@@ -568,12 +577,14 @@ body.kb-open .cs-foot{padding-bottom:8px!important}
 .quick button:active{background:var(--s3)}
 .quick button span{display:block;font-size:calc(24px*var(--fz,1));margin-bottom:3px}
 .tl{position:relative}
-.tl.has::before{content:'';position:absolute;left:85px;top:10px;bottom:14px;width:2px;background:var(--line)}
-.tl .it{display:grid;grid-template-columns:70px 1fr auto;column-gap:0;align-items:start;position:relative;padding:11px 0;min-height:52px}
+.tl{--tw:calc(70px*var(--bigk,1))}
+.tl.has::before{content:'';position:absolute;left:calc(var(--tw) + 15px);top:10px;bottom:14px;width:2px;background:var(--line)}
+.tl .it{display:grid;grid-template-columns:var(--tw) 1fr auto;column-gap:0;align-items:start;position:relative;padding:11px 0;min-height:52px}
 .tl .it.click{cursor:pointer}.tl .it.click:active{background:var(--s1)}
-.tl .it .dot{position:absolute;left:80px;top:15px;width:13px;height:13px;border-radius:50%;border:3px solid var(--bg);z-index:1}
+.tl .it .dot{position:absolute;left:calc(var(--tw) + 10px);top:15px;width:13px;height:13px;border-radius:50%;border:3px solid var(--bg);z-index:1}
 .tl .it .mid{padding-left:30px}
 .tl .tm{font-size:calc(12px*var(--fz,1));color:var(--sub)}
+.tl .tm,.tl .tm2{white-space:nowrap}
 .tl .ti{font-weight:700;font-size:calc(15px*var(--fz,1))}
 .tl .de{font-size:calc(13px*var(--fz,1));color:#C9C9C9;margin-top:2px;white-space:pre-wrap;word-break:break-word}
 .tl .by{font-size:calc(11px*var(--fz,1));color:var(--dim);margin-left:auto;white-space:nowrap}
@@ -1336,7 +1347,7 @@ span.av-s{display:inline-grid}
 .textpost .hl,.textpost a{color:var(--accent2)}
 .shortcuts{display:flex;gap:7px;overflow-x:auto;padding:2px 0 10px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .shortcuts::-webkit-scrollbar{display:none}
-.shortcuts button{flex:0 0 auto;width:74px;min-height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:var(--s2);border:1px solid var(--line);border-radius:14px;padding:8px 4px;font-size:calc(11.5px*var(--fz,1));color:var(--ink);font-weight:700;cursor:pointer;text-align:center;line-height:1.25;white-space:normal;word-break:keep-all}
+.shortcuts button{flex:0 0 auto;width:calc(74px*var(--bigk,1));min-height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:var(--s2);border:1px solid var(--line);border-radius:14px;padding:8px 4px;font-size:calc(11.5px*var(--fz,1));color:var(--ink);font-weight:700;cursor:pointer;text-align:center;line-height:1.25;white-space:normal;word-break:keep-all}
 .shortcuts button span{font-size:calc(20px*var(--fz,1))}
 .shortcuts button:active{background:var(--soft)}
 .tl .it .tcol{text-align:right;padding-right:0;min-width:0}
@@ -1504,7 +1515,7 @@ span.av-s{display:inline-grid}
 <span id="viewerSlot" style="display:contents"><div id="viewer" class="viewer hidden"><div class="viewer-box" id="viewerBox"></div><div id="viewerNav"></div><div class="viewer-bar"><button id="viewerSave">⬇ 저장</button><button id="viewerShare"><svg class="i" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-4px;width:18px;height:18px;margin-right:5px"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4"/></svg>공유</button></div><button id="viewerX" class="viewer-x">✕</button></div></span>
 
 <span id="toastSlot" style="display:contents"></span><span id="appEnvSlot" hidden></span><span id="layerSlot" style="display:contents"></span>
-<script type="module" src="react/gia-react.js?v=gia-v391"></script>
+<script type="module" src="react/gia-react.js?v=gia-v392"></script>
 <script>
 // React 화면 파일을 못 불러왔으면 빈 화면 대신 안내 (앱 OTA는 '정상 실행' 신호를 안 보내서 이전 버전으로 자동 되돌아감)
 // 화면 파일(모듈)은 문서를 다 읽은 뒤 실행되므로, 확인도 그 뒤(DOMContentLoaded)에 함
@@ -1516,6 +1527,6 @@ document.addEventListener('DOMContentLoaded', () => {
   document.body.appendChild(d);
 });
 </script>
-<script defer src="host.js?v=gia-v391"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
+<script defer src="host.js?v=gia-v392"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
 </body>
 </html>

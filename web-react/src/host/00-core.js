@@ -669,6 +669,7 @@ function applyDisplay() {
   const z = sysTextZoom(), root = document.documentElement;
   root.style.setProperty('--inv', String(Math.round(10000 / z) / 10000));
   root.style.setProperty('--bigk', ['1', '1.25', '1.5'][bigTextLevel()]);
+  root.classList.toggle('big', bigTextLevel() > 0);
   const light = themeNow() === 'light'; root.classList.toggle('light', light);
   const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.setAttribute('content', light ? '#F3EEE7' : '#000000');
   try { const SB = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.StatusBar;   // 위 상태 줄(시계·배터리) 글자색도 맞춤
