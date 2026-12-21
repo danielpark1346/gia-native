@@ -1281,7 +1281,7 @@ span.av-s{display:inline-grid}
 .vnav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.15);color:#fff;font-size:26px;border:0;display:flex;align-items:center;justify-content:center;pointer-events:auto;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .vnav.prev{left:12px}.vnav.next{right:12px}
 .vnav:disabled{opacity:.28}
-.vcount{position:absolute;top:calc(16px + var(--safe-t));left:50%;transform:translateX(-50%);color:#fff;font-weight:700;font-size:14px;background:rgba(0,0,0,.4);padding:4px 12px;border-radius:999px}
+.vcount{position:absolute;z-index:3;top:calc(16px + var(--safe-t));right:64px;color:#fff;font-weight:700;font-size:14px;background:rgba(0,0,0,.4);padding:4px 12px;border-radius:999px}
 @media (max-width:900px){.vnav{background:rgba(255,255,255,.1)}}
 .ios-guide h3{font-size:19px;margin:0 0 6px}
 .ig-step{display:flex;gap:12px;align-items:flex-start;padding:13px 0;border-top:1px solid var(--line);font-size:15.5px;line-height:1.5}
@@ -1299,7 +1299,7 @@ span.av-s{display:inline-grid}
 .acell.vcell{background:#000}
 .viewer-date small{display:block;font-size:12px;font-weight:600;opacity:.92;margin-top:2px}
 .yearsep{display:flex;align-items:center;gap:10px;margin:22px 4px 2px;color:var(--muted);font-size:13px;font-weight:800}.yearsep::before,.yearsep::after{content:'';flex:1;height:1px;background:var(--line2)}
-.viewer-date{position:absolute;z-index:3;top:calc(var(--safe-t) + 14px);left:16px;color:#fff;font-size:13px;font-weight:700;text-shadow:0 1px 4px rgba(0,0,0,.6);background:rgba(0,0,0,.3);padding:5px 11px;border-radius:14px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);pointer-events:none;z-index:3}
+.viewer-date{position:absolute;z-index:3;top:calc(var(--safe-t) + 14px);left:16px;max-width:calc(100% - 170px);color:#fff;font-size:13px;font-weight:700;text-shadow:0 1px 4px rgba(0,0,0,.6);background:rgba(0,0,0,.3);padding:5px 11px;border-radius:14px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);pointer-events:none;z-index:3}
 .acell:active{opacity:.8}
 .acell .pv{position:absolute;right:5px;bottom:4px;color:#fff;font-size:10px;text-shadow:0 1px 3px rgba(0,0,0,.7)}
 .acell.textcell{display:flex;align-items:center;justify-content:center;padding:8px;background:var(--s2);border:1px solid var(--line)}
@@ -1476,7 +1476,7 @@ span.av-s{display:inline-grid}
 <span id="viewerSlot" style="display:contents"><div id="viewer" class="viewer hidden"><div class="viewer-box" id="viewerBox"></div><div id="viewerNav"></div><div class="viewer-bar"><button id="viewerSave">⬇ 저장</button><button id="viewerShare"><svg class="i" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-4px;width:18px;height:18px;margin-right:5px"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4"/></svg>공유</button></div><button id="viewerX" class="viewer-x">✕</button></div></span>
 
 <span id="toastSlot" style="display:contents"></span><span id="appEnvSlot" hidden></span><span id="layerSlot" style="display:contents"></span>
-<script type="module" src="react/gia-react.js?v=gia-v386"></script>
+<script type="module" src="react/gia-react.js?v=gia-v387"></script>
 <script>
 // React 화면 파일을 못 불러왔으면 빈 화면 대신 안내 (앱 OTA는 '정상 실행' 신호를 안 보내서 이전 버전으로 자동 되돌아감)
 // 화면 파일(모듈)은 문서를 다 읽은 뒤 실행되므로, 확인도 그 뒤(DOMContentLoaded)에 함
@@ -1488,6 +1488,6 @@ document.addEventListener('DOMContentLoaded', () => {
   document.body.appendChild(d);
 });
 </script>
-<script defer src="host.js?v=gia-v386"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
+<script defer src="host.js?v=gia-v387"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
 </body>
 </html>
