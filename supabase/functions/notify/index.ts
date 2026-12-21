@@ -1,4 +1,5 @@
 // 웹 푸시(VAPID) + 네이티브 FCM(안드로이드) + 네이티브 APNs(iOS). 가족 단위 발송.
+// v45: 이유식(solid) 기록 알림 — 이름 '🥣 이유식', 메모 없으면 먹은 재료·양을 내용으로
 // v44: 알림 처리를 동시에 최대 4곳(밀리면 하나씩 더), 각자 자리(slot) 표시
 // v42: 알림 대기열(drain) — 트리거가 쌓은 알림을 한 번 실행에 묶어 처리, 실패 시 다시 시도, 수유 점검 후 처리 끝난 기록 정리
 // v41: 광고 공지(is_ad)는 광고 수신 동의자에게만, 제목 앞 (광고)·수신거부 안내, 밤 9시~아침 8시엔 안 보냄
@@ -314,11 +315,13 @@ Deno.serve(async (req) => {
         return (await send(recipients, "notify_msg", { title, body, url: "./#chat", tag, room, collapse }, true, "", "", perUser));
       }
       if (table === "baby_logs") {
-        const KN: Record<string, string> = { breast: "🤱 모유수유", formula: "🍼 분유", pumped: "🥛 유축 모유", pump: "💧 유축", diaper: "🧩 기저귀", sleep: "😴 수면", bath: "🛁 목욕", temp: "🌡️ 체온", med: "💊 투약", note: "📝 메모" };
+        const KN: Record<string, string> = { breast: "🤱 모유수유", formula: "🍼 분유", pumped: "🥛 유축 모유", pump: "💧 유축", solid: "🥣 이유식", diaper: "🧩 기저귀", sleep: "😴 수면", bath: "🛁 목욕", temp: "🌡️ 체온", med: "💊 투약", note: "📝 메모" };
         const label = KN[r.kind] || "기록";
         const mc = r.max_chon ?? 99;
         const canSeeLog = (m: any) => m.role === "parent" || m.user_id === r.created_by || (sideOK(m, r.vis_side) && mc >= 0 && m.chon <= mc);
-        const body = r.memo ? r.memo : (r.kind === "note" ? "메모를 남겼어요" : "기록했어요");
+        let solidTxt = "";
+        if (r.kind === "solid") { try { const o = JSON.parse(r.detail || "{}"); solidTxt = [Array.isArray(o.f) ? o.f.join(", ") : "", r.amount_ml ? `${r.amount_ml}${o.u === "g" ? "g" : "ml"}` : ""].filter(Boolean).join(" · "); } catch (_) { solidTxt = String(r.detail || ""); } }
+        const body = r.memo ? r.memo : (r.kind === "note" ? "메모를 남겼어요" : (solidTxt || "기록했어요"));
         return (await send(fam.filter((m: any) => notMe(m) && canSeeLog(m)).map((m: any) => m.user_id), "notify_log", {
           title: `📋 ${nick}님· ${label} 기록`, body, url: "./#today", tag: "log-" + r.id, target: "log-" + r.id }, false, "today", r.family_id));
       }
