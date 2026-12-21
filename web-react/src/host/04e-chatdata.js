@@ -205,7 +205,7 @@ function restoreVFAM() {
 }
 // (← 07-chat.js)
 function chatVisible() {
-    return document.visibilityState === 'visible' && $('#s-app') && !$('#s-app').classList.contains('hidden')
+    return document.visibilityState === 'visible' && (!window.giaDesktop || document.hasFocus()) && $('#s-app') && !$('#s-app').classList.contains('hidden')
       && S.chatView === 'room' && (matchMedia('(min-width:901px)').matches || S.tab === 'chat');
 }
 // (← 07-chat.js)

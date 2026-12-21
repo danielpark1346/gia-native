@@ -432,7 +432,7 @@ const _msgSyncNow = debounce(async () => {
   const fresh = S.allMsgs.filter(m => !before.has(m.id));
   fresh.forEach(m => { const t = S.typing[m.room || 'family']; if (t) delete t[m.created_by]; if (m.poll) m.msg_votes = m.msg_votes || []; });
   if (fresh.length) { renderTyping(); await signMsgMedia(fresh).catch(() => {}); }
-  pickRoomMsgs(); renderChat(); msgStoreSave(); deskNotifyCheck();
+  pickRoomMsgs(); renderChat(); msgStoreSave(); deskMsgNotify(fresh); deskNotifyCheck();
 }, 120);
 const _overviewNow = debounce(async () => { await loadOverview(); renderInbox(); if (!VFAM) loadHomeBundle(); deskNotifyCheck(); }, 400);
 const _consentsNow = debounce(async () => { if (VFAM) return; const was = JSON.stringify(S.consents); await loadConsents(); if (JSON.stringify(S.consents) === was) return; await loadMessages(); renderChatAll(); renderBadge(); }, 400);

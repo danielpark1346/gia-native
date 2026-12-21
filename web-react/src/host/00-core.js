@@ -608,7 +608,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && S.me && started && !VFAM) { loadMessages(); reloadPosts(); reloadLogs(); renderFeedStatus(); markRead(); clearSeenNotis(); touchSeen(); consumePendingNav(); renderBell(); refreshSections(); }
 });
 // 알림 복귀를 더 확실히: 포커스·bfcache 복원 때도 저장된 이동 목표 확인 (안드로이드 대비)
-window.addEventListener('focus', () => { if (started && S.me) { consumePendingNav(); renderBell(); } });
+window.addEventListener('focus', () => { if (started && S.me) { consumePendingNav(); renderBell(); if (window.giaDesktop) { try { markRead(); renderBadge(); } catch (_) {} } } });   /* PC 앱: 창으로 돌아오면 그때 읽음 처리 */
 window.addEventListener('pageshow', () => { if (started && S.me) consumePendingNav(); });
 
 /* =========================================================

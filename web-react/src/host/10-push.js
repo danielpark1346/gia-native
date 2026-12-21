@@ -64,10 +64,26 @@ function readOneNoti(id) { return NOTI_DATA().readOne(id); }
 
 /* ── PC 앱(Electron) 알림: 서버 푸시를 못 받으므로, 앱이 켜져 있는(트레이 포함) 동안 새 대화·초대를 직접 알림 ── */
 let _deskSeen = null;
+const _deskData = {};
+function deskOpen(d) { try { if (d.xfam) { setTab('chat'); openXRoom(d.xfam, d.room, d.space); } else navTarget(d); } catch (_) {} }
+function deskShow(n) {   // 새 앱(1.2.0~): 작업 표시줄 위 네모 알림 / 예전 앱: Windows 알림
+  const g = window.giaDesktop; if (!g) return;
+  try { if (g.notify) { _deskData[n.k] = n.data; if (!deskShow.on && g.onNotifyClick) { deskShow.on = true; g.onNotifyClick(id => { const d = _deskData[id]; if (d) deskOpen(d); }); }
+      g.notify({ id: n.k, title: n.title, body: n.body }); return; }
+    const x = new Notification(n.title, { body: n.body, tag: n.k, icon: 'icons/gia-192.png' });
+    x.onclick = () => { try { g.show && g.show(); window.focus(); } catch (_) {} deskOpen(n.data); }; } catch (_) {}
+}
+function deskMsgNotify(fresh) {   // 방금 들어온 메시지: 읽음 처리와 상관없이 바로 알림 (창을 보고 있을 때만 생략)
+  if (!window.giaDesktop || !S.me || VFAM || !fresh || !fresh.length || document.hasFocus() || prefs().msg === false) return;
+  const by = {}; fresh.forEach(m => { if (isMineMsg(m) || !visibleMsg(m) || isBlockedUid(m.created_by)) return; const r = m.room || 'family'; if (myConsent(r) !== 'accepted') return; (by[r] ||= []).push(m); });
+  Object.entries(by).forEach(([room, ms]) => { const last = ms[ms.length - 1], dm = room.startsWith('dm:');
+    deskShow({ k: 'm|' + room + '|' + last.id, title: dm ? `💌 ${nameOf(last.created_by)}` : `💬 ${roomName(room)}`,
+      body: (dm ? '' : nameOf(last.created_by) + ': ') + msgPreview(last) + (ms.length > 1 ? ` 외 ${ms.length - 1}건` : ''), data: { url: './#chat', room } }); });
+}
 function deskNotifyCheck() {
   if (!window.giaDesktop || !S.me || !('Notification' in window) || VFAM) return;
   const P = prefs(), kindOf = t => /^log-/.test(t) ? 'log' : /^post-/.test(t) ? 'post' : /^cmt-/.test(t) ? 'cmt' : /^cal-/.test(t) ? 'cal' : t === 'today' ? 'feed' : t === 'album' ? 'story' : t === 'news' ? 'news' : '';
-  const list = appNotis().map(n => ({ ...n, pk: 'msg', k: (n.data.inv || '') + '|' + n.data.room + '|' + n.timestamp }));
+  const list = appNotis().filter(n => n.data.inv).map(n => ({ ...n, pk: 'msg', k: (n.data.inv || '') + '|' + n.data.room + '|' + n.timestamp }));   /* 대화 메시지는 deskMsgNotify 가 따로 알림 */
   (S.overview || []).filter(o => o.family_id !== ACTIVE_FAM && o.unread > 0 && o.last_by !== S.me.user_id).forEach(o => list.push({ k: o.family_id + '|' + o.room + '|' + o.last_id,
     pk: 'msg', title: `💬 ${o.room_name || '대화방'} · ${o.space_name || '가족'}네`, body: o.last_body || kindPrev(o.last_kind) || '새 메시지', data: { xfam: o.family_id, room: o.room, space: o.space_name } }));
   notiItems().forEach(n => list.push({ ...n, pk: kindOf(n.data.target || ''), k: 'n' + n.nid }));   /* 새 게시물·댓글·기록·일정 (서버 알림함) */
@@ -75,8 +91,7 @@ function deskNotifyCheck() {
   list.forEach(n => { if (_deskSeen.has(n.k)) return; _deskSeen.add(n.k);
     if (document.hasFocus()) return;   // 보고 있는 중이면 생략
     if (n.pk && P[n.pk] === false) return;   // 알림 설정에서 끈 종류
-    try { const x = new Notification(n.title, { body: n.body, tag: n.k, icon: 'icons/gia-192.png' });
-      x.onclick = () => { try { window.giaDesktop.show && window.giaDesktop.show(); window.focus(); if (n.data.xfam) { setTab('chat'); openXRoom(n.data.xfam, n.data.room, n.data.space); } else navTarget(n.data); } catch (_) {} }; } catch (_) {} });
+    deskShow(n); });
 }
 function pushSupported() {
     return !window.giaDesktop && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
