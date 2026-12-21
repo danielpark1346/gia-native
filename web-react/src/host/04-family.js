@@ -303,6 +303,7 @@ function prefs() {
 
 async function setPref(k, v) {
   const p = prefs(); p[k] = v; LS.set('jia_prefs', p);
+  if (window.giaDesktop) return true;   /* PC 앱: 이 컴퓨터에만 저장 */
   if (isNative()) {
     if (!(await pushActive())) { _nativePushInit = false; await initNativePush(); if (!(await pushActive())) return false; }
     try { await DB.pushSubscriptions.updateByUserIdEndpointLike({ ['notify_' + k]: v }, S.me.user_id); } catch (e) { console.warn('setPref native', e); }

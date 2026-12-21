@@ -32,6 +32,7 @@ async function renderNoti() {
 function scheduleNotify() {
   clearTimeout(notiTimer); renderNoti();
   if (!feedAlarmOn()) return;   // 아기 프로필에서 '알림 없음'
+  if (window.giaDesktop && prefs().feed === false) return;
   const n = nextFeedAt(); if (!n || !notiOn() || pushSupported()) return;
   const ms = n - Date.now(); if (ms < 0 || ms > 864e5) return;
   notiTimer = setTimeout(async () => {
@@ -65,13 +66,15 @@ function readOneNoti(id) { return NOTI_DATA().readOne(id); }
 let _deskSeen = null;
 function deskNotifyCheck() {
   if (!window.giaDesktop || !S.me || !('Notification' in window) || VFAM) return;
-  const list = appNotis().map(n => ({ ...n, k: (n.data.inv || '') + '|' + n.data.room + '|' + n.timestamp }));
+  const P = prefs(), kindOf = t => /^log-/.test(t) ? 'log' : /^post-/.test(t) ? 'post' : /^cmt-/.test(t) ? 'cmt' : /^cal-/.test(t) ? 'cal' : t === 'today' ? 'feed' : t === 'album' ? 'story' : t === 'news' ? 'news' : '';
+  const list = appNotis().map(n => ({ ...n, pk: 'msg', k: (n.data.inv || '') + '|' + n.data.room + '|' + n.timestamp }));
   (S.overview || []).filter(o => o.family_id !== ACTIVE_FAM && o.unread > 0 && o.last_by !== S.me.user_id).forEach(o => list.push({ k: o.family_id + '|' + o.room + '|' + o.last_id,
-    title: `💬 ${o.room_name || '대화방'} · ${o.space_name || '가족'}네`, body: o.last_body || kindPrev(o.last_kind) || '새 메시지', data: { xfam: o.family_id, room: o.room, space: o.space_name } }));
-  notiItems().forEach(n => list.push({ ...n, k: 'n' + n.nid }));   /* 새 게시물·댓글·기록·일정 (서버 알림함) */
+    pk: 'msg', title: `💬 ${o.room_name || '대화방'} · ${o.space_name || '가족'}네`, body: o.last_body || kindPrev(o.last_kind) || '새 메시지', data: { xfam: o.family_id, room: o.room, space: o.space_name } }));
+  notiItems().forEach(n => list.push({ ...n, pk: kindOf(n.data.target || ''), k: 'n' + n.nid }));   /* 새 게시물·댓글·기록·일정 (서버 알림함) */
   if (_deskSeen === null) { _deskSeen = new Set(list.map(n => n.k)); return; }   // 처음 켰을 때 쌓여 있던 건 알리지 않음
   list.forEach(n => { if (_deskSeen.has(n.k)) return; _deskSeen.add(n.k);
     if (document.hasFocus()) return;   // 보고 있는 중이면 생략
+    if (n.pk && P[n.pk] === false) return;   // 알림 설정에서 끈 종류
     try { const x = new Notification(n.title, { body: n.body, tag: n.k, icon: 'icons/gia-192.png' });
       x.onclick = () => { try { window.giaDesktop.show && window.giaDesktop.show(); window.focus(); if (n.data.xfam) { setTab('chat'); openXRoom(n.data.xfam, n.data.room, n.data.space); } else navTarget(n.data); } catch (_) {} }; } catch (_) {} });
 }
@@ -132,15 +135,16 @@ async function setMarketing(on) {
 }
 async function openNotiSettings() {
   const native = isNative();
-  const active = await pushActive(), p = prefs();
-  const supported = native || pushSupported();
+  const desk = !!window.giaDesktop;   /* PC 앱: 켜져 있는 동안 Windows 알림 — 종류별로 켜고 끌 수 있음 */
+  const active = desk || await pushActive(), p = prefs();
+  const supported = desk || native || pushSupported();
   let blocked = false;
   if (native) { try { const PN = Cap.Plugins && Cap.Plugins.PushNotifications; const perm = PN ? await PN.checkPermissions() : null; blocked = !!(perm && perm.receive === 'denied'); } catch {} }
   else { blocked = pushSupported() && Notification.permission === 'denied'; }
   const iosWeb = isIOS() && !isStandalone() && !native;
   {
     const rows = PREF_UI.filter(x => x[0] !== 'feed' || isParent()).map(([k, ic, t, d]) => ({ k, ic, t, d: d(), checked: !!(active && p[k]) }));
-    return openReactSheet('notiSettings', { key: 'ns' + Date.now(), msg: !supported ? (iosWeb ? 'iosWeb' : 'unsupported') : blocked ? 'blocked' : active ? 'active' : 'off', rows, disabled: !supported || blocked, active, ad: { on: !!(S.consents && S.consents.marketing), at: S.consents && S.consents.marketing_at ? fmtDate(dkey(new Date(S.consents.marketing_at))) : '' } }, {
+    return openReactSheet('notiSettings', { key: 'ns' + Date.now(), msg: desk ? 'desk' : !supported ? (iosWeb ? 'iosWeb' : 'unsupported') : blocked ? 'blocked' : active ? 'active' : 'off', rows, disabled: !supported || blocked, active, ad: { on: !!(S.consents && S.consents.marketing), at: S.consents && S.consents.marketing_at ? fmtDate(dkey(new Date(S.consents.marketing_at))) : '' } }, {
       ad: v => setMarketing(v),
       toggle: async (k, v) => { const ok = await setPref(k, v);
         if (!ok) toast('알림이 허용되지 않았어요'); else { toast(`${PREF_UI.find(x => x[0] === k)[2]} ${v ? '켬' : '끔'}`); if (!active) openNotiSettings(); }
