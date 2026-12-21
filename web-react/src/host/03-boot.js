@@ -376,7 +376,7 @@ function refreshSections() { return NOTI_DATA().refresh(); }
 function NOTI_DATA() {
   return NOTI_DATA.v || (NOTI_DATA.v = GiaReact.notiData.createNotiData({ db: DB, st: S,
     famId: () => VFAM || ACTIVE_FAM || (S.me && S.me.family_id) || '',
-    onChange: () => { renderSectionDots(); setNativeBadge(); try { renderBell(); } catch (_) {} } }));
+    onChange: () => { renderSectionDots(); setNativeBadge(); try { renderBell(); } catch (_) {} try { deskNotifyCheck(); } catch (_) {} } }));
 }
 async function nativePickContact() {
   if (!isNative()) return null;

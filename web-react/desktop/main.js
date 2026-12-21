@@ -11,7 +11,13 @@ if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', showWin);
   app.setAppUserModelId('com.giafamily.gia.desktop');
-  app.whenReady().then(create);
+  app.whenReady().then(() => {
+    // Windows 알림이 뜨려면 시작 메뉴 바로가기에 앱 ID가 들어 있어야 함 → 바로가기에 직접 적어 둠
+    if (process.platform === 'win32' && app.isPackaged) { try { const fs = require('fs');
+      const lnk = path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Gia.lnk');
+      shell.writeShortcutLink(lnk, fs.existsSync(lnk) ? 'update' : 'create', { target: process.execPath, appUserModelId: 'com.giafamily.gia.desktop', icon: process.execPath, iconIndex: 0, description: 'Gia' }); } catch (_) {} }
+    create();
+  });
   app.on('before-quit', () => { quitting = true; });
   app.on('window-all-closed', () => app.quit());
   ipcMain.on('gia-show', showWin);

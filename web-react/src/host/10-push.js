@@ -68,6 +68,7 @@ function deskNotifyCheck() {
   const list = appNotis().map(n => ({ ...n, k: (n.data.inv || '') + '|' + n.data.room + '|' + n.timestamp }));
   (S.overview || []).filter(o => o.family_id !== ACTIVE_FAM && o.unread > 0 && o.last_by !== S.me.user_id).forEach(o => list.push({ k: o.family_id + '|' + o.room + '|' + o.last_id,
     title: `💬 ${o.room_name || '대화방'} · ${o.space_name || '가족'}네`, body: o.last_body || kindPrev(o.last_kind) || '새 메시지', data: { xfam: o.family_id, room: o.room, space: o.space_name } }));
+  notiItems().forEach(n => list.push({ ...n, k: 'n' + n.nid }));   /* 새 게시물·댓글·기록·일정 (서버 알림함) */
   if (_deskSeen === null) { _deskSeen = new Set(list.map(n => n.k)); return; }   // 처음 켰을 때 쌓여 있던 건 알리지 않음
   list.forEach(n => { if (_deskSeen.has(n.k)) return; _deskSeen.add(n.k);
     if (document.hasFocus()) return;   // 보고 있는 중이면 생략
@@ -228,6 +229,7 @@ function maybeAskPush() {
   if (isNative()) { initNativePush(); return; }   // 네이티브 앱은 OS 푸시 사용
   if (pushSupported() && Notification.permission === 'granted') { if (LS.get('jia_push', true) !== false) subscribePush(false).then(renderBell).catch(e => console.warn(e)); return; }
   if (pushSupported() && Notification.permission === 'denied') return;
+  if (window.giaDesktop) return;   /* PC 앱: Windows 알림으로 바로 감 (따로 켤 것 없음) */
   // 예전에 알림을 켰던 기기(재설치 등)는 '나중에'를 눌렀어도 다시 물어봄
   const later = LS.get('jia_push_later', 0);if (Date.now() - later < 3 * 864e5 && !LS.get('jia_push', false)) return;
   const iosWeb = isIOS() && !isStandalone();
