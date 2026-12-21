@@ -12,6 +12,7 @@
 <meta property="og:image" content="https://giafamilysns.com/icons/gia-512.png">
 <meta property="og:url" content="https://giafamilysns.com/">
 <link rel="canonical" href="https://giafamilysns.com/">
+<link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/icons/gia-192.png">
 <link rel="apple-touch-icon" href="/icons/gia-apple-touch.png">
 <link rel="preload" href="/fonts/grand-hotel.woff2" as="font" type="font/woff2" crossorigin>
@@ -49,6 +50,12 @@
   h1{font-size:clamp(34px,5.4vw,56px);line-height:1.18;letter-spacing:-.03em;margin:0 0 18px;font-weight:800}
   h1 em{font-style:normal;color:var(--accent)}
   .lead{font-size:clamp(16px,2vw,19px);color:var(--sub);margin:0 0 30px;max-width:30em}
+  .store.pc{cursor:pointer;font:inherit;background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .store.pc small{opacity:.6}
+  .pc-only{display:none!important}
+  html.is-pc .pc-only{display:inline-flex!important}
+  .pc-tip{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#2A2521;color:#fff;border-radius:14px;padding:14px 18px;font-size:14px;line-height:1.55;max-width:min(92vw,460px);box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:50}
+  .pc-tip b{color:#FFB7CF}
   .stores{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
   .store{display:inline-flex;align-items:center;gap:10px;padding:11px 18px 11px 14px;border-radius:14px;background:var(--ink);color:#fff;text-decoration:none;min-width:178px}
   .store svg{width:24px;height:24px;flex:none}
@@ -161,6 +168,10 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.2 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.2-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.6-1-2.6-3.9zM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.6 2.8-1.4z"/></svg>
             <span><small>다운로드하기</small><b>App Store</b></span><i class="soon-tag">출시 예정</i>
           </span>
+          <button type="button" class="store pc pc-only" data-pc>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 20.5h8M12 16.5v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <span><small>Windows · Mac</small><b>PC에 설치</b></span>
+          </button>
         </div>
         <p class="webapp">앱 설치 없이 <a href="/app">웹에서 바로 쓰기 →</a></p>
       </div>
@@ -247,7 +258,11 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.2 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.2-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.6-1-2.6-3.9zM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.6 2.8-1.4z"/></svg>
           <span><small>다운로드하기</small><b>App Store</b></span><i class="soon-tag">출시 예정</i>
         </span>
-      </div>
+          <button type="button" class="store pc pc-only" data-pc>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 20.5h8M12 16.5v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <span><small>Windows · Mac</small><b>PC에 설치</b></span>
+          </button>
+        </div>
     </div>
   </section>
 </main>
@@ -267,6 +282,26 @@
 <script>
   // 스크롤하면 위 줄에 얇은 선
   (function () { var n = document.getElementById('nav'); function f() { n.classList.toggle('scrolled', window.scrollY > 8); } addEventListener('scroll', f, { passive: true }); f(); })();
+</script>
+<script>
+/* PC 설치: 크롬·엣지는 바로 설치 창, 그 외엔 방법 안내 */
+(function () {
+  var ua = navigator.userAgent || '', mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var standalone = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
+  if (!mobile && !standalone) document.documentElement.classList.add('is-pc');
+  var ev = null; window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); ev = e; });
+  window.addEventListener('appinstalled', function () { tip('설치 완료! 바탕화면(또는 Dock)의 <b>Gia</b> 아이콘으로 열어주세요 🎉'); });
+  function tip(h) { var t = document.querySelector('.pc-tip'); if (!t) { t = document.createElement('div'); t.className = 'pc-tip'; document.body.appendChild(t); }
+    t.innerHTML = h; clearTimeout(t._h); t._h = setTimeout(function () { t.remove(); }, 9000); }
+  document.querySelectorAll('[data-pc]').forEach(function (b) { b.addEventListener('click', function () {
+    if (ev) { ev.prompt(); ev.userChoice.then(function () { ev = null; }); return; }
+    var safari = /Safari/.test(ua) && !/Chrome|Chromium|Edg\//.test(ua), firefox = /Firefox/.test(ua);
+    if (safari) tip('Mac Safari: 아래로 이동한 앱 화면에서 메뉴 <b>파일 → Dock에 추가</b>를 누르면 설치돼요.');
+    else if (firefox) tip('파이어폭스는 앱 설치를 지원하지 않아요. <b>크롬</b>이나 <b>엣지</b>로 이 페이지를 열어 주세요.');
+    else tip('앱 화면에서 주소창 오른쪽의 <b>설치 아이콘(⊕)</b>을 누르면 설치돼요.');
+    setTimeout(function () { location.href = '/app'; }, safari || !firefox ? 2600 : 999999);
+  }); });
+})();
 </script>
 </body>
 </html>
