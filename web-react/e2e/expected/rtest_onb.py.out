@@ -1,9 +1,27 @@
-SAME gate
-SAME g-send-empty
-SAME g-send
-SAME g-wrong
-SAME g-ok
-SAME g-badcode
+DIFF gate
+    dom at 1668
+      O: te-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin-top: 20px; text-align: center; font-size: 11px; color: var(--sub); opacity: 0.5; line-height: 1.6;"> © BONDI · <span id="lgPriv" style="text-decoration: underline; cursor: pointer;">개인정보처리방침</span><span style="opacity: 0.5;">|</span><span id=
+      R: te-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin-top: 20px; text-align: center; font-size: calc(11px*var(--fz,1)); color: var(--sub); opacity: 0.5; line-height: 1.6;"> © BONDI · <span id="lgPriv" style="text-decoration: underline; cursor: pointer;">개인정보처리방침</span><span style="opacity: 0.5;"
+DIFF g-send-empty
+    dom at 1685
+      O: te-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin-top: 20px; text-align: center; font-size: 11px; color: var(--sub); opacity: 0.5; line-height: 1.6;"> © BONDI · <span id="lgPriv" style="text-decoration: underline; cursor: pointer;">개인정보처리방침</span><span style="opacity: 0.5;">|</span><span id=
+      R: te-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin-top: 20px; text-align: center; font-size: calc(11px*var(--fz,1)); color: var(--sub); opacity: 0.5; line-height: 1.6;"> © BONDI · <span id="lgPriv" style="text-decoration: underline; cursor: pointer;">개인정보처리방침</span><span style="opacity: 0.5;"
+DIFF g-send
+    dom at 1698
+      O: te-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin-top: 20px; text-align: center; font-size: 11px; color: var(--sub); opacity: 0.5; line-height: 1.6;"> © BONDI · <span id="lgPriv" style="text-decoration: underline; cursor: pointer;">개인정보처리방침</span><span style="opacity: 0.5;">|</span><span id=
+      R: te-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin-top: 20px; text-align: center; font-size: calc(11px*var(--fz,1)); color: var(--sub); opacity: 0.5; line-height: 1.6;"> © BONDI · <span id="lgPriv" style="text-decoration: underline; cursor: pointer;">개인정보처리방침</span><span style="opacity: 0.5;"
+DIFF g-wrong
+    dom at 1720
+      O: te-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin-top: 20px; text-align: center; font-size: 11px; color: var(--sub); opacity: 0.5; line-height: 1.6;"> © BONDI · <span id="lgPriv" style="text-decoration: underline; cursor: pointer;">개인정보처리방침</span><span style="opacity: 0.5;">|</span><span id=
+      R: te-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin-top: 20px; text-align: center; font-size: calc(11px*var(--fz,1)); color: var(--sub); opacity: 0.5; line-height: 1.6;"> © BONDI · <span id="lgPriv" style="text-decoration: underline; cursor: pointer;">개인정보처리방침</span><span style="opacity: 0.5;"
+DIFF g-ok
+    dom at 1483
+      O: te-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin-top: 20px; text-align: center; font-size: 11px; color: var(--sub); opacity: 0.5; line-height: 1.6;"> © BONDI · <span id="lgPriv" style="text-decoration: underline; cursor: pointer;">개인정보처리방침</span><span style="opacity: 0.5;">|</span><span id=
+      R: te-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin-top: 20px; text-align: center; font-size: calc(11px*var(--fz,1)); color: var(--sub); opacity: 0.5; line-height: 1.6;"> © BONDI · <span id="lgPriv" style="text-decoration: underline; cursor: pointer;">개인정보처리방침</span><span style="opacity: 0.5;"
+DIFF g-badcode
+    dom at 1495
+      O: te-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin-top: 20px; text-align: center; font-size: 11px; color: var(--sub); opacity: 0.5; line-height: 1.6;"> © BONDI · <span id="lgPriv" style="text-decoration: underline; cursor: pointer;">개인정보처리방침</span><span style="opacity: 0.5;">|</span><span id=
+      R: te-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin-top: 20px; text-align: center; font-size: calc(11px*var(--fz,1)); color: var(--sub); opacity: 0.5; line-height: 1.6;"> © BONDI · <span id="lgPriv" style="text-decoration: underline; cursor: pointer;">개인정보처리방침</span><span style="opacity: 0.5;"
 DIFF g-join
     dom at 1252
       O: e="margin-top: 8px;"><div class="ok-line">✅ 인증되었습니다</div></div><div class="err" id="gErr"></div><button class="primary" disabled="" style="margin-top: 10px;">들어가기</button></form><div class="gate-or"><span>또는</span></div><button class="ghost gate-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin
@@ -12,10 +30,16 @@ DIFF legal-p
     dom at 1252
       O: e="margin-top: 8px;"><div class="ok-line">✅ 인증되었습니다</div></div><div class="err" id="gErr"></div><button class="primary" disabled="" style="margin-top: 10px;">들어가기</button></form><div class="gate-or"><span>또는</span></div><button class="ghost gate-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin
       R: e="margin-top: 8px;"><div class="ok-line">✅ 인증되었습니다</div></div><div class="err" id="gErr"></div><button class="primary" style="margin-top: 10px;">들어가기</button></form><div class="gate-or"><span>또는</span></div><button class="ghost gate-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin-top: 20px; 
+    sheet at 141
+      O: ="sheet"><div class="sheet-h"><h3>개인정보처리방침</h3><button data-close="">✕</button></div><div class="sec" style="font-size: 13px; line-height: 1.7; color: var(--ink);"><p class="muted">Gia(이하 "서비스")는 이용자의 개인정보를 소중히 다루며, 아래와 같이 개인정보처리방침을 둡니다.</p><p><b>1. 수집하는 항목</b><br>· 휴대전화번호(본인 인증용)<br>· 닉네임·실명, 가족 관계·호칭<br>· 프로필 사진, 아기 
+      R: ="sheet"><div class="sheet-h"><h3>개인정보처리방침</h3><button data-close="">✕</button></div><div class="sec" style="font-size: calc(13px*var(--fz,1)); line-height: 1.7; color: var(--ink);"><p class="muted">Gia(이하 "서비스")는 이용자의 개인정보를 소중히 다루며, 아래와 같이 개인정보처리방침을 둡니다.</p><p><b>1. 수집하는 항목</b><br>· 휴대전화번호(본인 인증용)<br>· 닉네임·실명, 가족 관계·호
 DIFF legal-t
     dom at 1252
       O: e="margin-top: 8px;"><div class="ok-line">✅ 인증되었습니다</div></div><div class="err" id="gErr"></div><button class="primary" disabled="" style="margin-top: 10px;">들어가기</button></form><div class="gate-or"><span>또는</span></div><button class="ghost gate-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin
       R: e="margin-top: 8px;"><div class="ok-line">✅ 인증되었습니다</div></div><div class="err" id="gErr"></div><button class="primary" style="margin-top: 10px;">들어가기</button></form><div class="gate-or"><span>또는</span></div><button class="ghost gate-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin-top: 20px; 
+    sheet at 137
+      O: " id="sheet"><div class="sheet-h"><h3>이용약관</h3><button data-close="">✕</button></div><div class="sec" style="font-size: 13px; line-height: 1.7; color: var(--ink);"><p><b>제1조 (목적)</b><br>본 약관은 Gia(이하 "서비스")의 이용과 관련하여 서비스와 이용자 간의 권리·의무 및 책임사항을 규정합니다.</p><p><b>제2조 (서비스 내용)</b><br>서비스는 아기의 사진·영상·육아 기록을 가족과 함께 보관하고 공유하는 가족 
+      R: " id="sheet"><div class="sheet-h"><h3>이용약관</h3><button data-close="">✕</button></div><div class="sec" style="font-size: calc(13px*var(--fz,1)); line-height: 1.7; color: var(--ink);"><p><b>제1조 (목적)</b><br>본 약관은 Gia(이하 "서비스")의 이용과 관련하여 서비스와 이용자 간의 권리·의무 및 책임사항을 규정합니다.</p><p><b>제2조 (서비스 내용)</b><br>서비스는 아기의 사진·영상·육아 기록을 가족
 DIFF create
     dom at 1363
       O: button class="pweye" id="cVerify" type="button">확인</button></div><small class="muted" id="cCodeHint"></small></div><div style="margin-top: 14px; display: flex; flex-direction: column; gap: 8px;"><label style="display: flex; align-items: center; gap: 8px; font-weight: 400; font-size: 13px; cursor: pointer; margin: 0px;"
@@ -33,44 +57,98 @@ DIFF c-noverify
       O: button class="pweye" id="cVerify" type="button">확인</button></div><small class="muted" id="cCodeHint"></small></div><div style="margin-top: 14px; display: flex; flex-direction: column; gap: 8px;"><label style="display: flex; align-items: center; gap: 8px; font-weight: 400; font-size: 13px; cursor: pointer; margin: 0px;"
       R: button class="pweye" id="cVerify" type="button">확인</button></div><small class="muted" id="cCodeHint"></small></div><div class="ag-box"><label class="ag-row ag-all"><input id="agAll" type="checkbox"><span><b>전체 동의</b><small class="muted">(선택 항목 포함)</small></span></label><label class="ag-row"><input id="agPriv" type="che
 DIFF c-verify
-    dom at 1361
-      O: (232, 137, 59);">이미 이 번호로 만든 가족이 있어요. 새로 만들면 또 다른 가족이 생겨요. 기존 가족으로 들어가려면 <b>‹ 이미 초대받았어요(참여하기)</b>를 눌러주세요.</p></div><div style="margin-top: 14px; display: flex; flex-direction: column; gap: 8px;"><label style="display: flex; align-items: center; gap: 8px; font-weight: 400; font-size: 13px; cursor: pointer; margin: 0px;"
-      R: (232, 137, 59);">이미 이 번호로 만든 가족이 있어요. 새로 만들면 또 다른 가족이 생겨요. 기존 가족으로 들어가려면 <b>‹ 이미 초대받았어요(참여하기)</b>를 눌러주세요.</p></div><div class="ag-box"><label class="ag-row ag-all"><input id="agAll" type="checkbox"><span><b>전체 동의</b><small class="muted">(선택 항목 포함)</small></span></label><label class="ag-row"><input id="agPriv" type="che
+    dom at 1208
+      O: div><div id="cCodeWrap" style="margin-top: 8px;"><div class="ok-line">✅ 인증되었습니다</div><p class="muted" style="font-size: 12px; margin-top: 6px; color: rgb(232, 137, 59);">이미 이 번호로 만든 가족이 있어요. 새로 만들면 또 다른 가족이 생겨요. 기존 가족으로 들어가려면 <b>‹ 이미 초대받았어요(참여하기)</b>를 눌러주세요.</p></div><div style="margin-top: 14px; display: flex; flex-di
+      R: div><div id="cCodeWrap" style="margin-top: 8px;"><div class="ok-line">✅ 인증되었습니다</div><p class="muted" style="font-size: calc(12px*var(--fz,1)); margin-top: 6px; color: rgb(232, 137, 59);">이미 이 번호로 만든 가족이 있어요. 새로 만들면 또 다른 가족이 생겨요. 기존 가족으로 들어가려면 <b>‹ 이미 초대받았어요(참여하기)</b>를 눌러주세요.</p></div><div class="ag-box"><label class="
 DIFF c-noagree
-    dom at 1361
-      O: (232, 137, 59);">이미 이 번호로 만든 가족이 있어요. 새로 만들면 또 다른 가족이 생겨요. 기존 가족으로 들어가려면 <b>‹ 이미 초대받았어요(참여하기)</b>를 눌러주세요.</p></div><div style="margin-top: 14px; display: flex; flex-direction: column; gap: 8px;"><label style="display: flex; align-items: center; gap: 8px; font-weight: 400; font-size: 13px; cursor: pointer; margin: 0px;"
-      R: (232, 137, 59);">이미 이 번호로 만든 가족이 있어요. 새로 만들면 또 다른 가족이 생겨요. 기존 가족으로 들어가려면 <b>‹ 이미 초대받았어요(참여하기)</b>를 눌러주세요.</p></div><div class="ag-box"><label class="ag-row ag-all"><input id="agAll" type="checkbox"><span><b>전체 동의</b><small class="muted">(선택 항목 포함)</small></span></label><label class="ag-row"><input id="agPriv" type="che
+    dom at 1208
+      O: div><div id="cCodeWrap" style="margin-top: 8px;"><div class="ok-line">✅ 인증되었습니다</div><p class="muted" style="font-size: 12px; margin-top: 6px; color: rgb(232, 137, 59);">이미 이 번호로 만든 가족이 있어요. 새로 만들면 또 다른 가족이 생겨요. 기존 가족으로 들어가려면 <b>‹ 이미 초대받았어요(참여하기)</b>를 눌러주세요.</p></div><div style="margin-top: 14px; display: flex; flex-di
+      R: div><div id="cCodeWrap" style="margin-top: 8px;"><div class="ok-line">✅ 인증되었습니다</div><p class="muted" style="font-size: calc(12px*var(--fz,1)); margin-top: 6px; color: rgb(232, 137, 59);">이미 이 번호로 만든 가족이 있어요. 새로 만들면 또 다른 가족이 생겨요. 기존 가족으로 들어가려면 <b>‹ 이미 초대받았어요(참여하기)</b>를 눌러주세요.</p></div><div class="ag-box"><label class="
 SAME welcome
 SAME w-chip
 SAME w-empty
-SAME baby
+DIFF baby
+    dom at 277
+      O: lete="off" id="babyForm"><div id="obBabyList"><p class="muted" style="text-align: center; padding: 16px 0px; font-size: 13px;">아직 등록된 아기가 없어요.<br>아래 ＋ 아기 추가를 눌러주세요.</p></div><button class="ghost" id="obAddBaby" style="width: 100%; margin-top: 4px;" type="button">＋ 아기 추가 <span class="muted" style="font-weight: 400; font
+      R: lete="off" id="babyForm"><div id="obBabyList"><p class="muted" style="text-align: center; padding: 16px 0px; font-size: calc(13px*var(--fz,1));">아직 등록된 아기가 없어요.<br>아래 ＋ 아기 추가를 눌러주세요.</p></div><button class="ghost" id="obAddBaby" style="width: 100%; margin-top: 4px;" type="button">＋ 아기 추가 <span class="muted" style="font
 DIFF b-sheet
-    sheet at 2566
-      O: 0; font-size: 12px;">(선택)</span></label><input id="fBirth" type="date"><label>수유 알림 간격</label><select id="fInt"><option>2시간</option><option>2시간 30분</option><option>3시간</option><option>3시간 30분</option><option>4시간</option><option>4시간 30분</option><option>5시간</option></select><button class="primary" id="obbSave" style="mar
-      R: 0; font-size: 12px;">(선택)</span></label><input id="fBirth" type="date"><label>수유 알림 간격</label><select id="fInt"><option>알림 없음</option><option>2시간</option><option>2시간 30분</option><option>3시간</option><option>3시간 30분</option><option>4시간</option><option>4시간 30분</option><option>5시간</option></select><button class="primary" i
-SAME b-add1
-SAME b-add2
-SAME b-add3
-SAME b-rm
+    dom at 277
+      O: lete="off" id="babyForm"><div id="obBabyList"><p class="muted" style="text-align: center; padding: 16px 0px; font-size: 13px;">아직 등록된 아기가 없어요.<br>아래 ＋ 아기 추가를 눌러주세요.</p></div><button class="ghost" id="obAddBaby" style="width: 100%; margin-top: 4px;" type="button">＋ 아기 추가 <span class="muted" style="font-weight: 400; font
+      R: lete="off" id="babyForm"><div id="obBabyList"><p class="muted" style="text-align: center; padding: 16px 0px; font-size: calc(13px*var(--fz,1));">아직 등록된 아기가 없어요.<br>아래 ＋ 아기 추가를 눌러주세요.</p></div><button class="ghost" id="obAddBaby" style="width: 100%; margin-top: 4px;" type="button">＋ 아기 추가 <span class="muted" style="font
+    sheet at 210
+      O: button data-close="">✕</button></div><div class="sec"><label>성별 <span class="muted" style="font-weight: 400; font-size: 12px;">· 선택 시 앱 테마색</span></label><div class="segpick" id="fGender"><button class="spk boy" data-g="M" type="button">👦 남아</button><button class="spk girl" data-g="F" type="button">👧 여아</button></div><
+      R: button data-close="">✕</button></div><div class="sec"><label>성별 <span class="muted" style="font-weight: 400; font-size: calc(12px*var(--fz,1));">· 선택 시 앱 테마색</span></label><div class="segpick" id="fGender"><button class="spk boy" data-g="M" type="button">👦 남아</button><button class="spk girl" data-g="F" type="button">👧 
+DIFF b-add1
+    dom at 2097
+      O: by" style="width: 100%; margin-top: 4px;" type="button">＋ 아기 추가 <span class="muted" style="font-weight: 400; font-size: 12px;">(쌍둥이·형제자매는 더 추가)</span></button><div class="err" id="cErr2"></div><button class="primary" id="cGo" style="margin-top: 12px;">가족 만들기</button><button class="ghost" id="cBabyBack" style="margin-to
+      R: by" style="width: 100%; margin-top: 4px;" type="button">＋ 아기 추가 <span class="muted" style="font-weight: 400; font-size: calc(12px*var(--fz,1));">(쌍둥이·형제자매는 더 추가)</span></button><div class="err" id="cErr2"></div><button class="primary" id="cGo" style="margin-top: 12px;">가족 만들기</button><button class="ghost" id="cBabyBack
+DIFF b-add2
+    dom at 3792
+      O: by" style="width: 100%; margin-top: 4px;" type="button">＋ 아기 추가 <span class="muted" style="font-weight: 400; font-size: 12px;">(쌍둥이·형제자매는 더 추가)</span></button><div class="err" id="cErr2"></div><button class="primary" id="cGo" style="margin-top: 12px;">가족 만들기</button><button class="ghost" id="cBabyBack" style="margin-to
+      R: by" style="width: 100%; margin-top: 4px;" type="button">＋ 아기 추가 <span class="muted" style="font-weight: 400; font-size: calc(12px*var(--fz,1));">(쌍둥이·형제자매는 더 추가)</span></button><div class="err" id="cErr2"></div><button class="primary" id="cGo" style="margin-top: 12px;">가족 만들기</button><button class="ghost" id="cBabyBack
+DIFF b-add3
+    dom at 5491
+      O: by" style="width: 100%; margin-top: 4px;" type="button">＋ 아기 추가 <span class="muted" style="font-weight: 400; font-size: 12px;">(쌍둥이·형제자매는 더 추가)</span></button><div class="err" id="cErr2"></div><button class="primary" id="cGo" style="margin-top: 12px;">가족 만들기</button><button class="ghost" id="cBabyBack" style="margin-to
+      R: by" style="width: 100%; margin-top: 4px;" type="button">＋ 아기 추가 <span class="muted" style="font-weight: 400; font-size: calc(12px*var(--fz,1));">(쌍둥이·형제자매는 더 추가)</span></button><div class="err" id="cErr2"></div><button class="primary" id="cGo" style="margin-top: 12px;">가족 만들기</button><button class="ghost" id="cBabyBack
+DIFF b-rm
+    dom at 3792
+      O: by" style="width: 100%; margin-top: 4px;" type="button">＋ 아기 추가 <span class="muted" style="font-weight: 400; font-size: 12px;">(쌍둥이·형제자매는 더 추가)</span></button><div class="err" id="cErr2"></div><button class="primary" id="cGo" style="margin-top: 12px;">가족 만들기</button><button class="ghost" id="cBabyBack" style="margin-to
+      R: by" style="width: 100%; margin-top: 4px;" type="button">＋ 아기 추가 <span class="muted" style="font-weight: 400; font-size: calc(12px*var(--fz,1));">(쌍둥이·형제자매는 더 추가)</span></button><div class="err" id="cErr2"></div><button class="primary" id="cGo" style="margin-top: 12px;">가족 만들기</button><button class="ghost" id="cBabyBack
 SAME b-back
-SAME b-again
+DIFF b-again
+    dom at 3792
+      O: by" style="width: 100%; margin-top: 4px;" type="button">＋ 아기 추가 <span class="muted" style="font-weight: 400; font-size: 12px;">(쌍둥이·형제자매는 더 추가)</span></button><div class="err" id="cErr2"></div><button class="primary" id="cGo" style="margin-top: 12px;">가족 만들기</button><button class="ghost" id="cBabyBack" style="margin-to
+      R: by" style="width: 100%; margin-top: 4px;" type="button">＋ 아기 추가 <span class="muted" style="font-weight: 400; font-size: calc(12px*var(--fz,1));">(쌍둥이·형제자매는 더 추가)</span></button><div class="err" id="cErr2"></div><button class="primary" id="cGo" style="margin-top: 12px;">가족 만들기</button><button class="ghost" id="cBabyBack
 DIFF create-go
+    dom at 517
+      O: older="010-0000-0000" type="tel"><button class="ghost" id="obPick" style="flex: 0 0 auto; padding: 0px 14px; font-size: 20px;" title="연락처에서 불러오기" type="button">📇</button></div><div class="row" style="margin-top: 6px;"><input id="obLabel" placeholder="관계·호칭 (예: 외할머니)"></div><label style="margin-top: 8px;">공개 단계 <span cl
+      R: older="010-0000-0000" type="tel"><button class="ghost" id="obPick" style="flex: 0 0 auto; padding: 0px 14px; font-size: calc(20px*var(--fz,1));" title="연락처에서 불러오기" type="button">📇</button></div><div class="row" style="margin-top: 6px;"><input id="obLabel" placeholder="관계·호칭 (예: 외할머니)"></div><label style="margin-top: 8p
     log at 283
       O: from:members', 'members.select(["*"])', 'members.eq(["user_id","u-new"])', 'members.eq(["family_id","fnew"])', 'rpc:set_nickname:{"p_nickname":"지아아빠","p_real_name":"박지훈"}', 'rpc:add_baby:{"p_first":"하준","p_surname":null,"p_gender":"M","p_birth":null,"p_feed_interval_min":180}']
       R: from:members', 'members.select(["*"])', 'members.eq(["user_id","u-new"])', 'members.eq(["family_id","fnew"])', 'rpc:set_consents:{"p_terms":true,"p_privacy":true,"p_marketing":false}', 'rpc:set_nickname:{"p_nickname":"지아아빠","p_real_name":"박지훈"}', 'rpc:add_baby:{"p_first":"하준","p_surname":null,"p_gender":"M","p_birth":n
-SAME i-empty
-SAME i-parent
-SAME i-add
-SAME i-add2
-SAME i-dup
-SAME i-rm
-SAME i-done
+DIFF i-empty
+    dom at 517
+      O: older="010-0000-0000" type="tel"><button class="ghost" id="obPick" style="flex: 0 0 auto; padding: 0px 14px; font-size: 20px;" title="연락처에서 불러오기" type="button">📇</button></div><div class="row" style="margin-top: 6px;"><input id="obLabel" placeholder="관계·호칭 (예: 외할머니)"></div><label style="margin-top: 8px;">공개 단계 <span cl
+      R: older="010-0000-0000" type="tel"><button class="ghost" id="obPick" style="flex: 0 0 auto; padding: 0px 14px; font-size: calc(20px*var(--fz,1));" title="연락처에서 불러오기" type="button">📇</button></div><div class="row" style="margin-top: 6px;"><input id="obLabel" placeholder="관계·호칭 (예: 외할머니)"></div><label style="margin-top: 8p
+DIFF i-parent
+    dom at 517
+      O: older="010-0000-0000" type="tel"><button class="ghost" id="obPick" style="flex: 0 0 auto; padding: 0px 14px; font-size: 20px;" title="연락처에서 불러오기" type="button">📇</button></div><div class="row" style="margin-top: 6px;"><input id="obLabel" placeholder="관계·호칭 (예: 외할머니)"></div><label style="margin-top: 8px;">공개 단계 <span cl
+      R: older="010-0000-0000" type="tel"><button class="ghost" id="obPick" style="flex: 0 0 auto; padding: 0px 14px; font-size: calc(20px*var(--fz,1));" title="연락처에서 불러오기" type="button">📇</button></div><div class="row" style="margin-top: 6px;"><input id="obLabel" placeholder="관계·호칭 (예: 외할머니)"></div><label style="margin-top: 8p
+DIFF i-add
+    dom at 517
+      O: older="010-0000-0000" type="tel"><button class="ghost" id="obPick" style="flex: 0 0 auto; padding: 0px 14px; font-size: 20px;" title="연락처에서 불러오기" type="button">📇</button></div><div class="row" style="margin-top: 6px;"><input id="obLabel" placeholder="관계·호칭 (예: 외할머니)"></div><label style="margin-top: 8px;">공개 단계 <span cl
+      R: older="010-0000-0000" type="tel"><button class="ghost" id="obPick" style="flex: 0 0 auto; padding: 0px 14px; font-size: calc(20px*var(--fz,1));" title="연락처에서 불러오기" type="button">📇</button></div><div class="row" style="margin-top: 6px;"><input id="obLabel" placeholder="관계·호칭 (예: 외할머니)"></div><label style="margin-top: 8p
+DIFF i-add2
+    dom at 517
+      O: older="010-0000-0000" type="tel"><button class="ghost" id="obPick" style="flex: 0 0 auto; padding: 0px 14px; font-size: 20px;" title="연락처에서 불러오기" type="button">📇</button></div><div class="row" style="margin-top: 6px;"><input id="obLabel" placeholder="관계·호칭 (예: 외할머니)"></div><label style="margin-top: 8px;">공개 단계 <span cl
+      R: older="010-0000-0000" type="tel"><button class="ghost" id="obPick" style="flex: 0 0 auto; padding: 0px 14px; font-size: calc(20px*var(--fz,1));" title="연락처에서 불러오기" type="button">📇</button></div><div class="row" style="margin-top: 6px;"><input id="obLabel" placeholder="관계·호칭 (예: 외할머니)"></div><label style="margin-top: 8p
+DIFF i-dup
+    dom at 517
+      O: older="010-0000-0000" type="tel"><button class="ghost" id="obPick" style="flex: 0 0 auto; padding: 0px 14px; font-size: 20px;" title="연락처에서 불러오기" type="button">📇</button></div><div class="row" style="margin-top: 6px;"><input id="obLabel" placeholder="관계·호칭 (예: 외할머니)"></div><label style="margin-top: 8px;">공개 단계 <span cl
+      R: older="010-0000-0000" type="tel"><button class="ghost" id="obPick" style="flex: 0 0 auto; padding: 0px 14px; font-size: calc(20px*var(--fz,1));" title="연락처에서 불러오기" type="button">📇</button></div><div class="row" style="margin-top: 6px;"><input id="obLabel" placeholder="관계·호칭 (예: 외할머니)"></div><label style="margin-top: 8p
+DIFF i-rm
+    dom at 517
+      O: older="010-0000-0000" type="tel"><button class="ghost" id="obPick" style="flex: 0 0 auto; padding: 0px 14px; font-size: 20px;" title="연락처에서 불러오기" type="button">📇</button></div><div class="row" style="margin-top: 6px;"><input id="obLabel" placeholder="관계·호칭 (예: 외할머니)"></div><label style="margin-top: 8px;">공개 단계 <span cl
+      R: older="010-0000-0000" type="tel"><button class="ghost" id="obPick" style="flex: 0 0 auto; padding: 0px 14px; font-size: calc(20px*var(--fz,1));" title="연락처에서 불러오기" type="button">📇</button></div><div class="row" style="margin-top: 6px;"><input id="obLabel" placeholder="관계·호칭 (예: 외할머니)"></div><label style="margin-top: 8p
+DIFF i-done
+    dom at 517
+      O: older="010-0000-0000" type="tel"><button class="ghost" id="obPick" style="flex: 0 0 auto; padding: 0px 14px; font-size: 20px;" title="연락처에서 불러오기" type="button">📇</button></div><div class="row" style="margin-top: 6px;"><input id="obLabel" placeholder="관계·호칭 (예: 외할머니)"></div><label style="margin-top: 8px;">공개 단계 <span cl
+      R: older="010-0000-0000" type="tel"><button class="ghost" id="obPick" style="flex: 0 0 auto; padding: 0px 14px; font-size: calc(20px*var(--fz,1));" title="연락처에서 불러오기" type="button">📇</button></div><div class="row" style="margin-top: 6px;"><input id="obLabel" placeholder="관계·호칭 (예: 외할머니)"></div><label style="margin-top: 8p
 DIFF nick
+    dom at 517
+      O: older="010-0000-0000" type="tel"><button class="ghost" id="obPick" style="flex: 0 0 auto; padding: 0px 14px; font-size: 20px;" title="연락처에서 불러오기" type="button">📇</button></div><div class="row" style="margin-top: 6px;"><input id="obLabel" placeholder="관계·호칭 (예: 외할머니)"></div><label style="margin-top: 8px;">공개 단계 <span cl
+      R: older="010-0000-0000" type="tel"><button class="ghost" id="obPick" style="flex: 0 0 auto; padding: 0px 14px; font-size: calc(20px*var(--fz,1));" title="연락처에서 불러오기" type="button">📇</button></div><div class="row" style="margin-top: 6px;"><input id="obLabel" placeholder="관계·호칭 (예: 외할머니)"></div><label style="margin-top: 8p
     log at 209
       O: ces:{}', 'from:members', 'members.select(["*"])', 'members.eq(["user_id","u-new"])', 'members.eq(["family_id","f1"])', 'startApp']
       R: ces:{}', 'from:members', 'members.select(["*"])', 'members.eq(["user_id","u-new"])', 'members.eq(["family_id","f1"])', 'rpc:admin_ok:{}', 'startApp']
-SAME n-noreal
-SAME n-save
+DIFF n-noreal
+    dom at 517
+      O: older="010-0000-0000" type="tel"><button class="ghost" id="obPick" style="flex: 0 0 auto; padding: 0px 14px; font-size: 20px;" title="연락처에서 불러오기" type="button">📇</button></div><div class="row" style="margin-top: 6px;"><input id="obLabel" placeholder="관계·호칭 (예: 외할머니)"></div><label style="margin-top: 8px;">공개 단계 <span cl
+      R: older="010-0000-0000" type="tel"><button class="ghost" id="obPick" style="flex: 0 0 auto; padding: 0px 14px; font-size: calc(20px*var(--fz,1));" title="연락처에서 불러오기" type="button">📇</button></div><div class="row" style="margin-top: 6px;"><input id="obLabel" placeholder="관계·호칭 (예: 외할머니)"></div><label style="margin-top: 8p
+DIFF n-save
+    dom at 517
+      O: older="010-0000-0000" type="tel"><button class="ghost" id="obPick" style="flex: 0 0 auto; padding: 0px 14px; font-size: 20px;" title="연락처에서 불러오기" type="button">📇</button></div><div class="row" style="margin-top: 6px;"><input id="obLabel" placeholder="관계·호칭 (예: 외할머니)"></div><label style="margin-top: 8px;">공개 단계 <span cl
+      R: older="010-0000-0000" type="tel"><button class="ghost" id="obPick" style="flex: 0 0 auto; padding: 0px 14px; font-size: calc(20px*var(--fz,1));" title="연락처에서 불러오기" type="button">📇</button></div><div class="row" style="margin-top: 6px;"><input id="obLabel" placeholder="관계·호칭 (예: 외할머니)"></div><label style="margin-top: 8p
 DIFF newspace
     dom at 766
       O: 나는</label><div class="segpick" id="cRole"><button class="spk" data-r="mom" type="button">🤱 엄마</button><button class="spk on" data-r="dad" type="button">🧑 아빠</button></div><label>내 전화번호 <span class="muted" style="font-weight: 400;">(인증 필요)</span></label><div class="pwbox"><input id="cPhone" inputmode="numeric" placehold

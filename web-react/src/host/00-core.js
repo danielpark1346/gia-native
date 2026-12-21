@@ -663,7 +663,12 @@ function sysTextZoom() {
 // 글자 크기 단계: 0 보통 · 1 크게(1.25배) · 2 더 크게(1.5배). 안 골랐으면: 폰 글자를 크게 쓰는 분은 '크게'
 function bigTextLevel() { const v = LS.get('gia_bigtext', null); if (v == null) return sysTextZoom() >= 1.3 ? 1 : 0; const n = v === true ? 1 : +v; return n === 2 ? 2 : n === 1 ? 1 : 0; }
 function bigTextOn() { return bigTextLevel() > 0; }
-function themeNow() { return LS.get('gia_theme', 'dark') === 'light' ? 'light' : 'dark'; }
+// 테마를 아직 안 골랐으면: 처음 까는 분은 라이트, 이미 쓰던 분(이 폰에서 로그인한 적 있음)은 지금처럼 다크 → 그 자리에서 저장해 두고 이후엔 안 바뀜
+function themeNow() {
+  let t = LS.get('gia_theme', null);
+  if (t !== 'light' && t !== 'dark') { t = localStorage.getItem('jia_fam_uid') ? 'dark' : 'light'; LS.set('gia_theme', t); }
+  return t;
+}
 function applyDisplay() {
   if (!document.body) return;
   const z = sysTextZoom(), root = document.documentElement;
@@ -671,9 +676,9 @@ function applyDisplay() {
   root.style.setProperty('--bigk', ['1', '1.25', '1.5'][bigTextLevel()]);
   root.classList.toggle('big', bigTextLevel() > 0);
   const light = themeNow() === 'light'; root.classList.toggle('light', light);
-  const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.setAttribute('content', light ? '#F3EEE7' : '#000000');
+  const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.setAttribute('content', '#000000');   // 위 상태 줄은 테마와 상관없이 검게(흰 글자가 잘 보이게)
   try { const SB = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.StatusBar;   // 위 상태 줄(시계·배터리) 글자색도 맞춤
-    if (SB && Capacitor.isNativePlatform()) { SB.setStyle({ style: light ? 'LIGHT' : 'DARK' }).catch(() => {}); if (/android/i.test(navigator.userAgent)) SB.setBackgroundColor({ color: light ? '#F3EEE7' : '#000000' }).catch(() => {}); } } catch (_) {}
+    if (SB && Capacitor.isNativePlatform()) { SB.setStyle({ style: 'DARK' }).catch(() => {}); if (/android/i.test(navigator.userAgent)) SB.setBackgroundColor({ color: '#000000' }).catch(() => {}); } } catch (_) {}
 }
 function setBigText(lv) { LS.set('gia_bigtext', String(lv === true ? 1 : +lv || 0)); applyDisplay(); }
 function setTheme(t) { LS.set('gia_theme', t === 'light' ? 'light' : 'dark'); applyDisplay(); }
