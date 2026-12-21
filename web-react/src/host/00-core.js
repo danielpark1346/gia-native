@@ -18,8 +18,10 @@ try { var _C0 = window.Capacitor; if (_C0 && _C0.isNativePlatform && _C0.isNativ
 /* =========================================================
  *  ★ 설정 ★  anon(public) key 만 넣으세요. service_role 키 절대 금지!
  * ========================================================= */
-const SUPABASE_URL = 'https://nisdhfbrswznycpozprl.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_fLUUHW-IhtYqf3c7ZK-5Sg_9JaIXi7q';
+const SUPABASE_URL = 'https://xrnlmqfcojiupshfuhdc.supabase.co';   // 서울 서버 (2026-12-21 시드니에서 이전)
+const SUPABASE_ANON_KEY = 'sb_publishable_AXQOw9r_tUMBPuqk10EFcw_qNgg24zo';
+// 예전(시드니) 서버 — 로그인 넘겨받기에만 씀. 예전 서버를 끄면 이 줄과 adoptOldSession 을 지움
+const OLD_SB = { url: 'https://nisdhfbrswznycpozprl.supabase.co', key: 'sb_publishable_fLUUHW-IhtYqf3c7ZK-5Sg_9JaIXi7q', store: 'sb-nisdhfbrswznycpozprl-auth-token' };
 
 const WD = '일월화수목금토';
 // 모든 날짜·시간은 한국시간(KST, +09:00) 기준으로 고정 — 기기 시간대와 무관하게 동일하게 표시

@@ -54,12 +54,39 @@ function withTimeout(url, opts) {
   try { if (AbortSignal.timeout) return { ...opts, signal: AbortSignal.timeout(20000) }; } catch (_) {}
   try { const c = new AbortController(); setTimeout(() => c.abort(), 20000); return { ...opts, signal: c.signal }; } catch (_) { return opts; }
 }
+// 서버 이전: 이 폰에 예전 서버 로그인이 남아 있으면 새 서버 로그인으로 넘겨받음(문자 인증 다시 안 하게)
+// 예전 토큰이 진짜인지는 새 서버 함수(adopt-session)가 예전 서버에 물어서 확인함. 잠깐 안 되면 그대로 두고 다음에 다시 시도
+async function adoptOldSession() {
+  const drop = () => { try { localStorage.removeItem(OLD_SB.store); } catch (_) {} };
+  const to = ms => { try { return AbortSignal.timeout(ms); } catch (_) { return undefined; } };
+  try {
+    const raw = localStorage.getItem(OLD_SB.store); if (!raw) return;
+    const { data: { session } } = await DB.auth.getSession(); if (session) return drop();
+    let t = JSON.parse(raw); if (!t || !t.refresh_token) return drop();
+    if (!(t.access_token && t.expires_at * 1000 > Date.now() + 60000)) {   // 예전 토큰이 만료됐으면 예전 서버에서 한 번 갱신
+      const r = await fetch(OLD_SB.url + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', signal: to(10000),
+        headers: { apikey: OLD_SB.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: t.refresh_token }) });
+      if (r.status >= 400 && r.status < 500) return drop();   // 예전 로그인이 끝났음 → 문자 인증으로
+      if (!r.ok) return;
+      t = await r.json(); if (!t.expires_at) t.expires_at = Math.floor(Date.now() / 1000) + (t.expires_in || 3600);
+      localStorage.setItem(OLD_SB.store, JSON.stringify(t));   // 갱신된 토큰을 저장(중간에 끊겨도 다음에 이어서)
+    }
+    const r2 = await fetch(SUPABASE_URL + '/functions/v1/adopt-session', { method: 'POST', signal: to(12000),
+      headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ access_token: t.access_token }) });
+    if (r2.status === 401 || r2.status === 404) return drop();
+    if (!r2.ok) return;
+    const j = await r2.json(); if (!j.refresh_token) return;
+    const { error } = await sb.auth.refreshSession({ refresh_token: j.refresh_token });
+    if (!error) drop();
+  } catch (_) {}
+}
 async function boot() {
   if (!SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.includes('여기에')) return show('setup');
   if (!window.supabase || !supabase.createClient) return bootFail(new Error('supabase 라이브러리 없음'));
   sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true },
     global: { fetch: (url, opts = {}) => { const fid = VFAM || ACTIVE_FAM; if (fid) { const u = typeof url === 'string' ? url : (url && url.url) || ''; if (u.includes('/rest/v1') || u.includes('/storage/v1')) { const h = new Headers(opts.headers || {}); h.set('x-family-id', fid); opts = { ...opts, headers: h }; } } return fetch(url, withTimeout(url, opts)); } } });
   BOOT_STEP = '로그인 정보 확인';
+  await adoptOldSession();
   const { data: { session } } = await DB.auth.getSession();
   if (localStorage.getItem('jia_relog')) { localStorage.removeItem('jia_relog'); return show('gate'); }  // 로그아웃 후엔 세션 유지하되 번호 재인증 유도
   if (!session) return show('gate');
