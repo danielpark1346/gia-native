@@ -1,7 +1,7 @@
 {
   "name": "gia-desktop",
   "productName": "Gia",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Gia - 우리 가족만의 육아 SNS",
   "author": "Gia",
   "main": "main.js",
@@ -10,7 +10,7 @@
     "appId": "com.giafamily.gia.desktop",
     "productName": "Gia",
     "artifactName": "Gia-Setup-${version}.${ext}",
-    "files": ["main.js", "preload.js", "offline.html", "icon.png"],
+    "files": ["main.js", "preload.js", "offline.html", "icon.png", "tray.png"],
     "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "build/icon.ico", "signAndEditExecutable": false },
     "nsis": { "oneClick": true, "perMachine": false, "createDesktopShortcut": true, "createStartMenuShortcut": true, "shortcutName": "Gia", "runAfterFinish": true, "installerIcon": "build/icon.ico", "uninstallerIcon": "build/icon.ico" },
     "afterPack": "./afterPack.js",

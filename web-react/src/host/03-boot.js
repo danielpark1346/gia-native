@@ -332,6 +332,7 @@ async function loadMessages() {
   await Promise.all([loadReactions(), loadMsgVotes(), signMsgMedia(recent), loadOverview()]);
   pickRoomMsgs(); renderChatAll(); cacheSave();
   if (!VFAM) loadHomeBundle();   /* 다른 스페이스에 가 있으면: 대화 목록용 내 가족 자료 */
+  deskNotifyCheck();
   // ③ 오래된 메시지 사진 링크는 한가할 때
   const older = S.allMsgs.slice(0, -RECENT).flatMap(m => [m.media_path, m.media_poster].filter(Boolean));
   if (older.length) setTimeout(() => signUrls(older).then(() => { pickRoomMsgs(); renderChatAll(); cacheSave(); }).catch(() => {}), 1500);
@@ -431,9 +432,9 @@ const _msgSyncNow = debounce(async () => {
   const fresh = S.allMsgs.filter(m => !before.has(m.id));
   fresh.forEach(m => { const t = S.typing[m.room || 'family']; if (t) delete t[m.created_by]; if (m.poll) m.msg_votes = m.msg_votes || []; });
   if (fresh.length) { renderTyping(); await signMsgMedia(fresh).catch(() => {}); }
-  pickRoomMsgs(); renderChat(); msgStoreSave();
+  pickRoomMsgs(); renderChat(); msgStoreSave(); deskNotifyCheck();
 }, 120);
-const _overviewNow = debounce(async () => { await loadOverview(); renderInbox(); if (!VFAM) loadHomeBundle(); }, 400);
+const _overviewNow = debounce(async () => { await loadOverview(); renderInbox(); if (!VFAM) loadHomeBundle(); deskNotifyCheck(); }, 400);
 const _consentsNow = debounce(async () => { if (VFAM) return; const was = JSON.stringify(S.consents); await loadConsents(); if (JSON.stringify(S.consents) === was) return; await loadMessages(); renderChatAll(); renderBadge(); }, 400);
 const _roomsNow = debounce(async () => { if (VFAM) return; await loadRooms(); renderChatAll(); }, 300);
 const _roomMembersNow = debounce(async () => { if (VFAM) return; await loadRooms(); await loadMessages(); }, 400);

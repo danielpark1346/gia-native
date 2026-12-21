@@ -24,7 +24,8 @@ function nextFeedAt() {
     return S.feeds[0] ? new Date(new Date(S.feeds[0].started_at).getTime() + intervalMin() * 6e4) : null;
 }
 
-function notiOn() { return LS.get('jia_noti', false) && 'Notification' in window && Notification.permission === 'granted'; }
+function notiOn() { if (window.giaDesktop) return 'Notification' in window;   /* PC 앱: 켜져 있는 동안 직접 알림 */
+  return LS.get('jia_noti', false) && 'Notification' in window && Notification.permission === 'granted'; }
 async function renderNoti() {
   pushFeedOn = (await pushActive()) && prefs().feed;
 }
@@ -60,8 +61,21 @@ function clearAllSections() { return NOTI_DATA().readAll(); }
 // 알림 1건 읽음 (알림함 개별 클릭/지우기)
 function readOneNoti(id) { return NOTI_DATA().readOne(id); }
 
+/* ── PC 앱(Electron) 알림: 서버 푸시를 못 받으므로, 앱이 켜져 있는(트레이 포함) 동안 새 대화·초대를 직접 알림 ── */
+let _deskSeen = null;
+function deskNotifyCheck() {
+  if (!window.giaDesktop || !S.me || !('Notification' in window) || VFAM) return;
+  const list = appNotis().map(n => ({ ...n, k: (n.data.inv || '') + '|' + n.data.room + '|' + n.timestamp }));
+  (S.overview || []).filter(o => o.family_id !== ACTIVE_FAM && o.unread > 0 && o.last_by !== S.me.user_id).forEach(o => list.push({ k: o.family_id + '|' + o.room + '|' + o.last_id,
+    title: `💬 ${o.room_name || '대화방'} · ${o.space_name || '가족'}네`, body: o.last_body || kindPrev(o.last_kind) || '새 메시지', data: { xfam: o.family_id, room: o.room, space: o.space_name } }));
+  if (_deskSeen === null) { _deskSeen = new Set(list.map(n => n.k)); return; }   // 처음 켰을 때 쌓여 있던 건 알리지 않음
+  list.forEach(n => { if (_deskSeen.has(n.k)) return; _deskSeen.add(n.k);
+    if (document.hasFocus()) return;   // 보고 있는 중이면 생략
+    try { const x = new Notification(n.title, { body: n.body, tag: n.k, icon: 'icons/gia-192.png' });
+      x.onclick = () => { try { window.giaDesktop.show && window.giaDesktop.show(); window.focus(); if (n.data.xfam) { setTab('chat'); openXRoom(n.data.xfam, n.data.room, n.data.space); } else navTarget(n.data); } catch (_) {} }; } catch (_) {} });
+}
 function pushSupported() {
-    return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+    return !window.giaDesktop && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 }
 
 async function subscribePush(ask) {

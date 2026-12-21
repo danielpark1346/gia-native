@@ -1,7 +1,7 @@
 Unicode true
 !include "MUI2.nsh"
 !define APP "Gia"
-!define VER "1.0.0"
+!define VER "1.1.0"
 !define REG "Software\Microsoft\Windows\CurrentVersion\Uninstall\GiaDesktop"
 Name "${APP}"
 OutFile "dist/Gia-Setup.exe"
@@ -16,10 +16,10 @@ ShowInstDetails nevershow
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "Korean"
-VIProductVersion "1.0.0.0"
+VIProductVersion "1.1.0.0"
 VIAddVersionKey /LANG=1042 "ProductName" "Gia"
 VIAddVersionKey /LANG=1042 "FileDescription" "Gia 설치"
-VIAddVersionKey /LANG=1042 "FileVersion" "1.0.0"
+VIAddVersionKey /LANG=1042 "FileVersion" "1.1.0"
 VIAddVersionKey /LANG=1042 "LegalCopyright" "Gia"
 Section
   nsExec::Exec 'taskkill /F /IM Gia.exe'
@@ -47,4 +47,6 @@ Section "Uninstall"
   Delete "$SMPROGRAMS\Gia.lnk"
   RMDir /r "$INSTDIR"
   DeleteRegKey HKCU "${REG}"
+  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "com.giafamily.gia.desktop"
+  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Gia"
 SectionEnd
