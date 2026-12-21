@@ -663,13 +663,9 @@ function sysTextZoom() {
 // 글자 크기 단계: 0 보통 · 1 크게(1.25배) · 2 더 크게(1.5배). 안 골랐으면: 폰 글자를 크게 쓰는 분은 '크게'
 function bigTextLevel() { const v = LS.get('gia_bigtext', null); if (v == null) return sysTextZoom() >= 1.3 ? 1 : 0; const n = v === true ? 1 : +v; return n === 2 ? 2 : n === 1 ? 1 : 0; }
 function bigTextOn() { return bigTextLevel() > 0; }
-// 테마 고른 값: 'system'(폰 설정 따라감) · 'light' · 'dark'
-// 아직 안 골랐으면: 처음 까는 분은 '폰 설정', 이미 쓰던 분(이 폰에서 로그인한 적 있음)은 지금처럼 다크 → 그 자리에서 저장
-function themePref() {
-  let t = LS.get('gia_theme', null);
-  if (t !== 'light' && t !== 'dark' && t !== 'system') { t = localStorage.getItem('jia_fam_uid') ? 'dark' : 'system'; LS.set('gia_theme', t); }
-  return t;
-}
+// 테마 고른 값: 'system'(폰 설정 따라감) · 'light' · 'dark'. 직접 고르기 전엔 모두 '폰 설정'
+// (예전 'gia_theme'은 자동으로 저장된 값이 섞여 있어서 안 씀 → 새 칸 'gia_theme2')
+function themePref() { const t = LS.get('gia_theme2', null); return t === 'light' || t === 'dark' ? t : 'system'; }
 const _sysDark = () => { try { return matchMedia('(prefers-color-scheme: dark)').matches; } catch (_) { return false; } };
 // 지금 실제로 보이는 테마
 function themeNow() { const t = themePref(); return t === 'system' ? (_sysDark() ? 'dark' : 'light') : t; }
@@ -686,6 +682,6 @@ function applyDisplay() {
     if (SB && Capacitor.isNativePlatform()) { SB.setStyle({ style: 'DARK' }).catch(() => {}); if (/android/i.test(navigator.userAgent)) SB.setBackgroundColor({ color: '#000000' }).catch(() => {}); } } catch (_) {}
 }
 function setBigText(lv) { LS.set('gia_bigtext', String(lv === true ? 1 : +lv || 0)); applyDisplay(); }
-function setTheme(t) { LS.set('gia_theme', t === 'light' || t === 'system' ? t : 'dark'); applyDisplay(); }
+function setTheme(t) { LS.set('gia_theme2', t === 'light' || t === 'dark' ? t : 'system'); applyDisplay(); }
 if (document.body) applyDisplay(); else document.addEventListener('DOMContentLoaded', applyDisplay);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) applyDisplay(); });   // 폰 설정을 바꾸고 돌아오면 다시 맞춤
