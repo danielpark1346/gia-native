@@ -38,6 +38,23 @@ async function uploadImage(f, path, max = 1600, q = 0.85) {
 function dispUrl(p, w) {
     return S.urls[`t${w}:${p}`]?.url || urlOf(p);
 }   // 썸네일 아직/실패면 원본
+// 미리 받아두기: 다음에 볼 사진(썸네일·영상 표지)을 화면에 나오기 전에 받아 둠 → 스크롤하면 바로 보임
+// 한 번에 6장씩, 같은 주소는 한 번만 (폰 데이터·배터리 아끼려고 화면용 썸네일만, 원본은 안 받음)
+const _warmDone = new Set(), _warmQ = []; let _warmRun = 0;
+function warmImages(urls) {
+  for (const u of urls || []) if (u && !_warmDone.has(u)) { _warmDone.add(u); _warmQ.push(u); }
+  while (_warmRun < 6 && _warmQ.length) {
+    const u = _warmQ.shift(); _warmRun++;
+    const im = new Image(); im.decoding = 'async';
+    const next = () => { im.onload = im.onerror = null; _warmRun--; warmImages(); };
+    im.onload = () => { (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(next); }; im.onerror = next; im.src = u;
+  }
+}
+function warmPosts(posts) {
+  const out = [];
+  for (const p of posts || []) for (const ph of p.post_photos || []) out.push(isVid(ph) ? (ph.poster ? urlOf(ph.poster) : '') : dispUrl(ph.path, 800));
+  warmImages(out);
+}
 // (← 05-feed.js)
 function isVid(ph) {
     return ph.kind === 'video';

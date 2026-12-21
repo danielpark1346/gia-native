@@ -8,6 +8,7 @@ function FEED_DATA() {
 }
 // (← 05-feed.js)
 async function loadPosts(more = false) {
+  const before = more ? (S.postsRaw || []).length : 0;
   const rows = await FEED_DATA().fetchPage({ more, view: S.albumView || LS.get('jia_albumview', 'feed') });
   if (!rows) return;
   if (!more) await FEED_DATA().loadStats();
@@ -15,6 +16,7 @@ async function loadPosts(more = false) {
   const imgPaths = S.postsRaw.flatMap(p => p.post_photos.filter(ph => !isVid(ph)).map(ph => ph.path));
   await Promise.all([signUrls(allPaths), signThumbs(imgPaths, 800)]);   // 원본(전체화면용)+피드 썸네일 동시 서명
   S.posts = devFilter(S.postsRaw);
+  warmPosts(S.postsRaw.slice(before));   // 새로 받은 게시물 사진을 미리 받아 둠(스크롤 전에)
   renderAlbum();
   cacheSave();
 }

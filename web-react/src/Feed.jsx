@@ -197,7 +197,7 @@ function GridCell({ c }) {
   if (c.kind === 'video') return <VideoCell c={c} />;
   return (
     <button type="button" className="acell shim" data-date={c.date} data-i={c.i} onClick={() => act.gridOpen(c.date, c.i)}>
-      <img loading="lazy" src={c.src} alt=""
+      <img decoding="async" src={c.src} alt=""
         onLoad={e => e.currentTarget.parentElement.classList.add('imgld')}
         onError={e => { const im = e.currentTarget; if (c.fallback && im.src !== c.fallback) im.src = c.fallback; }} />
       <i className="pv2" />
@@ -223,7 +223,7 @@ export function Feed({ model }) {
   const moreRef = useRef(null);
   useEffect(() => {
     const el = moreRef.current; if (!el || !('IntersectionObserver' in window)) return;
-    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) act.loadMore(); }, { root: document.getElementById('main'), rootMargin: '800px' });
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) act.loadMore(); }, { root: document.getElementById('main'), rootMargin: '2400px' });   // 바닥 3화면쯤 전에 미리 다음 페이지
     io.observe(el); return () => io.disconnect();
   }, [model.hasMore, model.empty]);
   if (model.empty) return <div className="empty"><div className="big">📷</div>{model.empty}<br />오른쪽 아래 ＋ 버튼으로 사진이나 영상을 올려보세요!</div>;
