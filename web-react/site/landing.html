@@ -177,7 +177,6 @@
             <span><small>Windows · Mac</small><b>PC 앱 설치</b></span>
           </button>
         </div>
-        <p class="webapp">앱 설치 없이 <a href="/app">웹에서 바로 쓰기 →</a></p>
       </div>
 
       <div class="visual" aria-hidden="true">
@@ -294,16 +293,25 @@
   var standalone = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
   if (!mobile && !standalone) document.documentElement.classList.add('is-pc');
   var ev = null; window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); ev = e; });
-  window.addEventListener('appinstalled', function () { tip('설치 완료! <b>Gia</b> 앱 창에서 로그인해 주세요 🎉'); });
+  window.addEventListener('appinstalled', function () { tip('설치 완료! 새로 열린 <b>Gia</b> 앱 창에서 로그인해 주세요 🎉'); });
   function tip(h) { var t = document.querySelector('.pc-tip'); if (!t) { t = document.createElement('div'); t.className = 'pc-tip'; document.body.appendChild(t); }
     t.innerHTML = h; clearTimeout(t._h); t._h = setTimeout(function () { t.remove(); }, 9000); }
+  function installed() { try { return navigator.getInstalledRelatedApps ? navigator.getInstalledRelatedApps().then(function (a) { return a && a.length > 0; }, function () { return false; }) : Promise.resolve(false); } catch (e) { return Promise.resolve(false); } }
+  function ask() { var e = ev; ev = null; tip('설치가 바로 시작돼요. 위에 뜬 창에서 <b>설치</b>를 눌러 주세요.'); e.prompt(); }
+  var busy = false;
   document.querySelectorAll('[data-pc]').forEach(function (b) { b.addEventListener('click', function () {
-    if (ev) { ev.prompt(); ev.userChoice.then(function () { ev = null; }); return; }
+    if (ev) return ask();
+    if (busy) return; busy = true;
     var safari = /Safari/.test(ua) && !/Chrome|Chromium|Edg\//.test(ua), firefox = /Firefox/.test(ua);
-    if (safari) tip('Mac Safari: 아래로 이동한 앱 화면에서 메뉴 <b>파일 → Dock에 추가</b>를 누르면 설치돼요.');
-    else if (firefox) tip('파이어폭스는 앱 설치를 지원하지 않아요. <b>크롬</b>이나 <b>엣지</b>로 이 페이지를 열어 주세요.');
-    else tip('앱 화면에서 주소창 오른쪽의 <b>설치 아이콘(⊕)</b>을 누르면 설치돼요.');
-    setTimeout(function () { location.href = '/app'; }, safari || !firefox ? 2600 : 999999);
+    if (safari) { busy = false; return tip('Mac Safari: 위 메뉴에서 <b>파일 → Dock에 추가</b>를 누르면 설치돼요.'); }
+    if (firefox) { busy = false; return tip('파이어폭스는 앱 설치를 지원하지 않아요. <b>크롬</b>이나 <b>엣지</b>로 이 페이지를 열어 주세요.'); }
+    tip('설치 창을 준비하고 있어요…');
+    var t0 = Date.now(), iv = setInterval(function () {   // 설치 창 준비(보통 1~2초)를 잠깐 기다렸다가 바로 띄움
+      if (ev) { clearInterval(iv); busy = false; return ask(); }
+      if (Date.now() - t0 > 3500) { clearInterval(iv); busy = false;
+        installed().then(function (yes) { tip(yes ? '이미 이 PC에 <b>Gia 앱</b>이 설치되어 있어요. 주소창 오른쪽의 <b>앱에서 열기</b>를 누르거나 바탕화면의 Gia를 열어 주세요.'
+          : '주소창 오른쪽 끝의 <b>설치 아이콘</b>을 누르면 바로 설치돼요. (이미 설치했다면 <b>앱에서 열기</b>가 보여요)'); }); }
+    }, 150);
   }); });
 })();
 </script>

@@ -29,5 +29,12 @@
       "purpose": "maskable"
     }
   ],
-  "id": "./"
+  "id": "./",
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://giafamilysns.com/manifest.json"
+    }
+  ],
+  "prefer_related_applications": false
 }
