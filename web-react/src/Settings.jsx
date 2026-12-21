@@ -34,7 +34,8 @@ function Menu({ m }) {
         {m.parent ? <Row id="mInvite" ic="💌" label="가족 초대" sub="번호로 초대" onClick={() => act.nav('invite')} /> : null}
         {m.parent ? <Row id="mCode" ic="🔗" label="초대코드" sub="코드로 바로 참여" onClick={() => act.nav('invitecode')} /> : null}
         <Row id="mNoti" ic="🔔" label="알림 설정" onClick={() => act.noti()} />
-        <Toggle id="mBig" ic="🔠" label="큰 글씨 모드" sub="글과 댓글·대화를 크게" on={disp.bigText} onChange={v => setDisp(act.setBigText(v))} />
+        <div className="smrow smseg-row" id="mBig"><span className="smic">🔠</span><span className="smtx"><b>글자 크기</b><small>글과 댓글·대화</small></span>
+          <span className="smseg" role="radiogroup">{['보통', '크게', '더 크게'].map((t, i) => <button key={i} id={'mBig' + i} role="radio" aria-checked={disp.bigText === i} className={disp.bigText === i ? 'on' : ''} onClick={() => setDisp(act.setBigText(i))}>{t}</button>)}</span></div>
         <Toggle id="mLight" ic="🌗" label="밝은 화면" sub={disp.light ? '지금: 밝은 화면' : '지금: 어두운 화면'} on={disp.light} onChange={v => setDisp(act.setLight(v))} />
         <Row id="mBlocks" ic="🚫" label="차단 목록" onClick={() => act.nav('blocks')} />
         {m.admin ? <Row id="mBroadcast" ic="📢" label="공지 보내기" sub="전체 알림 (관리자)" onClick={() => act.nav('broadcast')} /> : null}
