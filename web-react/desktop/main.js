@@ -10,10 +10,11 @@ const showWin = () => { if (!win) return; if (win.isMinimized()) win.restore(); 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', showWin);
-  app.setAppUserModelId('com.giafamily.gia.desktop');
+  const STORE = !!process.windowsStore;   // Microsoft Store 판: 앱 ID·바로가기·자동 실행은 Windows가 관리
+  if (!STORE) app.setAppUserModelId('com.giafamily.gia.desktop');
   app.whenReady().then(() => {
     // Windows 알림이 뜨려면 시작 메뉴 바로가기에 앱 ID가 들어 있어야 함 → 바로가기에 직접 적어 둠
-    if (process.platform === 'win32' && app.isPackaged) { try { const fs = require('fs');
+    if (process.platform === 'win32' && app.isPackaged && !process.windowsStore) { try { const fs = require('fs');
       const lnk = path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Gia.lnk');
       shell.writeShortcutLink(lnk, fs.existsSync(lnk) ? 'update' : 'create', { target: process.execPath, appUserModelId: 'com.giafamily.gia.desktop', icon: process.execPath, iconIndex: 0, description: 'Gia' }); } catch (_) {} }
     create();
@@ -36,11 +37,11 @@ function create() {
   const auto = () => app.getLoginItemSettings({ args: ['--hidden'] }).openAtLogin;
   const setAuto = on => app.setLoginItemSettings({ openAtLogin: on, args: ['--hidden'] });
   const fs = require('fs'), flag = path.join(app.getPath('userData'), 'autostart-set');
-  if (app.isPackaged && !fs.existsSync(flag)) { try { setAuto(true); fs.writeFileSync(flag, '1'); } catch (_) {} }   // 처음 한 번만 자동 실행 켬 (트레이 메뉴에서 끌 수 있음)
+  if (app.isPackaged && !process.windowsStore && !fs.existsSync(flag)) { try { setAuto(true); fs.writeFileSync(flag, '1'); } catch (_) {} }   // 처음 한 번만 자동 실행 켬 (트레이 메뉴에서 끌 수 있음)
   tray = new Tray(path.join(__dirname, 'tray.png')); tray.setToolTip('Gia');
   const menu = () => tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Gia 열기', click: showWin },
-    { label: '컴퓨터 켤 때 자동 실행 (알림 받기)', type: 'checkbox', checked: auto(), click: i => { setAuto(i.checked); menu(); } },
+    ...(process.windowsStore ? [] : [{ label: '컴퓨터 켤 때 자동 실행 (알림 받기)', type: 'checkbox', checked: auto(), click: i => { setAuto(i.checked); menu(); } }]),
     { type: 'separator' }, { label: '종료', click: () => { quitting = true; app.quit(); } }]));
   menu(); tray.on('click', showWin);
   // 카메라·마이크·알림은 우리 주소에서만 허용
