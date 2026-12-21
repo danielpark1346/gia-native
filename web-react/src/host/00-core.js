@@ -455,7 +455,7 @@ const msgStoreSave = debounce(msgStorePut, 900);
    - 방에서 위로 올리면: 그 방의 더 오래된 메시지를 MSG_PAGE개씩 (id 기준 키셋) */
 const MSG_PAGE = GiaReact.chatData.PAGE;   // 실제 값은 web-react/src/data/chatSync.js
 S.msgCursor = null;S.roomMore = {};
-const WEB_ORIGIN = 'https://jia-family-album-me6i.netlify.app';   // 공개 링크용 실제 도메인 (네이티브 location.origin=localhost 대비)
+const WEB_ORIGIN = 'https://giafamilysns.com';   // 공개 링크용 실제 도메인 (네이티브 location.origin=localhost 대비)
 
 /* ----- 말풍선 ----- */
 // http(s):// 주소 + www. 주소 + 흔한 도메인(.com/.kr 등)도 링크로

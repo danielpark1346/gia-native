@@ -505,7 +505,7 @@ async function settingsNav(page, arg) {
   return reactSettings(page, arg);
 }
 async function shareInvite(phone) {
-  const url = WEB_ORIGIN + '/';   // 초대 링크는 실제 도메인 (네이티브 location.origin=localhost 대비)
+  const url = WEB_ORIGIN + '/app';   // 초대 링크는 실제 도메인 (네이티브 location.origin=localhost 대비)
   // 공유 시트로 보내기 (카톡·문자 등에서 선택)
   const text = `[Gia · ${S.fam.baby_name} 가족 앨범] 👶\n${shortName()}의 사진과 하루를 함께 봐요!\n\n${url}\n\n접속 후 이 전화번호(${fmtPhone(phone)})로 본인 인증하면 입장돼요.`;
   await nativeShare({ title: `${shortName()} 가족 앨범`, text, url });

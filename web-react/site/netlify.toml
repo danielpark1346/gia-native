@@ -55,10 +55,31 @@
   force = true
 
 [[redirects]]
+  from = "http://www.giafamilysns.com/*"
+  to = "https://giafamilysns.com/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
   from = "https://giafamilysns.com/"
   to = "/landing.html"
   status = 200
   force = true
+
+[[redirects]]
+  from = "http://giafamilysns.com/"
+  to = "/landing.html"
+  status = 200
+  force = true
+
+
+# 앱 화면은 /app (초대 링크·웹에서 바로 쓰기)
+[[redirects]]
+  from = "/app"
+  to = "/index.html"
+  status = 200
+  force = true
+
 
 [[headers]]
   for = "/landing.html"
