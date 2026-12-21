@@ -5,7 +5,6 @@ export function createFamily(sb) {
   return {
     // 서버 엣지 함수
     edge: {
-      sendInvite: (a0) => sb().functions.invoke('send-invite', a0),
     },
     // 표 invites
     invites: {

@@ -506,12 +506,7 @@ async function settingsNav(page, arg) {
 }
 async function shareInvite(phone) {
   const url = WEB_ORIGIN + '/';   // 초대 링크는 실제 도메인 (네이티브 location.origin=localhost 대비)
-  // 1) 문자 서비스(SOLAPI)가 설정돼 있으면 서버에서 자동 발송 (미설정이면 건너뜀)
-  try {
-    const { data, error } = await DB.edge.sendInvite({ body: { phone, url } });
-    if (!error && data?.sent) { toast(`📩 ${fmtPhone(phone)} 으로 초대 문자를 보냈어요`, 3500); return; }
-  } catch {}
-  // 2) 공유 시트로 보내기 (카톡 등에서 선택) — 문자 대신
+  // 공유 시트로 보내기 (카톡·문자 등에서 선택)
   const text = `[Gia · ${S.fam.baby_name} 가족 앨범] 👶\n${shortName()}의 사진과 하루를 함께 봐요!\n\n${url}\n\n접속 후 이 전화번호(${fmtPhone(phone)})로 본인 인증하면 입장돼요.`;
   await nativeShare({ title: `${shortName()} 가족 앨범`, text, url });
 }

@@ -121,7 +121,6 @@
   "deleteByEndpoint": ".from('push_subscriptions').delete().eq('endpoint', a0)"
  },
  "edge": {
-  "sendInvite": ".functions.invoke('send-invite', a0)",
   "linkPreview": ".functions.invoke('link-preview', a0)"
  },
  "posts": {
