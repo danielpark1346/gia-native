@@ -98,6 +98,7 @@ async function loadRooms() {
   S.rooms = Object.fromEntries((r || []).map(x => [x.id, { ...x, phones: [] }]));
   (m || []).forEach(x => S.rooms[x.room]?.phones.push(x.phone));
   S.cleared = Object.fromEntries((st || []).filter(x => x.cleared_at).map(x => [x.room, x.cleared_at]));
+  DB.rpc.myRoomSpaces().then(({ data }) => { S.roomSpace = Object.fromEntries((Array.isArray(data) ? data : []).map(x => [x.room, { fam: x.family_id, name: x.space_name || '' }])); try { const ib = $('#inbox'); if (ib) ib._sig = null; renderInbox(); } catch (_) {} }).catch(() => {});   /* 섞인 단체방: 초대한 사람의 스페이스 꼬리표 */
 }
 // (← 07-chat.js)
 function msgStoreKey() {

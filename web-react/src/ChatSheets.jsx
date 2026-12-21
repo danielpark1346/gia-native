@@ -33,16 +33,17 @@ export function NewChat({ m }) {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const n = sel.length;
-  const go = async () => { if (!n) return; setBusy(true); const ok = await act.go(people().map(p => p.phone), name); if (!ok) setBusy(false); };
+  const go = async () => { if (!n) return; setBusy(true); const ok = await act.go(people().map(p => p.phone), name.trim()); if (!ok) setBusy(false); };
   const people = () => m.people.filter(p => sel.includes(p.phone));   // 목록 순서대로
+  const hasOut = people().some(p => p.out), needName = hasOut && !name.trim();   // 다른 스페이스 사람이 있으면 방 이름 필수
   return (
     <>
       <div className="sheet-h"><h3>{m.pre.length ? '단체방 만들기' : '새 메시지'}</h3><Close /></div>
       {m.pre.length ? <p className="muted" style={{ margin: '0 0 6px' }}>1:1 대화는 그대로 두고, 같이 대화할 사람을 더 골라 새 단체방을 만들어요.</p> : null}
       <input id="ncSearch" placeholder="이름 검색" style={{ margin: '6px 0 10px' }} value={q} onChange={e => setQ(e.target.value)} />
       {m.people.length ? <PickList id="ncList" people={m.people} sel={sel} setSel={setSel} q={q.trim()} /> : <div className="picks" id="ncList">{EMPTY_PICK}</div>}
-      <div id="ncNameBox" className={n < 2 && !(n === 1 && people()[0].out) ? 'hidden' : ''}><label>단체방 이름 (선택)</label><input id="ncName" maxLength={30} placeholder="예: 외가 식구들" value={name} onChange={e => setName(e.target.value)} /></div>
-      <button className="primary" id="ncGo" disabled={!n || busy} style={{ marginTop: 14 }} onClick={go}>{!n ? '대화 상대를 골라주세요' : n === 1 && !people()[0].out ? '채팅하기' : `단체방 만들기 (나 포함 ${n + 1}명)`}</button>
+      <div id="ncNameBox" className={n < 2 && !hasOut ? 'hidden' : ''}><label>{hasOut ? '대화방 이름' : '단체방 이름 (선택)'}</label><input id="ncName" maxLength={30} placeholder={hasOut ? '예: 조리원 동기' : '예: 외가 식구들'} value={name} onChange={e => setName(e.target.value)} /></div>
+      <button className="primary" id="ncGo" disabled={!n || busy || needName} style={{ marginTop: 14 }} onClick={go}>{!n ? '대화 상대를 골라주세요' : needName ? '대화방 이름을 적어주세요' : n === 1 && !hasOut ? '채팅하기' : `단체방 만들기 (나 포함 ${n + 1}명)`}</button>
     </>
   );
 }

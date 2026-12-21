@@ -29,6 +29,11 @@ export function createChat(deps) {
         preview: o.last_body ? (mine ? '나: ' : '') + o.last_body : D.kindPrev(o.last_kind) || '대화를 시작해보세요', ago: o.last_at ? D.shortAgo(o.last_at) : '', ts: o.last_at ? Date.parse(o.last_at) : 0 };
     });
   }
+  function spTag(room) {   // 다른 스페이스 사람을 초대한 단체방 → 그 스페이스 꼬리표
+    const x = (D.S.roomSpace || {})[room]; if (!x || !x.name) return null;
+    const gb = (D.S.allBabies || []).find(b => b.family_id === x.fam);
+    return { gc: gb && gb.baby_gender === 'M' ? 'boy' : gb && gb.baby_gender === 'F' ? 'girl' : '', text: x.name + '네' };
+  }
   function inboxModel() {
     const filter = D.S.inboxFilter || 'all', HF = D.homeFam(), atHome = D.ACTIVE_FAM === HF;
     let rows = [], reqs = [];
@@ -41,7 +46,7 @@ export function createChat(deps) {
         return { room: r.room, unread: r.unread || 0, avatar: roomAvModel(r.room), name: D.roomName(r.room), cnt: grp && r.room !== 'family' ? D.roomPhones(r.room).length : 0,
           preview: lm ? `${D.isMineMsg(lm) ? '나: ' : (grp ? D.nameOf(lm.created_by) + ': ' : '')}${D.msgPreview(lm)}`
             : r.room === 'family' ? '가족 모두와 대화해요' : r.room === 'paternal' ? '친가(아빠쪽) 가족과 대화해요' : r.room === 'maternal' ? '외가(엄마쪽) 가족과 대화해요' : grp ? `${D.roomPhones(r.room).length}명 · 대화를 시작해보세요` : '메시지를 보내보세요',
-          ago: lm ? D.shortAgo(lm.created_at) : '', ts: lm ? Date.parse(lm.created_at) : 0 }; });
+          ago: lm ? D.shortAgo(lm.created_at) : '', ts: lm ? Date.parse(lm.created_at) : 0, tag: spTag(r.room) }; });
     } else if (filter !== 'xspace') rows = ovRowsModel(filter === 'unread', false);
     const famRejoin = (atHome && filter !== 'xspace' && !D.inFamily() && D.S.famLeftSelf) ? roomAvModel('family') : null;
     let xrows = filter === 'all' || filter === 'xspace' ? ovRowsModel(false, true) : filter === 'unread' ? ovRowsModel(true, true) : [];

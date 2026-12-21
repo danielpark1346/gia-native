@@ -257,7 +257,7 @@ async function startApp() {
 
 // ===== 멀티 아기 =====
 async function loadBabies() { await FAMILY_DATA().loadBabies(LS.get('jia_babyId', null)); mirrorBaby(); }
-function loadAllBabies() { return FAMILY_DATA().loadAllBabies(); }   // 내가 속한 모든 가족의 아기 (전환 메뉴용)
+function loadAllBabies() { return FAMILY_DATA().loadAllBabies().then(() => { try { renderHeader(); } catch (_) {} }); }   /* 다 받은 뒤 위쪽 메뉴 다시 그림 → 다른 가족 참여 후 '내 가족'이 목록에서 빠져 보이던 문제 */   // 내가 속한 모든 가족의 아기 (전환 메뉴용)
 // 온보딩 전용: 아기 입력 모달(메모리에만 저장 → 가족 생성 시 일괄 반영)
 function openOnbBabyModal(onAdd) {
   openReactSheet('onbBaby', { key: 'obb' + Date.now(), isNew: true, baby: {}, defaultAvatar: { M: babyAvatarURI('M'), F: babyAvatarURI('F'), none: babyAvatarURI(null) },

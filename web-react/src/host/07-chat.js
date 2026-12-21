@@ -377,7 +377,7 @@ function reactChatHead() {
   if (S.chatView === 'inbox') {
     const HF = homeFam(), hasX = (S.overview || []).some(o => o.family_id !== HF);
     if (S.inboxFilter === 'xspace') S.inboxFilter = 'all';   // '외부채팅' 탭은 없앰 (모든 스페이스 대화를 한 목록으로)
-    const ppl = pplList().map(p => ({ uid: p.uid, nick: p.nick, on: p.on, chon: CHON[p.chon ?? 99]?.n || '', url: avUrl(p.uid) || '' }));
+    const ppl = (ACTIVE_FAM !== HF && (S.spaces || []).some(s => s.is_parent) ? [] : pplList()).map(p => ({ uid: p.uid, nick: p.nick, on: p.on, chon: CHON[p.chon ?? 99]?.n || '', url: avUrl(p.uid) || '' }));
     return GiaReact.live(h, 'chatHead', { get: () => ({ key: 'ch', view: 'inbox', filter: S.inboxFilter || 'all', unread: totalUnread(), hasX, ppl, newSvg: NEWMSG_SVG }) }, {
       filter: f => { S.inboxFilter = f; const ib = $('#inbox'); if (ib) ib._sig = null; reactChatHead(); renderInbox(); }, newChat: () => openNewChat() });
   }
