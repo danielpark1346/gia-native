@@ -1,0 +1,65 @@
+{
+  "name": "gia-desktop",
+  "productName": "Gia",
+  "version": "1.1.2",
+  "description": "Gia - 우리 가족만의 육아 SNS",
+  "author": "Gia",
+  "main": "main.js",
+  "scripts": {
+    "dist": "electron-builder --win nsis --x64",
+    "store": "electron-builder --win appx --x64 --publish never"
+  },
+  "build": {
+    "appId": "com.giafamily.gia.desktop",
+    "productName": "Gia",
+    "artifactName": "Gia-Setup-${version}.${ext}",
+    "files": [
+      "main.js",
+      "preload.js",
+      "offline.html",
+      "icon.png",
+      "tray.png"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Gia",
+      "runAfterFinish": true,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico"
+    },
+    "afterPack": "./afterPack.js",
+    "appx": {
+      "identityName": "GIAFATHER.Gia-SNS",
+      "publisher": "CN=CCEBEAAC-5906-40A9-98D4-669DCFFCF19F",
+      "publisherDisplayName": "GIAFATHER",
+      "displayName": "Gia - 우리 가족 육아 SNS",
+      "applicationId": "Gia",
+      "backgroundColor": "#F5F1EA",
+      "languages": [
+        "ko-KR"
+      ],
+      "showNameOnTiles": false
+    }
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8",
+    "resedit": "^2.0.3",
+    "png-to-ico": "^2.1.8"
+  }
+}
