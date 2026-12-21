@@ -294,7 +294,7 @@
     t.innerHTML = h; clearTimeout(t._h); t._h = setTimeout(function () { t.remove(); }, 14000); }
   document.querySelectorAll('[data-pc]').forEach(function (b) { b.addEventListener('click', function () {
     if (/Mac/i.test(navigator.platform || ua)) return tip('Mac용 앱은 준비 중이에요. 지금은 <b>Windows</b>에서 받을 수 있어요.');
-    var a = document.createElement('a'); a.href = '/download/Gia-Setup-1.1.2.exe'; a.download = 'Gia-Setup.exe'; document.body.appendChild(a); a.click(); a.remove();
+    var a = document.createElement('a'); a.href = '/download/Gia-Setup-1.2.0.exe'; a.download = 'Gia-Setup.exe'; document.body.appendChild(a); a.click(); a.remove();
     tip('내려받은 <b>Gia-Setup.exe</b>를 실행하면 바로 설치되고 로그인 화면이 열려요.<br>"Windows의 PC 보호"가 뜨면 <b>추가 정보 → 실행</b>을 눌러 주세요.');
   }); });
 })();
