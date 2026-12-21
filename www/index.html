@@ -1165,6 +1165,12 @@ body.kb-open.kb-android .app{height:calc(100% - var(--kb,0px))!important}   /* �
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chips button{background:var(--s1);border:1px solid var(--line2);border-radius:20px;padding:7px 12px;font-size:calc(13px*var(--fz,1));font-weight:600;color:var(--ink)}
 .chips button.on{border-color:var(--accent);color:var(--accent2);background:var(--soft)}
+/* 이유식: 양 입력 + 단위, ± 버튼 */
+.sd-amt{display:flex;gap:8px;align-items:center}.sd-amt input{flex:1;font-size:calc(20px*var(--fz,1));font-weight:700;text-align:center}
+.sd-amt .seg{flex:0 0 auto;min-width:110px}
+.sd-bump{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px}
+.sd-bump button{padding:9px 0;border-radius:12px;border:1px solid var(--line2);background:var(--s1);font-weight:700;font-size:calc(13.5px*var(--fz,1));color:var(--ink)}
+.sd-bump button:active{background:var(--soft)}
 .sec{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:12px}
 .sec h3{font-size:calc(15px*var(--fz,1));margin-bottom:6px;font-weight:800}
 .sec label:first-of-type{margin-top:10px}
@@ -1547,7 +1553,7 @@ body.boy .home-tab.on .home-ic{box-shadow:0 0 0 2px var(--accent),0 3px 10px rgb
 <span id="viewerSlot" style="display:contents"><div id="viewer" class="viewer hidden"><div class="viewer-box" id="viewerBox"></div><div id="viewerNav"></div><div class="viewer-bar"><button id="viewerSave">⬇ 저장</button><button id="viewerShare"><svg class="i" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-4px;width:18px;height:18px;margin-right:5px"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4"/></svg>공유</button></div><button id="viewerX" class="viewer-x">✕</button></div></span>
 
 <span id="toastSlot" style="display:contents"></span><span id="appEnvSlot" hidden></span><span id="layerSlot" style="display:contents"></span>
-<script type="module" src="react/gia-react.js?v=gia-v407"></script>
+<script type="module" src="react/gia-react.js?v=gia-v408"></script>
 <script>
 // React 화면 파일을 못 불러왔으면 빈 화면 대신 안내 (앱 OTA는 '정상 실행' 신호를 안 보내서 이전 버전으로 자동 되돌아감)
 // 화면 파일(모듈)은 문서를 다 읽은 뒤 실행되므로, 확인도 그 뒤(DOMContentLoaded)에 함
@@ -1559,6 +1565,6 @@ document.addEventListener('DOMContentLoaded', () => {
   document.body.appendChild(d);
 });
 </script>
-<script defer src="host.js?v=gia-v407"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
+<script defer src="host.js?v=gia-v408"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
 </body>
 </html>
