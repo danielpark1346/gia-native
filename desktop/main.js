@@ -1,5 +1,5 @@
 // Gia PC 앱: 창 하나에 giafamilysns.com/app(로그인 화면부터)을 띄움. 화면·기능 업데이트는 웹과 똑같이 자동.
-const { app, BrowserWindow, shell, Menu, session, Tray, ipcMain } = require('electron');
+const { app, BrowserWindow, shell, Menu, session, Tray, ipcMain, screen } = require('electron');
 const path = require('path');
 const HOME = 'https://giafamilysns.com/app';
 const OURS = /^https:\/\/([a-z0-9-]+\.)?giafamilysns\.com\//i;
@@ -22,6 +22,9 @@ else {
   app.on('before-quit', () => { quitting = true; });
   app.on('window-all-closed', () => app.quit());
   ipcMain.on('gia-show', showWin);
+  ipcMain.on('gia-notify', (e, n) => popup(n || {}));
+  ipcMain.on('gia-pop-click', (e, id) => { closePop(id); showWin(); if (win) win.webContents.send('gia-notify-click', id); });
+  ipcMain.on('gia-pop-close', (e, id) => closePop(id));
 }
 
 function create() {
@@ -58,4 +61,29 @@ function create() {
     if (i.key === 'F11') { e.preventDefault(); win.setFullScreen(!win.isFullScreen()); }
   });
   win.loadURL(HOME);
+}
+
+/* ── 카톡처럼 화면 오른쪽 아래(작업 표시줄 위)에 뜨는 네모 알림 ── */
+const POPS = [], PW = 360, PH = 92, GAP = 10;
+function layoutPops() {
+  const a = screen.getPrimaryDisplay().workArea;
+  POPS.forEach((p, i) => { try { p.w.setBounds({ x: a.x + a.width - PW - 14, y: a.y + a.height - (PH + GAP) * (i + 1) - 4, width: PW, height: PH }); } catch (_) {} });
+}
+function closePop(id) {
+  const i = POPS.findIndex(p => p.id === id); if (i < 0) return;
+  const p = POPS.splice(i, 1)[0]; clearTimeout(p.t); try { if (!p.w.isDestroyed()) p.w.destroy(); } catch (_) {} layoutPops();
+}
+function popup(n) {
+  const id = String(n.id || Date.now() + ':' + Math.random());
+  if (POPS.some(p => p.id === id)) return;
+  while (POPS.length >= 4) closePop(POPS[POPS.length - 1].id);   // 최대 4개 (오래된 것부터 닫음)
+  const w = new BrowserWindow({ width: PW, height: PH, frame: false, transparent: true, resizable: false, movable: false, minimizable: false, maximizable: false,
+    skipTaskbar: true, alwaysOnTop: true, focusable: false, show: false, hasShadow: false,
+    webPreferences: { preload: path.join(__dirname, 'popup-preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
+  w.setAlwaysOnTop(true, 'screen-saver');
+  const p = { id, w, t: setTimeout(() => closePop(id), 6000) };
+  POPS.unshift(p); layoutPops();
+  w.loadFile(path.join(__dirname, 'popup.html'), { query: { id, title: String(n.title || 'Gia').slice(0, 60), body: String(n.body || '').slice(0, 140) } });
+  w.once('ready-to-show', () => { try { w.showInactive(); } catch (_) {} });
+  try { if (win && !win.isFocused()) win.flashFrame(true); } catch (_) {}
 }
