@@ -13,7 +13,6 @@
 <meta property="og:url" content="https://giafamilysns.com/">
 <link rel="canonical" href="https://giafamilysns.com/">
 <script>try{if((window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone)location.replace("/app")}catch(e){}</script>
-<link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/icons/gia-192.png">
 <link rel="apple-touch-icon" href="/icons/gia-apple-touch.png">
 <link rel="preload" href="/fonts/grand-hotel.woff2" as="font" type="font/woff2" crossorigin>
@@ -174,7 +173,7 @@
           </span>
           <button type="button" class="store pc pc-only" data-pc>
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 20.5h8M12 16.5v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-            <span><small>Windows · Mac</small><b>PC 앱 설치</b></span>
+            <span><small>Windows</small><b>PC 앱 다운로드</b></span>
           </button>
         </div>
       </div>
@@ -263,7 +262,7 @@
         </span>
           <button type="button" class="store pc pc-only" data-pc>
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 20.5h8M12 16.5v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-            <span><small>Windows · Mac</small><b>PC 앱 설치</b></span>
+            <span><small>Windows</small><b>PC 앱 다운로드</b></span>
           </button>
         </div>
     </div>
@@ -287,31 +286,16 @@
   (function () { var n = document.getElementById('nav'); function f() { n.classList.toggle('scrolled', window.scrollY > 8); } addEventListener('scroll', f, { passive: true }); f(); })();
 </script>
 <script>
-/* PC 설치: 크롬·엣지는 바로 설치 창, 그 외엔 방법 안내 */
+/* PC 앱: Windows 설치 파일 내려받기 */
 (function () {
   var ua = navigator.userAgent || '', mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  var standalone = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
-  if (!mobile && !standalone) document.documentElement.classList.add('is-pc');
-  var ev = null; window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); ev = e; });
-  window.addEventListener('appinstalled', function () { tip('설치 완료! 새로 열린 <b>Gia</b> 앱 창에서 로그인해 주세요 🎉'); });
+  if (!mobile) document.documentElement.classList.add('is-pc');
   function tip(h) { var t = document.querySelector('.pc-tip'); if (!t) { t = document.createElement('div'); t.className = 'pc-tip'; document.body.appendChild(t); }
-    t.innerHTML = h; clearTimeout(t._h); t._h = setTimeout(function () { t.remove(); }, 9000); }
-  function installed() { try { return navigator.getInstalledRelatedApps ? navigator.getInstalledRelatedApps().then(function (a) { return a && a.length > 0; }, function () { return false; }) : Promise.resolve(false); } catch (e) { return Promise.resolve(false); } }
-  function ask() { var e = ev; ev = null; tip('설치가 바로 시작돼요. 위에 뜬 창에서 <b>설치</b>를 눌러 주세요.'); e.prompt(); }
-  var busy = false;
+    t.innerHTML = h; clearTimeout(t._h); t._h = setTimeout(function () { t.remove(); }, 14000); }
   document.querySelectorAll('[data-pc]').forEach(function (b) { b.addEventListener('click', function () {
-    if (ev) return ask();
-    if (busy) return; busy = true;
-    var safari = /Safari/.test(ua) && !/Chrome|Chromium|Edg\//.test(ua), firefox = /Firefox/.test(ua);
-    if (safari) { busy = false; return tip('Mac Safari: 위 메뉴에서 <b>파일 → Dock에 추가</b>를 누르면 설치돼요.'); }
-    if (firefox) { busy = false; return tip('파이어폭스는 앱 설치를 지원하지 않아요. <b>크롬</b>이나 <b>엣지</b>로 이 페이지를 열어 주세요.'); }
-    tip('설치 창을 준비하고 있어요…');
-    var t0 = Date.now(), iv = setInterval(function () {   // 설치 창 준비(보통 1~2초)를 잠깐 기다렸다가 바로 띄움
-      if (ev) { clearInterval(iv); busy = false; return ask(); }
-      if (Date.now() - t0 > 3500) { clearInterval(iv); busy = false;
-        installed().then(function (yes) { tip(yes ? '이미 이 PC에 <b>Gia 앱</b>이 설치되어 있어요. 주소창 오른쪽의 <b>앱에서 열기</b>를 누르거나 바탕화면의 Gia를 열어 주세요.'
-          : '주소창 오른쪽 끝의 <b>설치 아이콘</b>을 누르면 바로 설치돼요. (이미 설치했다면 <b>앱에서 열기</b>가 보여요)'); }); }
-    }, 150);
+    if (/Mac/i.test(navigator.platform || ua)) return tip('Mac용 앱은 준비 중이에요. 지금은 <b>Windows</b>에서 받을 수 있어요.');
+    var a = document.createElement('a'); a.href = '/download/Gia-Setup.exe'; a.download = 'Gia-Setup.exe'; document.body.appendChild(a); a.click(); a.remove();
+    tip('내려받은 <b>Gia-Setup.exe</b>를 실행하면 바로 설치되고 로그인 화면이 열려요.<br>"Windows의 PC 보호"가 뜨면 <b>추가 정보 → 실행</b>을 눌러 주세요.');
   }); });
 })();
 </script>

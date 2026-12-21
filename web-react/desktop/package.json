@@ -1,0 +1,20 @@
+{
+  "name": "gia-desktop",
+  "productName": "Gia",
+  "version": "1.0.0",
+  "description": "Gia - 우리 가족만의 육아 SNS",
+  "author": "Gia",
+  "main": "main.js",
+  "scripts": { "dist": "electron-builder --win nsis --x64" },
+  "build": {
+    "appId": "com.giafamily.gia.desktop",
+    "productName": "Gia",
+    "artifactName": "Gia-Setup-${version}.${ext}",
+    "files": ["main.js", "preload.js", "offline.html", "icon.png"],
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "build/icon.ico", "signAndEditExecutable": false },
+    "nsis": { "oneClick": true, "perMachine": false, "createDesktopShortcut": true, "createStartMenuShortcut": true, "shortcutName": "Gia", "runAfterFinish": true, "installerIcon": "build/icon.ico", "uninstallerIcon": "build/icon.ico" },
+    "afterPack": "./afterPack.js",
+    "electronDownload": { "cache": "/home/claude/.cache/electron" }
+  },
+  "devDependencies": { "electron": "^33.2.0", "electron-builder": "^25.1.8", "resedit": "^2.0.3", "png-to-ico": "^2.1.8" }
+}

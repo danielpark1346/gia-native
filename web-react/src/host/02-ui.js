@@ -197,6 +197,7 @@ async function renderBell() {
   S._bellDot = count > 0 || needEnable;renderTopRight();return;
 }
 function navTarget(d) {   // 알림 데이터로 해당 화면 이동
+  if (d.inv && d.room) { setTab('chat'); openXRoom(d.inv, d.room); return; }
   if (d.room) { setTab('chat'); openRoom(d.room); return; }
   const t = d.target || '';
   if (t.startsWith('post-')) return goToPost(t.slice(5));

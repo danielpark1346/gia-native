@@ -340,7 +340,7 @@ async function loadOverview() {   // 내가 속한 모든 스페이스의 대화
   try { const { data } = await DB.rpc.myChatOverview(); S.overview = Array.isArray(data) ? data : [];
     try { const av = S.overview.map(o => o.peer_avatar).filter(Boolean); if (av.length) await signUrls(av); } catch (_) {}
   } catch (_) { S.overview = []; }
-  try { const { data } = await DB.rpc.myRoomInvites(); S.roomInv = Array.isArray(data) ? data : []; } catch (_) { S.roomInv = S.roomInv || []; }   /* 다른 스페이스에서 온 단체방 초대 */
+  try { const { data } = await DB.rpc.myRoomInvites(); S.roomInv = Array.isArray(data) ? data : []; try { renderBell(); } catch (_) {} } catch (_) { S.roomInv = S.roomInv || []; }   /* 다른 스페이스에서 온 단체방 초대 */
 }
 // 다른 스페이스 단체방 초대에 답하기: 허용하면 그 스페이스에 들어가고 바로 방을 엶
 async function answerRoomInvite(inv) {

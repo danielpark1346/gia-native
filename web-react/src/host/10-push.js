@@ -148,6 +148,7 @@ function appNotis() {
     const last = msgs[msgs.length - 1];
     out.push({ title: `💬 ${roomName(room)}`, body: `${nameOf(last.created_by)}: ${msgPreview(last)}` + (msgs.length > 1 ? ` 외 ${msgs.length - 1}건` : ''), timestamp: new Date(last.created_at).getTime(), data: { url: './#chat', room }, _app: true, close() {} });
   });
+  (S.roomInv || []).forEach(v => out.push({ title: `💌 ${v.by_name || '가족'}님의 대화방 초대`, body: `'${v.room_name || '단체 대화방'}' · ${v.space_name || '가족'}네 스페이스`, timestamp: v.created_at ? new Date(v.created_at).getTime() : Date.now(), data: { url: './#chat', inv: v.family_id, room: v.room }, _app: true, close() {} }));   /* 다른 스페이스에서 온 초대 */
   return out;
 }
 // 벨 아이콘 → 알림함 (안읽은 메시지 + 상태표시줄 알림, 읽으면 사라짐)
