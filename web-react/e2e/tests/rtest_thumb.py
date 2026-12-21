@@ -26,6 +26,6 @@ with sync_playwright() as p:
     pg.wait_for_timeout(6000)
     r2 = pg.evaluate("() => [...document.querySelectorAll('video.feedvid')].map(v => (v.getAttribute('poster') || 'none').slice(0, 22))")
     print('feed posters', r2)
-    n = pg.evaluate("""() => new Promise(res => { const rq = indexedDB.open('gia_frames', 1); rq.onsuccess = () => { const g = rq.result.transaction('f').objectStore('f').getAll(); g.onsuccess = () => res(g.result.map(x => x.d.length)); }; rq.onerror = () => res(-1); })""")
+    n = pg.evaluate("""() => new Promise(res => { const rq = indexedDB.open('gia_frames2', 1); rq.onsuccess = () => { const g = rq.result.transaction('f').objectStore('f').getAll(); g.onsuccess = () => res(g.result.map(x => x.d.length)); }; rq.onerror = () => res(-1); })""")
     print('stored frames', n, 'pageerrors', errs[:3])
     b.close()

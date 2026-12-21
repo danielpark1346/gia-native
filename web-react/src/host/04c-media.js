@@ -179,7 +179,7 @@ function fixMissingPoster(src, dataUrl) {
   _posterQ = _posterQ.then(async () => {
     try {
       const blob = await (await fetch(dataUrl)).blob();
-      const poster = `${S.me.user_id}/posters/${(path.split('/').pop() || 'v').replace(/\.[^.]+$/, '')}-poster.jpg`;
+      const poster = `${S.me.user_id}/posters/${(path.split('/').pop() || 'v').replace(/\.[^.]+$/, '')}-poster-${Date.now().toString(36)}.jpg`;   // 이름에 시각을 붙임: 같은 이름이면 CDN에 남은 예전 그림이 계속 보일 수 있어서
       const { error } = await DB.storage.upload(poster, blob); if (error) throw error;
       const r = await DB.rpc.setVideoPoster({ p_path: path, p_poster: poster }); if (r.error) throw r.error;
       const ph = _noPosterPath(path); if (ph) { if ('poster' in ph || ph.post_id) ph.poster = poster; else ph.media_poster = poster; }

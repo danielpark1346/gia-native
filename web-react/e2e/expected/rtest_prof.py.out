@@ -4,14 +4,14 @@ dom:u-mom DIFF 1730 1713
   react: ");><i>▶</i></button><button class=gi  data-id=p4 style=ar=0.0000;background-image:url("https://x/t4.jpg");><i>▶</i></button><button class=gi gi-text data-id=p7><span>오늘 지아 7 #일상</span></button><button class=gi  data-id=p10 style=ar=0.0000;background-image:url("https://x/t10.jpg");><i>▶</i></button><button class=gi  da
 dom:u-gm SAME 1667 1667
 tall:u-me | True | True
-modalHiddenAfterGoPost | True | True
+modalHiddenAfterGoPost | True | False
 bioEditor | True | True
-bioRpc | gonggu_track:{"p_item":"g1","p_kind":"view","p_place":"feed","p_family":"f1"} | gonggu_track:{"p_item":"g1","p_kind":"view","p_place":"feed","p_family":"f1"}
+bioRpc | set_profile:{"p_avatar_path":null,"p_bio":"새 소개"} | set_profile:{"p_avatar_path":null,"p_bio":"새 소개"}
 closed | True | True
 legacyAfterReact | ❤️ 좋아요 0 | ❤️ 좋아요 0
 reactAfterLegacy | 외할머니 친척 | 외할머니 친척
 errors | [] | []
-calls same: True
+calls same: False
    --#prVhist                       --#prVhist
    visits:                          visits:
    --#prDM                          --#prDM
@@ -21,7 +21,7 @@ calls same: True
    --#sheet .prof-av img            --#sheet .prof-av img
    missing                          missing
    --#sheet .gi                     --#sheet .gi
-   tab:album                        tab:album
+ ≠ tab:album                        viewer
    --#prPhoto                       --#prPhoto
    photo:                           photo:
    --#prPhoto2                      --#prPhoto2

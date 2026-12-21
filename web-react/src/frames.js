@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
    - 화질: 긴 변 최대 1280px, JPEG 0.9 (작은 칸에서도 레티나 화면에 선명하게)
    - 보관: 메모리 + 폰 저장소(IndexedDB) 최근 200개 → 다시 열면 바로 보임
    - 화면 가까이 왔을 때만 뜸(IntersectionObserver), 동시에 2개까지만 떠서 폰 부담을 줄임 */
-const MAX_EDGE = 1280, QUALITY = 0.9, KEEP = 200, DB = 'gia_frames', ST = 'f';
+const MAX_EDGE = 1280, QUALITY = 0.9, KEEP = 200, DB = 'gia_frames2', ST = 'f';
 const mem = new Map();          // key -> dataURL
 const pending = new Map();      // key -> Promise
 const keyOf = src => String(src || '').split('?')[0];
@@ -49,22 +49,38 @@ const MAXRUN = /iP(hone|ad|od)/.test(navigator.userAgent) ? 1 : 2;   // 아이�
 function slot() { return new Promise(res => { if (running < MAXRUN) { running++; res(); } else queue.push(res); }); }
 function release() { const n = queue.shift(); if (n) n(); else running--; }
 
+// 검은 화면 판별: 작게 줄여서 밝기를 봄. 거의 다 까만데 밝기 차이도 없으면 '아직 안 그려진 장면'으로 봄
+function isBlank(c) {
+  try {
+    const t = document.createElement('canvas'); t.width = 16; t.height = 16;
+    const g = t.getContext('2d', { willReadFrequently: true }); g.drawImage(c, 0, 0, 16, 16);
+    const d = g.getImageData(0, 0, 16, 16).data; let sum = 0, mx = 0;
+    for (let i = 0; i < d.length; i += 4) { const y = (d[i] * 3 + d[i + 1] * 6 + d[i + 2]) / 10; sum += y; if (y > mx) mx = y; }
+    return sum / 256 < 10 && mx < 24;
+  } catch (_) { return false; }   // 판별 못 하면 그대로 씀
+}
+// 첫 장면 뜨기: 0.1초 → 0.6초 → 1.5초 → 영상 1/3 지점 순서로, 검은 장면이면 다음 지점으로 (아이폰은 첫 프레임이 늦게 그려져 검게 나올 때가 있음)
 function capture(src) {
   return new Promise(res => {
-    const v = document.createElement('video'); let done = false;
-    const fin = d => { if (done) return; done = true; try { v.removeAttribute('src'); v.load(); } catch (_) {} res(d); };
+    const v = document.createElement('video'); let done = false, k = 0, tm = null;
+    const fin = d => { if (done) return; done = true; clearTimeout(tm); try { v.removeAttribute('src'); v.load(); } catch (_) {} res(d); };
+    const spots = () => { const D = v.duration || 0; return [0.1, 0.6, 1.5, D / 3].filter((t, i) => i === 0 || !D || t < D - 0.05).map(t => Math.min(t, D ? D * 0.9 : t)); };
+    const seekNext = () => { const ts = spots(); if (k >= ts.length) return fin(null); const t = ts[k++]; clearTimeout(tm); tm = setTimeout(draw, 2500); try { v.currentTime = t; } catch (_) { draw(); } };
+    const paint = fn => (v.requestVideoFrameCallback ? v.requestVideoFrameCallback(() => fn()) : setTimeout(fn, 120));
     const draw = () => {
+      if (done) return; clearTimeout(tm);
       try {
         if (!v.videoWidth) return fin(null);
         const r = Math.min(1, MAX_EDGE / Math.max(v.videoWidth, v.videoHeight));
         const c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * r); c.height = Math.round(v.videoHeight * r);
         const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(v, 0, 0, c.width, c.height);
+        if (isBlank(c)) return seekNext();
         fin(c.toDataURL('image/jpeg', QUALITY));
       } catch (_) { fin(null); }
     };
     v.crossOrigin = 'anonymous'; v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.preload = 'auto';
-    v.onloadeddata = () => { try { v.currentTime = Math.min(0.1, (v.duration || 1) / 4); } catch (_) { draw(); } setTimeout(() => { if (!done) draw(); }, 2500); };
-    v.onseeked = draw; v.onerror = () => fin(null); setTimeout(() => fin(null), 15000);
+    v.onloadeddata = () => seekNext();
+    v.onseeked = () => paint(draw); v.onerror = () => fin(null); setTimeout(() => fin(null), 20000);
     v.src = src;
   });
 }

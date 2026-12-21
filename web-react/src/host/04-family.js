@@ -238,7 +238,10 @@ function openProfile(uid) {
       rename: () => openRename(),
       saveBio: async bio => { const { error } = await DB.rpc.setProfile({ p_avatar_path: null, p_bio: bio }); if (error) return toast(error.message);
         await loadMembers(); openProfile(S.me.user_id); toast('소개를 저장했어요'); },
-      goPost: pid => { closeModal(); setTab('album'); S.albumFilter = 'all'; renderAlbum(); focusCard(pid, 'start', 1600); },
+      // 사진·영상 게시물: 앨범에서 크게 보기처럼 바로 펼침(프로필은 그대로 → 닫으면 다시 프로필). 글만 있는 게시물은 예전처럼 그 게시물로 이동
+      goPost: pid => { const p = S.posts.find(x => x.id === pid);
+        if (p && (p.post_photos || []).length) return openViewer(postGallery(p), { idx: 0 });
+        closeModal(); setTab('album'); S.albumFilter = 'all'; renderAlbum(); focusCard(pid, 'start', 1600); },
     }, true);
     return;
   }

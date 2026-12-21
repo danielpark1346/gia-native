@@ -1,4 +1,5 @@
 # v385: 썸네일 없는 영상 → 폰이 첫 장면을 뜨면 내 폴더에 올리고 서버에 썸네일로 저장(한 번만)
+import re
 from playwright.sync_api import sync_playwright
 src = open('/tmp/rtest_set.py').read(); exec(src.split('\nres = {}\n')[0])
 with sync_playwright() as p:
@@ -18,7 +19,7 @@ with sync_playwright() as p:
       const before = log.length; fixMissingPoster(src, d); await _posterQ;   // 이미 썸네일이 생김 → 다시 안 함
       return { log, poster: ph.poster, again: log.length - before, me: S.me.user_id };
     }""")
-    for l in out['log']: print(' ', l.replace(out['me'], '<나>'))
-    print('썸네일 저장됨:', (out['poster'] or '').replace(out['me'], '<나>'), '| 세 번째 호출 추가 작업:', out['again'])
+    for l in out['log']: print(' ', re.sub(r'-poster-[0-9a-z]+\.jpg', '-poster-<시각>.jpg', l.replace(out['me'], '<나>')))
+    print('썸네일 저장됨:', re.sub(r'-poster-[0-9a-z]+\.jpg', '-poster-<시각>.jpg', (out['poster'] or '').replace(out['me'], '<나>')), '| 세 번째 호출 추가 작업:', out['again'])
     print('훅 연결:', pg.evaluate("() => typeof GiaReact.setFrameHook"))
     print('errors', errs[:3]); b.close()

@@ -1,0 +1,16 @@
+# v387: 프로필 칸을 누르면 앨범처럼 크게 보기(프로필은 뒤에 그대로)
+from playwright.sync_api import sync_playwright
+src = open('/tmp/rtest_set.py').read(); exec(src.split('\nres = {}\n')[0])
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+    pg = b.new_page(viewport={'width': 400, 'height': 860}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto('http://localhost:8766/react.html'); pg.wait_for_timeout(1500); pg.evaluate(SETUP); pg.evaluate(CHAT); pg.evaluate(PREP)
+    uid = pg.evaluate("() => { const p = S.posts.find(x => x.post_photos.length); return p.created_by; }")
+    pg.evaluate("u => openProfile(u)", uid); pg.wait_for_timeout(500)
+    n = pg.evaluate("() => document.querySelectorAll('.grid3 .gi').length"); print('프로필 칸', n > 0)
+    pg.evaluate("() => { const b = [...document.querySelectorAll('.grid3 .gi')].find(x => !x.classList.contains('gi-text')); b.click(); }"); pg.wait_for_timeout(500)
+    print('크게 보기 열림', pg.evaluate("() => { const v = document.querySelector('.viewer'); return !!v && getComputedStyle(v).display !== 'none'; }"))
+    print('프로필 아직 있음', pg.evaluate("() => !!document.querySelector('.grid3')"))
+    pg.screenshot(path='/tmp/profopen.png')
+    pg.evaluate("() => document.querySelector('.viewer .vclose, .viewer [data-act=close], .viewer .x') && document.querySelector('.viewer .vclose, .viewer [data-act=close], .viewer .x').click()")
+    print('errors', errs[:3]); b.close()
