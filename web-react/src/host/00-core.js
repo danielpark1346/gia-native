@@ -186,7 +186,8 @@ function _nativeFsToViewer(v) {
   try { if (document.fullscreenElement) document.exitFullscreen(); } catch (_) {}
   try { if (v.webkitDisplayingFullscreen && v.webkitExitFullscreen) v.webkitExitFullscreen(); } catch (_) {}
   if (v.closest('#viewer')) return;                                   // 이미 크게 보기 안이면 그대로 둠
-  const btn = v.closest('.vid') && v.closest('.vid').querySelector('.vx');
+  const box = v.closest('.vid') || v.closest('.b.media');   // 피드 영상 / 대화방 영상
+  const btn = box && box.querySelector('.vx');
   if (btn) setTimeout(() => btn.click(), 50);
 }
 document.addEventListener('fullscreenchange', () => { const el = document.fullscreenElement; if (el && el.tagName === 'VIDEO') _nativeFsToViewer(el); });

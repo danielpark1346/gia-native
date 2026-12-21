@@ -119,7 +119,7 @@ function MsgRowView({ r, env, flash }) {
     s.t = now;
     if (b.classList.contains('post-share')) { act.openPost(b.dataset.post); return; }
     if (b.classList.contains('mediagrid')) { const cell = e.target.closest('.gcell'); act.openGroup(b.dataset.grp, cell ? +cell.dataset.gi : 0); return; }
-    const vexp = e.target.closest('[data-vexp]'); if (vexp) { act.openVideo(vexp.dataset.vexp); return; }
+    const vexp = e.target.closest('[data-vexp]'); if (vexp) { act.openVideo(vexp.dataset.vexp, mid); return; }
     if (e.target.tagName === 'VIDEO') return;
     s.to = setTimeout(() => { const img = b.querySelector('img'); if (img) act.openImage(mid, img.src); else act.msgMenu(mid); }, 330);
   };

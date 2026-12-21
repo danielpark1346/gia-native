@@ -328,9 +328,12 @@ const chatActions = { loadOlder: () => loadOlderChat(), jumpLoad: id => jumpLoad
   msgReact: (mid, emoji) => react(mid, emoji),
   reply: id => startReply(id),
   openPost: pid => goToPost(pid),
-  openGroup: (grp, idx) => { const items = S.msgs.filter(x => x.grp === grp); openViewer(items.map(it => ({ src: urlOf(it.media_path), name: 'gia', fwd: msgFwd(it) })), { idx: idx || 0 }); },
-  openVideo: url => openViewer(url, { video: true, name: 'gia_video' }),
-  openImage: (mid, src) => { const m = S.msgs.find(x => x.id === mid) || S.allMsgs.find(x => x.id === mid); openViewer([{ src: m && m.media_path ? urlOf(m.media_path) : src, name: 'gia', video: false, poster: '', fwd: msgFwd(m) }]); },   // 확대는 원본 고화질
+  openGroup: (grp, idx) => { const items = S.msgs.filter(x => x.grp === grp); openViewer(items.map(it => ({ src: urlOf(it.media_path), name: 'gia', video: it.kind === 'video', poster: it.media_poster ? urlOf(it.media_poster) : '', taken: it.created_at, fwd: msgFwd(it) })), { idx: idx || 0 }); },
+  // 대화방 영상 크게 보기: 게시물처럼 보낸 날짜·시간이 위에 뜨고 저장·전달·공유가 됨
+  openVideo: (url, mid) => { const m = S.msgs.find(x => x.id === mid) || S.allMsgs.find(x => x.id === mid);
+    if (!m) return openViewer(url, { video: true, name: 'gia_video' });
+    openViewer([{ src: m.media_path ? urlOf(m.media_path) : url, video: true, poster: m.media_poster ? urlOf(m.media_poster) : '', name: 'gia_video', taken: m.created_at, fwd: msgFwd(m) }]); },
+  openImage: (mid, src) => { const m = S.msgs.find(x => x.id === mid) || S.allMsgs.find(x => x.id === mid); openViewer([{ src: m && m.media_path ? urlOf(m.media_path) : src, name: 'gia', video: false, poster: '', taken: m ? m.created_at : null, fwd: msgFwd(m) }]); },   // 확대는 원본 고화질
   vote: (mid, opt) => toggleChatVote(mid, opt),
   voters: mid => openChatPollVoters(mid),
   toast: t => toast(t),   // 답장 원본으로 이동·반짝은 Chat.jsx가
