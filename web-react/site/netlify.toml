@@ -1,0 +1,66 @@
+[build]
+  publish = "."
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/manifest.json"
+  [headers.values]
+    Content-Type = "application/manifest+json"
+
+# OTA: 네이티브 앱(https://localhost, capacitor://localhost)에서 cross-origin fetch 허용
+[[headers]]
+  for = "/ota/*"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+    Access-Control-Allow-Methods = "GET, OPTIONS"
+    Cache-Control = "no-cache"
+
+# 운영 대시보드: 검색 노출 금지 + 항상 최신
+[[headers]]
+  for = "/admin/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-cache"
+    X-Frame-Options = "DENY"
+
+# 쿠팡 다이나믹 배너 래퍼: 앱(localhost)에서 iframe으로 불러옴 → 쿠팡에는 이 도메인이 referrer로 감
+[[headers]]
+  for = "/ad/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-cache"
+    Referrer-Policy = "unsafe-url"
+
+# React 전환 테스트 페이지 (사용자 앱과 별개)
+[[headers]]
+  for = "/react-preview/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-cache"
+
+# giafamilysns.com: 첫 화면은 소개(랜딩) 페이지. 앱 화면·업데이트(OTA)는 예전 netlify.app 주소에서 그대로
+[[redirects]]
+  from = "https://www.giafamilysns.com/*"
+  to = "https://giafamilysns.com/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://giafamilysns.com/"
+  to = "/landing.html"
+  status = 200
+  force = true
+
+[[headers]]
+  for = "/landing.html"
+  [headers.values]
+    Cache-Control = "no-cache"
