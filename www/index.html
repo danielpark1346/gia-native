@@ -886,7 +886,12 @@ aside:not(.inbox-mode) .inbox{display:none}
 .av-m{width:36px;height:36px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:var(--avg);color:#fff;font-weight:800;flex:none}
 .npush{text-align:center;padding:10px 4px 4px}
 .feed-h{display:flex;align-items:center;gap:10px;margin:0 2px 12px}
-.feed-h>div{flex:1;min-width:0;display:flex;flex-direction:column}.feed-h b{font-size:calc(16px*var(--fz,1))}.feed-h small{font-size:calc(12px*var(--fz,1));margin-top:2px}
+.feed-h>div{flex:1;min-width:0;display:flex;flex-direction:column}
+.feed-alarm{flex:0 0 auto;display:flex;align-items:center;gap:5px;padding:7px 12px;border-radius:999px;border:1px solid var(--line2);background:var(--s1);color:var(--ink);font-weight:700;font-size:calc(13px*var(--fz,1));white-space:nowrap}
+.feed-alarm.off{color:var(--sub)}
+.fa-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.fa-grid button{padding:13px 8px;border-radius:14px;border:1px solid var(--line2);background:var(--s1);font-weight:700;font-size:calc(15px*var(--fz,1));color:var(--ink)}
+.fa-grid button.on{border-color:var(--accent);background:var(--soft);color:var(--accent2)}.feed-h b{font-size:calc(16px*var(--fz,1))}.feed-h small{font-size:calc(12px*var(--fz,1));margin-top:2px}
 .pet-chip{display:flex;align-items:center;gap:8px;background:var(--s1);border:1px solid var(--line2);border-radius:16px;padding:6px 12px 6px 8px;flex:none}
 .pet-chip i{font-style:normal;font-size:calc(22px*var(--fz,1))}.pet-chip span{display:flex;flex-direction:column;line-height:1.25}
 .pet-chip small{font-size:calc(10px*var(--fz,1));color:var(--sub);font-weight:600}.pet-chip b{font-size:calc(13px*var(--fz,1))}
@@ -1553,7 +1558,7 @@ body.boy .home-tab.on .home-ic{box-shadow:0 0 0 2px var(--accent),0 3px 10px rgb
 <span id="viewerSlot" style="display:contents"><div id="viewer" class="viewer hidden"><div class="viewer-box" id="viewerBox"></div><div id="viewerNav"></div><div class="viewer-bar"><button id="viewerSave">⬇ 저장</button><button id="viewerShare"><svg class="i" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-4px;width:18px;height:18px;margin-right:5px"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4"/></svg>공유</button></div><button id="viewerX" class="viewer-x">✕</button></div></span>
 
 <span id="toastSlot" style="display:contents"></span><span id="appEnvSlot" hidden></span><span id="layerSlot" style="display:contents"></span>
-<script type="module" src="react/gia-react.js?v=gia-v408"></script>
+<script type="module" src="react/gia-react.js?v=gia-v409"></script>
 <script>
 // React 화면 파일을 못 불러왔으면 빈 화면 대신 안내 (앱 OTA는 '정상 실행' 신호를 안 보내서 이전 버전으로 자동 되돌아감)
 // 화면 파일(모듈)은 문서를 다 읽은 뒤 실행되므로, 확인도 그 뒤(DOMContentLoaded)에 함
@@ -1565,6 +1570,6 @@ document.addEventListener('DOMContentLoaded', () => {
   document.body.appendChild(d);
 });
 </script>
-<script defer src="host.js?v=gia-v408"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
+<script defer src="host.js?v=gia-v409"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
 </body>
 </html>
