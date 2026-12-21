@@ -1,42 +1,42 @@
 DIFF gate
-    dom at 1668
-      O: te-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin-top: 20px; text-align: center; font-size: 11px; color: var(--sub); opacity: 0.5; line-height: 1.6;"> © BONDI · <span id="lgPriv" style="text-decoration: underline; cursor: pointer;">개인정보처리방침</span><span style="opacity: 0.5;">|</span><span id=
-      R: te-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin-top: 20px; text-align: center; font-size: calc(11px*var(--fz,1)); color: var(--sub); opacity: 0.5; line-height: 1.6;"> © BONDI · <span id="lgPriv" style="text-decoration: underline; cursor: pointer;">개인정보처리방침</span><span style="opacity: 0.5;"
+    dom at 41
+      O: <section class="screen" id="s-gate"><div class="gate"><img alt="Gia" src="icons/gia-192.png" style="width: 96px; height: 96px; border-radius: 24px; margin-bottom: 18px; box-shadow: rgba(255, 79, 139, 0.38) 0px 12px 44px;"><p style="margin-to
+      R: <section class="screen" id="s-gate"><div aria-hidden="true" class="gate-side desk-only"><div class="gs-brand"><img alt="" src="icons/gia-192.png"><b class="wordmark">Gia</b></div><h2><em>지</em>금, 우리<br><em>아</em>이는?</h2><p>지아 아빠가 만든 우리 가족만의 
 DIFF g-send-empty
-    dom at 1685
-      O: te-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin-top: 20px; text-align: center; font-size: 11px; color: var(--sub); opacity: 0.5; line-height: 1.6;"> © BONDI · <span id="lgPriv" style="text-decoration: underline; cursor: pointer;">개인정보처리방침</span><span style="opacity: 0.5;">|</span><span id=
-      R: te-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin-top: 20px; text-align: center; font-size: calc(11px*var(--fz,1)); color: var(--sub); opacity: 0.5; line-height: 1.6;"> © BONDI · <span id="lgPriv" style="text-decoration: underline; cursor: pointer;">개인정보처리방침</span><span style="opacity: 0.5;"
+    dom at 41
+      O: <section class="screen" id="s-gate"><div class="gate"><img alt="Gia" src="icons/gia-192.png" style="width: 96px; height: 96px; border-radius: 24px; margin-bottom: 18px; box-shadow: rgba(255, 79, 139, 0.38) 0px 12px 44px;"><p style="margin-to
+      R: <section class="screen" id="s-gate"><div aria-hidden="true" class="gate-side desk-only"><div class="gs-brand"><img alt="" src="icons/gia-192.png"><b class="wordmark">Gia</b></div><h2><em>지</em>금, 우리<br><em>아</em>이는?</h2><p>지아 아빠가 만든 우리 가족만의 
 DIFF g-send
-    dom at 1698
-      O: te-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin-top: 20px; text-align: center; font-size: 11px; color: var(--sub); opacity: 0.5; line-height: 1.6;"> © BONDI · <span id="lgPriv" style="text-decoration: underline; cursor: pointer;">개인정보처리방침</span><span style="opacity: 0.5;">|</span><span id=
-      R: te-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin-top: 20px; text-align: center; font-size: calc(11px*var(--fz,1)); color: var(--sub); opacity: 0.5; line-height: 1.6;"> © BONDI · <span id="lgPriv" style="text-decoration: underline; cursor: pointer;">개인정보처리방침</span><span style="opacity: 0.5;"
+    dom at 41
+      O: <section class="screen" id="s-gate"><div class="gate"><img alt="Gia" src="icons/gia-192.png" style="width: 96px; height: 96px; border-radius: 24px; margin-bottom: 18px; box-shadow: rgba(255, 79, 139, 0.38) 0px 12px 44px;"><p style="margin-to
+      R: <section class="screen" id="s-gate"><div aria-hidden="true" class="gate-side desk-only"><div class="gs-brand"><img alt="" src="icons/gia-192.png"><b class="wordmark">Gia</b></div><h2><em>지</em>금, 우리<br><em>아</em>이는?</h2><p>지아 아빠가 만든 우리 가족만의 
 DIFF g-wrong
-    dom at 1720
-      O: te-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin-top: 20px; text-align: center; font-size: 11px; color: var(--sub); opacity: 0.5; line-height: 1.6;"> © BONDI · <span id="lgPriv" style="text-decoration: underline; cursor: pointer;">개인정보처리방침</span><span style="opacity: 0.5;">|</span><span id=
-      R: te-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin-top: 20px; text-align: center; font-size: calc(11px*var(--fz,1)); color: var(--sub); opacity: 0.5; line-height: 1.6;"> © BONDI · <span id="lgPriv" style="text-decoration: underline; cursor: pointer;">개인정보처리방침</span><span style="opacity: 0.5;"
+    dom at 41
+      O: <section class="screen" id="s-gate"><div class="gate"><img alt="Gia" src="icons/gia-192.png" style="width: 96px; height: 96px; border-radius: 24px; margin-bottom: 18px; box-shadow: rgba(255, 79, 139, 0.38) 0px 12px 44px;"><p style="margin-to
+      R: <section class="screen" id="s-gate"><div aria-hidden="true" class="gate-side desk-only"><div class="gs-brand"><img alt="" src="icons/gia-192.png"><b class="wordmark">Gia</b></div><h2><em>지</em>금, 우리<br><em>아</em>이는?</h2><p>지아 아빠가 만든 우리 가족만의 
 DIFF g-ok
-    dom at 1483
-      O: te-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin-top: 20px; text-align: center; font-size: 11px; color: var(--sub); opacity: 0.5; line-height: 1.6;"> © BONDI · <span id="lgPriv" style="text-decoration: underline; cursor: pointer;">개인정보처리방침</span><span style="opacity: 0.5;">|</span><span id=
-      R: te-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin-top: 20px; text-align: center; font-size: calc(11px*var(--fz,1)); color: var(--sub); opacity: 0.5; line-height: 1.6;"> © BONDI · <span id="lgPriv" style="text-decoration: underline; cursor: pointer;">개인정보처리방침</span><span style="opacity: 0.5;"
+    dom at 41
+      O: <section class="screen" id="s-gate"><div class="gate"><img alt="Gia" src="icons/gia-192.png" style="width: 96px; height: 96px; border-radius: 24px; margin-bottom: 18px; box-shadow: rgba(255, 79, 139, 0.38) 0px 12px 44px;"><p style="margin-to
+      R: <section class="screen" id="s-gate"><div aria-hidden="true" class="gate-side desk-only"><div class="gs-brand"><img alt="" src="icons/gia-192.png"><b class="wordmark">Gia</b></div><h2><em>지</em>금, 우리<br><em>아</em>이는?</h2><p>지아 아빠가 만든 우리 가족만의 
 DIFF g-badcode
-    dom at 1495
-      O: te-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin-top: 20px; text-align: center; font-size: 11px; color: var(--sub); opacity: 0.5; line-height: 1.6;"> © BONDI · <span id="lgPriv" style="text-decoration: underline; cursor: pointer;">개인정보처리방침</span><span style="opacity: 0.5;">|</span><span id=
-      R: te-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin-top: 20px; text-align: center; font-size: calc(11px*var(--fz,1)); color: var(--sub); opacity: 0.5; line-height: 1.6;"> © BONDI · <span id="lgPriv" style="text-decoration: underline; cursor: pointer;">개인정보처리방침</span><span style="opacity: 0.5;"
+    dom at 41
+      O: <section class="screen" id="s-gate"><div class="gate"><img alt="Gia" src="icons/gia-192.png" style="width: 96px; height: 96px; border-radius: 24px; margin-bottom: 18px; box-shadow: rgba(255, 79, 139, 0.38) 0px 12px 44px;"><p style="margin-to
+      R: <section class="screen" id="s-gate"><div aria-hidden="true" class="gate-side desk-only"><div class="gs-brand"><img alt="" src="icons/gia-192.png"><b class="wordmark">Gia</b></div><h2><em>지</em>금, 우리<br><em>아</em>이는?</h2><p>지아 아빠가 만든 우리 가족만의 
 DIFF g-join
-    dom at 1252
-      O: e="margin-top: 8px;"><div class="ok-line">✅ 인증되었습니다</div></div><div class="err" id="gErr"></div><button class="primary" disabled="" style="margin-top: 10px;">들어가기</button></form><div class="gate-or"><span>또는</span></div><button class="ghost gate-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin
-      R: e="margin-top: 8px;"><div class="ok-line">✅ 인증되었습니다</div></div><div class="err" id="gErr"></div><button class="primary" style="margin-top: 10px;">들어가기</button></form><div class="gate-or"><span>또는</span></div><button class="ghost gate-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin-top: 20px; 
+    dom at 41
+      O: <section class="screen" id="s-gate"><div class="gate"><img alt="Gia" src="icons/gia-192.png" style="width: 96px; height: 96px; border-radius: 24px; margin-bottom: 18px; box-shadow: rgba(255, 79, 139, 0.38) 0px 12px 44px;"><p style="margin-to
+      R: <section class="screen" id="s-gate"><div aria-hidden="true" class="gate-side desk-only"><div class="gs-brand"><img alt="" src="icons/gia-192.png"><b class="wordmark">Gia</b></div><h2><em>지</em>금, 우리<br><em>아</em>이는?</h2><p>지아 아빠가 만든 우리 가족만의 
 DIFF legal-p
-    dom at 1252
-      O: e="margin-top: 8px;"><div class="ok-line">✅ 인증되었습니다</div></div><div class="err" id="gErr"></div><button class="primary" disabled="" style="margin-top: 10px;">들어가기</button></form><div class="gate-or"><span>또는</span></div><button class="ghost gate-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin
-      R: e="margin-top: 8px;"><div class="ok-line">✅ 인증되었습니다</div></div><div class="err" id="gErr"></div><button class="primary" style="margin-top: 10px;">들어가기</button></form><div class="gate-or"><span>또는</span></div><button class="ghost gate-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin-top: 20px; 
+    dom at 41
+      O: <section class="screen" id="s-gate"><div class="gate"><img alt="Gia" src="icons/gia-192.png" style="width: 96px; height: 96px; border-radius: 24px; margin-bottom: 18px; box-shadow: rgba(255, 79, 139, 0.38) 0px 12px 44px;"><p style="margin-to
+      R: <section class="screen" id="s-gate"><div aria-hidden="true" class="gate-side desk-only"><div class="gs-brand"><img alt="" src="icons/gia-192.png"><b class="wordmark">Gia</b></div><h2><em>지</em>금, 우리<br><em>아</em>이는?</h2><p>지아 아빠가 만든 우리 가족만의 
     sheet at 141
       O: ="sheet"><div class="sheet-h"><h3>개인정보처리방침</h3><button data-close="">✕</button></div><div class="sec" style="font-size: 13px; line-height: 1.7; color: var(--ink);"><p class="muted">Gia(이하 "서비스")는 이용자의 개인정보를 소중히 다루며, 아래와 같이 개인정보처리방침을 둡니다.</p><p><b>1. 수집하는 항목</b><br>· 휴대전화번호(본인 인증용)<br>· 닉네임·실명, 가족 관계·호칭<br>· 프로필 사진, 아기 
       R: ="sheet"><div class="sheet-h"><h3>개인정보처리방침</h3><button data-close="">✕</button></div><div class="sec" style="font-size: calc(13px*var(--fz,1)); line-height: 1.7; color: var(--ink);"><p class="muted">Gia(이하 "서비스")는 이용자의 개인정보를 소중히 다루며, 아래와 같이 개인정보처리방침을 둡니다.</p><p><b>1. 수집하는 항목</b><br>· 휴대전화번호(본인 인증용)<br>· 닉네임·실명, 가족 관계·호
 DIFF legal-t
-    dom at 1252
-      O: e="margin-top: 8px;"><div class="ok-line">✅ 인증되었습니다</div></div><div class="err" id="gErr"></div><button class="primary" disabled="" style="margin-top: 10px;">들어가기</button></form><div class="gate-or"><span>또는</span></div><button class="ghost gate-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin
-      R: e="margin-top: 8px;"><div class="ok-line">✅ 인증되었습니다</div></div><div class="err" id="gErr"></div><button class="primary" style="margin-top: 10px;">들어가기</button></form><div class="gate-or"><span>또는</span></div><button class="ghost gate-create" id="goCreate" type="button">✨ 새 가족 시작하기</button><div style="margin-top: 20px; 
+    dom at 41
+      O: <section class="screen" id="s-gate"><div class="gate"><img alt="Gia" src="icons/gia-192.png" style="width: 96px; height: 96px; border-radius: 24px; margin-bottom: 18px; box-shadow: rgba(255, 79, 139, 0.38) 0px 12px 44px;"><p style="margin-to
+      R: <section class="screen" id="s-gate"><div aria-hidden="true" class="gate-side desk-only"><div class="gs-brand"><img alt="" src="icons/gia-192.png"><b class="wordmark">Gia</b></div><h2><em>지</em>금, 우리<br><em>아</em>이는?</h2><p>지아 아빠가 만든 우리 가족만의 
     sheet at 137
       O: " id="sheet"><div class="sheet-h"><h3>이용약관</h3><button data-close="">✕</button></div><div class="sec" style="font-size: 13px; line-height: 1.7; color: var(--ink);"><p><b>제1조 (목적)</b><br>본 약관은 Gia(이하 "서비스")의 이용과 관련하여 서비스와 이용자 간의 권리·의무 및 책임사항을 규정합니다.</p><p><b>제2조 (서비스 내용)</b><br>서비스는 아기의 사진·영상·육아 기록을 가족과 함께 보관하고 공유하는 가족 
       R: " id="sheet"><div class="sheet-h"><h3>이용약관</h3><button data-close="">✕</button></div><div class="sec" style="font-size: calc(13px*var(--fz,1)); line-height: 1.7; color: var(--ink);"><p><b>제1조 (목적)</b><br>본 약관은 Gia(이하 "서비스")의 이용과 관련하여 서비스와 이용자 간의 권리·의무 및 책임사항을 규정합니다.</p><p><b>제2조 (서비스 내용)</b><br>서비스는 아기의 사진·영상·육아 기록을 가족

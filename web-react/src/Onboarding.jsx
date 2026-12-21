@@ -112,7 +112,14 @@ function Gate({ cur, onCreate }) {
         m.includes('need_real_name') ? '본인 실명을 입력해주세요.' : m.startsWith('anon:') ? 'Supabase에서 익명 로그인(Anonymous sign-ins)을 켜주세요.' : '접속에 실패했어요: ' + m);
       setBusy(false); }
   };
-  return <Sec id="gate" cur={cur}><div className="gate">
+  return <Sec id="gate" cur={cur}>
+    <div className="gate-side desk-only" aria-hidden="true">
+      <div className="gs-brand"><img src="icons/gia-192.png" alt="" /><b className="wordmark">Gia</b></div>
+      <h2><em>지</em>금, 우리<br /><em>아</em>이는?</h2>
+      <p>지아 아빠가 만든 우리 가족만의 육아 SNS</p>
+      <ul><li><span>📸</span>사진·영상은 찍은 날짜대로 가족 앨범에</li><li><span>🍼</span>수유·수면·이유식 기록을 온 가족이 함께</li><li><span>🔒</span>게시물마다 볼 사람을 직접 골라요</li></ul>
+    </div>
+    <div className="gate">
     <img src="icons/gia-192.png" alt="Gia" style={{ width: 96, height: 96, borderRadius: 24, marginBottom: 18, boxShadow: '0 12px 44px rgba(255,79,139,.38)' }} />
     <p style={{ marginTop: 0 }}><b style={PEN(30)}>지아 아빠가 만든<br />우리 가족 첫 육아 SNS</b><br /><span style={{ color: 'var(--sub)' }}>아기의 오늘을 남기고,<br />사진은 믿는 가족끼리만 함께 봐요.</span></p>
     <form id="gateForm" autoComplete="off" onSubmit={submit}>

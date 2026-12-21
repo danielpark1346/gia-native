@@ -12,6 +12,7 @@
 <meta property="og:image" content="https://giafamilysns.com/icons/gia-512.png">
 <meta property="og:url" content="https://giafamilysns.com/">
 <link rel="canonical" href="https://giafamilysns.com/">
+<script>try{if((window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone)location.replace("/app")}catch(e){}</script>
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/icons/gia-192.png">
 <link rel="apple-touch-icon" href="/icons/gia-apple-touch.png">
@@ -50,10 +51,13 @@
   h1{font-size:clamp(34px,5.4vw,56px);line-height:1.18;letter-spacing:-.03em;margin:0 0 18px;font-weight:800}
   h1 em{font-style:normal;color:var(--accent)}
   .lead{font-size:clamp(16px,2vw,19px);color:var(--sub);margin:0 0 30px;max-width:30em}
-  .store.pc{cursor:pointer;font:inherit;background:#fff;color:var(--ink);border:1px solid var(--line)}
-  .store.pc small{opacity:.6}
+  .store.pc{cursor:pointer;font:inherit;text-align:left;background:linear-gradient(135deg,#FF4FA3 0%,#8B5CFF 55%,#22C3FF 100%);border-color:transparent;box-shadow:0 8px 22px rgba(139,92,255,.32);transition:transform .15s,box-shadow .15s}
+  .store.pc:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(139,92,255,.42)}
+  .store.pc small{opacity:.9}
   .pc-only{display:none!important}
   html.is-pc .pc-only{display:inline-flex!important}
+  html.is-pc .stores{flex-wrap:nowrap}
+  html.is-pc .store{min-width:0;padding:11px 16px 11px 12px;white-space:nowrap}
   .pc-tip{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#2A2521;color:#fff;border-radius:14px;padding:14px 18px;font-size:14px;line-height:1.55;max-width:min(92vw,460px);box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:50}
   .pc-tip b{color:#FFB7CF}
   .stores{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
@@ -170,7 +174,7 @@
           </span>
           <button type="button" class="store pc pc-only" data-pc>
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 20.5h8M12 16.5v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-            <span><small>Windows · Mac</small><b>PC에 설치</b></span>
+            <span><small>Windows · Mac</small><b>PC 앱 설치</b></span>
           </button>
         </div>
         <p class="webapp">앱 설치 없이 <a href="/app">웹에서 바로 쓰기 →</a></p>
@@ -260,7 +264,7 @@
         </span>
           <button type="button" class="store pc pc-only" data-pc>
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 20.5h8M12 16.5v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-            <span><small>Windows · Mac</small><b>PC에 설치</b></span>
+            <span><small>Windows · Mac</small><b>PC 앱 설치</b></span>
           </button>
         </div>
     </div>
@@ -290,7 +294,7 @@
   var standalone = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
   if (!mobile && !standalone) document.documentElement.classList.add('is-pc');
   var ev = null; window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); ev = e; });
-  window.addEventListener('appinstalled', function () { tip('설치 완료! 바탕화면(또는 Dock)의 <b>Gia</b> 아이콘으로 열어주세요 🎉'); });
+  window.addEventListener('appinstalled', function () { tip('설치 완료! <b>Gia</b> 앱 창에서 로그인해 주세요 🎉'); });
   function tip(h) { var t = document.querySelector('.pc-tip'); if (!t) { t = document.createElement('div'); t.className = 'pc-tip'; document.body.appendChild(t); }
     t.innerHTML = h; clearTimeout(t._h); t._h = setTimeout(function () { t.remove(); }, 9000); }
   document.querySelectorAll('[data-pc]').forEach(function (b) { b.addEventListener('click', function () {
