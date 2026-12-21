@@ -1,4 +1,5 @@
 // 웹 푸시(VAPID) + 네이티브 FCM(안드로이드) + 네이티브 APNs(iOS). 가족 단위 발송.
+// v46: 메시지 요청 — 거절한 방은 알림 없음, 허용 전에는 '메시지 요청' 한 번만
 // v45: 이유식(solid) 기록 알림 — 이름 '🥣 이유식', 메모 없으면 먹은 재료·양을 내용으로
 // v44: 알림 처리를 동시에 최대 4곳(밀리면 하나씩 더), 각자 자리(slot) 표시
 // v42: 알림 대기열(drain) — 트리거가 쌓은 알림을 한 번 실행에 묶어 처리, 실패 시 다시 시도, 수유 점검 후 처리 끝난 기록 정리
@@ -305,6 +306,18 @@ Deno.serve(async (req) => {
           const out = new Set((fo ?? []).map((x: any) => x.phone));
           recipients = fam.filter((m: any) => notMe(m) && close(m) && !out.has(m.phone)).map((m: any) => m.user_id);
           title = `💬 ${nick} · 가족 대화방`; tag = "chat";
+        }
+        // v46 메시지 요청: 거절한 사람에겐 알림 없음, 아직 허용 전인 사람에겐 "메시지 요청" 알림 한 번만(내용은 안 보임)
+        if (room.startsWith("dm:") || room.startsWith("r:")) {
+          const { data: cs } = await sb.from("chat_consents").select("phone,status,notified").eq("family_id", r.family_id).eq("room", room);
+          const st: Record<string, any> = Object.fromEntries((cs ?? []).map((c: any) => [c.phone, c]));
+          const stOf = (uid: string) => st[byId[uid]?.phone];
+          const ask = recipients.filter((u) => stOf(u)?.status === "pending" && !stOf(u)?.notified);
+          recipients = recipients.filter((u) => !stOf(u) || stOf(u).status === "accepted");
+          if (ask.length) {
+            await sb.from("chat_consents").update({ notified: true }).eq("family_id", r.family_id).eq("room", room).in("phone", ask.map((u) => byId[u].phone));
+            await send(ask, "notify_msg", { title: `💌 ${nick}님의 메시지 요청`, body: room.startsWith("r:") ? "단체 대화방에 초대받았어요. 앱에서 허용하면 들어가요." : "앱에서 허용하면 대화를 시작할 수 있어요.", url: "./#chat", tag: "req-" + room, room }, true);
+          }
         }
         const body = r.kind === "sticker" ? "😊 스티커를 보냈어요" : r.kind === "file" ? ("📄 " + (r.file_name || "파일")) : r.kind === "poll" ? ("📊 " + ((r.poll && r.poll.q) || "투표")) : r.kind === "storyreply" ? ("💬 스토리에 답장: " + (r.body || "")) : (r.body || (r.kind === "video" ? "🎬 영상을 보냈어요" : r.kind === "image" ? "📷 사진을 보냈어요" : r.kind === "post" ? "📷 게시물을 보냈어요" : ""));
         // 카톡처럼 묶기: 같은 방 알림은 하나로 교체되고(가족별 구분), 안 읽은 게 2개 이상이면 개수를 보여줌
