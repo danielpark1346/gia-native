@@ -15,6 +15,7 @@ with sync_playwright() as p:
       DB.rpc.myChatConsents = async () => ({ data: window._srv || [], error: null });
       loadMessages = async () => { pickRoomMsgs(); };
       signMsgMedia = async () => {};
+      S.me.parent_kind = 'dad'; Object.values(S.members).forEach(m => { if (m.phone === S.me.phone) m.parent_kind = 'dad'; else if (m.role === 'parent') m.parent_kind = 'mom'; else m.side = 'M'; });   // 아빠 → 엄마쪽 가족 = 요청
       const others = Object.values(S.members).filter(m => m.phone !== S.me.phone);
       return { me: { phone: S.me.phone, role: S.me.role }, others: others.map(m => ({ phone: m.phone, role: m.role, nick: m.nickname })) }; }""")
     print('me', info['me'], 'others', [(o['nick'], o['role']) for o in info['others']])

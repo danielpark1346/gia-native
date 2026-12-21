@@ -14,7 +14,6 @@ export function ChatHead({ m }) {
         <span className="inbox-tabs" id="inboxTabs">
           <button type="button" className={m.filter === 'all' ? 'on' : ''} data-if="all" onClick={() => act.filter('all')}>전체</button>
           {' '}<button type="button" className={m.filter === 'unread' ? 'on' : ''} data-if="unread" onClick={() => act.filter('unread')}>안읽음{m.unread ? <> <i>{m.unread > 99 ? '99+' : m.unread}</i></> : null}</button>
-          {' '}{m.hasX ? <button type="button" className={m.filter === 'xspace' ? 'on' : ''} data-if="xspace" onClick={() => act.filter('xspace')}>외부채팅</button> : null}
         </span>
         <button className="icon ch-new desk-only" id="chNew" title="새 대화" onClick={() => act.newChat()}><Icon svg={m.newSvg} /></button></div>
       <div className="ppl" id="ppl">{m.ppl.map(p => (

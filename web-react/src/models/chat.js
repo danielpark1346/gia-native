@@ -26,7 +26,7 @@ export function createChat(deps) {
       return { room: o.room, unread: o.unread || 0, xspace: !!external, ...(o.family_id !== D.ACTIVE_FAM ? { fam: o.family_id, space: sp } : {}),
         badge: isDm ? (o.peer_avatar && D.urlOf(o.peer_avatar) ? { img: D.urlOf(o.peer_avatar) } : { text: String(nm).slice(0, 1) }) : { grp: true, text: '👨‍👩‍👧' },
         name: nm, tag: external ? { gc, text: sp + '네' } : null,
-        preview: o.last_body ? (mine ? '나: ' : '') + o.last_body : D.kindPrev(o.last_kind) || '대화를 시작해보세요', ago: o.last_at ? D.shortAgo(o.last_at) : '' };
+        preview: o.last_body ? (mine ? '나: ' : '') + o.last_body : D.kindPrev(o.last_kind) || '대화를 시작해보세요', ago: o.last_at ? D.shortAgo(o.last_at) : '', ts: o.last_at ? Date.parse(o.last_at) : 0 };
     });
   }
   function inboxModel() {
@@ -41,11 +41,13 @@ export function createChat(deps) {
         return { room: r.room, unread: r.unread || 0, avatar: roomAvModel(r.room), name: D.roomName(r.room), cnt: grp && r.room !== 'family' ? D.roomPhones(r.room).length : 0,
           preview: lm ? `${D.isMineMsg(lm) ? '나: ' : (grp ? D.nameOf(lm.created_by) + ': ' : '')}${D.msgPreview(lm)}`
             : r.room === 'family' ? '가족 모두와 대화해요' : r.room === 'paternal' ? '친가(아빠쪽) 가족과 대화해요' : r.room === 'maternal' ? '외가(엄마쪽) 가족과 대화해요' : grp ? `${D.roomPhones(r.room).length}명 · 대화를 시작해보세요` : '메시지를 보내보세요',
-          ago: lm ? D.shortAgo(lm.created_at) : '' }; });
+          ago: lm ? D.shortAgo(lm.created_at) : '', ts: lm ? Date.parse(lm.created_at) : 0 }; });
     } else if (filter !== 'xspace') rows = ovRowsModel(filter === 'unread', false);
     const famRejoin = (atHome && filter !== 'xspace' && !D.inFamily() && D.S.famLeftSelf) ? roomAvModel('family') : null;
-    const xrows = filter === 'all' || filter === 'xspace' ? ovRowsModel(false, true) : filter === 'unread' ? ovRowsModel(true, true) : [];
-    return { rows, reqs, famRejoin, xrows, xHeader: xrows.length > 0 && filter !== 'xspace',
+    let xrows = filter === 'all' || filter === 'xspace' ? ovRowsModel(false, true) : filter === 'unread' ? ovRowsModel(true, true) : [];
+    // 스페이스를 나누지 않고 한 목록으로: 모든 스페이스의 대화방을 최근 대화 순서대로 (어느 스페이스인지는 이름 옆 꼬리표로)
+    if (filter !== 'xspace' && xrows.length) { rows = rows.concat(xrows).map((r, i) => ({ r, i })).sort((a, b) => ((b.r.ts || 0) - (a.r.ts || 0)) || (a.i - b.i)).map(x => x.r); xrows = []; }
+    return { rows, reqs, famRejoin, xrows, xHeader: false,
       empty: (!rows.length && !reqs.length && !famRejoin && !xrows.length) ? (filter === 'unread' ? '안 읽은 대화가 없어요' : '대화가 없어요') : '', hint: filter === 'all' };
   }
   function avModel(uid, cls) {
