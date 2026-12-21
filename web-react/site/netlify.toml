@@ -73,6 +73,13 @@
   force = true
 
 
+# 초대 안내 페이지: 기기에 맞는 스토어 + 초대코드 복사
+[[redirects]]
+  from = "/join"
+  to = "/join.html"
+  status = 200
+  force = true
+
 # 앱 화면은 /app (초대 링크·웹에서 바로 쓰기)
 [[redirects]]
   from = "/app"

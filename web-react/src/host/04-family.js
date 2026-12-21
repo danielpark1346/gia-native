@@ -449,7 +449,7 @@ async function reactSettings(page, arg) {
     };
   } else if (m.page === 'invitecode') {
     m.sideOpts = sideOptsM;
-    const msg = c => `우리 아기 가족 앨범 "Gia"에 초대할게요!\n앱에서 번호 인증 후 초대코드 [ ${c} ] 를 입력하면 바로 들어와요.`;
+    const msg = c => `우리 아기 가족 앨범 "Gia"에 초대할게요! 👶\n\n① 앱 받기 (내 폰에 맞는 스토어로 열려요)\n${WEB_ORIGIN}/join?c=${c}\n\n② 번호 인증 후 '초대코드로 참여'에 아래 코드 입력\n${c}`;
     A.loadCodes = async () => { const { data } = await DB.rpc.listInviteCodes(); const list = Array.isArray(data) ? data : [];
       return list.map(c => ({ code: c.code, sub: `${CHON[c.chon] ? CHON[c.chon].n : '친구'}${c.chon === 0 ? '' : ' · ' + sideLabel(c.side)}${c.label ? ' · ' + c.label : ''}` })); };
     A.issueCode = async (chon, side, label) => {
@@ -505,9 +505,9 @@ async function settingsNav(page, arg) {
   return reactSettings(page, arg);
 }
 async function shareInvite(phone) {
-  const url = WEB_ORIGIN + '/app';   // 초대 링크는 실제 도메인 (네이티브 location.origin=localhost 대비)
+  const url = WEB_ORIGIN + '/join';   // 초대 링크: 기기에 맞는 스토어로 안내하는 페이지 (실제 도메인)
   // 공유 시트로 보내기 (카톡·문자 등에서 선택)
-  const text = `[Gia · ${S.fam.baby_name} 가족 앨범] 👶\n${shortName()}의 사진과 하루를 함께 봐요!\n\n${url}\n\n접속 후 이 전화번호(${fmtPhone(phone)})로 본인 인증하면 입장돼요.`;
+  const text = `[Gia · ${S.fam.baby_name} 가족 앨범] 👶\n${shortName()}의 사진과 하루를 함께 봐요!\n\n📲 앱 받기 (내 폰에 맞는 스토어로 열려요)\n${url}\n\n앱에서 이 전화번호(${fmtPhone(phone)})로 본인 인증하면 바로 들어와요.`;
   await nativeShare({ title: `${shortName()} 가족 앨범`, text, url });
 }
 
