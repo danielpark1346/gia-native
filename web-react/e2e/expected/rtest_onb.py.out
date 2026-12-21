@@ -64,9 +64,14 @@ DIFF c-noagree
     dom at 1208
       O: div><div id="cCodeWrap" style="margin-top: 8px;"><div class="ok-line">✅ 인증되었습니다</div><p class="muted" style="font-size: 12px; margin-top: 6px; color: rgb(232, 137, 59);">이미 이 번호로 만든 가족이 있어요. 새로 만들면 또 다른 가족이 생겨요. 기존 가족으로 들어가려면 <b>‹ 이미 초대받았어요(참여하기)</b>를 눌러주세요.</p></div><div style="margin-top: 14px; display: flex; flex-di
       R: div><div id="cCodeWrap" style="margin-top: 8px;"><div class="ok-line">✅ 인증되었습니다</div><p class="muted" style="font-size: calc(12px*var(--fz,1)); margin-top: 6px; color: rgb(232, 137, 59);">이미 이 번호로 만든 가족이 있어요. 새로 만들면 또 다른 가족이 생겨요. 기존 가족으로 들어가려면 <b>‹ 이미 초대받았어요(참여하기)</b>를 눌러주세요.</p></div><div class="ag-box"><label class="
-SAME welcome
-SAME w-chip
-SAME w-empty
+DIFF welcome
+    dom at 464
+      O: AvFile" type="file"></div><label>내 닉네임 <span class="muted" style="font-weight: 400;">(가족에게 보이는 호칭)</span></label><input id="wcNick" maxlength="20" required=""><div class="chips" id="wcChips"><button type="button">엄마</button><button type="button">아빠</button></div><div class="err" id="wcErr"></div><button class="primary"
+      R: AvFile" type="file"></div><label>내 닉네임 <span class="muted" style="font-weight: 400;">(가족에게 보이는 호칭)</span></label><input autocomplete="off" id="wcNick" maxlength="20" placeholder="예: 지아 아빠"><div class="err" id="wcErr"></div><button class="primary" style="margin-top: 10px;">다음</button></form></div></section>
+DIFF w-empty
+    dom at 464
+      O: AvFile" type="file"></div><label>내 닉네임 <span class="muted" style="font-weight: 400;">(가족에게 보이는 호칭)</span></label><input id="wcNick" maxlength="20" required=""><div class="chips" id="wcChips"><button type="button">엄마</button><button type="button">아빠</button></div><div class="err" id="wcErr"></div><button class="primary"
+      R: AvFile" type="file"></div><label>내 닉네임 <span class="muted" style="font-weight: 400;">(가족에게 보이는 호칭)</span></label><input autocomplete="off" id="wcNick" maxlength="20" placeholder="예: 지아 아빠"><div class="err" id="wcErr">닉네임을 입력해주세요.</div><button class="primary" style="margin-top: 10px;">다음</button></form></div></section>
 DIFF baby
     dom at 277
       O: lete="off" id="babyForm"><div id="obBabyList"><p class="muted" style="text-align: center; padding: 16px 0px; font-size: 13px;">아직 등록된 아기가 없어요.<br>아래 ＋ 아기 추가를 눌러주세요.</p></div><button class="ghost" id="obAddBaby" style="width: 100%; margin-top: 4px;" type="button">＋ 아기 추가 <span class="muted" style="font-weight: 400; font
@@ -94,7 +99,10 @@ DIFF b-rm
     dom at 3792
       O: by" style="width: 100%; margin-top: 4px;" type="button">＋ 아기 추가 <span class="muted" style="font-weight: 400; font-size: 12px;">(쌍둥이·형제자매는 더 추가)</span></button><div class="err" id="cErr2"></div><button class="primary" id="cGo" style="margin-top: 12px;">가족 만들기</button><button class="ghost" id="cBabyBack" style="margin-to
       R: by" style="width: 100%; margin-top: 4px;" type="button">＋ 아기 추가 <span class="muted" style="font-weight: 400; font-size: calc(12px*var(--fz,1));">(쌍둥이·형제자매는 더 추가)</span></button><div class="err" id="cErr2"></div><button class="primary" id="cGo" style="margin-top: 12px;">가족 만들기</button><button class="ghost" id="cBabyBack
-SAME b-back
+DIFF b-back
+    dom at 464
+      O: AvFile" type="file"></div><label>내 닉네임 <span class="muted" style="font-weight: 400;">(가족에게 보이는 호칭)</span></label><input id="wcNick" maxlength="20" required=""><div class="chips" id="wcChips"><button type="button">엄마</button><button type="button">아빠</button></div><div class="err" id="wcErr"></div><button class="primary"
+      R: AvFile" type="file"></div><label>내 닉네임 <span class="muted" style="font-weight: 400;">(가족에게 보이는 호칭)</span></label><input autocomplete="off" id="wcNick" maxlength="20" placeholder="예: 지아 아빠"><div class="err" id="wcErr"></div><button class="primary" style="margin-top: 10px;">다음</button></form></div></section>
 DIFF b-again
     dom at 3792
       O: by" style="width: 100%; margin-top: 4px;" type="button">＋ 아기 추가 <span class="muted" style="font-weight: 400; font-size: 12px;">(쌍둥이·형제자매는 더 추가)</span></button><div class="err" id="cErr2"></div><button class="primary" id="cGo" style="margin-top: 12px;">가족 만들기</button><button class="ghost" id="cBabyBack" style="margin-to

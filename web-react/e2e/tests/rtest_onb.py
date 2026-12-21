@@ -46,7 +46,6 @@ STEPS = [
   ('c-verify', "F:#cPhone:01011112222|C:#cSend|W|F:#cCode:123456"),
   ('c-noagree', "C:#cNext1"),
   ('welcome', "C:#agPriv|C:#agTerms|C:#cNext1"),
-  ('w-chip', "C:#wcChips button"),
   ('w-empty', "F:#wcNick:|C:#welcomeForm button.primary"),
   ('baby', "F:#wcNick:지아아빠|C:#welcomeForm button.primary"),
   ('b-sheet', "C:#obAddBaby"),

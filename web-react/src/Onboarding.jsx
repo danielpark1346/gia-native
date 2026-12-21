@@ -154,7 +154,6 @@ function CreateFlow({ cur, resetN }) {
     if (!f.role) { setErr('엄마·아빠 중에서 선택해주세요.'); return; }
     if (!v.st.verified) { setErr('전화번호 인증을 먼저 해주세요.'); return; }
     if (!f.agPriv || !f.agTerms) { setErr('필수 항목(개인정보처리방침·이용약관)에 동의해주세요.'); return; }
-    if (!f.nick.trim()) set({ nick: f.role === 'dad' ? '아빠' : '엄마' });
     act.show('welcome');
   };
   const next2 = e => { e.preventDefault(); if (!f.nick.trim()) { setWcErr('닉네임을 입력해주세요.'); return; } setWcErr(''); act.show('baby'); };
@@ -200,8 +199,7 @@ function CreateFlow({ cur, resetN }) {
       <form id="welcomeForm" onSubmit={next2}>
         <AvPick id="wc" file={f.av} setFile={av => set({ av })} />
         <label>내 닉네임 <span className="muted" style={{ fontWeight: 400 }}>(가족에게 보이는 호칭)</span></label>
-        <input id="wcNick" maxLength={20} required value={f.nick} onChange={e => set({ nick: e.target.value })} />
-        <div className="chips" id="wcChips">{['엄마', '아빠'].map(o => <button key={o} type="button" onClick={() => set({ nick: o })}>{o}</button>)}</div>
+        <input id="wcNick" maxLength={20} placeholder={f.role === 'mom' ? '예: 지아 엄마' : '예: 지아 아빠'} autoComplete="off" value={f.nick} onChange={e => set({ nick: e.target.value })} />
         <div className="err" id="wcErr">{wcErr}</div>
         <button className="primary" style={{ marginTop: 10 }}>다음</button>
       </form>
