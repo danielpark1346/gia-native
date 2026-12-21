@@ -258,3 +258,23 @@ AS $function$
        and v.created_by <> auth.uid())::int as unread
   from latest l join families f on f.id=l.family_id;
 $function$;
+
+-- 2026-12-22 변경: 바로 대화(요청 없이) 규칙. p_a = 말을 건 사람, p_b = 상대
+--  · 엄마·아빠끼리 / 엄마 → 엄마쪽(M) 전체, 아빠 → 아빠쪽(P) 전체
+--  · 같은 쪽 '가족'(1촌 이내)끼리, 그리고 그 가족 → 자기 쪽 엄마/아빠
+--  · 그 밖(엄마쪽↔아빠쪽, 친척·친구 등)은 전부 요청. 엄마/아빠 구분은 별명 글자, 안 되면 양쪽(B)
+create or replace function public.chat_both_parents(p_family uuid, p_a text, p_b text) returns boolean
+language sql stable security definer set search_path to 'public' as $$
+  select exists (
+    select 1
+    from members a join members b on b.family_id = a.family_id and b.phone = p_b
+    cross join lateral (select
+      case when a.role = 'parent' then (case when a.nickname ~* '엄마|맘|mom' then 'M' when a.nickname ~* '아빠|파파|dad' then 'P' else 'B' end) else a.side end as sa,
+      case when b.role = 'parent' then (case when b.nickname ~* '엄마|맘|mom' then 'M' when b.nickname ~* '아빠|파파|dad' then 'P' else 'B' end) else b.side end as sb) s
+    where a.family_id = p_family and a.phone = p_a
+      and (
+        (a.role = 'parent' and (b.role = 'parent' or s.sa = 'B' or s.sb = 'B' or s.sb = s.sa))
+        or (a.role <> 'parent' and coalesce(a.chon, 99) <= 1 and (b.role = 'parent' or coalesce(b.chon, 99) <= 1)
+            and (s.sa = 'B' or s.sb = 'B' or s.sa = s.sb))
+      ));
+$$;
