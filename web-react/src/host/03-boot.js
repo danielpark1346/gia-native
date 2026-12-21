@@ -84,7 +84,7 @@ async function boot() {
   if (!SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.includes('여기에')) return show('setup');
   if (!window.supabase || !supabase.createClient) return bootFail(new Error('supabase 라이브러리 없음'));
   sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true },
-    global: { fetch: (url, opts = {}) => { const fid = VFAM || ACTIVE_FAM; if (fid) { const u = typeof url === 'string' ? url : (url && url.url) || ''; if (u.includes('/rest/v1') || u.includes('/storage/v1') || u.includes('/functions/v1/media')) { /* 사진·영상 주소 받기(media 함수)에도 '지금 보는 스페이스'를 알려줌 → 다른 스페이스 사진이 안 뜨던 문제 */ const h = new Headers(opts.headers || {}); h.set('x-family-id', fid); opts = { ...opts, headers: h }; } } return fetch(url, withTimeout(url, opts)); } } });
+    global: { fetch: (url, opts = {}) => { const fid = VFAM || ACTIVE_FAM; if (fid) { const u = typeof url === 'string' ? url : (url && url.url) || ''; if (u.includes('/rest/v1') || u.includes('/storage/v1') || u.includes('/functions/v1/media')) { /* 사진·영상 주소 받기(media 함수)에도 '지금 보는 스페이스'를 알려줌 → 다른 스페이스 사진이 안 뜨던 문제 */ const h = new Headers(opts.headers || {}); if (!h.get('x-family-id')) h.set('x-family-id', fid);   /* 요청이 스페이스를 직접 정했으면 그대로 둠 */ opts = { ...opts, headers: h }; } } return fetch(url, withTimeout(url, opts)); } } });
   BOOT_STEP = '로그인 정보 확인';
   await adoptOldSession();
   const { data: { session } } = await DB.auth.getSession();
@@ -331,6 +331,7 @@ async function loadMessages() {
   const RECENT = 300, recent = S.allMsgs.slice(-RECENT);
   await Promise.all([loadReactions(), loadMsgVotes(), signMsgMedia(recent), loadOverview()]);
   pickRoomMsgs(); renderChatAll(); cacheSave();
+  if (!VFAM) loadHomeBundle();   /* 다른 스페이스에 가 있으면: 대화 목록용 내 가족 자료 */
   // ③ 오래된 메시지 사진 링크는 한가할 때
   const older = S.allMsgs.slice(0, -RECENT).flatMap(m => [m.media_path, m.media_poster].filter(Boolean));
   if (older.length) setTimeout(() => signUrls(older).then(() => { pickRoomMsgs(); renderChatAll(); cacheSave(); }).catch(() => {}), 1500);
@@ -339,6 +340,21 @@ async function loadOverview() {   // 내가 속한 모든 스페이스의 대화
   try { const { data } = await DB.rpc.myChatOverview(); S.overview = Array.isArray(data) ? data : [];
     try { const av = S.overview.map(o => o.peer_avatar).filter(Boolean); if (av.length) await signUrls(av); } catch (_) {}
   } catch (_) { S.overview = []; }
+  try { const { data } = await DB.rpc.myRoomInvites(); S.roomInv = Array.isArray(data) ? data : []; } catch (_) { S.roomInv = S.roomInv || []; }   /* 다른 스페이스에서 온 단체방 초대 */
+}
+// 다른 스페이스 단체방 초대에 답하기: 허용하면 그 스페이스에 들어가고 바로 방을 엶
+async function answerRoomInvite(inv) {
+  const sp = String(inv.space_name || '가족'), by = inv.by_name || '가족';
+  let ok = confirm(`${by}님이 '${inv.room_name || '단체 대화방'}'에 초대했어요.\n\n허용하면 ${sp}네 스페이스에 들어가고(나에게 공개된 게시물이 보여요) 이 대화방에서 이야기할 수 있어요.\n\n허용할까요?`);
+  if (!ok && !confirm('이 초대를 거절할까요?\n(취소를 누르면 그대로 둬요. 거절해도 상대에게 알리지 않아요.)')) return;
+  const { error } = await DB.rpc.roomInviteAnswer({ p_family: inv.family_id, p_room: inv.room, p_ok: ok });
+  if (error) return toast('처리하지 못했어요: ' + error.message);
+  S.roomInv = (S.roomInv || []).filter(x => !(x.family_id === inv.family_id && x.room === inv.room));
+  const ib = $('#inbox'); if (ib) ib._sig = null;
+  if (!ok) { renderInbox(); return toast('초대를 거절했어요'); }
+  try { const { data } = await DB.rpc.mySpaces(); if (Array.isArray(data)) S.spaces = data; } catch (_) {}
+  loadAllBabies(); await loadOverview(); renderInbox(); toast(`${sp}네 스페이스에 들어왔어요 ✨`);
+  openXRoom(inv.family_id, inv.room, sp);
 }
 async function loadReads() {
   const { data } = await DB.chatReads.select();
@@ -417,7 +433,7 @@ const _msgSyncNow = debounce(async () => {
   if (fresh.length) { renderTyping(); await signMsgMedia(fresh).catch(() => {}); }
   pickRoomMsgs(); renderChat(); msgStoreSave();
 }, 120);
-const _overviewNow = debounce(async () => { await loadOverview(); renderInbox(); }, 400);
+const _overviewNow = debounce(async () => { await loadOverview(); renderInbox(); if (!VFAM) loadHomeBundle(); }, 400);
 const _consentsNow = debounce(async () => { if (VFAM) return; const was = JSON.stringify(S.consents); await loadConsents(); if (JSON.stringify(S.consents) === was) return; await loadMessages(); renderChatAll(); renderBadge(); }, 400);
 const _roomsNow = debounce(async () => { if (VFAM) return; await loadRooms(); renderChatAll(); }, 300);
 const _roomMembersNow = debounce(async () => { if (VFAM) return; await loadRooms(); await loadMessages(); }, 400);

@@ -43,7 +43,13 @@ function fetchOlderMsgs(room, n, untilId) { return CHAT_SYNC().fetchOlder(room, 
 
 function renderInbox() {
   {
-    const model = inboxModel(); renderInboxTabs();
+    const model = withHome(home => { const m = inboxModel(); if (!home) return m;
+      const HF = ACTIVE_FAM, sp = String((S.spaces || []).find(s => s.family_id === HF)?.baby_name || '');   /* 내 가족 방: 누르면 그 방을 내 가족 기준으로 엶 */
+      const fix = r => r.fam ? r : { ...r, fam: HF, space: sp }; return { ...m, rows: m.rows.map(fix), reqs: (m.reqs || []).map(fix) }; });
+    const invs = (S.roomInv || []).map(v => ({ room: v.room, fam: v.family_id, space: String(v.space_name || '가족'), req: true, unread: 0, badge: { grp: true, text: '👨‍👩‍👧' },
+      name: v.room_name || '단체 대화방', tag: { gc: '', text: String(v.space_name || '가족') + '네' }, preview: `${v.by_name || '가족'}님이 대화방에 초대했어요`, ago: v.created_at ? shortAgo(v.created_at) : '' }));
+    if (invs.length && (S.inboxFilter || 'all') === 'all') { model.reqs = invs.concat(model.reqs || []); model.empty = ''; }
+    renderInboxTabs();
     const el = $('#inbox'), sig = JSON.stringify(model).replace(/[?&]token=[^"&]*/g, '');
     if (el._sig === sig) return; el._sig = sig;
     GiaReact.live(el, 'inbox', { get: () => (model) }, chatActions);
@@ -58,6 +64,7 @@ function renderInboxTabs() {
    sb 헤더를 뷰 가족(VFAM)으로 라우팅하고 S 데이터만 잠깐 그 가족 것으로 바꿔
    openRoom()을 그대로 재사용 → 입력창·첨부·스티커·전송·키보드 전부 동일. 뒤로가기 시 복구. */
 async function openXRoom(fam, room, space) {
+  const inv = (S.roomInv || []).find(x => x.family_id === fam && x.room === room); if (inv) return answerRoomInvite(inv);   /* 아직 수락 안 한 초대 */
   if (!fam || fam === ACTIVE_FAM) { setTab('chat'); openRoom(room); return; }
   if (!XSAVE) XSAVE = { me: S.me, members: S.members, allMsgs: S.allMsgs, rooms: S.rooms, rx: S.rx, reads: S.reads, cleared: S.cleared, room: S.room };
   VFAM = fam;
@@ -377,15 +384,16 @@ function reactChatHead() {
   if (S.chatView === 'inbox') {
     const HF = homeFam(), hasX = (S.overview || []).some(o => o.family_id !== HF);
     if (S.inboxFilter === 'xspace') S.inboxFilter = 'all';   // '외부채팅' 탭은 없앰 (모든 스페이스 대화를 한 목록으로)
-    const ppl = (ACTIVE_FAM !== HF && (S.spaces || []).some(s => s.is_parent) ? [] : pplList()).map(p => ({ uid: p.uid, nick: p.nick, on: p.on, chon: CHON[p.chon ?? 99]?.n || '', url: avUrl(p.uid) || '' }));
-    return GiaReact.live(h, 'chatHead', { get: () => ({ key: 'ch', view: 'inbox', filter: S.inboxFilter || 'all', unread: totalUnread(), hasX, ppl, newSvg: NEWMSG_SVG }) }, {
+    const away = awayFromHome();
+    const { ppl, unread } = withHome(() => ({ unread: totalUnread(), ppl: (away && !HOMEB ? [] : pplList()).map(p => ({ uid: p.uid, nick: p.nick, on: p.on, chon: CHON[p.chon ?? 99]?.n || '', url: avUrl(p.uid) || '' })) }));
+    return GiaReact.live(h, 'chatHead', { get: () => ({ key: 'ch', view: 'inbox', filter: S.inboxFilter || 'all', unread, hasX, ppl, newSvg: NEWMSG_SVG }) }, {
       filter: f => { S.inboxFilter = f; const ib = $('#inbox'); if (ib) ib._sig = null; reactChatHead(); renderInbox(); }, newChat: () => openNewChat() });
   }
   const dm = S.room.startsWith('dm:'), p = dm ? roomPeer(S.room) : null, ppl = pplList();
   GiaReact.live(h, 'chatHead', { get: () => ({ key: 'ch', view: 'room', invSvg: ADD_ICONS.inv, infoSvg: INFO_SVG, room: { peerUid: dm && p ? p.user_id : null, av: roomAvModel(S.room, false), name: roomName(S.room),
       family: S.room === 'family', onTitle: `가족 ${ppl.length}명 · 접속 중 ${ppl.filter(x => x.on).length}명`, dm, online: !!(p && isOnline(p.phone)),
       count: roomPhones(S.room).length, onCount: roomPhones(S.room).filter(isOnline).length, canInvite: S.room !== 'family' || isParent() } }) }, {
-    back: async () => { S.chatView = 'inbox'; stkSet(false); if (VFAM) { restoreVFAM(); renderChatAll(); try { await loadOverview(); } catch (_) {} } renderChatAll(); },
+    back: async () => { S.chatView = 'inbox'; stkSet(false); if (VFAM) { restoreVFAM(); renderChatAll(); try { await loadOverview(); } catch (_) {} loadHomeBundle(); } renderChatAll(); },
     info: () => openRoomInfo(S.room), invite: () => inviteToRoom(S.room) });
 }
 // (← 02-ui.js)

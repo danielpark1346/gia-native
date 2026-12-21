@@ -8,17 +8,17 @@ const SMALL = 90 * 1024 * 1024;  // 이보다 작으면 한 번에 올림
 
 export function createMedia(sb) {
   const store = () => sb().storage.from('photos');
-  const call = async (body) => {
-    const { data, error } = await sb().functions.invoke('media', { body });
+  const call = async (body, fam) => {
+    const { data, error } = await sb().functions.invoke('media', fam ? { body, headers: { 'x-family-id': fam } } : { body });
     if (error || !data || data.error) throw error || new Error(data && data.error || 'media');
     return data;
   };
   // 보기 주소 여러 개: [{ path, signedUrl, error }] (Supabase와 같은 모양)
-  async function createSignedUrls(paths, ttl) {
+  async function createSignedUrls(paths, ttl, fam) {   // fam: 다른 스페이스 기준으로 볼 때만
     const list = (paths || []).filter(Boolean);
     if (!list.length) return { data: [], error: null };
     try {
-      const out = await call({ op: 'sign', paths: list });
+      const out = await call({ op: 'sign', paths: list }, fam);
       const urls = out.urls || {};
       return { data: list.map(p => ({ path: p, signedUrl: urls[p] || null, error: urls[p] ? null : 'not_allowed' })), error: null, mode: out.mode };
     } catch (_) {

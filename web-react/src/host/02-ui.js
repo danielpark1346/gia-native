@@ -258,7 +258,7 @@ function renderAppEnv() {
     addFiles: fs => { fs.forEach(f => pendImgs.push(f)); renderPendBar(); focusChatIn(); },
     scrollChatInRoom: anyTab => { if (S.chatView === 'room' && (anyTab || S.tab === 'chat')) scrollChat(); },
     setTab: t => setTab(t), route: r => routeTo(r), appActive: on => { if (on) refreshSections(); else setNativeBadge(); },
-    leaveRoom: () => { S.chatView = 'inbox'; stkSet(false); if (typeof VFAM !== 'undefined' && VFAM) { restoreVFAM(); renderChatAll(); loadOverview().catch(() => {}); } renderChatAll(); } });
+    leaveRoom: () => { S.chatView = 'inbox'; stkSet(false); if (typeof VFAM !== 'undefined' && VFAM) { restoreVFAM(); renderChatAll(); loadOverview().catch(() => {}); loadHomeBundle(); } renderChatAll(); } });
 }
 
 /* 화면 계산 install → src/models/install.js (처음 쓸 때 한 번 만듦) */

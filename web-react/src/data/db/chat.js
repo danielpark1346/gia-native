@@ -60,6 +60,8 @@ export function createChat(sb) {
       setMemberKind: (a0) => sb().rpc('set_member_kind', a0),
       mySpacePeople: () => sb().rpc('my_space_people'),
       myRoomSpaces: () => sb().rpc('my_room_spaces'),
+      myRoomInvites: () => sb().rpc('my_room_invites'),
+      roomInviteAnswer: (a0) => sb().rpc('room_invite_answer', a0),
       chatAnswer: (a0) => sb().rpc('chat_answer', a0),
       readNotisSection: (a0) => sb().rpc('read_notis_section', a0),
       myChatOverview: () => sb().rpc('my_chat_overview'),

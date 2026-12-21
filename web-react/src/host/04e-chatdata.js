@@ -165,6 +165,39 @@ function inboxRooms() {
   return [...set].filter(room => myConsent(room) !== 'declined').map(room => ({ room, last: last(room), unread: unreadIn(room), req: myConsent(room) === 'pending' }))
     .sort((a, b) => ((b.last?.id || 0) - (a.last?.id || 0)) || (tier(a.room) - tier(b.room)) || (S.rooms[b.room]?.created_at || '').localeCompare(S.rooms[a.room]?.created_at || ''));
 }
+/* ── 다른 스페이스에 가 있어도 대화 목록은 '내 가족' 그대로 ──
+   내 가족의 대화 자료(사람·방·최근 메시지·읽음)를 따로 받아 두고(HOMEB), 목록을 그릴 때만 잠깐 그 자료로 바꿔서
+   집에 있을 때와 똑같은 계산·화면을 씀. 방을 누르면 기존 방식(openXRoom)으로 그 방을 엶. */
+let HOMEB = null, _homeSeq = 0;
+function awayFromHome() { const HF = homeFam(); return !VFAM && !S.godView && !!S.me && !!ACTIVE_FAM && !!HF && ACTIVE_FAM !== HF && (S.spaces || []).some(s => s.is_parent); }
+async function loadHomeBundle() {
+  if (!awayFromHome()) { HOMEB = null; return; }
+  const HF = homeFam(), seq = ++_homeSeq, H = q => q.setHeader('x-family-id', HF);
+  try {
+    const [mem, map, boot, reads, r, rm, st, cons, fo, rs] = await Promise.all([H(DB.members.select()), H(DB.rpc.uidPhoneMap()), H(sb.rpc('msgs_bootstrap', { p_n: 50 })), H(DB.chatReads.select()),
+      H(DB.chatRooms.select()), H(DB.chatRoomMembers.select()), H(DB.chatState.select()), H(DB.rpc.myChatConsents()), H(DB.familyRoomOut.select()), H(DB.rpc.myRoomSpaces())]);
+    if (seq !== _homeSeq || !Array.isArray(mem.data) || !boot.data) return;
+    const ix = GiaReact.familyData.indexMembers(mem.data, map.data || []), uid = S.me.user_id, mine = ix.members[uid]; if (!mine) return;
+    const rooms = Object.fromEntries((r.data || []).map(x => [x.id, { ...x, phones: [] }])); (rm.data || []).forEach(x => rooms[x.room] && rooms[x.room].phones.push(x.phone));
+    const consents = {}; (Array.isArray(cons.data) ? cons.data : []).forEach(c => { (consents[c.room] ||= {})[c.phone] = { st: c.status, by: c.requested_by }; });
+    const msgs = (boot.data.msgs || []).slice().sort((a, b) => a.id - b.id), n = boot.data.n || 50, cnt = {}, more = {};
+    msgs.forEach(m => { const k = m.room || 'family'; cnt[k] = (cnt[k] || 0) + 1; }); Object.keys(cnt).forEach(k => { more[k] = cnt[k] >= n; });
+    const b = { me: { ...mine, family_id: HF }, members: ix.members, phoneOf: ix.phoneOf, memByPhone: ix.memByPhone, allMsgs: msgs, roomMore: more, rooms,
+      reads: GiaReact.chatData.readsIndex(reads.data || []), readsReady: true, consents,
+      cleared: Object.fromEntries((st.data || []).filter(x => x.cleared_at).map(x => [x.room, x.cleared_at])),
+      famOut: new Set((fo.data || []).map(x => x.phone)), famLeftSelf: (fo.data || []).some(x => x.phone === mine.phone && (x.by_self || mine.role === 'parent')),
+      roomSpace: Object.fromEntries((Array.isArray(rs.data) ? rs.data : []).map(x => [x.room, { fam: x.family_id, name: x.space_name || '' }])) };
+    try { await signUrls(mem.data.map(m => m.avatar_path).filter(Boolean), HF); } catch (_) {}
+    if (seq !== _homeSeq || !awayFromHome()) return;
+    HOMEB = b; try { const ib = $('#inbox'); if (ib) ib._sig = null; if (S.chatView === 'inbox') { reactChatHead(); renderInbox(); } renderBadge(); } catch (_) {}
+  } catch (e) { console.warn('home chat', e); }
+}
+function withHome(fn) {   // 목록 계산하는 동안만 내 가족 자료로 (끝나면 원래대로)
+  if (!HOMEB || !awayFromHome()) return fn(false);
+  const keep = {}, af = ACTIVE_FAM; Object.keys(HOMEB).forEach(k => { keep[k] = S[k]; });
+  Object.assign(S, HOMEB); ACTIVE_FAM = homeFam();
+  try { return fn(true); } finally { Object.assign(S, keep); ACTIVE_FAM = af; }
+}
 // (← 07-chat.js)
 function restoreVFAM() {
   if (!XSAVE) { VFAM = null; return; }

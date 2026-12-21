@@ -1,11 +1,11 @@
 // (← 05-feed.js)
-async function signUrls(paths) {
+async function signUrls(paths, fam) {
   const now = Date.now();
   const need = [...new Set(paths.filter(p => !S.urls[p] || S.urls[p].exp < now))];
   const batches = [];
   for (let i = 0; i < need.length; i += 100) batches.push(need.slice(i, i + 100));
   await Promise.all(batches.map(async b => {   // 순차 → 병렬로 서명 요청(로딩 속도 개선)
-    const { data } = await DB.storage.createSignedUrls(b, URL_TTL);
+    const { data } = await DB.storage.createSignedUrls(b, URL_TTL, fam);
     (data || []).forEach(d => { if (d.signedUrl) S.urls[d.path] = { url: d.signedUrl, exp: now + URL_REUSE }; });
   }));
 }

@@ -13,6 +13,8 @@
     "setMemberKind": ".rpc('set_member_kind', a0)",
     "mySpacePeople": ".rpc('my_space_people')",
     "myRoomSpaces": ".rpc('my_room_spaces')",
+    "myRoomInvites": ".rpc('my_room_invites')",
+    "roomInviteAnswer": ".rpc('room_invite_answer', a0)",
     "chatAnswer": ".rpc('chat_answer', a0)",
     "readNotisSection": ".rpc('read_notis_section', a0)",
     "claimMyMemberships": ".rpc('claim_my_memberships')",
