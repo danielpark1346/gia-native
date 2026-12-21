@@ -158,7 +158,7 @@ function PatternChart({ days, logs, strip, todayK }) {
     const isT = dk.k === todayK;
     cols.push(<text key={'d' + di} x={(x + bw / 2).toFixed(1)} y={H - 9} fontSize="10" fill={isT ? 'var(--accent)' : 'var(--sub)'} textAnchor="middle" fontWeight={isT ? '700' : '400'}>{dk.day + '일'}</text>);
   });
-  const LG = [['sleep', '수면'], ['breast', '모유'], ['formula', '분유'], ['pumped', '유축'], ['pump', '유축기'], ['diaper', '기저귀'], ['bath', '목욕'], ['temp', '체온'], ['med', '투약']];
+  const LG = [['sleep', '수면'], ['breast', '모유'], ['formula', '분유'], ['pumped', '유축'], ['pump', '유축기'], ['solid', '이유식'], ['diaper', '기저귀'], ['bath', '목욕'], ['temp', '체온'], ['med', '투약']];
   return <>
     <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', display: 'block' }}>{grid}{cols}{marks}</svg>
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '7px 12px', justifyContent: 'center', fontSize: 'calc(11px*var(--fz,1))', color: 'var(--sub)', marginTop: 10 }}>
@@ -178,10 +178,36 @@ export function WeekPattern({ m }) {
   </>;
 }
 
+/* ===== 이유식 칸: 먹은 재료(여러 개) · 양(ml/g, ± 버튼) · 먹인 시간 · 반응 ===== */
+function SolidFields({ m, f, set }) {
+  const [txt, setTxt] = useState('');
+  const has = x => f.foods.includes(x);
+  const toggle = x => set({ foods: has(x) ? f.foods.filter(y => y !== x) : [...f.foods, x] });
+  const addTxt = () => { const add = txt.split(/[,·]\s*/).map(s => s.trim()).filter(Boolean).filter(x => !has(x)); if (add.length) set({ foods: [...f.foods, ...add] }); setTxt(''); };
+  const bump = d => set({ ml: String(Math.max(0, (+f.ml || 0) + d)) });
+  const pick = [...new Set([...f.foods, ...m.pick])];
+  return <>
+    <label>무엇을 먹었나요? <span className="muted">(여러 개 고를 수 있어요)</span></label>
+    <div className="chips" id="sdFoods">{pick.map(x => <button key={x} type="button" className={has(x) ? 'on' : undefined} onClick={() => toggle(x)}>{has(x) ? '✓ ' : ''}{x}</button>)}</div>
+    <div className="row" style={{ alignItems: 'center', gap: 8, marginTop: 8 }}>
+      <input id="sdTxt" placeholder="다른 재료 직접 입력 (예: 연어, 비트)" value={txt} onChange={e => setTxt(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addTxt(); } }} style={{ flex: 1 }} />
+      <button type="button" className="cm-add" id="sdAdd" style={{ marginLeft: 0 }} onClick={addTxt}>추가</button></div>
+    <label>먹은 양</label>
+    <div className="sd-amt"><input id="lMl" type="number" min="0" step="5" inputMode="numeric" placeholder="0" value={f.ml} onChange={e => set({ ml: e.target.value })} />
+      <div className="seg" id="sdUnit">{['ml', 'g'].map(u => <button key={u} type="button" className={f.unit === u ? 'on' : undefined} onClick={() => set({ unit: u })}>{u}</button>)}</div></div>
+    <div className="sd-bump">{[-20, -10, -5, 5, 10, 20].map(d => <button key={d} type="button" onClick={() => bump(d)}>{d > 0 ? '+' + d : d}</button>)}</div>
+    <label>먹인 시간 (분) <span className="muted">(선택)</span></label>
+    <div className="chips" id="sdDur">{[5, 10, 15, 20, 30].map(v => <button key={v} type="button" className={String(v) === String(f.dur) ? 'on' : undefined} onClick={() => set({ dur: String(v) === String(f.dur) ? '' : String(v) })}>{v}분</button>)}</div>
+    <label>어땠나요? <span className="muted">(선택)</span></label>
+    <div className="seg" id="sdReact">{m.reacts.map(([v, t]) => <button key={v} type="button" className={f.react === v ? 'on' : undefined} onClick={() => set({ react: f.react === v ? '' : v })}>{t}</button>)}</div>
+  </>;
+}
+
 /* ===== 기록 입력 (종류마다 칸이 다름) ===== */
 export function LogForm({ m }) {
   const act = useActions();
-  const [f, setF] = useState({ start: m.start, end: m.end, L: m.L, R: m.R, ml: m.ml, dur: m.dur, dia: m.dia, val: m.val, det: m.det, memo: m.memo });
+  const [f, setF] = useState({ start: m.start, end: m.end, L: m.L, R: m.R, ml: m.ml, dur: m.dur, dia: m.dia, val: m.val, det: m.det, memo: m.memo,
+    foods: m.solid ? m.solid.foods : [], unit: m.solid ? m.solid.unit : 'ml', react: m.solid ? m.solid.react : '' });
   const set = o => setF(s => ({ ...s, ...o }));
   const [vis, setVis] = useState(() => m.vis ? { max_chon: m.vis.max, vis_side: (m.vis.max === 0 || m.vis.max === -1) ? null : (m.vis.side || null) } : null);
   const [err, setErr] = useState('');
@@ -189,7 +215,7 @@ export function LogForm({ m }) {
   const inp = (id, key, extra) => <input id={id} value={f[key]} onChange={e => set({ [key]: e.target.value })} {...extra} />;
   return <>
     <Head>{`${m.icon} ${m.name} ${m.edit ? '수정' : '기록'}`}</Head>
-    <label>{has(['sleep', 'bath', 'pump', 'formula', 'pumped']) ? '시작 시간' : '시간'}</label>{inp('lStart', 'start', { type: 'datetime-local' })}
+    <label>{has(['sleep', 'bath', 'pump', 'formula', 'pumped']) ? '시작 시간' : k === 'solid' ? '먹은 시간' : '시간'}</label>{inp('lStart', 'start', { type: 'datetime-local' })}
     {has(['sleep', 'bath', 'pump']) ? <><label>{`끝난 시간 ${k === 'sleep' ? '(비워두면 자는 중)' : ''}`}</label>{inp('lEnd', 'end', { type: 'datetime-local' })}</> : null}
     {k === 'breast' ? <div className="row"><div><label>왼쪽 (분)</label>{inp('lL', 'L', { type: 'number', min: '0' })}</div><div><label>오른쪽 (분)</label>{inp('lR', 'R', { type: 'number', min: '0' })}</div></div> : null}
     {has(['formula', 'pumped', 'pump']) ? <><label>양 (ml)</label>{inp('lMl', 'ml', { type: 'number', min: '0', step: '5' })}
@@ -197,11 +223,12 @@ export function LogForm({ m }) {
     {has(['formula', 'pumped']) ? <><label>먹인 시간 (분)</label>{inp('lDur', 'dur', { type: 'number', min: '0', step: '1', placeholder: '예: 15' })}
       <div className="chips" id="durChips">{[5, 10, 15, 20, 30].map(v => <button key={v} type="button" onClick={() => set({ dur: String(v) })}>{v}</button>)}</div></> : null}
     {has(['breast', 'formula', 'pumped']) ? <><label>끝난 시간 (비워두면 자동 계산)</label>{inp('lEnd', 'end', { type: 'datetime-local' })}</> : null}
+    {k === 'solid' ? <SolidFields m={m.solid} f={f} set={set} /> : null}
     {k === 'diaper' ? <><label>종류</label><div className="seg" id="lDia">{m.diaper.map(([v, t]) => <button key={v} type="button" data-v={v} className={f.dia === v ? 'on' : undefined} onClick={() => set({ dia: v })}>{t}</button>)}</div></> : null}
     {k === 'temp' ? <><label>체온 (℃)</label>{inp('lVal', 'val', { type: 'number', step: '0.1', min: '34', max: '42' })}</> : null}
     {k === 'med' ? <><label>약 이름</label>{inp('lDet', 'det', { placeholder: '예: 비타민D 1방울' })}</> : null}
     <label>{k === 'note' ? `오늘 ${m.babyName}는...` : '메모'}</label>
-    <textarea id="lMemo" maxLength={2000} placeholder={k === 'note' ? '처음으로 눈 맞춤을 했어요 🥹' : '특이사항 (선택)'} value={f.memo} onChange={e => set({ memo: e.target.value })} />
+    <textarea id="lMemo" maxLength={2000} placeholder={k === 'note' ? '처음으로 눈 맞춤을 했어요 🥹' : k === 'solid' ? '예: 처음 먹어봤는데 잘 먹었어요, 알레르기 반응 없음' : '특이사항 (선택)'} value={f.memo} onChange={e => set({ memo: e.target.value })} />
     {m.feedAll ? <p className="muted" style={{ margin: '4px 2px 0' }}>👪 수유 기록과 ml은 <b>가족 모두</b>에게 보여요. 모유 좌·우 시간 등 <b>상세는 엄마·아빠만</b> 볼 수 있어요.</p>
       : <><label>누가 볼 수 있나요? (공개 범위)</label><VisPicker id="l" env={m.visEnv} max={m.vis.max} side={m.vis.side} opt={{ self: true }} onChange={setVis} />
         <p className="muted" id="lWho" style={{ margin: '6px 2px 0' }}>{act.who(vis.max_chon, vis.vis_side)}</p></>}

@@ -34,6 +34,7 @@ const KINDS = {
   formula: { icon:'🍼', name:'분유',      color:'#FFE0BD' },
   pumped:  { icon:'🥛', name:'유축 모유', color:'#FFF0B8' },
   pump:    { icon:'💧', name:'유축하기',  color:'#D3EBFB' },
+  solid:   { icon:'🥣', name:'이유식',    color:'#FFE6C7' },
   diaper:  { icon:'🧷', name:'기저귀',    color:'#DDF2C8' },
   sleep:   { icon:'😴', name:'수면',      color:'#DCDAFB' },
   bath:    { icon:'🛁', name:'목욕',      color:'#C9F0EC' },

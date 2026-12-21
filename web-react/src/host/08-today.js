@@ -10,7 +10,7 @@ function RP(s) {
     return `https://stream.radioparadise.com/${s}`;
 }          // Radio Paradise(글로벌 CDN)
 // (← 00-core.js)
-const STRIP = { breast:'#FF8FA3', formula:'#FFB86B', pumped:'#F5C84C', pump:'#7DBDEB', diaper:'#8CCB5E', sleep:'#8D88F0', bath:'#4FC7BE', temp:'#EF7F7F', med:'#B58AEB', note:'#C9BBAA' };
+const STRIP = { breast:'#FF8FA3', formula:'#FFB86B', pumped:'#F5C84C', pump:'#7DBDEB', solid:'#F2A65A', diaper:'#8CCB5E', sleep:'#8D88F0', bath:'#4FC7BE', temp:'#EF7F7F', med:'#B58AEB', note:'#C9BBAA' };
 // (← 00-core.js)
 const PARENT_ONLY_KINDS = ['diaper', 'temp', 'med'];   // 기본 '엄마·아빠만' (이제 변경 가능)
 // (← 00-core.js)
@@ -125,6 +125,38 @@ function openWeekPattern(endK) {
         logs: logs.map(l => { const en = logEnd(l); return { dk: dkey(l.started_at), s: new Date(l.started_at).getTime(), e: en ? en.getTime() : null, kind: l.kind, detail: l.detail }; }) }; } }, true);
 }
 
+/* 이유식: 먹은 재료·단위·반응은 detail 에 JSON 으로 {"f":["소고기"],"u":"ml|g","r":"like|ok|no"} (양은 amount_ml 칸에 숫자) */
+const SOLID_FOODS = ['쌀미음', '소고기', '닭고기', '애호박', '브로콜리', '단호박', '고구마', '감자', '당근', '양배추', '시금치', '사과', '배', '바나나', '달걀노른자', '두부'];
+const SOLID_REACT = { like: '😋 잘 먹었어요', ok: '🙂 보통', no: '😣 안 먹었어요' };
+function solidParse(l) {
+  let o = null; try { o = l.detail ? JSON.parse(l.detail) : null; } catch (_) { o = null; }
+  if (!o || typeof o !== 'object') o = { f: l.detail ? String(l.detail).split(/[,·]\s*/).filter(Boolean) : [] };
+  return { f: Array.isArray(o.f) ? o.f.map(String).slice(0, 20) : [], u: o.u === 'g' ? 'g' : 'ml', r: SOLID_REACT[o.r] ? o.r : '' };
+}
+function solidOpen(l) {
+  const p = solidParse(l), recent = LS.get('gia_solid_recent', []);
+  const pick = [...new Set([...recent, ...SOLID_FOODS])].slice(0, 18);
+  return { foods: p.f, unit: l.id ? p.u : LS.get('gia_solid_unit', 'ml'), react: p.r, pick, reacts: Object.entries(SOLID_REACT) };
+}
+function solidSave(row, f, st) {
+  const foods = (f.foods || []).map(x => String(x).trim()).filter(Boolean).slice(0, 20);
+  const unit = f.unit === 'g' ? 'g' : 'ml';
+  row.detail = JSON.stringify({ f: foods, u: unit, ...(f.react ? { r: f.react } : {}) });
+  row.amount_ml = f.ml ? Math.max(0, Math.round(+f.ml)) : null;
+  row.ended_at = f.dur ? new Date(st.getTime() + (+f.dur) * 6e4).toISOString() : null;
+  if (!foods.length && !row.amount_ml && !row.memo) return '무엇을 먹었는지 하나 이상 골라주세요.';
+  LS.set('gia_solid_unit', unit);
+  LS.set('gia_solid_recent', [...new Set([...foods, ...LS.get('gia_solid_recent', [])])].slice(0, 10));
+  return null;
+}
+function solidDescribe(l) {
+  const p = solidParse(l), out = [];
+  if (p.f.length) out.push(p.f.join(', '));
+  if (l.amount_ml) out.push(`${l.amount_ml}${p.u}`);
+  if (l.ended_at) out.push(`${Math.round((new Date(l.ended_at) - new Date(l.started_at)) / 6e4)}분`);
+  if (p.r) out.push(SOLID_REACT[p.r]);
+  return out;
+}
 function logModal(l) {
   const edit = !!l.id, k = l.kind, K = KINDS[k];
   const defStart = l.started_at || (S.logDate === dkey(new Date()) ? new Date() : new Date(parseKey(S.logDate).getTime() + 12 * 3600e3));
@@ -143,7 +175,8 @@ function logModalR(l, edit, k, K, defStart) {
   return openReactSheet('logForm', { key: 'lf' + Date.now(), edit, kind: k, icon: K.icon, name: K.name, babyName: shortName(), feedAll, vis, visEnv: VIS_ENV, diaper: Object.entries(DIAPER),
     start: toLocalInput(defStart), end: endInit, L: l.left_sec ? String(Math.round(l.left_sec / 60)) : '', R: l.right_sec ? String(Math.round(l.right_sec / 60)) : '',
     ml: String(l.amount_ml ?? ''), dur: l.started_at && l.ended_at ? String(Math.round((new Date(l.ended_at) - new Date(l.started_at)) / 6e4)) : '',
-    dia: l.detail || 'pee', val: String(l.value ?? '36.8'), det: l.detail || '', memo: l.memo || '' }, {
+    dia: l.detail || 'pee', val: String(l.value ?? '36.8'), det: k === 'solid' ? '' : (l.detail || ''), memo: l.memo || '',
+    solid: k === 'solid' ? solidOpen(l) : null }, {
     who: (mx, sd) => mx === -1 ? '나만 볼 수 있어요. 다른 가족에게는 보이지 않아요.' : `볼 수 있는 가족: ${whoCanSee(mx, sd).join(', ')}`,
     save: async f => {
       const st = fromLocalInput(f.start);
@@ -159,6 +192,7 @@ function logModalR(l, edit, k, K, defStart) {
       if (k === 'diaper') row.detail = f.dia || 'pee';
       if (k === 'temp') row.value = +f.val;
       if (k === 'med') row.detail = (f.det || '').trim() || null;
+      if (k === 'solid') { const e = solidSave(row, f, st); if (e) return e; }
       if (row.ended_at && row.ended_at < row.started_at) return '끝난 시간이 시작 시간보다 빨라요.';
       if (!edit && S.babyId) row.baby_id = S.babyId;
       const { error } = await (edit ? DB.babyLogs.updateById(row, l.id) : DB.babyLogs.insert(row));
@@ -396,6 +430,7 @@ function describe(l) {   // 상세 내용 (수유 상세는 부모만)
   if (l.kind === 'diaper') parts.push(DIAPER[l.detail] || '');
   if (l.kind === 'temp' && l.value) parts.push(`${l.value}℃`);
   if (l.kind === 'med' && l.detail) parts.push(l.detail);
+  if (l.kind === 'solid') parts.push(...solidDescribe(l));
   return parts.filter(Boolean).join(' · ');
 }
 // (← 04-family.js)
