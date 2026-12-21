@@ -6,13 +6,13 @@
 /* 에러 수집: 앱이 켜지는 순간부터 에러를 폰에 잠깐 모았다가 서버(log_client_errors)로 보냄.
    Supabase 라이브러리 없이 fetch만 써서, 라이브러리를 못 불러온 상황도 기록됨. */
 (function () {
-  var K = 'gia_errq', URL_ = 'https://nisdhfbrswznycpozprl.supabase.co', KEY = 'sb_publishable_fLUUHW-IhtYqf3c7ZK-5Sg_9JaIXi7q';
+  var K = 'gia_errq', URL_ = 'https://xrnlmqfcojiupshfuhdc.supabase.co', KEY = 'sb_publishable_AXQOw9r_tUMBPuqk10EFcw_qNgg24zo';
   var seen = {}, timer = 0, busy = false;
   function read() { try { return JSON.parse(localStorage.getItem(K) || '[]'); } catch (_) { return []; } }
   function write(q) { try { localStorage.setItem(K, JSON.stringify(q.slice(-30))); } catch (_) {} }
   function ver() { var s = document.querySelector('script[src*="gia-react.js"]'); var m = s && /[?&]v=([^&]+)/.exec(s.getAttribute('src')); return m ? m[1] : ''; }
   function plat() { try { return (window.Capacitor && Capacitor.getPlatform && Capacitor.getPlatform()) || 'web'; } catch (_) { return 'web'; } }
-  function token() { try { var t = JSON.parse(localStorage.getItem('sb-nisdhfbrswznycpozprl-auth-token') || 'null'); return t && t.access_token && t.expires_at * 1000 > Date.now() + 30000 ? t.access_token : ''; } catch (_) { return ''; } }
+  function token() { try { var t = JSON.parse(localStorage.getItem('sb-xrnlmqfcojiupshfuhdc-auth-token') || 'null'); return t && t.access_token && t.expires_at * 1000 > Date.now() + 30000 ? t.access_token : ''; } catch (_) { return ''; } }
   function send(items, tok, keep) {
     return fetch(URL_ + '/rest/v1/rpc/log_client_errors', { method: 'POST', keepalive: !!keep,
       headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + (tok || KEY) },
@@ -54,8 +54,8 @@
   setTimeout(flush, 4000);
 })();
 </script>
-<link rel="preconnect" href="https://nisdhfbrswznycpozprl.supabase.co" crossorigin>
-<link rel="dns-prefetch" href="https://nisdhfbrswznycpozprl.supabase.co">
+<link rel="preconnect" href="https://xrnlmqfcojiupshfuhdc.supabase.co" crossorigin>
+<link rel="dns-prefetch" href="https://xrnlmqfcojiupshfuhdc.supabase.co">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Gia</title>
 <meta name="theme-color" content="#000000">
@@ -1537,7 +1537,7 @@ span.av-s{display:inline-grid}
 <span id="viewerSlot" style="display:contents"><div id="viewer" class="viewer hidden"><div class="viewer-box" id="viewerBox"></div><div id="viewerNav"></div><div class="viewer-bar"><button id="viewerSave">⬇ 저장</button><button id="viewerShare"><svg class="i" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-4px;width:18px;height:18px;margin-right:5px"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4"/></svg>공유</button></div><button id="viewerX" class="viewer-x">✕</button></div></span>
 
 <span id="toastSlot" style="display:contents"></span><span id="appEnvSlot" hidden></span><span id="layerSlot" style="display:contents"></span>
-<script type="module" src="react/gia-react.js?v=gia-v400"></script>
+<script type="module" src="react/gia-react.js?v=gia-v401"></script>
 <script>
 // React 화면 파일을 못 불러왔으면 빈 화면 대신 안내 (앱 OTA는 '정상 실행' 신호를 안 보내서 이전 버전으로 자동 되돌아감)
 // 화면 파일(모듈)은 문서를 다 읽은 뒤 실행되므로, 확인도 그 뒤(DOMContentLoaded)에 함
@@ -1549,6 +1549,6 @@ document.addEventListener('DOMContentLoaded', () => {
   document.body.appendChild(d);
 });
 </script>
-<script defer src="host.js?v=gia-v400"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
+<script defer src="host.js?v=gia-v401"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
 </body>
 </html>
