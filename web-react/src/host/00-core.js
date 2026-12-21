@@ -663,12 +663,17 @@ function sysTextZoom() {
 // 글자 크기 단계: 0 보통 · 1 크게(1.25배) · 2 더 크게(1.5배). 안 골랐으면: 폰 글자를 크게 쓰는 분은 '크게'
 function bigTextLevel() { const v = LS.get('gia_bigtext', null); if (v == null) return sysTextZoom() >= 1.3 ? 1 : 0; const n = v === true ? 1 : +v; return n === 2 ? 2 : n === 1 ? 1 : 0; }
 function bigTextOn() { return bigTextLevel() > 0; }
-// 테마를 아직 안 골랐으면: 처음 까는 분은 라이트, 이미 쓰던 분(이 폰에서 로그인한 적 있음)은 지금처럼 다크 → 그 자리에서 저장해 두고 이후엔 안 바뀜
-function themeNow() {
+// 테마 고른 값: 'system'(폰 설정 따라감) · 'light' · 'dark'
+// 아직 안 골랐으면: 처음 까는 분은 '폰 설정', 이미 쓰던 분(이 폰에서 로그인한 적 있음)은 지금처럼 다크 → 그 자리에서 저장
+function themePref() {
   let t = LS.get('gia_theme', null);
-  if (t !== 'light' && t !== 'dark') { t = localStorage.getItem('jia_fam_uid') ? 'dark' : 'light'; LS.set('gia_theme', t); }
+  if (t !== 'light' && t !== 'dark' && t !== 'system') { t = localStorage.getItem('jia_fam_uid') ? 'dark' : 'system'; LS.set('gia_theme', t); }
   return t;
 }
+const _sysDark = () => { try { return matchMedia('(prefers-color-scheme: dark)').matches; } catch (_) { return false; } };
+// 지금 실제로 보이는 테마
+function themeNow() { const t = themePref(); return t === 'system' ? (_sysDark() ? 'dark' : 'light') : t; }
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (themePref() === 'system') applyDisplay(); }); } catch (_) {}   // 폰이 밤에 다크로 바뀌면 같이
 function applyDisplay() {
   if (!document.body) return;
   const z = sysTextZoom(), root = document.documentElement;
@@ -681,6 +686,6 @@ function applyDisplay() {
     if (SB && Capacitor.isNativePlatform()) { SB.setStyle({ style: 'DARK' }).catch(() => {}); if (/android/i.test(navigator.userAgent)) SB.setBackgroundColor({ color: '#000000' }).catch(() => {}); } } catch (_) {}
 }
 function setBigText(lv) { LS.set('gia_bigtext', String(lv === true ? 1 : +lv || 0)); applyDisplay(); }
-function setTheme(t) { LS.set('gia_theme', t === 'light' ? 'light' : 'dark'); applyDisplay(); }
+function setTheme(t) { LS.set('gia_theme', t === 'light' || t === 'system' ? t : 'dark'); applyDisplay(); }
 if (document.body) applyDisplay(); else document.addEventListener('DOMContentLoaded', applyDisplay);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) applyDisplay(); });   // 폰 설정을 바꾸고 돌아오면 다시 맞춤

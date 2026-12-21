@@ -1,5 +1,5 @@
 기본: 큰 글씨 False | 테마 light | 본문 15 | 로고 30 | 아래 탭 10
-설정 줄: mBig0=true mBig1=false mBig2=false mThemeLight=true mThemeDark=false
+설정 줄: mBig0=true mBig1=false mBig2=false mThemeSys=true mThemeLight=false mThemeDark=false
 크게: true | 본문 18.8 | 로고 30 | 아래 탭 10
 더 크게: true | 본문 22.5 | 로고 30 | 아래 탭 10
 밝은 화면 켬: True | 배경 rgb(243, 238, 231)

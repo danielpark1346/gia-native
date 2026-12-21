@@ -1,0 +1,5 @@
+새 폰, 폰이 light → ['system', 'light', True]
+  폰을 다크로 바꾸면 → ['dark', False]
+  직접 라이트 고르면 폰이 다크여도 → ['light', 'light']
+새 폰, 폰이 dark → ['system', 'dark', False]
+이미 쓰던 폰 → ['dark', 'dark']

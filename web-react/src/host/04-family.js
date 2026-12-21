@@ -363,9 +363,9 @@ async function reactSettings(page, arg) {
   const sideOptsM = [{ v: 'P', t: '👨 아빠쪽' }, { v: 'M', t: '👩 엄마쪽' }];
   const sideLabel = s => s === 'M' ? '엄마쪽' : '아빠쪽';
   const A = { nav, back: () => nav('menu') };
-  A.setBigText = on => { setBigText(on); return { bigText: bigTextLevel(), light: themeNow() === 'light' }; };
-  A.setLight = on => { setTheme(on ? 'light' : 'dark'); return { bigText: bigTextLevel(), light: themeNow() === 'light' }; };
-  let m = { page: page || 'menu', key: (page || 'menu') + ':' + (arg || '') + ':' + Date.now(), bigText: bigTextLevel(), light: themeNow() === 'light' };
+  A.setBigText = on => { setBigText(on); return { bigText: bigTextLevel(), theme: themePref() }; };
+  A.setTheme = t => { setTheme(t); return { bigText: bigTextLevel(), theme: themePref() }; };
+  let m = { page: page || 'menu', key: (page || 'menu') + ':' + (arg || '') + ':' + Date.now(), bigText: bigTextLevel(), theme: themePref() };
   if (m.page === 'babies') {
     Object.assign(m, { parent, canNewSpace: !(S.spaces || []).some(s => s.is_parent),
       babies: S.babies.map(b => ({ id: b.id, avatar: babyAvatarFor(b), first: b.baby_first, viewing: b.id === S.babyId,
