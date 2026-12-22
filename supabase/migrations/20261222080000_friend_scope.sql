@@ -104,3 +104,6 @@ $function$;
 
 -- (추가) 친구도 게시물은 올릴 수 있게 되돌림 — 스토리·일정·건강 기록은 계속 불가
 alter policy posts_insert on public.posts with check ((select is_member()) and created_by = (select auth.uid()));
+
+-- (추가) 친구도 스토리는 올릴 수 있게 되돌림 — 일정·건강 기록만 불가
+alter policy stories_insert on public.stories with check ((select is_member()) and created_by = (select auth.uid()));
