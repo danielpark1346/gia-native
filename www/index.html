@@ -1447,6 +1447,7 @@ body.boy .home-tab.on .home-ic{box-shadow:0 0 0 2px var(--accent),0 3px 10px rgb
 .acell.textcell span{font-size:calc(11.5px*var(--fz,1));line-height:1.35;color:var(--ink);font-weight:600;overflow:hidden;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;word-break:break-word;text-align:center}
 .textpost{padding:2px 16px 12px;font-size:calc(16px*var(--fz,1));line-height:1.55;color:var(--ink);white-space:pre-wrap;word-break:break-word}
 .textpost .hl,.textpost a{color:var(--accent2)}
+.mdrag{scroll-snap-type:none!important;user-select:none;-webkit-user-select:none;cursor:grabbing}.mdrag *{cursor:grabbing!important}
 .shortcuts{display:flex;gap:7px;overflow-x:auto;padding:2px 0 10px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .shortcuts::-webkit-scrollbar{display:none}
 .shortcuts button{flex:0 0 auto;width:calc(74px*var(--bigk,1));min-height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:var(--s2);border:1px solid var(--line);border-radius:14px;padding:8px 4px;font-size:calc(11.5px*var(--fz,1));color:var(--ink);font-weight:700;cursor:pointer;text-align:center;line-height:1.25;white-space:normal;word-break:keep-all}
@@ -1617,7 +1618,7 @@ body.boy .home-tab.on .home-ic{box-shadow:0 0 0 2px var(--accent),0 3px 10px rgb
 <span id="viewerSlot" style="display:contents"><div id="viewer" class="viewer hidden"><div class="viewer-box" id="viewerBox"></div><div id="viewerNav"></div><div class="viewer-bar"><button id="viewerSave">⬇ 저장</button><button id="viewerShare"><svg class="i" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-4px;width:18px;height:18px;margin-right:5px"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4"/></svg>공유</button></div><button id="viewerX" class="viewer-x">✕</button></div></span>
 
 <span id="toastSlot" style="display:contents"></span><span id="appEnvSlot" hidden></span><span id="layerSlot" style="display:contents"></span>
-<script type="module" src="react/gia-react.js?v=gia-v449"></script>
+<script type="module" src="react/gia-react.js?v=gia-v450"></script>
 <script>
 // React 화면 파일을 못 불러왔으면 빈 화면 대신 안내 (앱 OTA는 '정상 실행' 신호를 안 보내서 이전 버전으로 자동 되돌아감)
 // 화면 파일(모듈)은 문서를 다 읽은 뒤 실행되므로, 확인도 그 뒤(DOMContentLoaded)에 함
@@ -1629,6 +1630,6 @@ document.addEventListener('DOMContentLoaded', () => {
   document.body.appendChild(d);
 });
 </script>
-<script defer src="host.js?v=gia-v449"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
+<script defer src="host.js?v=gia-v450"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
 </body>
 </html>
