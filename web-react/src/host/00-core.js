@@ -106,11 +106,16 @@ const SCREEN_ACT = {
     } catch (err) { return { error: String(err.message || err) }; } },
   join: async ({ phone, code }) => {
     try {
+      phone = localPhone(phone);
       const { data: { session } } = await DB.auth.getSession();
       if (!session) return { noSession: true, error: '' };   // verifyOtp로 폰 고정 세션이 생겼어야 함
       let joined = false;
       if (code) { const { error: ce } = await DB.rpc.joinByCode({ p_phone: phone, p_code: code }); if (!ce) joined = true; else if (!String(ce.message || ce).includes('bad_code')) throw ce; }
       if (!joined && !code) { try { const { data: sp } = await DB.rpc.mySpaces(); if (Array.isArray(sp) && sp.length) { await afterAuth(); return null; } } catch (_) {} }
+      if (!joined && !code) {   // 번호로 초대받은 사람: 코드 없이 바로 (어느 가족이든). 초대가 없으면 화면이 코드 칸을 보여줌
+        const { error: je } = await DB.rpc.joinInvited({ p_phone: phone });
+        if (!je) joined = true; else if (String(je.message || je).includes('not_invited')) throw je;
+      }
       if (!joined) { const { error } = await DB.rpc.joinFamily({ p_phone: phone, p_code: code }); if (error) throw error; }
       await afterAuth(); return null;
     } catch (err) { return { error: String(err.message || err) }; } },

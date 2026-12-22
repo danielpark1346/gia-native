@@ -18,11 +18,49 @@ DIFF g-ok
     dom at 41
       O: <section class="screen" id="s-gate"><div class="gate"><img alt="Gia" src="icons/gia-192.png" style="width: 96px; height: 96px; border-radius: 24px; margin-bottom: 18px; box-shadow: rgba(255, 79, 139, 0.38) 0px 12px 44px;"><p style="margin-to
       R: <section class="screen" id="s-gate"><div aria-hidden="true" class="gate-side desk-only"><div class="gs-brand"><img alt="" src="icons/gia-192.png"><b class="wordmark">Gia</b></div><h2><em>지</em>금, 우리<br><em>아</em>이는?</h2><p>지아 아빠가 만든 우리 가족만의 
+    log at 29
+      O: ['rpc:mark_phone_verified:{}']
+      R: ['rpc:mark_phone_verified:{}', 'rpc:my_spaces:{}', 'rpc:join_invited:{"p_phone":"01012345678"}', 'afterAuth']
 DIFF g-badcode
+    ERR at 0
+      O: Page.evaluate: TypeError: Cannot read properties of null (reading 'click')
+    at eval (eval at evaluate (:311:30), <anonymous>:1:31)
+    at UtilityScript.evaluate (<anonymous>:318:18)
+    at UtilityS
+      R: None
+    app at 0
+      O: None
+      R: app-hidden
+    boy at 0
+      O: None
+      R: False
+    cur at 0
+      O: None
+      R: gate
+    dom at 0
+      O: None
+      R: <section class="screen" id="s-gate"><div aria-hidden="true" class="gate-side desk-only"><div class="gs-brand"><img alt="" src="icons/gia-192.png"><b class="wordmark">Gia</b></div><h2><em>지</em>금, 우리<b
+    log at 0
+      O: None
+      R: ['rpc:join_by_code:{"p_phone":"01012345678","p_code":"BADXX1"}', 'rpc:join_family:{"p_phone":"01012345678","p_code":"BADXX1"}', 'afterAuth']
+    modal at 0
+      O: None
+      R: -
+DIFF g-join
     dom at 41
       O: <section class="screen" id="s-gate"><div class="gate"><img alt="Gia" src="icons/gia-192.png" style="width: 96px; height: 96px; border-radius: 24px; margin-bottom: 18px; box-shadow: rgba(255, 79, 139, 0.38) 0px 12px 44px;"><p style="margin-to
       R: <section class="screen" id="s-gate"><div aria-hidden="true" class="gate-side desk-only"><div class="gs-brand"><img alt="" src="icons/gia-192.png"><b class="wordmark">Gia</b></div><h2><em>지</em>금, 우리<br><em>아</em>이는?</h2><p>지아 아빠가 만든 우리 가족만의 
-DIFF g-join
+    log at 31
+      O: ['rpc:my_spaces:{}', 'rpc:join_family:{"p_phone":"01012345678","p_code":null}', 'afterAuth']
+      R: ['rpc:my_spaces:{}', 'rpc:join_invited:{"p_phone":"01012345678"}', 'afterAuth']
+DIFF g-notinvited
+    dom at 41
+      O: <section class="screen" id="s-gate"><div class="gate"><img alt="Gia" src="icons/gia-192.png" style="width: 96px; height: 96px; border-radius: 24px; margin-bottom: 18px; box-shadow: rgba(255, 79, 139, 0.38) 0px 12px 44px;"><p style="margin-to
+      R: <section class="screen" id="s-gate"><div aria-hidden="true" class="gate-side desk-only"><div class="gs-brand"><img alt="" src="icons/gia-192.png"><b class="wordmark">Gia</b></div><h2><em>지</em>금, 우리<br><em>아</em>이는?</h2><p>지아 아빠가 만든 우리 가족만의 
+    log at 1
+      O: []
+      R: ['rpc:my_spaces:{}', 'rpc:join_invited:{"p_phone":"01012345678"}']
+DIFF g-notinvited-off
     dom at 41
       O: <section class="screen" id="s-gate"><div class="gate"><img alt="Gia" src="icons/gia-192.png" style="width: 96px; height: 96px; border-radius: 24px; margin-bottom: 18px; box-shadow: rgba(255, 79, 139, 0.38) 0px 12px 44px;"><p style="margin-to
       R: <section class="screen" id="s-gate"><div aria-hidden="true" class="gate-side desk-only"><div class="gs-brand"><img alt="" src="icons/gia-192.png"><b class="wordmark">Gia</b></div><h2><em>지</em>금, 우리<br><em>아</em>이는?</h2><p>지아 아빠가 만든 우리 가족만의 
@@ -41,21 +79,21 @@ DIFF legal-t
       O: " id="sheet"><div class="sheet-h"><h3>이용약관</h3><button data-close="">✕</button></div><div class="sec" style="font-size: 13px; line-height: 1.7; color: var(--ink);"><p><b>제1조 (목적)</b><br>본 약관은 Gia(이하 "서비스")의 이용과 관련하여 서비스와 이용자 간의 권리·의무 및 책임사항을 규정합니다.</p><p><b>제2조 (서비스 내용)</b><br>서비스는 아기의 사진·영상·육아 기록을 가족과 함께 보관하고 공유하는 가족 
       R: " id="sheet"><div class="sheet-h"><h3>이용약관</h3><button data-close="">✕</button></div><div class="sec" style="font-size: calc(13px*var(--fz,1)); line-height: 1.7; color: var(--ink);"><p><b>제1조 (목적)</b><br>본 약관은 Gia(이하 "서비스")의 이용과 관련하여 서비스와 이용자 간의 권리·의무 및 책임사항을 규정합니다.</p><p><b>제2조 (서비스 내용)</b><br>서비스는 아기의 사진·영상·육아 기록을 가족
 DIFF create
-    dom at 1363
-      O: button class="pweye" id="cVerify" type="button">확인</button></div><small class="muted" id="cCodeHint"></small></div><div style="margin-top: 14px; display: flex; flex-direction: column; gap: 8px;"><label style="display: flex; align-items: center; gap: 8px; font-weight: 400; font-size: 13px; cursor: pointer; margin: 0px;"
-      R: button class="pweye" id="cVerify" type="button">확인</button></div><small class="muted" id="cCodeHint"></small></div><div class="ag-box"><label class="ag-row ag-all"><input id="agAll" type="checkbox"><span><b>전체 동의</b><small class="muted">(선택 항목 포함)</small></span></label><label class="ag-row"><input id="agPriv" type="che
+    dom at 1176
+      O: </button></div><div class="hidden" id="cCodeWrap" style="margin-top: 8px;"><label>인증번호</label><div class="pwbox"><input id="cCode" inputmode="numeric" maxlength="6" placeholder="6자리 숫자"><button class="pweye" id="cVerify" type="button">확인</button></div><small class="muted" id="cCodeHint"></small></div><div style="margin
+      R: </button></div><div class="hidden" id="cCodeWrap" style="margin-top: 8px;"><label>인증번호</label><div class="pwbox"><input autocomplete="one-time-code" id="cCode" inputmode="numeric" maxlength="6" placeholder="6자리 숫자"><button class="pweye" id="cVerify" type="button">확인</button></div><small class="muted" id="cCodeHint"></s
 DIFF c-empty
-    dom at 1363
-      O: button class="pweye" id="cVerify" type="button">확인</button></div><small class="muted" id="cCodeHint"></small></div><div style="margin-top: 14px; display: flex; flex-direction: column; gap: 8px;"><label style="display: flex; align-items: center; gap: 8px; font-weight: 400; font-size: 13px; cursor: pointer; margin: 0px;"
-      R: button class="pweye" id="cVerify" type="button">확인</button></div><small class="muted" id="cCodeHint"></small></div><div class="ag-box"><label class="ag-row ag-all"><input id="agAll" type="checkbox"><span><b>전체 동의</b><small class="muted">(선택 항목 포함)</small></span></label><label class="ag-row"><input id="agPriv" type="che
+    dom at 1176
+      O: </button></div><div class="hidden" id="cCodeWrap" style="margin-top: 8px;"><label>인증번호</label><div class="pwbox"><input id="cCode" inputmode="numeric" maxlength="6" placeholder="6자리 숫자"><button class="pweye" id="cVerify" type="button">확인</button></div><small class="muted" id="cCodeHint"></small></div><div style="margin
+      R: </button></div><div class="hidden" id="cCodeWrap" style="margin-top: 8px;"><label>인증번호</label><div class="pwbox"><input autocomplete="one-time-code" id="cCode" inputmode="numeric" maxlength="6" placeholder="6자리 숫자"><button class="pweye" id="cVerify" type="button">확인</button></div><small class="muted" id="cCodeHint"></s
 DIFF c-norole
-    dom at 1363
-      O: button class="pweye" id="cVerify" type="button">확인</button></div><small class="muted" id="cCodeHint"></small></div><div style="margin-top: 14px; display: flex; flex-direction: column; gap: 8px;"><label style="display: flex; align-items: center; gap: 8px; font-weight: 400; font-size: 13px; cursor: pointer; margin: 0px;"
-      R: button class="pweye" id="cVerify" type="button">확인</button></div><small class="muted" id="cCodeHint"></small></div><div class="ag-box"><label class="ag-row ag-all"><input id="agAll" type="checkbox"><span><b>전체 동의</b><small class="muted">(선택 항목 포함)</small></span></label><label class="ag-row"><input id="agPriv" type="che
+    dom at 1176
+      O: </button></div><div class="hidden" id="cCodeWrap" style="margin-top: 8px;"><label>인증번호</label><div class="pwbox"><input id="cCode" inputmode="numeric" maxlength="6" placeholder="6자리 숫자"><button class="pweye" id="cVerify" type="button">확인</button></div><small class="muted" id="cCodeHint"></small></div><div style="margin
+      R: </button></div><div class="hidden" id="cCodeWrap" style="margin-top: 8px;"><label>인증번호</label><div class="pwbox"><input autocomplete="one-time-code" id="cCode" inputmode="numeric" maxlength="6" placeholder="6자리 숫자"><button class="pweye" id="cVerify" type="button">확인</button></div><small class="muted" id="cCodeHint"></s
 DIFF c-noverify
-    dom at 1366
-      O: button class="pweye" id="cVerify" type="button">확인</button></div><small class="muted" id="cCodeHint"></small></div><div style="margin-top: 14px; display: flex; flex-direction: column; gap: 8px;"><label style="display: flex; align-items: center; gap: 8px; font-weight: 400; font-size: 13px; cursor: pointer; margin: 0px;"
-      R: button class="pweye" id="cVerify" type="button">확인</button></div><small class="muted" id="cCodeHint"></small></div><div class="ag-box"><label class="ag-row ag-all"><input id="agAll" type="checkbox"><span><b>전체 동의</b><small class="muted">(선택 항목 포함)</small></span></label><label class="ag-row"><input id="agPriv" type="che
+    dom at 1179
+      O: </button></div><div class="hidden" id="cCodeWrap" style="margin-top: 8px;"><label>인증번호</label><div class="pwbox"><input id="cCode" inputmode="numeric" maxlength="6" placeholder="6자리 숫자"><button class="pweye" id="cVerify" type="button">확인</button></div><small class="muted" id="cCodeHint"></small></div><div style="margin
+      R: </button></div><div class="hidden" id="cCodeWrap" style="margin-top: 8px;"><label>인증번호</label><div class="pwbox"><input autocomplete="one-time-code" id="cCode" inputmode="numeric" maxlength="6" placeholder="6자리 숫자"><button class="pweye" id="cVerify" type="button">확인</button></div><small class="muted" id="cCodeHint"></s
 DIFF c-verify
     dom at 1208
       O: div><div id="cCodeWrap" style="margin-top: 8px;"><div class="ok-line">✅ 인증되었습니다</div><p class="muted" style="font-size: 12px; margin-top: 6px; color: rgb(232, 137, 59);">이미 이 번호로 만든 가족이 있어요. 새로 만들면 또 다른 가족이 생겨요. 기존 가족으로 들어가려면 <b>‹ 이미 초대받았어요(참여하기)</b>를 눌러주세요.</p></div><div style="margin-top: 14px; display: flex; flex-di

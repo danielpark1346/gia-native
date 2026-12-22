@@ -4,7 +4,8 @@ function mainScroll(o) {
   PANE_SCROLL = { ...o, n: (PANE_SCROLL ? PANE_SCROLL.n : 0) + 1 };renderPanes();
 }
 function fmtPhone(p) { p = digits(p); return p.length === 11 ? `${p.slice(0,3)}-${p.slice(3,7)}-${p.slice(7)}` : p; }
-function fmtPhoneLive(v) { const d = digits(v).slice(0, 11); if (d.length < 4) return d; if (d.length < 8) return d.slice(0,3) + '-' + d.slice(3); return d.slice(0,3) + '-' + d.slice(3,7) + '-' + d.slice(7); }
+// 아이폰 키보드가 내 번호를 '+82 10-1234-5678' 모양으로 넣어줌 → 예전엔 앞 11자리만 잘라 마지막 숫자가 빠진 번호로 문자가 갔음
+function fmtPhoneLive(v) { let d0 = digits(v); if (d0.length >= 3 && d0.startsWith('82')) d0 = '0' + d0.slice(2).replace(/^0+/, ''); const d = d0.slice(0, 11); if (d.length < 4) return d; if (d.length < 8) return d.slice(0,3) + '-' + d.slice(3); return d.slice(0,3) + '-' + d.slice(3,7) + '-' + d.slice(7); }
 function hydrateCache() {
   try {
     const snap = JSON.parse(localStorage.getItem(CKEY) || 'null');
@@ -113,7 +114,11 @@ async function afterAuth() {
   const { data: spaces, error: spErr } = await DB.rpc.mySpaces();
   if (spErr && isNetErr(spErr)) return bootFail(spErr);   // 연결 문제면 로그인 화면이 아니라 "다시 시도"
   S.spaces = Array.isArray(spaces) ? spaces : [];
-  if (!S.spaces.length) return show('gate');
+  if (!S.spaces.length) {   // 문자 인증까지만 하고 가족 연결이 안 끝난 사람: 번호로 초대돼 있으면 여기서 바로 연결
+    try { const ph = localPhone(session.user && session.user.phone); if (ph) { const { error: je } = await DB.rpc.joinInvited({ p_phone: ph });
+      if (!je) { const r2 = await DB.rpc.mySpaces(); S.spaces = Array.isArray(r2.data) ? r2.data : []; } } } catch (_) {}
+    if (!S.spaces.length) return show('gate');
+  }
   let fid = localStorage.getItem('jia_familyId');
   if (!fid || !S.spaces.find(s => s.family_id === fid)) fid = (S.spaces.find(s => s.is_parent) || S.spaces[0]).family_id;
   localStorage.setItem('jia_fam_uid', uid);
@@ -145,6 +150,8 @@ async function afterAuth() {
 }
 
 /* B-full: Supabase 폰 OTP (폰당 uid 고정) */
+// 어떤 모양으로 넣어도(+82 10-…, 8210…, 010-…) 서버가 쓰는 010… 숫자로
+function localPhone(phone) { let d = String(phone || '').replace(/\D/g, ''); if (d.startsWith('82')) d = '0' + d.slice(2).replace(/^0+/, ''); return d; }
 function toE164(phone) { let d = (phone || '').replace(/\D/g, ''); if (d.startsWith('82')) d = '0' + d.slice(2); if (d.startsWith('0')) d = d.slice(1); return '+82' + d; }
 async function otpSend(phone) { const { error } = await DB.auth.signInWithOtp({ phone: toE164(phone) });
   try { fire(DB.rpc.logSmsSend({ p_phone: phone, p_ok: !error }), 'sms_log'); } catch (_) {}   // 운영 대시보드 문자 비용 집계용

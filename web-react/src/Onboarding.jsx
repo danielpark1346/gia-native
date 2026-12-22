@@ -19,7 +19,7 @@ function usePhoneVerify(setErr, kind) {
   useEffect(() => () => clearInterval(tm.current), []);
   const countdown = secs => { clearInterval(tm.current); let s = Math.max(1, Math.ceil(secs)); set({ left: s });
     tm.current = setInterval(() => { s--; if (s <= 0) { clearInterval(tm.current); set({ left: 0 }); } else set({ left: s }); }, 1000); };
-  const phone = () => onlyDigits(phoneRef.current && phoneRef.current.value);
+  const phone = () => { let d = onlyDigits(phoneRef.current && phoneRef.current.value); if (d.startsWith('82')) d = '0' + d.slice(2).replace(/^0+/, ''); return d; };   // 아이폰 자동 입력(+82 10-…)도 010…으로
   const send = async () => {
     setErr('');
     if (phone().length < 10) { setErr('전화번호를 정확히 입력해주세요.'); return; }
@@ -29,11 +29,15 @@ function usePhoneVerify(setErr, kind) {
     set({ open: true, hint: true, sending: false }); countdown(180);
     setTimeout(() => codeRef.current && codeRef.current.focus(), 0);
   };
+  const vBusy = useRef(false);   // 자동 입력이 글자 입력을 여러 번 알려도 확인은 한 번만(같은 번호를 두 번 보내면 두 번째가 실패로 뜸)
   const verify = async () => {
-    setErr(''); set({ verifying: true });
-    const r = await act.otpVerify(phone(), (codeRef.current && codeRef.current.value || '').trim(), kind);
-    if (r && r.error != null) { setErr(verifyErrText(r.error, r.error)); set({ verifying: false }); return; }
-    set({ verified: true, verifying: false, note: r && r.note || null });
+    if (vBusy.current) return; vBusy.current = true;
+    try {
+      setErr(''); set({ verifying: true });
+      const r = await act.otpVerify(phone(), (codeRef.current && codeRef.current.value || '').trim(), kind);
+      if (r && r.error != null) { setErr(verifyErrText(r.error, r.error)); set({ verifying: false }); return; }
+      set({ verified: true, verifying: false, note: r && r.note || null });
+    } finally { vBusy.current = false; }
   };
   const reset = () => { clearInterval(tm.current); setSt({ open: false, hint: false, verified: false, note: null, sending: false, left: null, verifying: false });
     if (phoneRef.current) phoneRef.current.value = ''; if (codeRef.current) codeRef.current.value = ''; };
@@ -48,7 +52,7 @@ function PhoneVerify({ v, ids, notes }) {
     <div id={ids.wrap} className={v.st.open || v.st.verified ? undefined : 'hidden'} style={{ marginTop: 8 }}>
       {v.st.verified ? <><div className="ok-line">✅ 인증되었습니다</div>{notes && v.st.note ? notes(v.st.note) : null}</> : <>
         <label>인증번호</label>
-        <div className="pwbox"><input id={ids.code} inputMode="numeric" placeholder="6자리 숫자" maxLength={6} ref={v.codeRef}
+        <div className="pwbox"><input id={ids.code} inputMode="numeric" autoComplete="one-time-code" placeholder="6자리 숫자" maxLength={6} ref={v.codeRef}
           onInput={e => { if (onlyDigits(e.target.value).length >= 6 && !v.st.verifying) v.verify(); }} />
           <button type="button" className="pweye" id={ids.verify} disabled={v.st.verifying} onClick={v.verify}>확인</button></div>
         <small className="muted" id={ids.hint}>{v.st.hint ? <>문자로 받은 <b>인증번호</b>를 입력해주세요.</> : null}</small>
@@ -99,19 +103,24 @@ const Sec = ({ id, cur, children }) => <section id={'s-' + id} className={'scree
 /* ===== 초대 입장 (로그인) ===== */
 function Gate({ cur, onCreate }) {
   const act = useActions();
-  const [err, setErr] = useState(''), [busy, setBusy] = useState(false), [code, setCode] = useState('');
+  const [err, setErr] = useState(''), [busy, setBusy] = useState(false), [code, setCode] = useState(''), [showCode, setShowCode] = useState(false);
   const v = usePhoneVerify(setErr, 'gate');
-  const submit = async e => {
-    e.preventDefault(); setErr('');
-    if (!v.st.verified) { setErr('전화번호 인증을 먼저 해주세요.'); return; }
-    setBusy(true);
-    const r = await act.join({ phone: v.phone(), code: code.trim().toUpperCase() || null });
+  const enter = async () => {
+    setErr(''); setBusy(true);
+    const c = code.trim().toUpperCase() || null;
+    const r = await act.join({ phone: v.phone(), code: c });
     if (r && r.error != null) { const m = String(r.error);
+      if (m.includes('not_invited') && !c) setShowCode(true);   // 번호로 온 초대가 없을 때만 코드 칸을 보여줌
       setErr(r.noSession || m.includes('phone_not_verified') ? '전화번호 인증을 먼저 해주세요.' : m.includes('bad_code') ? '초대코드가 맞지 않아요. 코드를 다시 확인해주세요.' :
-        m.includes('not_invited') ? '초대되지 않은 번호예요. 가족에게 초대를 요청해주세요.' : m.includes('too_many') ? '시도가 너무 많아요. 10분 후 다시 시도해주세요.' :
+        m.includes('not_invited') ? (c ? '초대되지 않은 번호예요. 가족에게 초대를 요청해주세요.' : '이 번호로 온 초대를 찾지 못했어요. 가족에게 받은 초대코드를 넣거나, 내 번호로 초대해 달라고 해주세요.') : m.includes('too_many') ? '시도가 너무 많아요. 10분 후 다시 시도해주세요.' :
         m.includes('need_real_name') ? '본인 실명을 입력해주세요.' : m.startsWith('anon:') ? 'Supabase에서 익명 로그인(Anonymous sign-ins)을 켜주세요.' : '접속에 실패했어요: ' + m);
-      setBusy(false); }
+      setBusy(false); return; }
+    setBusy(false);   // 들어간 뒤 로그아웃해서 이 화면으로 돌아와도 버튼이 잠겨 있지 않게
   };
+  const submit = e => { e.preventDefault(); setErr(''); if (!v.st.verified) { setErr('전화번호 인증을 먼저 해주세요.'); return; } enter(); };
+  // 문자 인증이 끝나면 버튼을 안 눌러도 바로 들어감 (번호로 초대받은 사람은 초대코드가 필요 없음)
+  const tried = useRef(false);
+  useEffect(() => { if (!v.st.verified) { tried.current = false; return; } if (!tried.current) { tried.current = true; enter(); } }, [v.st.verified]);
   return <Sec id="gate" cur={cur}>
     <div className="gate-side desk-only" aria-hidden="true">
       <div className="gs-brand"><img src="icons/gia-192.png" alt="" /><b className="wordmark">Gia</b></div>
@@ -123,12 +132,15 @@ function Gate({ cur, onCreate }) {
     <img src="icons/gia-192.png" alt="Gia" style={{ width: 96, height: 96, borderRadius: 24, marginBottom: 18, boxShadow: '0 12px 44px rgba(255,79,139,.38)' }} />
     <p style={{ marginTop: 0 }}><b style={PEN(30)}>지아 아빠가 만든<br />우리 가족 첫 육아 SNS</b><br /><span style={{ color: 'var(--sub)' }}>아기의 오늘을 남기고,<br />사진은 믿는 가족끼리만 함께 봐요.</span></p>
     <form id="gateForm" autoComplete="off" onSubmit={submit}>
-      <label>가족 초대코드 <span className="muted" style={{ fontWeight: 400 }}>(받았다면 입력)</span></label>
-      <input id="gCode" type="text" placeholder="예: 835CF6" autoCapitalize="characters" autoCorrect="off" spellCheck="false" maxLength={6} style={{ textTransform: 'uppercase' }} value={code} onChange={e => setCode(e.target.value)} />
-      <label>전화번호 <span className="muted" style={{ fontWeight: 400 }}>(인증 필요)</span></label>
+      <label>전화번호 <span className="muted" style={{ fontWeight: 400 }}>(문자 인증)</span></label>
       <PhoneVerify v={v} ids={{ phone: 'gPhone', send: 'gSend', wrap: 'gCodeWrap', code: 'gCodeNum', verify: 'gVerify', hint: 'gCodeHint' }} />
+      {showCode ? null : <small className="muted gate-hint" id="gInvHint">가족이 내 번호로 초대해 뒀다면 <b>인증만 하면 바로</b> 들어가요. 초대코드는 없어도 돼요.</small>}
+      {showCode ? <>
+        <label>가족 초대코드 <span className="muted" style={{ fontWeight: 400 }}>(선택)</span></label>
+        <input id="gCode" type="text" placeholder="예: 835CF6" autoCapitalize="characters" autoCorrect="off" spellCheck="false" maxLength={6} style={{ textTransform: 'uppercase' }} value={code} onChange={e => setCode(e.target.value)} />
+      </> : <button type="button" className="gate-code" id="gHaveCode" onClick={() => setShowCode(true)}>초대코드로 들어가기</button>}
       <div className="err" id="gErr">{err}</div>
-      <button className="primary" style={{ marginTop: 10 }} disabled={busy}>들어가기</button>
+      <button className="primary" style={{ marginTop: 10 }} disabled={busy}>{busy ? '들어가는 중…' : '들어가기'}</button>
     </form>
     <div className="gate-or"><span>또는</span></div>
     <button type="button" className="ghost gate-create" id="goCreate" onClick={onCreate}>✨ 새 가족 시작하기</button>

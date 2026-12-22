@@ -12,7 +12,7 @@ MOCK = r"""() => {
     return (...a) => { L(t + '.' + k + '(' + JSON.stringify(a).slice(0, 120) + ')'); return q(t); }; } });
   const RPC = { phone_registered: { has_space: true }, create_family: { family_id: 'fnew' }, add_baby: 'nb2', my_spaces: [] };
   sb = { from: t => { L('from:' + t); return q(t); },
-    rpc: async (n, a) => { L('rpc:' + n + ':' + JSON.stringify(a || {})); if (n === 'join_by_code' && a.p_code === 'BADXX1') return { data: null, error: { message: 'bad_code' } }; return { data: window._rpcOverride && n in window._rpcOverride ? window._rpcOverride[n] : (RPC[n] ?? null), error: null }; },
+    rpc: async (n, a) => { L('rpc:' + n + ':' + JSON.stringify(a || {})); if (n === 'join_by_code' && a.p_code === 'BADXX1') return { data: null, error: { message: 'bad_code' } }; if (n === 'join_invited' && window._joinInvitedErr) return { data: null, error: { message: window._joinInvitedErr } }; return { data: window._rpcOverride && n in window._rpcOverride ? window._rpcOverride[n] : (RPC[n] ?? null), error: null }; },
     auth: { signInWithOtp: async o => { L('otp:' + o.phone); return { error: null }; },
             verifyOtp: async o => o.token === '123456' ? { data: { session: {} }, error: null } : { data: null, error: { message: 'Token has expired or is invalid' } },
             getSession: async () => ({ data: { session: { user: { id: 'u-new' } } } }) },
@@ -35,8 +35,10 @@ STEPS = [
   ('g-send', "F:#gPhone:01012345678|C:#gSend"),
   ('g-wrong', "F:#gCodeNum:111111"),
   ('g-ok', "F:#gCodeNum:123456"),
-  ('g-badcode', "F:#gCode:badxx1|C:#gateForm button.primary"),
+  ('g-badcode', "C:#gHaveCode|F:#gCode:badxx1|C:#gateForm button.primary"),
   ('g-join', "J:document.querySelector('#gateForm button.primary').disabled = false|F:#gCode:|C:#gateForm button.primary"),
+  ('g-notinvited', "J:window._rpcOverride = null; window._joinInvitedErr = 'not_invited'|C:#gateForm button.primary"),
+  ('g-notinvited-off', "J:window._joinInvitedErr = null"),
   ('legal-p', "C:#lgPriv"),
   ('legal-t', "J:closeModal()|C:#lgTerms"),
   ('create', "J:closeModal()|C:#goCreate"),

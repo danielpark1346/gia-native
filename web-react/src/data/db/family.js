@@ -26,6 +26,7 @@ export function createFamily(sb) {
       joinByCode: (a0) => sb().rpc('join_by_code', a0),
       mySpaces: () => sb().rpc('my_spaces'),
       joinFamily: (a0) => sb().rpc('join_family', a0),
+      joinInvited: (a0) => sb().rpc('join_invited', a0),
       setNickname: (a0) => sb().rpc('set_nickname', a0),
       claimMyMemberships: () => sb().rpc('claim_my_memberships'),
       reclaimIdentity: () => sb().rpc('reclaim_identity'),
