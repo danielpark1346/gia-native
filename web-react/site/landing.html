@@ -5,15 +5,19 @@
 <meta name="naver-site-verification" content="b427929ec8c51d632e97cee5315fbf808dcba0e1" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gia · 지금, 우리 아이는? | 우리 가족만의 육아 SNS</title>
-<meta name="description" content="지아 아빠가 만든 우리 가족만의 육아 SNS, Gia. 사진·영상, 수유·수면 기록, 가족 대화방, 예방접종 일정까지 가족끼리만.">
+<meta name="description" content="지아 아빠가 만든 우리 가족만의 육아 SNS, Gia. 사진·영상, 수유·수면 기록, 가족 대화방, 예방접종 일정까지 가족끼리만. 앞으로도 계속 무료예요.">
 <meta name="theme-color" content="#FAF7F2">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Gia · 지금, 우리 아이는?">
 <meta property="og:description" content="아기의 하루를 가족끼리만 함께 봐요. 사진·영상, 수유 기록, 가족 대화방, 예방접종 일정까지.">
-<meta property="og:image" content="https://giafamilysns.com/icons/gia-512.png">
+<meta property="og:image" content="https://giafamilysns.com/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta property="og:url" content="https://giafamilysns.com/">
 <link rel="canonical" href="https://giafamilysns.com/">
 <script>try{if((window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone)location.replace("/app")}catch(e){}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "MobileApplication", "name": "Gia", "operatingSystem": "Android", "applicationCategory": "SocialNetworkingApplication", "url": "https://giafamilysns.com/", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "정말 무료인가요?", "acceptedAnswer": {"@type": "Answer", "text": "네, 앞으로도 계속 무료예요. 가족을 초대하는 데도 돈이 들지 않아요."}}, {"@type": "Question", "name": "다른 사람이 우리 아기 사진을 볼 수 있나요?", "acceptedAnswer": {"@type": "Answer", "text": "초대한 가족만 들어올 수 있어요. 게시물마다 엄마·아빠만, 가족까지, 친척까지처럼 볼 사람도 따로 정할 수 있어요."}}, {"@type": "Question", "name": "할머니 할아버지도 쓰실 수 있을까요?", "acceptedAnswer": {"@type": "Answer", "text": "부모님 번호로 초대해 두면 문자 인증만으로 바로 들어오실 수 있어요. 큰 글씨 모드도 있어요."}}, {"@type": "Question", "name": "휴대폰을 바꾸면 사진은 어떻게 되나요?", "acceptedAnswer": {"@type": "Answer", "text": "그대로 있어요. 새 휴대폰에서 같은 전화번호로 인증하면 사진과 기록, 대화가 다시 보여요."}}, {"@type": "Question", "name": "아이폰이나 컴퓨터에서도 되나요?", "acceptedAnswer": {"@type": "Answer", "text": "아이폰 앱은 App Store 출시를 준비하고 있어요. 그전에는 Safari에서 giafamilysns.com/app을 열어 바로 쓸 수 있어요. Windows와 Mac 앱도 준비 중이고, 컴퓨터에서는 같은 주소를 브라우저로 열면 돼요."}}, {"@type": "Question", "name": "그만 쓰고 싶으면 어떻게 하나요?", "acceptedAnswer": {"@type": "Answer", "text": "앱 설정에서 회원탈퇴를 할 수 있어요. 자세한 방법은 계정 삭제 안내를 봐 주세요."}}]}]}</script>
 <link rel="icon" href="/icons/gia-192.png">
 <link rel="apple-touch-icon" href="/icons/gia-apple-touch.png">
 <link rel="preload" href="/fonts/grand-hotel.woff2" as="font" type="font/woff2" crossorigin>
@@ -57,7 +61,7 @@
   .store.pc small{opacity:.9}
   .pc-only{display:none!important}
   html.is-pc .pc-only{display:inline-flex!important}
-  @media (min-width:1100px){html.is-pc .stores{flex-wrap:nowrap}}
+  html.is-pc .stores{max-width:412px;gap:14px 12px}html.is-pc .final .stores{margin-left:auto;margin-right:auto}
   html.is-pc .store{min-width:0;width:200px;height:62px;box-sizing:border-box;padding:11px 14px 11px 14px;white-space:nowrap}   /* 세 버튼 같은 크기 */
   .pc-tip{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#2A2521;color:#fff;border-radius:14px;padding:14px 18px;font-size:14px;line-height:1.55;max-width:min(92vw,460px);box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:50}
   .pc-tip b{color:#FFB7CF}
@@ -143,9 +147,37 @@
   @media (max-width:560px){
     .feats{grid-template-columns:1fr}
     .float{font-size:12px;padding:7px 10px}
-    .store{min-width:0;flex:1}
+    .store{min-width:0;flex:1}.store b{white-space:nowrap}
   }
   @media (prefers-reduced-motion:reduce){.face{animation:none}}
+  .free{margin:0;font-size:15px;font-weight:700;color:var(--accent2)}
+  .screen img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+  .shots{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .shots figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:28px;padding:30px 24px 0;overflow:hidden;display:flex;flex-direction:column-reverse;gap:22px;text-align:center}
+  .shots figure.wide{grid-column:1/-1}
+  .shots figcaption{color:var(--sub);font-size:15px}.shots figcaption b{display:block;color:var(--ink);font-size:20px;letter-spacing:-.01em}
+  .shot{width:min(300px,100%);margin:0 auto;height:440px;overflow:hidden;border:8px solid #1f1b19;border-bottom:0;border-radius:36px 36px 0 0}
+  .shot.pc{width:min(860px,100%);height:auto;aspect-ratio:16/8.6;border-radius:18px 18px 0 0}
+  .shot img{display:block;width:100%;height:auto}
+  .steps{list-style:none;counter-reset:s;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+  .steps li{counter-increment:s;color:var(--sub);font-size:15px;border-top:2px solid var(--ink);padding-top:16px}
+  .steps li::before{content:counter(s);display:block;font-size:28px;font-weight:800;color:var(--accent);line-height:1.2}
+  .steps b{display:block;color:var(--ink);font-size:18px;margin:2px 0 4px}
+  .faq-w{max-width:800px}
+  .faq details{border-bottom:1px solid var(--line)}
+  .faq summary{cursor:pointer;list-style:none;padding:18px 34px 18px 0;font-weight:700;font-size:17px;position:relative}
+  .faq summary::-webkit-details-marker{display:none}
+  .faq summary::after{content:"";position:absolute;right:6px;top:25px;width:9px;height:9px;border:solid var(--dim);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s}
+  .faq details[open] summary::after{transform:translateY(5px) rotate(225deg)}
+  .faq p{margin:0;padding:0 34px 20px 0;color:var(--sub)}.faq p a,.blog-h a{color:var(--accent2);font-weight:700}
+  .blog-h{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:18px}.blog-h h2{margin:0}.blog-h a{text-decoration:none;font-size:15px;white-space:nowrap}
+  .posts{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .posts a{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px;text-decoration:none;line-height:1.5}
+  .posts a:hover{border-color:var(--accent)}.posts span{display:block;font-size:26px;margin-bottom:8px}
+  @media (max-width:400px){.store b{font-size:15px}.store{padding:11px 10px}}
+  @media (max-width:640px){html.is-pc .stores{max-width:none}html.is-pc .store{width:auto;flex:1 1 150px}}
+  @media (max-width:860px){.steps,.posts{grid-template-columns:1fr;gap:18px}.posts{gap:12px}}
+  @media (max-width:620px){.shots{grid-template-columns:1fr}.shots figure{padding:26px 18px 0}.shot{height:400px}}
 </style>
 </head>
 <body>
@@ -173,27 +205,14 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.2 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.2-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.6-1-2.6-3.9zM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.6 2.8-1.4z"/></svg>
             <span><small>다운로드하기</small><b>App Store</b></span><i class="soon-tag">출시 예정</i>
           </span>
-          <button type="button" class="store pc pc-only" data-pc>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 20.5h8M12 16.5v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-            <span><small>Windows</small><b>PC 앱 다운로드</b></span>
-          </button>
+          <span class="store ios pc-only" aria-disabled="true" title="Windows 앱 출시 준비 중"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 4.6 10.8 3.5v8H3zM11.9 3.35 21.5 2v9.5h-9.6zM3 12.6h7.8v8L3 19.5zM11.9 12.6h9.6V22l-9.6-1.35z"/></svg><span><small>PC 앱</small><b>Windows</b></span><i class="soon-tag">출시 예정</i></span>
+          <span class="store ios pc-only" aria-disabled="true" title="Mac 앱 출시 준비 중"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.2 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.2-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.6-1-2.6-3.9zM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.6 2.8-1.4z"/></svg><span><small>PC 앱</small><b>Mac</b></span><i class="soon-tag">출시 예정</i></span>
         </div>
+        <p class="free">앞으로도 계속 무료예요.</p>
       </div>
 
       <div class="visual" aria-hidden="true">
-        <div class="phone"><div class="screen">
-          <div class="scr-top"><span class="logo">Gia</span><span class="chip">생후 13일</span></div>
-          <div class="pet">
-            <div class="bubble">배불러요 ☺️</div>
-            <div class="face"><svg viewBox="0 0 100 100"><defs><radialGradient id="g1" cx="50%" cy="38%" r="62%"><stop offset="0" stop-color="#FFB7CF"/><stop offset="1" stop-color="#FF7FA8"/></radialGradient></defs><circle cx="20" cy="22" r="14" fill="url(#g1)"/><circle cx="20" cy="22" r="7" fill="#FF6E9C"/><circle cx="80" cy="22" r="14" fill="url(#g1)"/><circle cx="80" cy="22" r="7" fill="#FF6E9C"/><circle cx="50" cy="52" r="46" fill="url(#g1)"/><ellipse cx="50" cy="58" rx="31" ry="30" fill="#FFE7DE"/><path d="M22 44q12-26 38-22q15 3 24 18q-18-8-31-1q-6-11-16 2q-7-4-15 4z" fill="#5B3A36"/><ellipse cx="34" cy="64" rx="6.5" ry="4.5" fill="#FF9BB3" opacity=".8"/><ellipse cx="66" cy="64" rx="6.5" ry="4.5" fill="#FF9BB3" opacity=".8"/><circle cx="40" cy="58" r="3.4" fill="#3a2622"/><circle cx="60" cy="58" r="3.4" fill="#3a2622"/><circle cx="41" cy="57" r="1.1" fill="#fff"/><circle cx="61" cy="57" r="1.1" fill="#fff"/><path d="M43 66q7 6 14 0" fill="none" stroke="#5B3A36" stroke-width="3" stroke-linecap="round"/></svg></div>
-            <div class="gauge">🍼 배부름 <i><b></b></i> 64%</div>
-          </div>
-          <div class="grid">
-            <span style="background:linear-gradient(135deg,#FFD9E4,#F8C6D6)"></span><span style="background:linear-gradient(135deg,#E9E1F8,#D7CCF2)"></span><span style="background:linear-gradient(135deg,#FCE7D2,#F6D3B4)"></span>
-            <span style="background:linear-gradient(135deg,#DDEEFF,#C7E0FA)"></span><span style="background:linear-gradient(135deg,#FFF0C9,#F9E1A4)"></span><span style="background:linear-gradient(135deg,#E3F4E6,#CBEAD2)"></span>
-            <span style="background:linear-gradient(135deg,#F9DCE7,#F2C4D6)"></span><span style="background:linear-gradient(135deg,#ECE6DD,#DDD3C6)"></span><span style="background:linear-gradient(135deg,#FFE3D6,#FBCDB8)"></span>
-          </div>
-        </div></div>
+        <div class="phone"><div class="screen"><img src="/img/app-feed.webp" width="640" height="1313" alt="" fetchpriority="high"></div></div>
         <div class="float f1">🍼 모유수유 기록<small>엄마 · 방금 전</small></div>
         <div class="float f2">💬 외할머니<small>"너무 귀엽다 💕"</small></div>
         <div class="float f3">💉 B형간염 2차<small>내일 · 알림 받기</small></div>
@@ -212,6 +231,18 @@
           <p>그래서 우리 가족만 들어올 수 있는 공간을 직접 만들었어요. 사진도, 수유 기록도, 가족 대화도 한곳에. 할머니 할아버지 폰에서도 잘 보이게 큰 글씨까지요.</p>
           <p class="sign">이제 우리 아이의 Gia가 되어 줄게요. <b>— 지아 아빠</b></p>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>이렇게 생겼어요</h2>
+      <p class="sec-lead">앱 화면에 예시 사진과 기록을 넣은 모습이에요.</p>
+      <div class="shots">
+        <figure><div class="shot"><img src="/img/app-today.webp" width="640" height="1313" loading="lazy" alt="수유, 수면, 기저귀 기록이 시간 순서로 보이는 하루 기록 화면"></div><figcaption><b>하루가 한눈에</b>먹고 자고 싼 기록을 엄마 아빠가 함께 남겨요.</figcaption></figure>
+        <figure><div class="shot"><img src="/img/app-chat.webp" width="640" height="1313" loading="lazy" alt="외할머니와 삼촌, 엄마가 이야기하는 가족 대화방 화면"></div><figcaption><b>가족 대화방</b>사진 이야기를 바로 나누고 아기 스티커도 보내요.</figcaption></figure>
+        <figure class="wide"><div class="shot pc"><img src="/img/app-pc.webp" width="1600" height="1000" loading="lazy" alt="왼쪽에 가족 피드, 오른쪽에 대화방이 함께 보이는 PC 화면"></div><figcaption><b>PC에서는 넓게</b>사진을 보면서 옆에서 바로 대화해요.</figcaption></figure>
       </div>
     </div>
   </section>
@@ -248,11 +279,48 @@
     </div>
   </section>
 
+  <section>
+    <div class="wrap">
+      <h2>시작은 세 단계면 돼요</h2>
+      <p class="sec-lead">초대받은 가족은 문자 인증만 하면 바로 들어와요.</p>
+      <ol class="steps">
+        <li><b>전화번호로 가입</b>문자로 온 인증번호만 입력해요. 비밀번호는 없어요.</li>
+        <li><b>아기 등록</b>이름과 태어난 날을 넣으면 우리 가족 공간이 생겨요.</li>
+        <li><b>가족 초대</b>할머니, 할아버지, 이모, 삼촌의 번호를 넣고 초대를 보내요.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap faq-w">
+      <h2>자주 묻는 질문</h2>
+      <div class="faq">
+        <details open><summary>정말 무료인가요?</summary><p>네, 앞으로도 계속 무료예요. 가족을 초대하는 데도 돈이 들지 않아요.</p></details>
+        <details><summary>다른 사람이 우리 아기 사진을 볼 수 있나요?</summary><p>초대한 가족만 들어올 수 있어요. 게시물마다 엄마·아빠만, 가족까지, 친척까지처럼 볼 사람도 따로 정할 수 있어요.</p></details>
+        <details><summary>할머니 할아버지도 쓰실 수 있을까요?</summary><p>부모님 번호로 초대해 두면 문자 인증만으로 바로 들어오실 수 있어요. 큰 글씨 모드도 있어요.</p></details>
+        <details><summary>휴대폰을 바꾸면 사진은 어떻게 되나요?</summary><p>그대로 있어요. 새 휴대폰에서 같은 전화번호로 인증하면 사진과 기록, 대화가 다시 보여요.</p></details>
+        <details><summary>아이폰이나 컴퓨터에서도 되나요?</summary><p>아이폰 앱은 App Store 출시를 준비하고 있어요. 그전에는 Safari에서 <a href="/app">giafamilysns.com/app</a>을 열어 바로 쓸 수 있어요. Windows와 Mac 앱도 준비 중이고, 컴퓨터에서는 같은 주소를 브라우저로 열면 돼요.</p></details>
+        <details><summary>그만 쓰고 싶으면 어떻게 하나요?</summary><p>앱 설정에서 회원탈퇴를 할 수 있어요. 자세한 방법은 <a href="/account-deletion.html">계정 삭제 안내</a>를 봐 주세요.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="blog-h"><h2>육아 블로그</h2><a href="/blog">글 모두 보기</a></div>
+      <div class="posts" id="posts">
+        <a href="/blog/newborn-feeding-interval"><span>🍼</span><b>신생아 수유텀, 몇 시간마다 먹여야 할까? 하루 횟수와 기저귀로 확인하는 법</b></a>
+        <a href="/blog/when-to-start-baby-food"><span>🥣</span><b>이유식 시작 시기, 언제가 좋을까? 준비 신호와 첫 달에 지킬 것</b></a>
+        <a href="/blog/share-baby-photos-safely"><span>🔒</span><b>아기 사진, 가족끼리만 안전하게 공유하는 법 (셰어런팅 체크리스트)</b></a>
+      </div>
+    </div>
+  </section>
+
   <section class="final">
     <div class="wrap">
       <div class="face" aria-hidden="true"><svg viewBox="0 0 100 100"><defs><radialGradient id="g2" cx="50%" cy="38%" r="62%"><stop offset="0" stop-color="#FFB7CF"/><stop offset="1" stop-color="#FF7FA8"/></radialGradient></defs><circle cx="20" cy="22" r="14" fill="url(#g2)"/><circle cx="20" cy="22" r="7" fill="#FF6E9C"/><circle cx="80" cy="22" r="14" fill="url(#g2)"/><circle cx="80" cy="22" r="7" fill="#FF6E9C"/><circle cx="50" cy="52" r="46" fill="url(#g2)"/><ellipse cx="50" cy="58" rx="31" ry="30" fill="#FFE7DE"/><path d="M22 44q12-26 38-22q15 3 24 18q-18-8-31-1q-6-11-16 2q-7-4-15 4z" fill="#5B3A36"/><ellipse cx="34" cy="64" rx="6.5" ry="4.5" fill="#FF9BB3" opacity=".8"/><ellipse cx="66" cy="64" rx="6.5" ry="4.5" fill="#FF9BB3" opacity=".8"/><circle cx="40" cy="58" r="3.4" fill="#3a2622"/><circle cx="60" cy="58" r="3.4" fill="#3a2622"/><circle cx="41" cy="57" r="1.1" fill="#fff"/><circle cx="61" cy="57" r="1.1" fill="#fff"/><path d="M43 66q7 6 14 0" fill="none" stroke="#5B3A36" stroke-width="3" stroke-linecap="round"/></svg></div>
       <h2>지금, 우리 아이는?<br>Gia에서 가족과 함께 봐요</h2>
-      <p class="sec-lead">가입은 전화번호 하나면 돼요.</p>
+      <p class="sec-lead">가입은 전화번호 하나면 돼요.<br>앞으로도 계속 무료예요.</p>
       <div class="stores">
         <a class="store" href="https://play.google.com/store/apps/details?id=com.giafamily.gia" target="_blank" rel="noopener">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#34A853" d="M3.6 2.3 13.4 12l-9.8 9.7c-.4-.2-.6-.7-.6-1.2V3.5c0-.5.2-1 .6-1.2z"/><path fill="#FBBC04" d="m16.9 8.5-3.5 3.5 3.5 3.5 4-2.3c.9-.5.9-1.9 0-2.4l-4-2.3z"/><path fill="#4285F4" d="M3.6 21.7 13.4 12l3.5 3.5L5.3 22c-.6.3-1.2.2-1.7-.3z"/><path fill="#EA4335" d="M3.6 2.3c.5-.5 1.1-.6 1.7-.3l11.6 6.5-3.5 3.5-9.8-9.7z"/></svg>
@@ -262,10 +330,8 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.2 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.2-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.6-1-2.6-3.9zM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.6 2.8-1.4z"/></svg>
           <span><small>다운로드하기</small><b>App Store</b></span><i class="soon-tag">출시 예정</i>
         </span>
-          <button type="button" class="store pc pc-only" data-pc>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 20.5h8M12 16.5v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-            <span><small>Windows</small><b>PC 앱 다운로드</b></span>
-          </button>
+          <span class="store ios pc-only" aria-disabled="true" title="Windows 앱 출시 준비 중"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 4.6 10.8 3.5v8H3zM11.9 3.35 21.5 2v9.5h-9.6zM3 12.6h7.8v8L3 19.5zM11.9 12.6h9.6V22l-9.6-1.35z"/></svg><span><small>PC 앱</small><b>Windows</b></span><i class="soon-tag">출시 예정</i></span>
+          <span class="store ios pc-only" aria-disabled="true" title="Mac 앱 출시 준비 중"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.2 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.2-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.6-1-2.6-3.9zM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.6 2.8-1.4z"/></svg><span><small>PC 앱</small><b>Mac</b></span><i class="soon-tag">출시 예정</i></span>
         </div>
     </div>
   </section>
@@ -301,6 +367,12 @@
     tip('내려받은 <b>Gia-Setup.exe</b>를 실행하면 바로 설치되고 로그인 화면이 열려요.<br>"Windows의 PC 보호"가 뜨면 <b>추가 정보 → 실행</b>을 눌러 주세요.');
   }); });
 })();
+</script>
+<script>
+/* 블로그: 새 글이 올라오면 최신 3개로 바꿈 (못 불러오면 위에 적어 둔 글 그대로) */
+fetch('https://xrnlmqfcojiupshfuhdc.supabase.co/rest/v1/blog_posts?select=slug,title,emoji&hidden=is.false&order=published_at.desc&limit=3', { headers: { apikey: 'sb_publishable_AXQOw9r_tUMBPuqk10EFcw_qNgg24zo' } })
+  .then(function (r) { return r.ok ? r.json() : []; }).then(function (l) { if (!l || l.length < 3) return; var box = document.getElementById('posts'); box.textContent = '';
+    l.forEach(function (p) { if (!/^[a-z0-9-]+$/.test(p.slug)) return; var a = document.createElement('a'), e = document.createElement('span'), b = document.createElement('b'); a.href = '/blog/' + p.slug; e.textContent = p.emoji || '🍼'; b.textContent = p.title; a.appendChild(e); a.appendChild(b); box.appendChild(a); }); }).catch(function () {});
 </script>
 <script>
 /* 방문 수 세기: 날짜와 횟수만 남기고 개인 정보는 보내지 않음 */
