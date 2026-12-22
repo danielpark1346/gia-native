@@ -339,7 +339,7 @@ function stkSrc(id) { return isOwnStk(id) ? urlOf(id) : `stickers/${id}.webp`; }
 function stkPacks() {
   const mk = (id, name, ids) => ({ id, name, items: ids.map(x => ({ id: x, src: stkSrc(x) })) }), jia = stkJia();
   const base = mk('base', '기본', stkCommon());
-  return [base, ...(jia.length ? [mk('jia', '지아', jia)] : []), ...(S.stkPacks || []).map(p => ({ id: p.id, name: p.name, canEdit: p.can_edit, items: p.paths.map(x => ({ id: x, src: urlOf(x) })) }))];
+  return [...(jia.length ? [mk('jia', '지아', jia)] : []), ...(S.stkPacks || []).map(p => ({ id: p.id, name: p.name, canEdit: p.can_edit, items: p.paths.map(x => ({ id: x, src: urlOf(x) })) })), base];   // 우리 가족 스티커가 앞, 공용이 맨 뒤
 }
 let _stkAt = 0;
 async function loadStickerPacks(force) {   // 스티커 창을 열 때 받음 (1분에 한 번까지)
@@ -348,7 +348,7 @@ async function loadStickerPacks(force) {   // 스티커 창을 열 때 받음 (1
   try {
     const { data, error } = await DB.rpc.myStickerPacks(); if (error) throw error;
     const list = Array.isArray(data) ? data.filter(p => p && Array.isArray(p.paths) && p.paths.length) : [];
-    await signUrls(list.flatMap(p => p.paths)); S.stkPacks = list; S.stkPack ||= LS.get('gia_stk_pack', 'base'); renderChatBars();
+    await signUrls(list.flatMap(p => p.paths)); S.stkPacks = list; renderChatBars();
   } catch (e) { _stkAt = 0; console.warn('stickers', e); }
 }
 // 올릴 그림 → 384 정사각형 안에 맞춤(투명 배경 유지). 움직이는 그림은 원본 그대로
@@ -386,7 +386,7 @@ function openStickerPack(id) {
     },
     hide: async () => { if (!confirm(`'${p.name}' 묶음을 없앨까요?\n이미 보낸 스티커는 대화방에 그대로 남아요.`)) return;
       const { error } = await DB.rpc.stickerPackHide({ p_id: p.id }); if (error) return toast('실패: ' + error.message);
-      S.stkPack = 'base'; LS.set('gia_stk_pack', 'base'); await loadStickerPacks(true); closeModal(); toast('묶음을 없앴어요'); } });
+      S.stkPack = ''; LS.set('gia_stk_pack', ''); await loadStickerPacks(true); closeModal(); toast('묶음을 없앴어요'); } });
 }
 
 // React 채팅 보내기 (기존 제출 처리와 같은 순서). 실패하면 false → 입력창에 글을 되돌림
@@ -462,7 +462,7 @@ function renderChatBars() {
       text: '허용하면 대화하고 사진·영상을 볼 수 있어요. 거절해도 상대에게 알리지 않아요.' };
     else if (wait.length) req = { mode: 'sent', text: grp ? `${wait.map(ph => personByPhone(ph)?.nickname || '가족').slice(0, 3).join(', ')}${wait.length > 3 ? ` 외 ${wait.length - 3}명` : ''}님이 허용하면 들어와요` : '상대가 허용하면 대화가 시작돼요' };
   } } catch (_) {}
-  GiaReact.live($('#chatBarsSlot'), 'chatBars', { get: () => ({ key: 'cb', req, typing, reply, pend, stk: { open: RF.stkOpen, cur: S.stkPack || 'base', canAdd: !isFriendMe() && !isGod(), packs: RF.stkReady ? stkPacks() : null } }) }, {
+  GiaReact.live($('#chatBarsSlot'), 'chatBars', { get: () => ({ key: 'cb', req, typing, reply, pend, stk: { open: RF.stkOpen, cur: S.stkPack || LS.get('gia_stk_pack', ''), canAdd: !isFriendMe() && !isGod(), packs: RF.stkReady ? stkPacks() : null } }) }, {
     stkTab: id => { S.stkPack = id; LS.set('gia_stk_pack', id); renderChatBars(); }, stkAdd: () => toast('준비 중인 기능이에요'),   /* 열 때: openStickerPack() */ stkEdit: id => openStickerPack(id),
     cancel: () => clearReply(), reqAnswer: ok => answerRequest(S.room, ok),
     remove: i => { const f = pendImgs[i]; if (f && f._u) URL.revokeObjectURL(f._u); pendImgs.splice(i, 1); renderPendBar(); },
