@@ -1,4 +1,5 @@
 // 웹 푸시(VAPID) + 네이티브 FCM(안드로이드) + 네이티브 APNs(iOS). 가족 단위 발송.
+// v50: 앨범 한꺼번에 추가 알림(album_batch), 지정한 사람만 보는 글은 그 사람에게만 알림
 // v49: 알림에 어느 스페이스인지(fam) 담음, 친가·외가 방 나간 사람 제외
 // v48: 친구(99촌)는 하루 기록·일정 알림 제외
 // v46: 메시지 요청 — 거절한 방은 알림 없음, 허용 전에는 '메시지 요청' 한 번만
@@ -172,7 +173,7 @@ Deno.serve(async (req) => {
       const nick = author?.nickname || "가족";
       const notMe = (m: any) => !author || m.phone !== author.phone;
       const close = (m: any) => m.role === "parent" || (m.chon ?? 99) <= 1;   // 가까운 가족(부모·가족)만 그룹 대화방
-      const canSee = (m: any, post: any) => m.role === "parent" || m.user_id === post.created_by || (sideOK(m, post.vis_side) && m.chon <= post.max_chon);
+      const canSee = (m: any, post: any) => Array.isArray(post.allow_phones) && post.allow_phones.length ? (m.user_id === post.created_by || post.allow_phones.includes(m.phone)) : m.role === "parent" || m.user_id === post.created_by || (sideOK(m, post.vis_side) && m.chon <= post.max_chon);
 
       const results: any[] = [];
       async function send(recipients: string[], pref: string, msg: { title: string; body: string; url: string; tag: string; room?: string; target?: string; collapse?: string }, isMsg = false, section = "", famId = "", perUser?: (uid: string) => any) {
@@ -353,7 +354,7 @@ Deno.serve(async (req) => {
       }
       if (table === "posts") {
         if (!queued) await new Promise((res) => setTimeout(res, 5000));   // 대기열로 오면 이미 5초 뒤에 옴
-        const { data: post } = await sb.from("posts").select("id,caption,category,max_chon,vis_side,created_by,family_id").eq("id", r.id).maybeSingle();
+        const { data: post } = await sb.from("posts").select("id,caption,category,max_chon,vis_side,allow_phones,created_by,family_id").eq("id", r.id).maybeSingle();
         if (!post) return ({ skipped: "deleted" });
         const { data: ph } = await sb.from("post_photos").select("kind").eq("post_id", r.id);
         const nV = (ph ?? []).filter((x: any) => x.kind === "video").length, nI = (ph ?? []).length - nV;
@@ -361,6 +362,17 @@ Deno.serve(async (req) => {
         const pFam = await membersOf(post.family_id);
         return (await send(pFam.filter((m: any) => notMe(m) && canSee(m, post)).map((m: any) => m.user_id), "notify_post", {
           title: `📷 ${nick}님이 새 게시물을 올렸어요`, body: post.caption || what || "새 게시물", url: "./#album", tag: "post-" + r.id, target: "post-" + r.id }, false, "album", post.family_id));
+      }
+      if (table === "album_batch") {   // 앨범에 한꺼번에 추가: 묶음에 알림 한 번
+        const { data: ps } = await sb.from("posts").select("id,taken_on,max_chon,vis_side,allow_phones,created_by,family_id").eq("batch_id", r.id).eq("album_only", true).order("taken_on", { ascending: false });
+        if (!ps?.length) return ({ skipped: "deleted" });
+        const { data: ph } = await sb.from("post_photos").select("kind").in("post_id", ps.map((x: any) => x.id));
+        const nV = (ph ?? []).filter((x: any) => x.kind === "video").length, nI = (ph ?? []).length - nV;
+        if (!nV && !nI) return ({ skipped: "empty" });
+        const what = [nI ? `사진 ${nI}장` : "", nV ? `영상 ${nV}개` : ""].filter(Boolean).join(" · ");
+        const pFam = await membersOf(ps[0].family_id);
+        return (await send(pFam.filter((m: any) => notMe(m) && canSee(m, ps[0])).map((m: any) => m.user_id), "notify_post", {
+          title: `🖼 ${nick}님이 앨범에 사진을 추가했어요`, body: what, url: "./#album", tag: "album-" + r.id, target: "album-" + ps[0].taken_on }, false, "album", ps[0].family_id));
       }
       if (table === "stories") {
         const mc = r.max_chon ?? 99;
@@ -379,7 +391,7 @@ Deno.serve(async (req) => {
           title: `💬 ${nick}님이 스토리에 댓글을 남겼어요`, body: r.body, url: "./#album", tag: "story-cmt", target: "album" }, false, "album", r.family_id));
       }
       if (table === "post_comments") {
-        const { data: post } = await sb.from("posts").select("id,created_by,max_chon,vis_side,family_id").eq("id", r.post_id).maybeSingle();
+        const { data: post } = await sb.from("posts").select("id,created_by,max_chon,vis_side,allow_phones,family_id").eq("id", r.post_id).maybeSingle();
         if (!post) return ({ skipped: "no post" });
         const cmc = r.max_chon ?? 99;
         const canSeeCmt = (m: any) => m.role === "parent" || m.user_id === r.created_by || (sideOK(m, r.vis_side) && m.chon <= cmc);
