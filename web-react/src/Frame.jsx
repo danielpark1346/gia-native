@@ -110,6 +110,13 @@ export function AppEnv({ m }) {
     }
     // 키보드(웹): 입력칸에 포커스가 있으면 키보드가 올라온 것으로 봄. 앱(네이티브)은 아래 키보드 플러그인이 판단
     const typingNow = () => { const ae = document.activeElement; return !!(ae && ae.closest && ae.closest('.chat-f, .cmt-f')); };
+    // 키보드가 떠 있을 때 대화방의 스크롤 안 되는 곳(입력창·머리글·짧은 대화)을 잡고 밀면 화면이 통째로 끌려가 빈 공간이 생김 → 그 밀림만 막음
+    if (zone) {
+      let t0 = null;
+      const canY = el => { for (let e = el; e && e !== zone; e = e.parentElement) { if (e.scrollHeight - e.clientHeight > 4 && /auto|scroll/.test(getComputedStyle(e).overflowY)) return true; } return false; };
+      on(zone, 'touchstart', e => { const t = e.touches[0]; t0 = e.touches.length === 1 && body.classList.contains('kb-open') && !canY(e.target) ? { x: t.clientX, y: t.clientY } : null; }, { passive: true });
+      on(zone, 'touchmove', e => { if (!t0 || !e.cancelable) return; const t = e.touches[0]; if (Math.abs(t.clientY - t0.y) >= Math.abs(t.clientX - t0.x)) e.preventDefault(); }, { passive: false });
+    }
     const vv = window.visualViewport;
     const placeProg = () => { try { window.placeUpProg && window.placeUpProg(); } catch (_) {} };   // 올리는 중 바를 입력창 위로 다시 맞춤
     // 화면이 키보드만큼 줄어드는 기기(아이폰·웹): 줄어든 만큼 스티커 칸도 줄여서 입력창이 제자리에 있게 하고, 키보드가 다 뜨면 스티커를 치움
