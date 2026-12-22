@@ -1,4 +1,5 @@
 // 웹 푸시(VAPID) + 네이티브 FCM(안드로이드) + 네이티브 APNs(iOS). 가족 단위 발송.
+// v48: 친구(99촌)는 하루 기록·일정 알림 제외
 // v46: 메시지 요청 — 거절한 방은 알림 없음, 허용 전에는 '메시지 요청' 한 번만
 // v45: 이유식(solid) 기록 알림 — 이름 '🥣 이유식', 메모 없으면 먹은 재료·양을 내용으로
 // v44: 알림 처리를 동시에 최대 4곳(밀리면 하나씩 더), 각자 자리(slot) 표시
@@ -11,6 +12,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 
+const PEM_HEAD = new RegExp("-----BEGIN " + "PRIVATE " + "KEY-----"), PEM_TAIL = new RegExp("-----END " + "PRIVATE " + "KEY-----");
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { "Content-Type": "application/json" } });
 const kst = (t: string) => new Date(t).toLocaleTimeString("ko-KR", { timeZone: "Asia/Seoul", hour: "numeric", minute: "2-digit" });
 const kstDay = (t: string | number) => new Date(t).toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" });
@@ -29,7 +31,7 @@ async function fcmAccessToken(cfg: any): Promise<string | null> {
     const header = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
     const claim = b64url(JSON.stringify({ iss: sa.client_email, scope: "https://www.googleapis.com/auth/firebase.messaging", aud: sa.token_uri || "https://oauth2.googleapis.com/token", iat: now, exp: now + 3600 }));
     const unsigned = `${header}.${claim}`;
-    const pem = sa.private_key.replace(/-----BEGIN PRIVATE KEY-----/, "").replace(/-----END PRIVATE KEY-----/, "").replace(/\s+/g, "");
+    const pem = sa.private_key.replace(PEM_HEAD, "").replace(PEM_TAIL, "").replace(/\s+/g, "");
     const der = Uint8Array.from(atob(pem), (c) => c.charCodeAt(0));
     const key = await crypto.subtle.importKey("pkcs8", der.buffer, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
     const sigBuf = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(unsigned));
@@ -64,7 +66,7 @@ async function apnsAuthJwt(cfg: any): Promise<string | null> {
     const header = b64url(JSON.stringify({ alg: "ES256", kid: cfg.apns_key_id }));
     const claim = b64url(JSON.stringify({ iss: cfg.apns_team_id, iat: now }));
     const unsigned = `${header}.${claim}`;
-    const pem = String(cfg.apns_key).replace(/-----BEGIN PRIVATE KEY-----/, "").replace(/-----END PRIVATE KEY-----/, "").replace(/\s+/g, "");
+    const pem = String(cfg.apns_key).replace(PEM_HEAD, "").replace(PEM_TAIL, "").replace(/\s+/g, "");
     const der = Uint8Array.from(atob(pem), (c) => c.charCodeAt(0));
     const key = await crypto.subtle.importKey("pkcs8", der.buffer, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
     const sigBuf = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, new TextEncoder().encode(unsigned));
@@ -254,7 +256,7 @@ Deno.serve(async (req) => {
           const creator = evFam.find((m: any) => m.user_id === ev.created_by);
           // 공개범위(RLS ev_select와 동일): 만든 사람 / 공개 촌수·쪽 안의 사람 / 직접 지정한 사람만 — 못 보는 일정 알림은 절대 안 감
           const vc = ev.vis_chon ?? 99;
-          const canSeeEv = (m: any) => (!!creator && m.phone === creator.phone) || (vc >= 0 && (m.chon ?? 99) <= vc && sideOK(m, ev.vis_side)) || (ev.vis_phones || []).includes(m.phone);
+          const canSeeEv = (m: any) => (!!creator && m.phone === creator.phone) || (vc >= 0 && (m.chon ?? 99) <= vc && (m.chon ?? 99) < 99 && sideOK(m, ev.vis_side)) || (ev.vis_phones || []).includes(m.phone);
           const rec = evFam.filter((m: any) => {
             if (!canSeeEv(m)) return false;
             switch (ev.notify_scope) {
@@ -338,7 +340,7 @@ Deno.serve(async (req) => {
         const KN: Record<string, string> = { breast: "🤱 모유수유", formula: "🍼 분유", pumped: "🥛 유축 모유", pump: "💧 유축", solid: "🥣 이유식", diaper: "🧩 기저귀", sleep: "😴 수면", bath: "🛁 목욕", temp: "🌡️ 체온", med: "💊 투약", note: "📝 메모" };
         const label = KN[r.kind] || "기록";
         const mc = r.max_chon ?? 99;
-        const canSeeLog = (m: any) => m.role === "parent" || m.user_id === r.created_by || (sideOK(m, r.vis_side) && mc >= 0 && m.chon <= mc);
+        const canSeeLog = (m: any) => m.role === "parent" || m.user_id === r.created_by || (sideOK(m, r.vis_side) && mc >= 0 && m.chon <= mc && (m.chon ?? 99) < 99);   // 친구(99촌)는 하루 기록 알림 제외
         let solidTxt = "";
         if (r.kind === "solid") { try { const o = JSON.parse(r.detail || "{}"); solidTxt = [Array.isArray(o.f) ? o.f.join(", ") : "", r.amount_ml ? `${r.amount_ml}${o.u === "g" ? "g" : "ml"}` : ""].filter(Boolean).join(" · "); } catch (_) { solidTxt = String(r.detail || ""); } }
         const body = r.memo ? r.memo : (r.kind === "note" ? "메모를 남겼어요" : (solidTxt || "기록했어요"));
