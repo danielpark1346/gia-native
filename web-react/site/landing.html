@@ -129,8 +129,8 @@
   }
   .gia-dad-letter__paper{
     position:relative;
-    max-width:1036px;margin:0 auto;
-    padding:clamp(32px,5.3vw,76px) clamp(26px,7.4vw,106px) clamp(35px,5.5vw,78px);
+    max-width:800px;margin:0 auto;
+    padding:44px 68px 46px;
     border:1px solid #e8dcd3;
     border-radius:5px 9px 9px 5px;
     background:
@@ -140,44 +140,46 @@
     isolation:isolate;
   }
   .gia-dad-letter__paper::before{
-    content:"";position:absolute;top:0;bottom:0;left:clamp(11px,2.5vw,34px);width:1px;
+    content:"";position:absolute;top:0;bottom:0;left:24px;width:1px;
     background:rgba(189,95,116,.15);pointer-events:none;z-index:-1
   }
-  .gia-dad-letter__top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:22px}
-  .gia-dad-letter__eyebrow{font-size:16px;color:var(--rose);letter-spacing:.045em;margin:0}
-  .gia-dad-letter__date{font-family:LetterCaveat,Caveat,cursive;font-size:25px;color:var(--muted);font-weight:500;white-space:nowrap;line-height:1}
+  .gia-dad-letter__top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:12px}
+  .gia-dad-letter__eyebrow{font-size:14px;color:var(--rose);letter-spacing:.045em;margin:0}
+  .gia-dad-letter__date{font-family:LetterCaveat,Caveat,cursive;font-size:21px;color:var(--muted);font-weight:500;white-space:nowrap;line-height:1}
   .gia-dad-letter h2{
     font-family:LetterPen,"Nanum Pen Script",LetterBatang,serif;
-    font-size:clamp(29px,4.25vw,53px);font-weight:400;line-height:1.34;
-    letter-spacing:-.045em;margin:0 0 27px;color:#40302e;
+    font-size:38px;font-weight:400;line-height:1.34;
+    letter-spacing:-.045em;margin:0 0 16px;color:#40302e;
   }
-  .gia-dad-letter__body{font-size:clamp(17px,1.6vw,21px);line-height:1.96;letter-spacing:-.03em}
-  .gia-dad-letter__body p{margin:0 0 22px}
+  .gia-dad-letter__body{font-size:16.5px;line-height:1.8;letter-spacing:-.03em}
+  .gia-dad-letter__body p{margin:0 0 14px;text-wrap:pretty}
   .gia-dad-letter__question{
     position:relative;display:inline;
     color:#a84d62;background:linear-gradient(transparent 66%,#f7d9df 66%,#f7d9df 95%,transparent 95%);
     box-decoration-break:clone;-webkit-box-decoration-break:clone;
   }
   .gia-dad-letter__closing{
-    border-top:1px solid #ead9d5;margin-top:30px;padding-top:24px;
-    font-size:clamp(17px,1.6vw,21px);line-height:1.85;color:#a84d62;
+    border-top:1px solid #ead9d5;margin-top:22px;padding-top:18px;
+    font-size:16.5px;line-height:1.75;color:#a84d62;
   }
   .gia-dad-letter__closing p{margin:0}
   .gia-dad-letter__signature{
-    display:flex;flex-direction:column;align-items:flex-end;margin:26px 0 0;padding:0;border:0;background:none;gap:1px;
+    display:flex;flex-direction:column;align-items:flex-end;margin:16px 0 0;padding:0;border:0;background:none;gap:1px;
     color:#a9576a;
   }
-  .gia-dad-letter__signature span:first-child{font-family:LetterPen,"Nanum Pen Script",LetterBatang,serif;font-size:clamp(23px,2.4vw,34px);letter-spacing:-.05em;line-height:1.25}
-  .gia-dad-letter__signature span:last-child{font-family:LetterCaveat,Caveat,cursive;font-weight:600;font-size:23px;line-height:1.15;color:#ac8e83;transform:rotate(-4deg)}
+  .gia-dad-letter__signature span:first-child{font-family:LetterPen,"Nanum Pen Script",LetterBatang,serif;font-size:28px;letter-spacing:-.05em;line-height:1.25}
+  .gia-dad-letter__signature span:last-child{font-family:LetterCaveat,Caveat,cursive;font-weight:600;font-size:20px;line-height:1.15;color:#ac8e83;transform:rotate(-4deg)}
   @media(max-width:600px){
-    .gia-dad-letter{padding-left:14px;padding-right:14px}
-    .gia-dad-letter__paper{padding-left:28px;padding-right:22px}
-    .gia-dad-letter__top{margin-bottom:18px}
-    .gia-dad-letter__eyebrow{font-size:14px}
-    .gia-dad-letter__date{font-size:21px}
-    .gia-dad-letter h2{margin-bottom:20px;font-size:clamp(24px,7.7vw,42px)}
-    .gia-dad-letter__signature span:first-child{font-size:30px}
-    .gia-dad-letter__body p{margin-bottom:19px}
+    .gia-dad-letter{padding-left:22px;padding-right:22px}
+    .gia-dad-letter__paper{padding:26px 20px 28px 26px}
+    .gia-dad-letter__paper::before{left:11px}
+    .gia-dad-letter__top{margin-bottom:8px}
+    .gia-dad-letter__eyebrow{font-size:13px}
+    .gia-dad-letter__date{font-size:18px}
+    .gia-dad-letter h2{margin-bottom:12px;font-size:clamp(22px,7vw,36px)}
+    .gia-dad-letter__body,.gia-dad-letter__closing{font-size:15px;line-height:1.75}
+    .gia-dad-letter__body p{margin-bottom:12px}
+    .gia-dad-letter__signature span:first-child{font-size:25px}.gia-dad-letter__signature span:last-child{font-size:18px}
   }
 
   /* 가족끼리만 */
