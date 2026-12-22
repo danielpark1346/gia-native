@@ -93,7 +93,7 @@ with sync_playwright() as p:
     for name in ['orig', 'react']:
         pg = b.new_page(viewport={'width': 400, 'height': 900}); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
-        pg.add_init_script(SEED); now = [1797485400000]   # 2026-12-18 14:30 KST
+        pg.add_init_script(SEED); now = [1797571800000]   # 2026-12-18 14:30 KST
         pg.clock.set_fixed_time(now[0] / 1000)
         pg.goto(f'http://localhost:8766/{name}.html'); pg.wait_for_timeout(1500)
         pg.evaluate(SETUP); pg.evaluate("() => { localStorage.removeItem('jia_bf'); localStorage.removeItem('jia_sleep'); BT = T0(); SL = { start: null }; }"); pg.evaluate(MOCK); pg.evaluate("() => { window._log = []; }")

@@ -57,7 +57,7 @@ STEPS = [
   ('typing', "S.typing[S.room] = { a: { nick: '엄마', until: Date.now() + 9000 }, b: { nick: '외할머니', until: Date.now() + 9000 }, c: { nick: '이모', until: Date.now() + 9000 } }; renderTyping()", ['#typingBar']),
   ('typing-off', "S.typing[S.room] = {}; renderTyping()", ['#typingBar']),
   ('stk', "document.getElementById('stkBtn').click()", ['#stkPanel']),
-  ('stk-pick', "document.querySelector('#stkPanel button[data-s=\"05\"]').click()", ['#stkPanel', '#pendBar']),
+  ('stk-pick', "document.querySelectorAll('#stkPanel button[data-s]')[4].click()", ['#stkPanel', '#pendBar']),
   ('dm-head', "openRoom(Object.keys(S.rooms).find(r => r.startsWith('dm:')) || ('dm:' + [S.me.phone, Object.values(S.members).find(m => m.phone !== S.me.phone).phone].sort().join('-')))", ['#chatHead']),
   ('viewer', "setTab('album'); openViewer(postGallery(S.posts.find(p => p.post_photos.length > 1)), { idx: 0 })", ['#viewer']),
   ('viewer-next', "document.getElementById('vNext').click()", ['#viewer']),

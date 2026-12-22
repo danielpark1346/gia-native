@@ -104,9 +104,9 @@ function openStoryViewer(startPhone) {
       close: () => svClose(), seen: id => { const s = find(id); if (s) markStorySeen(s); }, profile: u => openProfile(u),
       info: id => ({ liked: S.storyLikes.has(id), likeN: S.storyLikeCnt[id] || 0, cmtN: S.storyCmtCnt[id] || 0 }),
       like: id => { const s = find(id); if (s) storyLike(s, null); }, react: (id, e) => { const s = find(id); if (s) storyReact(s, e, null); },
-      reply: async (id, t) => { const s = find(id); if (!s) return; const author = S.members[s.created_by]; await storyReply(s, t); svClose(); if (author) { setTab('chat'); openRoom(dmRoom(author.phone)); } },
+      reply: async (id, t) => { const s = find(id); if (!s) return; const author = S.members[s.created_by]; if (!(await storyReply(s, t))) return; svClose(); if (author) { setTab('chat'); openRoom(dmRoom(author.phone)); } },
       del: async id => { const s = find(id); if (!s) return null;
-        try { await DB.stories.deleteById(s.id); removeUnshared([s.media_path, s.media_poster]); } catch (_) {}
+        try { const { error } = await DB.stories.deleteById(s.id); if (error) throw error; removeUnshared([s.media_path, s.media_poster]); } catch (e) { toast('삭제 실패: ' + (e.message || e)); return null; }
         S.stories = S.stories.filter(x => x.id !== s.id); toast('스토리를 삭제했어요'); return groupsOf(activeStoriesByPhone()); },
       loadComments: async id => { let rows = []; try { const { data } = await DB.storyComments.selectByStoryId(id); rows = data || []; } catch (_) {}
         S.storyCmtCnt[id] = rows.length;
@@ -114,7 +114,7 @@ function openStoryViewer(startPhone) {
           badge: (c.max_chon ?? 99) !== 99 || c.vis_side ? (c.max_chon === -1 ? { cls: 'vb-all', text: '🔐 나만' } : { cls: vbClass(c.vis_side), text: '🔒 ' + visShort(c.max_chon) }) : null })); },
       addComment: async (id, t, r) => { try { const { error } = await DB.storyComments.insert({ story_id: id, body: t, max_chon: r.max_chon, vis_side: r.vis_side }); if (error) throw error; saveCmtVisDefault(r.max_chon, r.vis_side); return true; }
         catch (err) { toast('댓글 실패: ' + (err.message || err)); return false; } },
-      delComment: async cid => { if (!confirm('댓글을 삭제할까요?')) return false; await DB.storyComments.deleteById(cid); return true; } };
+      delComment: async cid => { if (!confirm('댓글을 삭제할까요?')) return false; const { error } = await DB.storyComments.deleteById(cid); if (error) { toast('삭제 실패: ' + error.message); return false; } return true; } };
     LY.sv = [{ key: 's' + (++_lyN), kind: 'storyViewer', m: svModel, act: svAct }]; renderLayers();
     return;
   }
@@ -134,20 +134,22 @@ async function storyLike(s, btn) {
     else await DB.storyLikes.insert({ story_id: s.id }); } catch (_) {}
 }
 async function storyReply(s, text) {
-  const author = S.members[s.created_by]; if (!author) return;
+  const author = S.members[s.created_by]; if (!author) return false;
   const thumb = (s.kind === 'video' ? s.media_poster : s.media_path) || s.media_path;   // 스토리 썸네일 첨부
+  const room = dmRoom(author.phone); if (!(await reqGate(room))) return false;   // 메시지 요청이 걸린 상대면 먼저 확인
   try { const { error } = await DB.messages.insert(
-    { kind: 'storyreply', body: text, room: dmRoom(author.phone), media_path: thumb }
-  ); if (error) throw error; }
-  catch (err) { toast('전송 실패: ' + (err.message || err)); }
+    { kind: 'storyreply', body: text, room, media_path: thumb }
+  ); if (error) throw error; return true; }
+  catch (err) { toast('전송 실패: ' + (err.message || err)); return false; }
 }
 async function storyReact(s, emoji, ov) {
   if (ov) { const fx = document.createElement('div'); fx.className = 'sv-rxfx'; fx.textContent = emoji; (ov.querySelector('.sv-media') || ov).appendChild(fx); setTimeout(() => fx.remove(), 1100); }
   const author = S.members[s.created_by]; if (!author) return;
   const thumb = (s.kind === 'video' ? s.media_poster : s.media_path) || s.media_path;
-  try { await DB.messages.insert(
-    { kind: 'storyreply', body: emoji, room: dmRoom(author.phone), media_path: thumb }
-  ); toast(emoji + ' 보냈어요'); } catch (_) {}
+  const room = dmRoom(author.phone); if (!(await reqGate(room))) return;
+  try { const { error } = await DB.messages.insert(
+    { kind: 'storyreply', body: emoji, room, media_path: thumb }
+  ); if (error) throw error; toast(emoji + ' 보냈어요'); } catch (e) { toast('전송 실패: ' + (e.message || e)); }
 }
 function openGonggu(start = 0) {
   const L = S.gg || [];if (!L.length) return;

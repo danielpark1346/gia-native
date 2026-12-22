@@ -43,12 +43,12 @@ typing-off #typingBar SAME | <div class="typing-bar hidden" id="typingBar"></div
 stk #stkPanel DIFF 2829 3181
   orig : <div class="stkpanel" data-ready="1" id="stkPanel"><button data-s="01" type="button"><img alt="스티커 01" loading="lazy" src="stickers/01.webp"></button><button data-s="02" ty
   react: <div class="stkpanel" id="stkPanel"><div class="stkhead"><div class="stktabs"><button class="on" data-pack="base" title="기본" type="button"><img alt="기본" src="stickers/101.w
-stk-pick #stkPanel DIFF 2836 3181
-  orig : <div class="stkpanel hidden" data-ready="1" id="stkPanel"><button data-s="01" type="button"><img alt="스티커 01" loading="lazy" src="stickers/01.webp"></button><button data-
-  react: <div class="stkpanel" id="stkPanel"><div class="stkhead"><div class="stktabs"><button class="on" data-pack="base" title="기본" type="button"><img alt="기본" src="stickers/101
-stk-pick #pendBar DIFF 234 47
-  orig : <div class="pendbar" id="pendBar"><div class="pb-row"><div class="pb-th pb-stk"><img alt="" src="stickers/05.webp"><button aria-label="삭제" data-s="0" type="button">✕</bu
-  react: <div class="pendbar hidden" id="pendBar"></div>
+stk-pick #stkPanel DIFF 2836 3188
+  orig : <div class="stkpanel hidden" data-ready="1" id="stkPanel"><button data-s="01" type="button"><img alt="스티커 01" loading="lazy" src="stickers/01.webp"></button><button data-s="02" ty
+  react: <div class="stkpanel hidden" id="stkPanel"><div class="stkhead"><div class="stktabs"><button class="on" data-pack="base" title="기본" type="button"><img alt="기본" src="stickers/101.w
+stk-pick #pendBar DIFF 234 235
+  orig : <div class="pendbar" id="pendBar"><div class="pb-row"><div class="pb-th pb-stk"><img alt="" src="stickers/05.webp"><button aria-label="삭제" data-s="0" type="button">✕</button></div><span class="pb-hint">보내기를 누르면 전송돼요</span></div></div>
+  react: <div class="pendbar" id="pendBar"><div class="pb-row"><div class="pb-th pb-stk"><img alt="" src="stickers/105.webp"><button aria-label="삭제" data-s="0" type="button">✕</button></div><span class="pb-hint">보내기를 누르면 전송돼요</span></div></div>
 dm-head #chatHead SAME 808 808
 viewer #viewer DIFF 782 824
   orig : d="viewer"><div class="viewer-box" id="viewerBox"><img alt="" src="https://x/p1.jpg"><div class="viewer-date">12월 17일 (목)</div></div><div id="viewerNav"><button class="vnav prev" disabled="" id="vPrev">‹</button><button class="vnav next" id="vNext">›</button><

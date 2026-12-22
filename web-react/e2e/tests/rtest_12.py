@@ -32,7 +32,7 @@ with sync_playwright() as p:
         ev("openRoom('family');"); pg.wait_for_timeout(200); out['6-room'] = bars()
         ev("startReply(S.msgs[S.msgs.length-1].id); S.typing[S.room] = { a: { nick: '엄마', until: Date.now() + 9000 } }; renderTyping();"); out['5-reply+typing'] = bars()
         ev("document.getElementById('stkBtn').click()"); out['5-stk'] = bars()
-        ev("document.querySelector('#stkPanel button[data-s=\"02\"]').click()"); out['5-stkpick'] = bars()
+        ev("document.querySelectorAll('#stkPanel button[data-s]')[1].click()"); out['5-stkpick'] = bars()
         ev("clearReply(); S.typing[S.room] = {}; renderTyping(); document.querySelector('#pendBar button[data-s=\"0\"]').click();"); out['5-clear'] = bars()
         # 2. 붙여넣기·끌어다 놓기
         ev("const b = await (await fetch('a.png')).blob(); const f = new File([b], 'p.png', { type: 'image/png' }); const dt = new DataTransfer(); dt.items.add(f); document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true }));")

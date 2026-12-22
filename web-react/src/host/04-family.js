@@ -127,9 +127,9 @@ function openUserActions(phone, nick) {
 }
 function reportContent(type, id, targetPhone, label) {
   return openReactSheet('report', { key: type + ':' + id, label }, {
-    pick: async r => { try { await DB.rpc.reportContent(
+    pick: async r => { try { const { error } = await DB.rpc.reportContent(
       { p_type: type, p_id: String(id), p_target_phone: targetPhone || null, p_reason: r, p_family_id: ACTIVE_FAM || null }
-    ); } catch (_) {}
+    ); if (error) throw error; } catch (e) { return toast('신고를 보내지 못했어요. 잠시 후 다시 시도해 주세요'); }
       closeModal(); toast('신고가 접수됐어요. 24시간 내 검토할게요.', 3500); } });
 }
 async function toggleBlock(phone, nick) {
@@ -137,11 +137,11 @@ async function toggleBlock(phone, nick) {
   const blocked = isBlockedPhone(phone);
   if (blocked) {
     if (!confirm(`${nick} 차단을 해제할까요?`)) return;
-    try { await DB.rpc.unblockUser({ p_phone: phone }); } catch (e) { return toast('실패: ' + (e.message || e)); }
+    try { const { error } = await DB.rpc.unblockUser({ p_phone: phone }); if (error) throw error; } catch (e) { return toast('실패: ' + (e.message || e)); }
     S.blocked.delete(phone); toast('차단을 해제했어요');
   } else {
     if (!confirm(`${nick}님을 차단할까요?\n서로의 게시물·댓글·메시지가 보이지 않게 돼요.`)) return;
-    try { await DB.rpc.blockUser({ p_phone: phone }); } catch (e) { return toast('실패: ' + (e.message || e)); }
+    try { const { error } = await DB.rpc.blockUser({ p_phone: phone }); if (error) throw error; } catch (e) { return toast('실패: ' + (e.message || e)); }
     (S.blocked ||= new Set()).add(phone); toast(`${nick}님을 차단했어요`);
   }
   closeModal();
@@ -242,7 +242,7 @@ function openProfile(uid) {
       // 사진·영상 게시물: 앨범에서 크게 보기처럼 바로 펼침(프로필은 그대로 → 닫으면 다시 프로필). 글만 있는 게시물은 예전처럼 그 게시물로 이동
       goPost: pid => { const p = S.posts.find(x => x.id === pid);
         if (p && (p.post_photos || []).length) return openViewer(postGallery(p), { idx: 0 });
-        closeModal(); setTab('album'); S.albumFilter = 'all'; renderAlbum(); focusCard(pid, 'start', 1600); },
+        closeModal(); goToPost(pid); },
     }, true);
     return;
   }
@@ -394,7 +394,7 @@ async function reactSettings(page, arg) {
         const { error: e2 } = await DB.rpc.updateBaby({ p_id: id, p_photo: path }); if (e2) throw e2;
         await loadBabies(); renderHeader(); nav('baby', id); toast('사진을 바꿨어요');
       } catch (err) { toast('실패: ' + (err.message || err)); } };
-    A.resetBabyPhoto = async id => { if (!confirm('기본 이미지로 바꿀까요?')) return; await DB.rpc.updateBaby({ p_id: id, p_photo: '' }); await loadBabies(); renderHeader(); nav('baby', id); toast('기본 이미지로 바꿨어요'); };
+    A.resetBabyPhoto = async id => { if (!confirm('기본 이미지로 바꿀까요?')) return; const { error } = await DB.rpc.updateBaby({ p_id: id, p_photo: '' }); if (error) return toast(error.message); await loadBabies(); renderHeader(); nav('baby', id); toast('기본 이미지로 바꿨어요'); };
     A.saveBaby = async o => {
       if (!o.first) return toast('아기 이름을 입력해주세요');
       const a = { p_first: o.first, p_surname: o.surname, p_gender: o.gender, p_birth: o.birth || null, p_feed_interval_min: o.interval };
@@ -434,6 +434,9 @@ async function reactSettings(page, arg) {
     A.addInvite = async (phoneIn, label, chonV, side) => {
       const phone = digits(phoneIn); if (!/^01\d{8,9}$/.test(phone)) { toast('휴대폰 번호를 확인해주세요'); return false; }
       const { chon, kind } = chonParse(chonV); if (chon === 0) side = 'B';
+      if (phone === S.me.phone) { toast('내 번호예요. 이미 들어와 있어요'); return false; }
+      const had = personByPhone(phone);   // 이미 들어와 있는 사람을 다시 넣으면 관계가 바뀜 → 먼저 물어봄
+      if (had && !confirm(`${had.nickname || '이 번호'}님은 이미 들어와 있어요.\n관계를 '${chon === 0 ? '부모' : CHON[chon].n}'(으)로 바꿀까요?`)) return false;
       const { error } = await DB.invites.upsert({ phone, label, chon, side, role: chon === 0 ? 'parent' : 'family', parent_kind: chon === 0 ? kind : null });
       if (error) { toast(error.message); return false; }
       setTimeout(() => shareInvite(phone), 0); return true;
@@ -470,7 +473,7 @@ async function reactSettings(page, arg) {
     };
     A.copyCode = async code => { try { await navigator.clipboard.writeText(code); toast('코드를 복사했어요'); } catch (_) { toast(code); } };
     A.shareCode = async code => { try { if (navigator.share || isNative()) await nativeShare({ text: msg(code) }); else { await navigator.clipboard.writeText(msg(code)); toast('초대 문구를 복사했어요'); } } catch (_) {} };
-    A.revokeCode = async code => { if (!confirm('이 코드를 삭제할까요? 이 코드로는 더 못 들어와요.')) return false; await DB.rpc.revokeInviteCode({ p_code: code }); return true; };
+    A.revokeCode = async code => { if (!confirm('이 코드를 삭제할까요? 이 코드로는 더 못 들어와요.')) return false; const { error } = await DB.rpc.revokeInviteCode({ p_code: code }); if (error) { toast('실패: ' + error.message); return false; } return true; };
   } else if (m.page === 'broadcast') {
     A.sendBroadcast = async (title, body, url) => {
       if (!confirm(`전체 사용자에게 공지를 보낼까요?\n\n[${title}]\n${body}`)) return null;
@@ -480,7 +483,7 @@ async function reactSettings(page, arg) {
     };
   } else if (m.page === 'blocks') {
     A.loadBlocks = async () => { await loadBlocks(); return [...(S.blocked || [])].map(ph => { const mm = personByPhone(ph); return { phone: ph, name: mm?.nickname || fmtPhone(ph), phoneText: fmtPhone(ph) }; }); };
-    A.unblock = async ph => { try { await DB.rpc.unblockUser({ p_phone: ph }); S.blocked.delete(ph); } catch (_) {} try { renderAlbum(); renderChatAll(); } catch (_) {} };
+    A.unblock = async ph => { try { const { error } = await DB.rpc.unblockUser({ p_phone: ph }); if (error) throw error; S.blocked.delete(ph); } catch (e) { toast('실패: ' + (e.message || e)); } try { renderAlbum(); renderChatAll(); } catch (_) {} };
   } else if (m.page === 'install') {
     Object.assign(m, { ios: isIOS, canPrompt: !!deferredInstall });
     A.installNow = async () => { deferredInstall.prompt(); deferredInstall = null; closeModal(); };

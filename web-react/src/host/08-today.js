@@ -72,7 +72,7 @@ function openTodayCal() {
     load: async ym => { const [y, m] = ym.split('-').map(Number);
       const { data } = await byBaby(DB.babyLogs.selectByStartedAtGteStartedAtLt2(
         parseKey(`${y}-${pad(m)}-01`).toISOString(),
-        new Date(y, m, 1).toISOString()
+        parseKey(addMonths(`${y}-${pad(m)}-01`, 1)).toISOString()
       ));
       const byDay = {}; (data || []).forEach(l => { const k = dkey(l.started_at); byDay[k] = (byDay[k] || 0) + 1; }); return byDay; },
     pick: k => { S.logDate = k; loadDay(); closeModal(); } });
@@ -108,7 +108,7 @@ function openGrowthModal(g) {
       const { error } = g.id ? await DB.babyGrowth.updateById(row, g.id) : await DB.babyGrowth.insert(row);
       if (error) return toast('저장 실패: ' + error.message);
       closeModal(); toast('키·몸무게를 기록했어요 📏'); loadGrowth(); },
-    del: async () => { if (!confirm('이 기록을 삭제할까요?')) return; await DB.babyGrowth.deleteById(g.id); closeModal(); toast('삭제했어요'); loadGrowth(); } });
+    del: async () => { if (!confirm('이 기록을 삭제할까요?')) return; const { error } = await DB.babyGrowth.deleteById(g.id); if (error) return toast('삭제 실패: ' + error.message); closeModal(); toast('삭제했어요'); loadGrowth(); } });
 }
 function openWeekPattern(endK) {
   pwEnd = endK || dkey(new Date());
@@ -184,6 +184,11 @@ function logModalR(l, edit, k, K, defStart) {
       if (!okDate(st)) return '시작 시간을 확인해 주세요.';
       if (f.end && !okDate(fromLocalInput(f.end))) return '끝난 시간을 확인해 주세요.';
       if (!(+f.dur >= 0 && +f.dur <= 1440)) f = { ...f, dur: '' };
+      if (st.getTime() > Date.now() + 5 * 6e4) return '아직 오지 않은 시간이에요. 시작 시간을 확인해 주세요.';
+      const inRange = (v, max) => { const n = +v; return Number.isFinite(n) && n >= 0 && n <= max; };
+      if (k === 'breast' && !(inRange(f.L || 0, 600) && inRange(f.R || 0, 600))) return '수유 시간(분)을 확인해 주세요.';
+      if (['formula', 'pumped', 'pump'].includes(k) && f.ml && !inRange(f.ml, 2000)) return '양(ml)을 확인해 주세요.';
+      if (k === 'temp' && !(+f.val >= 30 && +f.val <= 45)) return '체온을 확인해 주세요. (30~45℃)';
       const row = { kind: k, started_at: st.toISOString(), memo: (f.memo || '').trim() || null };
       if (feedAll) { row.max_chon = 99; row.vis_side = null; }
       else { row.max_chon = f.vis.max_chon; row.vis_side = f.vis.vis_side; const vKey = logVisKey(k); LS.set(vKey, row.max_chon); LS.set(vKey + '_side', f.vis.vis_side); }
@@ -203,20 +208,28 @@ function logModalR(l, edit, k, K, defStart) {
       if (error) return error.message;
       closeModal(); toast(edit ? '수정했어요' : `${K.name} 기록 완료`);
       S.logDate = dkey(row.started_at); loadDay(); loadFeeds(); return null; },
-    del: async () => { if (!confirm('이 기록을 삭제할까요?')) return; await DB.babyLogs.deleteById(l.id); closeModal(); loadDay(); loadFeeds(); } });
+    del: async () => { if (!confirm('이 기록을 삭제할까요?')) return; const { error } = await DB.babyLogs.deleteById(l.id); if (error) return toast('삭제 실패: ' + error.message); closeModal(); loadDay(); loadFeeds(); } });
 }
 
 function shiftFwWeek(delta) {
   const d = parseKey(fwEnd); d.setDate(d.getDate() + delta); let nk = dkey(d); const today = dkey(new Date());
   if (nk > today) nk = today; fwEnd = nk; loadFwWeek();
 }
+// 타이머는 시작할 때의 아기·스페이스에 묶어 둠 (쌍둥이·여러 스페이스에서 다른 아기로 저장되지 않게)
+function timerBaby(t) { return (t.baby && S.babies.some(b => b.id === t.baby)) ? t.baby : (S.babyId || null); }
+function timerElsewhere(t) { if (t.fam && t.fam !== ACTIVE_FAM) { toast('이 타이머는 다른 스페이스에서 시작했어요. 그 스페이스로 가서 저장하거나 취소해 주세요', 4500); return true; } return false; }
 async function sleepBtnFn() {
-  if (!SL.start) { SL = { start: Date.now() }; LS.set('jia_sleep', SL);
+  if (sleepBtnFn.busy) return;
+  if (!SL.start) { SL = { start: Date.now(), baby: S.babyId || null, fam: ACTIVE_FAM }; LS.set('jia_sleep', SL);
     if (Lullaby.current && Lullaby.isMelody(Lullaby.current)) Lullaby.stop();   // 멜로디 자장가는 잠들면 서서히 끄기(백색소음류는 유지)
     renderTimers(); return; }
-  const { error } = await DB.babyLogs.insert(
-    { max_chon: LS.get('jia_log_vis', 99), kind: 'sleep', started_at: new Date(SL.start).toISOString(), ended_at: new Date().toISOString(), baby_id: S.babyId || null }
-  );
+  if (timerElsewhere(SL)) return;
+  const mins = (Date.now() - SL.start) / 6e4;
+  if (mins > 16 * 60 && !confirm(`수면 타이머가 ${hm(mins)} 동안 켜져 있었어요.\n그대로 기록할까요?\n(취소하면 기록하지 않고 타이머만 꺼요)`)) { SL = { start: null }; LS.set('jia_sleep', SL); renderTimers(); return; }
+  sleepBtnFn.busy = true; let error;
+  try { ({ error } = await DB.babyLogs.insert(
+    { max_chon: LS.get('jia_log_vis', 99), kind: 'sleep', started_at: new Date(SL.start).toISOString(), ended_at: new Date().toISOString(), baby_id: timerBaby(SL) }
+  )); } catch (e) { error = e; } finally { sleepBtnFn.busy = false; }
   if (error) return toast('저장 실패: ' + error.message);
   toast(`수면 ${hm((Date.now() - SL.start) / 6e4)} 기록 완료 😴`); SL = { start: null }; LS.set('jia_sleep', SL); renderTimers(); loadDay();
 }
@@ -385,12 +398,15 @@ function renderFeedList() {
 // (← 02-ui.js)
 function renderFeedR() { GiaReact.live(document.getElementById('feedSlot'), 'feedTab', { topic: 'feedTab', get: feedTabModel, isOn: () => S.tab === 'feed' }, FEED_ACT); }
 // (← 05-feed.js)
-function feedStartFn() { if (!BT.start) { BT.start = Date.now(); BT.lastAt = Date.now(); LS.set('jia_bf', BT); renderTimers(); renderBottleUI(); } }
+function feedStartFn() { if (!BT.start) { BT.start = Date.now(); BT.baby = S.babyId || null; BT.fam = ACTIVE_FAM; BT.lastAt = Date.now(); LS.set('jia_bf', BT); renderTimers(); renderBottleUI(); } }
 // (← 05-feed.js)
 function feedResetFn() { if (BT.start && !confirm('진행 중인 수유를 취소할까요?')) return; BT = T0(); LS.set('jia_bf', BT); renderTimers(); renderBottleUI(); }
 // (← 05-feed.js)
 async function feedSaveFn() {
+  if (feedSaveFn.busy || timerElsewhere(BT)) return;
   commitSide();
+  const total = BT.L + BT.R + BT.B;
+  if (total > 2 * 3600 && !confirm(`수유 시간이 ${hm(total / 60)}(으)로 기록돼요.\n타이머 끄는 걸 잊으신 건 아닌가요?\n\n그대로 저장하려면 확인, 취소한 뒤 '직접 입력'으로 고쳐 넣을 수도 있어요.`)) { renderTimers(); renderBottleUI(); return; }
   const hasBreast = BT.L + BT.R >= 5, hasBottle = BT.botOn || BT.B >= 5;
   if (!hasBreast && !hasBottle) { BT = T0(); LS.set('jia_bf', BT); renderTimers(); renderBottleUI(); openFeedPicker(); return; }
   const started_at = new Date(BT.start).toISOString(), ended_at = new Date().toISOString(), vis = 99; // 수유는 가족 모두 공개(상세만 비공개)
@@ -398,8 +414,9 @@ async function feedSaveFn() {
   if (hasBreast) rows.push({ max_chon: vis, kind: 'breast', started_at, ended_at, left_sec: Math.round(BT.L), right_sec: Math.round(BT.R), detail: BT.last });
   if (hasBottle) { const botEnd = BT.B > 0 ? new Date(BT.start + Math.round(BT.B) * 1000).toISOString() : ended_at;
     rows.push({ max_chon: vis, kind: BT.botKind || 'formula', amount_ml: BT.botMl || null, started_at, ended_at: botEnd }); }
-  if (S.babyId) rows.forEach(r => r.baby_id = S.babyId);
-  const { error } = await DB.babyLogs.insert(rows);
+  const bid = timerBaby(BT); if (bid) rows.forEach(r => r.baby_id = bid);
+  feedSaveFn.busy = true; let error;
+  try { ({ error } = await DB.babyLogs.insert(rows)); } catch (e) { error = e; } finally { feedSaveFn.busy = false; }
   if (error) return toast('저장 실패: ' + error.message);
   const parts = []; if (hasBreast) parts.push(`모유 ${hm((BT.L + BT.R) / 60)}`); if (hasBottle) parts.push(`${KINDS[BT.botKind || 'formula'].name}${BT.botMl ? ' ' + BT.botMl + 'ml' : ''}`);
   toast(`수유 완료 · ${parts.join(' + ')} 🍼`); BT = T0(); LS.set('jia_bf', BT); renderTimers(); renderBottleUI(); loadFeeds(); loadDay();
@@ -460,7 +477,7 @@ function kindsM() {
 function tapSide(s) {
   if (!BT.side && BT.start && Date.now() - (BT.lastAt || BT.start) > 3 * 3600e3) BT = T0(); // 오래 멈춰있던 타이머면 새 수유로 시작
   if (BT.side === s) commitSide();
-  else { commitSide(); BT.side = s; BT.sideAt = Date.now(); if (s !== 'B') BT.last = s; BT.lastAt = Date.now(); if (!BT.start) BT.start = Date.now(); }
+  else { commitSide(); BT.side = s; BT.sideAt = Date.now(); if (s !== 'B') BT.last = s; BT.lastAt = Date.now(); if (!BT.start) { BT.start = Date.now(); BT.baby = S.babyId || null; BT.fam = ACTIVE_FAM; } }
   if (s === 'B') BT.botOn = true;
   LS.set('jia_bf', BT); renderTimers(); renderBottleUI();
 }

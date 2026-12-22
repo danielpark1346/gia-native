@@ -26,7 +26,7 @@ with sync_playwright() as p:
         pg.evaluate("() => { window._fail(false); document.getElementById('chatIn').value; }")
         pg.fill('#chatIn', ''); pg.wait_for_timeout(100)
         pg.set_input_files('#chatFile', ['/tmp/rtest/a.png']); pg.wait_for_timeout(300); out['withFile'] = chatstate(pg)
-        pg.click('#stkBtn'); pg.wait_for_timeout(200); pg.evaluate("() => document.querySelector('#stkPanel button[data-s=\"03\"]').click()"); pg.wait_for_timeout(200)
+        pg.click('#stkBtn'); pg.wait_for_timeout(200); pg.evaluate("() => document.querySelectorAll('#stkPanel button[data-s]')[2].click()"); pg.wait_for_timeout(200)
         out['withStk'] = chatstate(pg)
         pg.evaluate("() => startReply(S.msgs[S.msgs.length - 1].id)"); pg.click('#sendBtn'); pg.wait_for_timeout(400); out['sentPend'] = chatstate(pg)
         pg.click('#chatPlus'); pg.wait_for_timeout(200); out['attach'] = pg.evaluate("() => (document.querySelector('#sheet h3') || {}).textContent"); pg.evaluate("() => closeModal()")

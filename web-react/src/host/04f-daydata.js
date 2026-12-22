@@ -8,8 +8,9 @@ function devFilter(rows) {
  *  오늘의 지아 (육아 기록)
  * ========================================================= */
 async function loadDay() {
-  const s = parseKey(S.logDate), e = parseKey(addDays(S.logDate, 1));
+  const day = S.logDate, s = parseKey(day), e = parseKey(addDays(day, 1));
   const { data } = await byBaby(DB.babyLogs.selectByStartedAtGteStartedAtLt(s.toISOString(), e.toISOString()));
+  if (S.logDate !== day) return;   // 날짜를 빠르게 넘기면 늦게 온 예전 날짜 결과가 덮어쓰지 않게
   S.logs = devFilter(data); renderDay();
 }
 // (← 08-today.js)
