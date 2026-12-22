@@ -99,14 +99,15 @@
   .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin:10px 12px 0}
   .grid span{aspect-ratio:1;border-radius:6px}
   .float{position:absolute;background:#fff;border:1px solid var(--line);border-radius:16px;padding:9px 12px;font-size:13px;font-weight:700;box-shadow:0 10px 24px rgba(120,70,90,.10);white-space:nowrap}
-  .float.f1{left:-6%;top:16%}
-  .float.f2{right:-4%;top:36%}
-  .float.f3{left:-2%;top:53%}
-  .hs{position:absolute;height:auto;pointer-events:none;animation:hs 4.5s ease-in-out infinite}
-  .hs.h0s{display:none}.hs.h1s,.hs.h2s{width:150px;bottom:1%}.hs.h1s{right:-6%;rotate:5deg}.hs.h2s{left:-6%;rotate:-5deg;animation-delay:-2.2s}
+  .float.f1{left:-6%;top:22%}
+  .float.f2{right:-4%;top:52%}
+  .float.f3{left:2%;bottom:10%}
+  .h1row{display:flex;align-items:center;gap:clamp(4px,1vw,14px);margin:0 0 18px}.h1row h1{margin:0;flex:none}
+  .hs{flex:0 1 auto;min-width:0;width:clamp(96px,11.5vw,148px);height:auto;pointer-events:none;animation:hs 4.5s ease-in-out infinite}
+  .hs.l{order:1;margin-left:clamp(4px,1.6vw,24px);rotate:-5deg;animation-delay:-2.2s}.hs.r{order:2;rotate:5deg}
   @keyframes hs{50%{transform:translateY(-8px)}}
   @media (prefers-reduced-motion:reduce){.hs{animation:none}}
-  @media (max-width:860px){.hero .wrap>div:first-child{position:relative}html.is-pc .stores{margin-left:auto;margin-right:auto}.hs.h0s{display:block;width:clamp(78px,24vw,96px);right:max(-4px,calc(50% - 190px));top:36px;rotate:7deg}.hs.h0s.l{right:auto;left:max(-4px,calc(50% - 190px));rotate:-7deg;animation-delay:-2.2s}.hs.h1s,.hs.h2s{display:none}.float.f1{top:22%}.float.f2{top:52%}.float.f3{left:2%;top:auto;bottom:10%}}
+  @media (max-width:860px){html.is-pc .stores{margin-left:auto;margin-right:auto}.h1row{justify-content:center;gap:clamp(8px,3.4vw,18px)}.hs{width:clamp(72px,22vw,96px)}.hs.l{order:-1;margin:0}}
   .float small{display:block;font-weight:500;color:var(--dim);font-size:11px}
 
   /* 기능 */
@@ -273,7 +274,7 @@
     <div class="wrap">
       <div>
         <span class="eyebrow">👶 지아 아빠가 만든 우리 가족만의 육아 SNS</span>
-        <img class="hs h0s l" src="/stickers/124.webp" width="340" height="340" alt=""><img class="hs h0s" src="/stickers/101.webp" width="340" height="340" alt=""><h1><em>지</em>금, 우리<br><em>아</em>이는?</h1>
+        <div class="h1row"><img class="hs l" src="/stickers/124.webp" width="340" height="340" alt=""><h1><em>지</em>금, 우리<br><em>아</em>이는?</h1><img class="hs r" src="/stickers/101.webp" width="340" height="340" alt=""></div>
         <p class="lead">지금 우리 아이가 뭘 하는지,<br class="m-br"> 가족 모두가 궁금하잖아요.<br>사진·영상, 수유·수면 기록, 가족 대화까지<br>우리 가족끼리만 나누는 육아 SNS, <b class="gia-w">Gia</b>예요.</p>
         <div class="stores" id="download">
           <a class="store" href="https://play.google.com/store/apps/details?id=com.giafamily.gia" target="_blank" rel="noopener">
@@ -294,8 +295,6 @@
         <div class="float f1">🍼 모유수유 기록<small>엄마 · 방금 전</small></div>
         <div class="float f2">💬 외할머니<small>"너무 귀엽다 💕"</small></div>
         <div class="float f3">💉 B형간염 2차<small>내일 · 알림 받기</small></div>
-        <img class="hs h1s" src="/stickers/101.webp" width="340" height="340" alt="">
-        <img class="hs h2s" src="/stickers/124.webp" width="340" height="340" alt="">
       </div>
     </div>
   </div>
