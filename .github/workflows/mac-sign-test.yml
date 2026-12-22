@@ -21,11 +21,11 @@ jobs:
           n A-init "$( (keychain initialize && keychain add-certificates --certificate t.p12 --certificate-password pw) 2>&1 | tail -3)"
           n A-ident "$(security find-identity 2>&1 | tail -3)"
           H=$(security find-identity | grep "Developer Installer" | head -1 | awk '{print $2}')
-          n RESULT_A "$(productbuild --sign "$H" --component root/T.app /Applications a.pkg 2>&1 | tail -4; echo "exit=${PIPESTATUS[0]}"; ls a.pkg 2>&1)"
+          n RESULT_A "$(perl -e 'alarm 45; exec @ARGV' productbuild --sign "$H" --component root/T.app /Applications a.pkg 2>&1 | tail -4; echo "exit=${PIPESTATUS[0]}"; ls a.pkg 2>&1)"
           n A-del "$(security delete-keychain "$(security default-keychain | tr -d '" ')" 2>&1; security find-identity | grep -c Installer)"
           n B-init "$( (keychain initialize && keychain add-certificates --certificate t.p12 --certificate-password pw --allow-all-applications) 2>&1 | tail -3)"
           n B-part "$(security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "" "$(security default-keychain | tr -d '" ')" 2>&1 | tail -2; echo "exit=${PIPESTATUS[0]}")"
           H=$(security find-identity | grep "Developer Installer" | head -1 | awk '{print $2}')
-          n RESULT_B "$(productbuild --sign "$H" --component root/T.app /Applications b.pkg 2>&1 | tail -4; echo "exit=${PIPESTATUS[0]}"; ls b.pkg 2>&1)"
-          n B2-noA "$(security delete-keychain "$(security default-keychain | tr -d '" ')" 2>&1; keychain initialize >/dev/null 2>&1; keychain add-certificates --certificate t.p12 --certificate-password pw >/dev/null 2>&1; security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "" "$(security default-keychain | tr -d '" ')" >/dev/null 2>&1; productbuild --sign "$H" --component root/T.app /Applications c.pkg 2>&1 | tail -3; echo "exit=${PIPESTATUS[0]}")"
+          n RESULT_B "$(perl -e 'alarm 45; exec @ARGV' productbuild --sign "$H" --component root/T.app /Applications b.pkg 2>&1 | tail -4; echo "exit=${PIPESTATUS[0]}"; ls b.pkg 2>&1)"
+          n B2-noA "$(security delete-keychain "$(security default-keychain | tr -d '" ')" 2>&1; keychain initialize >/dev/null 2>&1; keychain add-certificates --certificate t.p12 --certificate-password pw >/dev/null 2>&1; security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "" "$(security default-keychain | tr -d '" ')" >/dev/null 2>&1; perl -e 'alarm 45; exec @ARGV' productbuild --sign "$H" --component root/T.app /Applications c.pkg 2>&1 | tail -3; echo "exit=${PIPESTATUS[0]}")"
           n B-sig "$(pkgutil --check-signature b.pkg 2>&1 | head -6)"
