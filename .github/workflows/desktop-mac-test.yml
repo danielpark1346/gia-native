@@ -1,0 +1,32 @@
+name: Gia Mac 앱 시험 (서명 없이 켜지는지만 확인)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['desktop/**', '.github/workflows/desktop-mac-test.yml']
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund && npm install --no-audit --no-fund -D electron@45 electron-builder@26
+      - run: npx electron-builder --mac dir --universal --publish never -c.mac.identity=null -c.appId=com.giafamily.gia
+      - name: 켜 보기 (샌드박스 권한까지 넣어서)
+        run: |
+          APP=$(find dist -name "Gia.app" -maxdepth 3 | head -1); echo "$APP"
+          lipo -archs "$APP/Contents/MacOS/Gia"
+          codesign --force --deep -s - "$APP"
+          plutil -p "$APP/Contents/Info.plist" | grep -E "Identifier|Version|Category|Encryption"
+          "$APP/Contents/MacOS/Gia" --remote-debugging-port=9333 > app.log 2>&1 &
+          PID=$!; sleep 25
+          kill -0 $PID && echo "RUNNING"
+          curl -s localhost:9333/json | tee pages.json
+          grep -q "giafamilysns.com/app" pages.json
+          grep -iE "error|exception" app.log | head -10 || true

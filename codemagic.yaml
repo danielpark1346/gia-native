@@ -269,3 +269,53 @@ workflows:
       app_store_connect:
         auth: integration
         submit_to_testflight: true
+
+  # Mac 앱 (Mac App Store). 사전 준비: App Store Connect의 Gia 앱에 'macOS' 플랫폼 추가. 서명은 아이폰과 같은 키(gia_asc, ios_cert) 사용
+  mac-release:
+    name: Gia Mac (App Store)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: gia_asc
+    environment:
+      groups:
+        - ios_cert
+      vars:
+        BUNDLE_ID: "com.giafamily.gia"   # 아이폰 앱과 같은 앱으로 묶임
+      node: 22
+      xcode: latest
+    scripts:
+      - name: npm install
+        script: cd desktop && npm install --no-audit --no-fund && npm install --no-audit --no-fund -D electron@45 electron-builder@26
+      - name: "서명 준비 (Mac 배포 인증서 · 설치파일 인증서 · 프로파일)"
+        script: |
+          set -e
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" --platform MAC_OS --type MAC_APP_STORE --certificate-key=@env:CERTIFICATE_PRIVATE_KEY --create
+          app-store-connect certificates list --type MAC_INSTALLER_DISTRIBUTION --certificate-key=@env:CERTIFICATE_PRIVATE_KEY --save || true
+          ls "$HOME/Library/MobileDevice/Certificates"
+          keychain add-certificates
+          if ! security find-identity -v | grep -q "Mac Developer Installer"; then
+            app-store-connect certificates create --type MAC_INSTALLER_DISTRIBUTION --certificate-key=@env:CERTIFICATE_PRIVATE_KEY --save
+            keychain add-certificates
+          fi
+          security find-identity -v
+          P=$(find "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" -name "*.provisionprofile" 2>/dev/null | head -1)
+          test -n "$P" || { echo "Mac 프로파일을 못 찾음 → 중단"; exit 1; }
+          cp "$P" desktop/build/embedded.provisionprofile
+      - name: "굽기 (.pkg · 애플칩+인텔 공용)"
+        script: cd desktop && npx electron-builder --mac mas --universal --publish never -c.appId="$BUNDLE_ID" -c.buildVersion="$BUILD_NUMBER"
+      - name: 확인
+        script: |
+          set -e
+          cd desktop/dist
+          APP=$(find . -name "Gia.app" -path "*universal*" | head -1)
+          codesign --verify --deep --strict --verbose=1 "$APP"
+          codesign -d --entitlements - "$APP" | head -40
+          lipo -archs "$APP/Contents/MacOS/Gia"
+          pkgutil --check-signature *.pkg
+    artifacts:
+      - desktop/dist/*.pkg
+    publishing:
+      app_store_connect:
+        auth: integration

@@ -20,7 +20,9 @@
       "popup.html",
       "offline.html",
       "icon.png",
-      "tray.png"
+      "tray.png",
+      "trayTemplate.png",
+      "trayTemplate@2x.png"
     ],
     "win": {
       "target": [
@@ -56,6 +58,29 @@
         "ko-KR"
       ],
       "showNameOnTiles": false
+    },
+    "mac": {
+      "category": "public.app-category.social-networking",
+      "icon": "build/mac-icon.png",
+      "target": [
+        "mas"
+      ],
+      "extendInfo": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleDevelopmentRegion": "ko",
+        "CFBundleLocalizations": [
+          "ko"
+        ],
+        "NSCameraUsageDescription": "아기 사진·영상을 촬영해 가족과 공유하기 위해 카메라를 사용해요.",
+        "NSMicrophoneUsageDescription": "동영상을 촬영할 때 소리를 함께 녹음하기 위해 사용해요."
+      }
+    },
+    "mas": {
+      "entitlements": "build/entitlements.mas.plist",
+      "entitlementsInherit": "build/entitlements.mas.inherit.plist",
+      "provisioningProfile": "build/embedded.provisionprofile",
+      "hardenedRuntime": false,
+      "artifactName": "Gia-Mac-${version}.${ext}"
     }
   },
   "devDependencies": {
