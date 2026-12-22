@@ -44,7 +44,7 @@ async function checkPendingInvites() {   // 내 번호로 온, 아직 수락 안
     return openReactSheet('pendingInvite', { key: inv.family_id, fname, role: roleTxt, count: list.length }, {
       accept: async () => { const { error } = await DB.rpc.acceptInvite({ p_family_id: inv.family_id });
         if (error) return toast(error.message.includes('not_invited') ? '초대가 만료됐어요' : error.message);
-        closeModal(); setActiveFam(inv.family_id); LS.set('jia_familyId', inv.family_id); toast(`${fname}네 가족에 들어왔어요 ✨`); setTimeout(() => location.reload(), 600); },
+        closeModal(); try { localStorage.removeItem('jia_babyId'); } catch (_) {} setActiveFam(inv.family_id); toast(`${fname}네 가족에 들어왔어요 ✨`); setTimeout(() => location.reload(), 600); },
       decline: async () => { if (!confirm(`${fname}네 가족 초대를 거절할까요?`)) return;
         await DB.rpc.declineInvite({ p_family_id: inv.family_id }); closeModal(); toast('초대를 거절했어요'); setTimeout(checkPendingInvites, 500); } });
   } catch (_) {}
@@ -115,7 +115,7 @@ async function openGodFamilies() {
       toast('가족으로 이동 중…', 1200); setTimeout(() => location.reload(), 500); } });
 }
 // 가족 데이터(회원·가족·아기·차단)는 web-react/src/data/familyData.js 가 맡음
-function FAMILY_DATA() { return FAMILY_DATA.v || (FAMILY_DATA.v = GiaReact.familyData.createFamilyData({ db: DB, st: S, sign: signUrls })); }
+function FAMILY_DATA() { return FAMILY_DATA.v || (FAMILY_DATA.v = GiaReact.familyData.createFamilyData({ db: DB, st: S, sign: ps => signUrls(ps, VFAM || undefined) })); }
 function loadMembers() { return FAMILY_DATA().loadMembers(); }
 // ===== 신고 · 차단 (UGC 안전장치) =====
 function loadBlocks() { return FAMILY_DATA().loadBlocks(); }

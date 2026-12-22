@@ -136,6 +136,9 @@ const SCREEN_ACT = {
  * ========================================================= */
 // ===== 활성 가족(멀티 가족 소속) =====
 let ACTIVE_FAM = localStorage.getItem('jia_familyId') || '';
+/* 다른 스페이스의 방을 열어 둔 동안(VFAM) 그 스페이스로 보내야 하는 요청 = 대화 관련만. 나머지(게시물·기록·일정 등)는 항상 지금 스페이스로
+   (예전엔 전부 VFAM으로 나가서, PC에서 옆에 다른 집 방을 띄운 채 올린 글이 그 집으로 갈 수 있었음) */
+const CHAT_REQ = /\/rest\/v1\/(?:(?:messages|message_reactions|msg_votes|chat_reads|chat_rooms|chat_room_members|chat_state|family_room_out|side_room_out|members)(?:\?|$)|rpc\/(?:msgs_\w+|chat_answer|my_chat_consents|my_room_spaces|uid_phone_map|create_room|add_room_members|clear_chat|family_room_\w+|side_room_set|leave_room|remove_room_member|rename_room|room_\w+)(?:\?|$))/;
 let VFAM = null, XSAVE = null;   // 다른 스페이스 방을 내 스페이스 유지한 채 열 때 임시 뷰 가족
 let MY_UID = '';
 /* 앱 시작 실패 화면: 라이브러리를 못 불러왔거나 서버에 연결이 안 될 때 로그인 화면 대신 "다시 시도"를 보여줌 */
@@ -613,7 +616,16 @@ if (window.visualViewport && false) {   // React는 Frame.jsx AppEnv가 처리
 const IS_NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 setInterval(() => { if (!document.hidden && S.chatView === 'room' && Object.keys(S.typing[S.room] || {}).length) renderTyping(); }, 1500);
 
+/* PC(대화가 옆에 항상 보임): 다른 스페이스 방을 연 채 앨범·기록 쪽을 누르면 먼저 우리 스페이스로 돌아옴
+   (그 방의 '나'는 권한이 달라서, 그대로 두면 부모 메뉴나 공개 범위가 그 집 기준으로 계산됨) */
+document.addEventListener('pointerdown', e => {
+  if (!VFAM || !matchMedia('(min-width:901px)').matches) return;
+  const t = e.target; if (!t || !t.closest || t.closest('#aside, #modal, #sheet, [role=dialog]')) return;
+  if (!t.closest('#s-app')) return;
+  restoreVFAM(); S.chatView = 'inbox'; applyRoleUI(); renderHeader(); renderChatAll(); loadHomeBundle();
+}, true);
 document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && S.me && started && VFAM) { _vfamNow(); consumePendingNav(); }   /* 다른 스페이스 방을 연 채 돌아옴 */
   if (document.visibilityState === 'visible' && S.me && started && !VFAM) { loadMessages(); reloadPosts(); reloadLogs(); renderFeedStatus(); markRead(); clearSeenNotis(); touchSeen(); consumePendingNav(); renderBell(); refreshSections(); }
 });
 // 알림 복귀를 더 확실히: 포커스·bfcache 복원 때도 저장된 이동 목표 확인 (안드로이드 대비)

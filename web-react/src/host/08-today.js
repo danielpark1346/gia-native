@@ -180,6 +180,9 @@ function logModalR(l, edit, k, K, defStart) {
     who: (mx, sd) => mx === -1 ? '나만 볼 수 있어요. 다른 가족에게는 보이지 않아요.' : `볼 수 있는 가족: ${whoCanSee(mx, sd).join(', ')}`,
     save: async f => {
       const st = fromLocalInput(f.start);
+      if (!okDate(st)) return '시작 시간을 확인해 주세요.';
+      if (f.end && !okDate(fromLocalInput(f.end))) return '끝난 시간을 확인해 주세요.';
+      if (!(+f.dur >= 0 && +f.dur <= 1440)) f = { ...f, dur: '' };
       const row = { kind: k, started_at: st.toISOString(), memo: (f.memo || '').trim() || null };
       if (feedAll) { row.max_chon = 99; row.vis_side = null; }
       else { row.max_chon = f.vis.max_chon; row.vis_side = f.vis.vis_side; const vKey = logVisKey(k); LS.set(vKey, row.max_chon); LS.set(vKey + '_side', f.vis.vis_side); }

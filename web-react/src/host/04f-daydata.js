@@ -41,6 +41,8 @@ function petState() {
 /* 캘린더 (일정·할 일·건강 기록) */
 function toLocalInput(t) { const d = _k(t); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}T${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`; }
 // (← 09-calendar.js)
+// 비어 있거나 말이 안 되는 날짜(예: 20262년)인지 — 저장 전에 확인
+const okDate = d => { const y = d && +d ? d.getFullYear() : 0; return y >= 1950 && y <= 2100; };
 function fromLocalInput(v) {
     return new Date((String(v).length <= 16 ? v + ':00' : v) + '+09:00');
 } // datetime-local(사용자가 KST로 입력) → 시각

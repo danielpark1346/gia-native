@@ -1,6 +1,6 @@
 // 지아 앨범 서비스 워커 — 앱 화면 캐시(오프라인) + 푸시 알림
-const VERSION = 'gia-v433';   // release.sh가 채움
-const SHELL = ['./','./index.html','./react/gia-react.js?v=gia-v433','./host.js?v=gia-v433','./host/album.js?v=gia-v433','./host/cal.js?v=gia-v433','./host/chat.js?v=gia-v433','./host/today.js?v=gia-v433','./react/chunks/Calendar-BxuufCl-.js','./react/chunks/Chat-BDGBvtPC.js','./react/chunks/ChatSheets-ClClKjbw.js','./react/chunks/FeedTab-DcQ1W6_p.js','./react/chunks/PhotoEditor-Z4s9E6PB.js','./react/chunks/Settings-Dqmz9B7f.js','./react/chunks/Story-xxnKiBpo.js','./react/chunks/StoryViewer-C-V-VqIh.js','./react/chunks/Today-D25EQUKK.js','./react/chunks/Upload-DHwiDHQ5.js','./react/chunks/VideoTrimmer-k5Wx0gR9.js','./react/chunks/core-ClCcCOrG.js','./vendor/supabase-2.120.1.js','./vendor/tus-4.3.1.min.js','./manifest.json','./icons/gia-192.png','./icons/gia-512.png'];   // release.sh가 채움: 앱 파일 전부(화면별 묶음 포함) — 오프라인에서도 안 열어본 화면이 뜨게   // React 화면 파일도 함께 (index.html의 ?v=와 같게)
+const VERSION = 'gia-v434';   // release.sh가 채움
+const SHELL = ['./','./index.html','./react/gia-react.js?v=gia-v434','./host.js?v=gia-v434','./host/album.js?v=gia-v434','./host/cal.js?v=gia-v434','./host/chat.js?v=gia-v434','./host/today.js?v=gia-v434','./react/chunks/Calendar-DwPYb2q1.js','./react/chunks/Chat-BD-bkVTO.js','./react/chunks/ChatSheets-Cwpmib7a.js','./react/chunks/FeedTab-CzwZRzyn.js','./react/chunks/PhotoEditor-6FsTBlM_.js','./react/chunks/Settings-DOePNXgm.js','./react/chunks/Story-c_NyVAub.js','./react/chunks/StoryViewer-DDhhnM2L.js','./react/chunks/Today-CcRoB9Ie.js','./react/chunks/Upload-7KNw2KZW.js','./react/chunks/VideoTrimmer-DFRIpbNk.js','./react/chunks/core-YzJFY6vf.js','./vendor/supabase-2.120.1.js','./vendor/tus-4.3.1.min.js','./manifest.json','./icons/gia-192.png','./icons/gia-512.png'];   // release.sh가 채움: 앱 파일 전부(화면별 묶음 포함) — 오프라인에서도 안 열어본 화면이 뜨게   // React 화면 파일도 함께 (index.html의 ?v=와 같게)
 const VAPID_PUBLIC = 'BDeGadkhm587baex4vs8JORBE9keKFiwt4w9mu5Ixx9dqLqO3T_4pFuf8SW_SOrxFjRWyX1S4Dk08Fhh5r8XF9c';
 const ROTATE_URL = 'https://xrnlmqfcojiupshfuhdc.supabase.co/functions/v1/rotate-sub';
 function b64u8(b) { const pad = '='.repeat((4 - b.length % 4) % 4); const s = (b + pad).replace(/-/g, '+').replace(/_/g, '/'); const raw = atob(s); const u = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) u[i] = raw.charCodeAt(i); return u; }
@@ -104,7 +104,7 @@ self.addEventListener('push', e => {
       await self.registration.showNotification(d.title || 'Gia', {
         body, tag: d.tag || undefined, renotify: !!d.tag,
         icon: 'icons/gia-192.png', badge: 'icons/gia-badge.png', vibrate: [120, 60, 120],
-        data: { url: d.url || './', room: d.room || '', target: d.target || '', count },
+        data: { url: d.url || './', room: d.room || '', target: d.target || '', fam: d.fam || '', count },
       });
     }
     await syncBadge();
@@ -130,7 +130,7 @@ self.addEventListener('notificationclick', e => {
   e.notification.close();
   const data = e.notification.data || {};
   const url = data.url || './';
-  const tab = (url.split('#')[1] || '').trim(), room = data.room || '', target = data.target || '';
+  const tab = (url.split('#')[1] || '').trim(), room = data.room || '', target = data.target || '', fam = data.fam || '';
   const base = url.split('#')[0];
   let openUrl = url;
   if (room) openUrl = base + '#room=' + encodeURIComponent(room);
@@ -139,15 +139,16 @@ self.addEventListener('notificationclick', e => {
   else if (target.startsWith('log-')) openUrl = base + '#log=' + encodeURIComponent(target.slice(4));
   else if (target.startsWith('cal-')) openUrl = base + '#calev=' + encodeURIComponent(target.slice(4));
   else if (target) openUrl = base + '#' + encodeURIComponent(target);
+  if (fam && (room || /^(post|cmt|log|cal)-/.test(target))) openUrl += '&fam=' + encodeURIComponent(fam);
   // 단일 waitUntil — 앱 열기(openWindow)를 반드시 보장 (종류 상관없이 동일 동작)
   e.waitUntil((async () => {
-    await setPendingNav({ tab, room, target });   // 부팅/복귀 때 읽어서 이동 (해시 유실·타이밍 대비)
+    await setPendingNav({ tab, room, target, fam });   // 부팅/복귀 때 읽어서 이동 (해시 유실·타이밍 대비)
     try {
       const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
       // 활성 창 우선 → 없으면 아무 창. 열린 창이 있으면 포커스+이동, 없으면 새 창
       const client = list.find(c => c.focused) || list.find(c => c.visibilityState === 'visible') || list[0];
       if (client) {
-        try { client.postMessage({ tab, room, target }); } catch (_) {}
+        try { client.postMessage({ tab, room, target, fam }); } catch (_) {}
         try { if ('navigate' in client) await client.navigate(openUrl); } catch (_) {}   // 해시 변경으로 이동 보장
         if ('focus' in client) { try { await client.focus(); return; } catch (_) {} }   // focus 실패하면 아래 openWindow로
       }

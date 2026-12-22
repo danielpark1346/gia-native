@@ -115,330 +115,363 @@ dev-M DIFF 1325 1343
 errors SAME | ["Cannot set properties of null (setting 'msg_votes')"] | 
 log same: False
  = == newchat
- = == nc-search
- = == nc-pick2
- = == nc-go
- = rpc:create_room:{"p_name":"","p_phones":["01033334444","01055556666"]}
- = loadRooms
- = openRoom:[null]
- = toast:단체방을 만들었어요
- = == newchat-pre
- = == nc-go1
- = == inv-fam
- = == inv-fam-go
- = rpc:family_room_add:{"p_phones":["01033334444"]}
- = loadRooms
- = toast:1명을 초대했어요
- = == inv-room
- = == inv-room-pick
- = == inv-room-go
- = rpc:add_room_members:{"p_room":"r:x","p_phones":["01055556666"]}
- = loadRooms
- = toast:1명을 초대했어요
- = == poll
- = from:messages
- = messages.insert([{"kind":"poll","body":"","room":"r:x","poll":{"q":"주말에 뭐 할까?","multi":true,"opt)
- = messages.insert.select([])
- = messages.insert.select.single([])
- = == poll-voters
- = == noti-set
- = == noti-tog
- = setPref:msgfalse
- = toast:메시지 알림 끔
- = == noti-tog-fail
- = setPref:newsfalse
- = toast:알림이 허용되지 않았어요
- = == noti-inbox
- = == ni-x
- = markRoomRead:["family"]
- = == ni-open
- = readOneNoti:[7]
- = navTarget:[{"tab":"album","room":"","target":"p1"}]
- = == ni2
- = == ni-clear
- = markRoomRead:["family"]
- = clearAll:[]
- = == ua
- = == ua-rep
- = reportUser:["01055556666","외할머니"]
- = == report
- = == rep-pick
- = rpc:report_content:{"p_type":"post","p_id":"p1","p_target_phone":"01055556666","p_reason":"스팸·도배","p_family_id":null}
- = toast:신고가 접수됐어요. 24시간 내 검토할게요.,3500
- = == rename
- = rpc:set_nickname:{"p_nickname":"지아아빠"}
- = toast:이름을 바꿨어요
- = == avatar
- = == av-back
- = openProfile:["u-me"]
- = == cvis
- = == cvis-ok
+ ≠ == nc-search
+     rpc:my_space_people:{}
+ ≠ == nc-pick2
+     == nc-search
+ ≠ == nc-go
+     == nc-pick2
+ ≠ rpc:create_room:{"p_name":"","p_phones":["01033334444","01055556666"]}
+     == nc-go
+ ≠ loadRooms
+     rpc:create_room:{"p_name":"","p_phones":["01033334444","01055556666"]}
+ ≠ openRoom:[null]
+     loadRooms
+ ≠ toast:단체방을 만들었어요
+     openRoom:[null]
+ ≠ == newchat-pre
+     toast:단체방을 만들었어요
+ ≠ == nc-go1
+     == newchat-pre
+ ≠ == inv-fam
+     rpc:my_space_people:{}
+ ≠ == inv-fam-go
+     == nc-go1
+ ≠ rpc:family_room_add:{"p_phones":["01033334444"]}
+     == inv-fam
+ ≠ loadRooms
+     == inv-fam-go
+ ≠ toast:1명을 초대했어요
+     rpc:family_room_add:{"p_phones":["01033334444"]}
+ ≠ == inv-room
+     loadRooms
+ ≠ == inv-room-pick
+     toast:1명을 초대했어요
+ ≠ == inv-room-go
+     == inv-room
+ ≠ rpc:add_room_members:{"p_room":"r:x","p_phones":["01055556666"]}
+     == inv-room-pick
+ ≠ loadRooms
+     == inv-room-go
+ ≠ toast:1명을 초대했어요
+     rpc:add_room_members:{"p_room":"r:x","p_phones":["01055556666"]}
+ ≠ == poll
+     loadRooms
+ ≠ from:messages
+     toast:1명을 초대했어요
+ ≠ messages.insert([{"kind":"poll","body":"","room":"r:x","poll":{"q":"주말에 뭐 할까?","multi":true,"opt)
+     == poll
+ ≠ messages.insert.select([])
+     from:messages
+ ≠ messages.insert.select.single([])
+     messages.insert([{"kind":"poll","body":"","room":"r:x","poll":{"q":"주말에 뭐 할까?","multi":true,"opt)
+ ≠ == poll-voters
+     messages.insert.select([])
+ ≠ == noti-set
+     messages.insert.select.single([])
+ ≠ == noti-tog
+     == poll-voters
+ ≠ setPref:msgfalse
+     == noti-set
+ ≠ toast:메시지 알림 끔
+     == noti-tog
+ ≠ == noti-tog-fail
+     setPref:msgfalse
+ ≠ setPref:newsfalse
+     toast:메시지 알림 끔
+ ≠ toast:알림이 허용되지 않았어요
+     == noti-tog-fail
+ ≠ == noti-inbox
+     setPref:newsfalse
+ ≠ == ni-x
+     toast:알림이 허용되지 않았어요
+ ≠ markRoomRead:["family"]
+     == noti-inbox
+ ≠ == ni-open
+     == ni-x
+ ≠ readOneNoti:[7]
+     markRoomRead:["family"]
+ ≠ navTarget:[{"tab":"album","room":"","target":"p1"}]
+     == ni-open
+ ≠ == ni2
+     readOneNoti:[7]
+ ≠ == ni-clear
+     navTarget:[{"tab":"album","room":"","target":"p1","fam":""}]
+ ≠ markRoomRead:["family"]
+     == ni2
+ ≠ clearAll:[]
+     == ni-clear
+ ≠ == ua
+     markRoomRead:["family"]
+ ≠ == ua-rep
+     clearAll:[]
+ ≠ reportUser:["01055556666","외할머니"]
+     == ua
+ ≠ == report
+     == ua-rep
+ ≠ == rep-pick
+     reportUser:["01055556666","외할머니"]
+ ≠ rpc:report_content:{"p_type":"post","p_id":"p1","p_target_phone":"01055556666","p_reason":"스팸·도배","p_family_id":null}
+     == report
+ ≠ toast:신고가 접수됐어요. 24시간 내 검토할게요.,3500
+     == rep-pick
+ ≠ == rename
+     rpc:report_content:{"p_type":"post","p_id":"p1","p_target_phone":"01055556666","p_reason":"스팸·도배","p_family_id":null}
+ ≠ rpc:set_nickname:{"p_nickname":"지아아빠"}
+     toast:신고가 접수됐어요. 24시간 내 검토할게요.,3500
+ ≠ toast:이름을 바꿨어요
+     == rename
+ ≠ == avatar
+     rpc:set_nickname:{"p_nickname":"지아아빠"}
+ ≠ == av-back
+     toast:이름을 바꿨어요
+ ≠ openProfile:["u-me"]
+     == avatar
+ ≠ == cvis
+     == av-back
+ ≠ == cvis-ok
+     openProfile:["u-me"]
  ≠ form:1M🔒 엄마쪽 가족
-     == gonggu
+     == cvis
  ≠ == gonggu
-     rpc:gonggu_track:{"p_item":null,"p_kind":"open","p_place":"story","p_family":"f1"}
+     == cvis-ok
  ≠ rpc:gonggu_track:{"p_item":null,"p_kind":"open","p_place":"story","p_family":"f1"}
-     == gg-buy
+     == gonggu
  ≠ == gg-buy
-     ggOpen:g2story
+     rpc:gonggu_track:{"p_item":null,"p_kind":"open","p_place":"story","p_family":"f1"}
  ≠ ggOpen:g2story
-     rpc:gonggu_track:{"p_item":"g1","p_kind":"view","p_place":"story","p_family":"f1"}
+     == gg-buy
  ≠ rpc:gonggu_track:{"p_item":"g1","p_kind":"view","p_place":"story","p_family":"f1"}
-     == join
+     ggOpen:g2story
  ≠ == join
-     rpc:join_by_code:{"p_phone":"01011112222","p_code":"BAD123"}
+     rpc:gonggu_track:{"p_item":"g1","p_kind":"view","p_place":"story","p_family":"f1"}
  ≠ rpc:join_by_code:{"p_phone":"01011112222","p_code":"BAD123"}
-     == ios
+     == join
  ≠ == ios
-     == push
+     rpc:join_by_code:{"p_phone":"01011112222","p_code":"BAD123"}
  ≠ == push
-     == push-later
+     == ios
  ≠ == push-later
-     == pending
+     == push
  ≠ == pending
-     rpc:my_pending_invites:{}
+     == push-later
  ≠ rpc:my_pending_invites:{}
-     rpc:decline_invite:{"p_family_id":"f9"}
+     == pending
  ≠ rpc:decline_invite:{"p_family_id":"f9"}
-     toast:초대를 거절했어요
- ≠ toast:초대를 거절했어요
      rpc:my_pending_invites:{}
+ ≠ toast:초대를 거절했어요
+     rpc:decline_invite:{"p_family_id":"f9"}
  ≠ rpc:my_pending_invites:{}
-     == visit
+     toast:초대를 거절했어요
  ≠ == visit
-     from:visit_log
+     rpc:my_pending_invites:{}
  ≠ from:visit_log
-     visit_log.select(["visited_at"])
+     == visit
  ≠ visit_log.select(["visited_at"])
-     visit_log.select.in(["user_id",["u-mom"]])
+     from:visit_log
  ≠ visit_log.select.in(["user_id",["u-mom"]])
-     visit_log.select.in.order(["visited_at",{"ascending":false}])
+     visit_log.select(["visited_at"])
  ≠ visit_log.select.in.order(["visited_at",{"ascending":false}])
-     visit_log.select.in.order.limit([120])
+     visit_log.select.in(["user_id",["u-mom"]])
  ≠ visit_log.select.in.order.limit([120])
-     == radio
+     visit_log.select.in.order(["visited_at",{"ascending":false}])
  ≠ == radio
-     == rd-fav
+     visit_log.select.in.order.limit([120])
  ≠ == rd-fav
-     toast:즐겨찾기에 담았어요 ⭐
+     == radio
  ≠ toast:즐겨찾기에 담았어요 ⭐
-     == rd-kr
+     == rd-fav
  ≠ == rd-kr
-     rb:bycountrycodeexact/KR?limit=12
+     toast:즐겨찾기에 담았어요 ⭐
  ≠ rb:bycountrycodeexact/KR?limit=12
-     == rd-del
+     == rd-kr
  ≠ == rd-del
-     toast:목록에서 삭제했어요
+     rb:bycountrycodeexact/KR?limit=12
  ≠ toast:목록에서 삭제했어요
-     == rd-favtab
+     == rd-del
  ≠ == rd-favtab
-     == rd-play
+     toast:목록에서 삭제했어요
  ≠ == rd-play
-     play:Radio Paradise · Mellow (잔잔)
+     == rd-favtab
  ≠ play:Radio Paradise · Mellow (잔잔)
-     == dev
+     == rd-play
  ≠ == dev
-     from:posts
+     play:Radio Paradise · Mellow (잔잔)
  ≠ from:posts
-     posts.select(["*, post_photos(*), post_likes(user_id), post_comments(count)"])
+     == dev
  ≠ posts.select(["*, post_photos(*), post_likes(user_id), post_comments(count)"])
-     posts.select.order(["created_at",{"ascending":false}])
+     from:posts
  ≠ posts.select.order(["created_at",{"ascending":false}])
-     posts.select.order.range([0,23])
+     posts.select(["*, post_photos(*), post_likes(user_id), post_comments(count)"])
  ≠ posts.select.order.range([0,23])
-     from:baby_logs
+     posts.select.order(["created_at",{"ascending":false}])
  ≠ from:baby_logs
-     baby_logs.select(["*"])
+     posts.select.order.range([0,23])
  ≠ baby_logs.select(["*"])
-     baby_logs.select.gte(["started_at","2026-12-20T15:00:00.000Z"])
- ≠ baby_logs.select.gte(["started_at","2026-12-20T15:00:00.000Z"])
-     baby_logs.select.gte.lt(["started_at","2026-12-21T15:00:00.000Z"])
- ≠ baby_logs.select.gte.lt(["started_at","2026-12-21T15:00:00.000Z"])
-     baby_logs.select.gte.lt.order(["started_at"])
+     from:baby_logs
+ ≠ baby_logs.select.gte(["started_at","2026-12-21T15:00:00.000Z"])
+     baby_logs.select(["*"])
+ ≠ baby_logs.select.gte.lt(["started_at","2026-12-22T15:00:00.000Z"])
+     baby_logs.select.gte(["started_at","2026-12-21T15:00:00.000Z"])
  ≠ baby_logs.select.gte.lt.order(["started_at"])
-     baby_logs.select.gte.lt.order.eq(["baby_id","b1"])
+     baby_logs.select.gte.lt(["started_at","2026-12-22T15:00:00.000Z"])
  ≠ baby_logs.select.gte.lt.order.eq(["baby_id","b1"])
-     from:baby_logs
+     baby_logs.select.gte.lt.order(["started_at"])
  ≠ from:baby_logs
-     baby_logs.select(["*"])
+     baby_logs.select.gte.lt.order.eq(["baby_id","b1"])
  ≠ baby_logs.select(["*"])
-     baby_logs.select.in(["kind",["breast","formula","pumped"]])
+     from:baby_logs
  ≠ baby_logs.select.in(["kind",["breast","formula","pumped"]])
-     baby_logs.select.in.order(["started_at",{"ascending":false}])
+     baby_logs.select(["*"])
  ≠ baby_logs.select.in.order(["started_at",{"ascending":false}])
-     baby_logs.select.in.order.limit([40])
- ≠ baby_logs.select.in.order.limit([40])
-     baby_logs.select.in.order.limit.eq(["baby_id","b1"])
- ≠ baby_logs.select.in.order.limit.eq(["baby_id","b1"])
-     from:baby_events
- ≠ from:baby_events
-     baby_events.select(["*"])
- ≠ baby_events.select(["*"])
-     baby_events.select.order(["starts_at"])
- ≠ baby_events.select.order(["starts_at"])
-     from:baby_growth
- ≠ from:baby_growth
-     baby_growth.select(["*"])
- ≠ baby_growth.select(["*"])
-     baby_growth.select.order(["measured_on",{"ascending":false}])
- ≠ baby_growth.select.order(["measured_on",{"ascending":false}])
-     baby_growth.select.order.order(["created_at",{"ascending":false}])
- ≠ baby_growth.select.order.order(["created_at",{"ascending":false}])
-     baby_growth.select.order.order.limit([60])
- ≠ baby_growth.select.order.order.limit([60])
-     baby_growth.select.order.order.limit.eq(["baby_id","b1"])
- ≠ baby_growth.select.order.order.limit.eq(["baby_id","b1"])
-     from:baby_logs
- ≠ from:post_comments
-     baby_logs.select(["*"])
- ≠ post_comments.select(["created_by"])
      baby_logs.select.in(["kind",["breast","formula","pumped"]])
+ ≠ baby_logs.select.in.order.limit([40])
+     baby_logs.select.in.order(["started_at",{"ascending":false}])
+ ≠ baby_logs.select.in.order.limit.eq(["baby_id","b1"])
+     baby_logs.select.in.order.limit([40])
+ ≠ from:baby_events
+     baby_logs.select.in.order.limit.eq(["baby_id","b1"])
+ ≠ baby_events.select(["*"])
+     from:baby_events
+ ≠ baby_events.select.order(["starts_at"])
+     baby_events.select(["*"])
+ ≠ from:baby_growth
+     baby_events.select.order(["starts_at"])
+ ≠ baby_growth.select(["*"])
+     from:baby_growth
+ ≠ baby_growth.select.order(["measured_on",{"ascending":false}])
+     baby_growth.select(["*"])
+ ≠ baby_growth.select.order.order(["created_at",{"ascending":false}])
+     baby_growth.select.order(["measured_on",{"ascending":false}])
+ ≠ baby_growth.select.order.order.limit([60])
+     baby_growth.select.order.order(["created_at",{"ascending":false}])
+ ≠ baby_growth.select.order.order.limit.eq(["baby_id","b1"])
+     baby_growth.select.order.order.limit([60])
+ ≠ from:post_comments
+     baby_growth.select.order.order.limit.eq(["baby_id","b1"])
+ ≠ post_comments.select(["created_by"])
+     from:baby_logs
  ≠ from:baby_logs
-     baby_logs.select.in.gte(["started_at","2026-12-14T15:00:00.000Z"])
+     baby_logs.select(["*"])
  ≠ baby_logs.select(["*"])
-     baby_logs.select.in.gte.lt(["started_at","2026-12-21T15:00:00.000Z"])
+     baby_logs.select.in(["kind",["breast","formula","pumped"]])
  ≠ baby_logs.select.in(["kind",["breast","formula","pumped"]])
+     baby_logs.select.in.gte(["started_at","2026-12-15T15:00:00.000Z"])
+ ≠ baby_logs.select.in.gte(["started_at","2026-12-15T15:00:00.000Z"])
+     baby_logs.select.in.gte.lt(["started_at","2026-12-22T15:00:00.000Z"])
+ ≠ baby_logs.select.in.gte.lt(["started_at","2026-12-22T15:00:00.000Z"])
      baby_logs.select.in.gte.lt.order(["started_at",{"ascending":false}])
- ≠ baby_logs.select.in.gte(["started_at","2026-12-14T15:00:00.000Z"])
-     baby_logs.select.in.gte.lt.order.eq(["baby_id","b1"])
- ≠ baby_logs.select.in.gte.lt(["started_at","2026-12-21T15:00:00.000Z"])
-     rpc:member_stats:{}
  ≠ baby_logs.select.in.gte.lt.order(["started_at",{"ascending":false}])
-     from:posts
- ≠ baby_logs.select.in.gte.lt.order.eq(["baby_id","b1"])
-     posts.select(["*, post_photos(*), post_likes(user_id), post_comments(count)"])
- ≠ from:posts
-     posts.select.order(["created_at",{"ascending":false}])
- ≠ posts.select(["*, post_photos(*), post_likes(user_id), post_comments(count)"])
-     posts.select.order.range([0,23])
- ≠ posts.select.order(["created_at",{"ascending":false}])
-     from:baby_logs
- ≠ posts.select.order.range([0,23])
-     baby_logs.select(["*"])
- ≠ from:baby_logs
-     baby_logs.select.gte(["started_at","2026-12-20T15:00:00.000Z"])
- ≠ baby_logs.select(["*"])
-     baby_logs.select.gte.lt(["started_at","2026-12-21T15:00:00.000Z"])
- ≠ baby_logs.select.gte(["started_at","2026-12-20T15:00:00.000Z"])
-     baby_logs.select.gte.lt.order(["started_at"])
- ≠ baby_logs.select.gte.lt(["started_at","2026-12-21T15:00:00.000Z"])
-     baby_logs.select.gte.lt.order.eq(["baby_id","b1"])
- ≠ baby_logs.select.gte.lt.order(["started_at"])
-     from:baby_logs
- ≠ baby_logs.select.gte.lt.order.eq(["baby_id","b1"])
-     baby_logs.select(["*"])
- ≠ from:baby_logs
-     baby_logs.select.in(["kind",["breast","formula","pumped"]])
- ≠ baby_logs.select(["*"])
-     baby_logs.select.in.order(["started_at",{"ascending":false}])
- ≠ baby_logs.select.in(["kind",["breast","formula","pumped"]])
-     baby_logs.select.in.order.limit([40])
- ≠ baby_logs.select.in.order(["started_at",{"ascending":false}])
-     baby_logs.select.in.order.limit.eq(["baby_id","b1"])
- ≠ baby_logs.select.in.order.limit([40])
-     from:baby_events
- ≠ baby_logs.select.in.order.limit.eq(["baby_id","b1"])
-     baby_events.select(["*"])
- ≠ from:baby_events
-     baby_events.select.order(["starts_at"])
- ≠ baby_events.select(["*"])
-     from:baby_growth
- ≠ baby_events.select.order(["starts_at"])
-     baby_growth.select(["*"])
- ≠ from:baby_growth
-     baby_growth.select.order(["measured_on",{"ascending":false}])
- ≠ baby_growth.select(["*"])
-     baby_growth.select.order.order(["created_at",{"ascending":false}])
- ≠ baby_growth.select.order(["measured_on",{"ascending":false}])
-     baby_growth.select.order.order.limit([60])
- ≠ baby_growth.select.order.order(["created_at",{"ascending":false}])
-     baby_growth.select.order.order.limit.eq(["baby_id","b1"])
- ≠ baby_growth.select.order.order.limit([60])
-     from:baby_logs
- ≠ baby_growth.select.order.order.limit.eq(["baby_id","b1"])
-     baby_logs.select(["*"])
- ≠ from:post_comments
-     baby_logs.select.in(["kind",["breast","formula","pumped"]])
- ≠ post_comments.select(["created_by"])
-     baby_logs.select.in.gte(["started_at","2026-12-14T15:00:00.000Z"])
- ≠ from:baby_logs
-     baby_logs.select.in.gte.lt(["started_at","2026-12-21T15:00:00.000Z"])
- ≠ baby_logs.select(["*"])
-     baby_logs.select.in.gte.lt.order(["started_at",{"ascending":false}])
- ≠ baby_logs.select.in(["kind",["breast","formula","pumped"]])
      baby_logs.select.in.gte.lt.order.eq(["baby_id","b1"])
- ≠ baby_logs.select.in.gte(["started_at","2026-12-14T15:00:00.000Z"])
+ ≠ baby_logs.select.in.gte.lt.order.eq(["baby_id","b1"])
      rpc:member_stats:{}
- ≠ baby_logs.select.in.gte.lt(["started_at","2026-12-21T15:00:00.000Z"])
-     from:posts
+ = from:posts
+ = posts.select(["*, post_photos(*), post_likes(user_id), post_comments(count)"])
+ = posts.select.order(["created_at",{"ascending":false}])
+ = posts.select.order.range([0,23])
+ = from:baby_logs
+ = baby_logs.select(["*"])
+ = baby_logs.select.gte(["started_at","2026-12-21T15:00:00.000Z"])
+ = baby_logs.select.gte.lt(["started_at","2026-12-22T15:00:00.000Z"])
+ = baby_logs.select.gte.lt.order(["started_at"])
+ = baby_logs.select.gte.lt.order.eq(["baby_id","b1"])
+ = from:baby_logs
+ = baby_logs.select(["*"])
+ = baby_logs.select.in(["kind",["breast","formula","pumped"]])
+ = baby_logs.select.in.order(["started_at",{"ascending":false}])
+ = baby_logs.select.in.order.limit([40])
+ = baby_logs.select.in.order.limit.eq(["baby_id","b1"])
+ = from:baby_events
+ = baby_events.select(["*"])
+ = baby_events.select.order(["starts_at"])
+ = from:baby_growth
+ = baby_growth.select(["*"])
+ = baby_growth.select.order(["measured_on",{"ascending":false}])
+ = baby_growth.select.order.order(["created_at",{"ascending":false}])
+ = baby_growth.select.order.order.limit([60])
+ = baby_growth.select.order.order.limit.eq(["baby_id","b1"])
+ ≠ from:post_comments
+     from:baby_logs
+ ≠ post_comments.select(["created_by"])
+     baby_logs.select(["*"])
+ ≠ from:baby_logs
+     baby_logs.select.in(["kind",["breast","formula","pumped"]])
+ ≠ baby_logs.select(["*"])
+     baby_logs.select.in.gte(["started_at","2026-12-15T15:00:00.000Z"])
+ ≠ baby_logs.select.in(["kind",["breast","formula","pumped"]])
+     baby_logs.select.in.gte.lt(["started_at","2026-12-22T15:00:00.000Z"])
+ ≠ baby_logs.select.in.gte(["started_at","2026-12-15T15:00:00.000Z"])
+     baby_logs.select.in.gte.lt.order(["started_at",{"ascending":false}])
+ ≠ baby_logs.select.in.gte.lt(["started_at","2026-12-22T15:00:00.000Z"])
+     baby_logs.select.in.gte.lt.order.eq(["baby_id","b1"])
  ≠ baby_logs.select.in.gte.lt.order(["started_at",{"ascending":false}])
-     posts.select(["*, post_photos(*), post_likes(user_id), post_comments(count)"])
- ≠ baby_logs.select.in.gte.lt.order.eq(["baby_id","b1"])
-     posts.select.order(["created_at",{"ascending":false}])
- ≠ from:posts
-     posts.select.order.range([0,23])
- ≠ posts.select(["*, post_photos(*), post_likes(user_id), post_comments(count)"])
-     from:baby_logs
- ≠ posts.select.order(["created_at",{"ascending":false}])
-     baby_logs.select(["*"])
- ≠ posts.select.order.range([0,23])
-     baby_logs.select.gte(["started_at","2026-12-20T15:00:00.000Z"])
- ≠ from:baby_logs
-     baby_logs.select.gte.lt(["started_at","2026-12-21T15:00:00.000Z"])
- ≠ baby_logs.select(["*"])
-     baby_logs.select.gte.lt.order(["started_at"])
- ≠ baby_logs.select.gte(["started_at","2026-12-20T15:00:00.000Z"])
-     baby_logs.select.gte.lt.order.eq(["baby_id","b1"])
- ≠ baby_logs.select.gte.lt(["started_at","2026-12-21T15:00:00.000Z"])
-     from:baby_logs
- ≠ baby_logs.select.gte.lt.order(["started_at"])
-     baby_logs.select(["*"])
- ≠ baby_logs.select.gte.lt.order.eq(["baby_id","b1"])
-     baby_logs.select.in(["kind",["breast","formula","pumped"]])
- ≠ from:baby_logs
-     baby_logs.select.in.order(["started_at",{"ascending":false}])
- ≠ baby_logs.select(["*"])
-     baby_logs.select.in.order.limit([40])
- ≠ baby_logs.select.in(["kind",["breast","formula","pumped"]])
-     baby_logs.select.in.order.limit.eq(["baby_id","b1"])
- ≠ baby_logs.select.in.order(["started_at",{"ascending":false}])
-     from:baby_events
- ≠ baby_logs.select.in.order.limit([40])
-     baby_events.select(["*"])
- ≠ baby_logs.select.in.order.limit.eq(["baby_id","b1"])
-     baby_events.select.order(["starts_at"])
- ≠ from:baby_events
-     from:baby_growth
- ≠ baby_events.select(["*"])
-     baby_growth.select(["*"])
- ≠ baby_events.select.order(["starts_at"])
-     baby_growth.select.order(["measured_on",{"ascending":false}])
- ≠ from:baby_growth
-     baby_growth.select.order.order(["created_at",{"ascending":false}])
- ≠ baby_growth.select(["*"])
-     baby_growth.select.order.order.limit([60])
- ≠ baby_growth.select.order(["measured_on",{"ascending":false}])
-     baby_growth.select.order.order.limit.eq(["baby_id","b1"])
- ≠ baby_growth.select.order.order(["created_at",{"ascending":false}])
-     from:baby_logs
- ≠ baby_growth.select.order.order.limit([60])
-     baby_logs.select(["*"])
- ≠ baby_growth.select.order.order.limit.eq(["baby_id","b1"])
-     baby_logs.select.in(["kind",["breast","formula","pumped"]])
- ≠ from:post_comments
-     baby_logs.select.in.gte(["started_at","2026-12-14T15:00:00.000Z"])
- ≠ post_comments.select(["created_by"])
-     baby_logs.select.in.gte.lt(["started_at","2026-12-21T15:00:00.000Z"])
- ≠ from:baby_logs
-     baby_logs.select.in.gte.lt.order(["started_at",{"ascending":false}])
- ≠ baby_logs.select(["*"])
-     baby_logs.select.in.gte.lt.order.eq(["baby_id","b1"])
- ≠ baby_logs.select.in(["kind",["breast","formula","pumped"]])
      rpc:member_stats:{}
- ≠ baby_logs.select.in.gte(["started_at","2026-12-14T15:00:00.000Z"])
-     ∅
- ≠ baby_logs.select.in.gte.lt(["started_at","2026-12-21T15:00:00.000Z"])
-     ∅
+ ≠ baby_logs.select.in.gte.lt.order.eq(["baby_id","b1"])
+     from:posts
+ ≠ from:posts
+     posts.select(["*, post_photos(*), post_likes(user_id), post_comments(count)"])
+ ≠ posts.select(["*, post_photos(*), post_likes(user_id), post_comments(count)"])
+     posts.select.order(["created_at",{"ascending":false}])
+ ≠ posts.select.order(["created_at",{"ascending":false}])
+     posts.select.order.range([0,23])
+ ≠ posts.select.order.range([0,23])
+     from:baby_logs
+ ≠ from:baby_logs
+     baby_logs.select(["*"])
+ ≠ baby_logs.select(["*"])
+     baby_logs.select.gte(["started_at","2026-12-21T15:00:00.000Z"])
+ ≠ baby_logs.select.gte(["started_at","2026-12-21T15:00:00.000Z"])
+     baby_logs.select.gte.lt(["started_at","2026-12-22T15:00:00.000Z"])
+ ≠ baby_logs.select.gte.lt(["started_at","2026-12-22T15:00:00.000Z"])
+     baby_logs.select.gte.lt.order(["started_at"])
+ ≠ baby_logs.select.gte.lt.order(["started_at"])
+     baby_logs.select.gte.lt.order.eq(["baby_id","b1"])
+ ≠ baby_logs.select.gte.lt.order.eq(["baby_id","b1"])
+     from:baby_logs
+ ≠ from:baby_logs
+     baby_logs.select(["*"])
+ ≠ baby_logs.select(["*"])
+     baby_logs.select.in(["kind",["breast","formula","pumped"]])
+ ≠ baby_logs.select.in(["kind",["breast","formula","pumped"]])
+     baby_logs.select.in.order(["started_at",{"ascending":false}])
+ ≠ baby_logs.select.in.order(["started_at",{"ascending":false}])
+     baby_logs.select.in.order.limit([40])
+ ≠ baby_logs.select.in.order.limit([40])
+     baby_logs.select.in.order.limit.eq(["baby_id","b1"])
+ ≠ baby_logs.select.in.order.limit.eq(["baby_id","b1"])
+     from:baby_events
+ ≠ from:baby_events
+     baby_events.select(["*"])
+ ≠ baby_events.select(["*"])
+     baby_events.select.order(["starts_at"])
+ ≠ baby_events.select.order(["starts_at"])
+     from:baby_growth
+ ≠ from:baby_growth
+     baby_growth.select(["*"])
+ ≠ baby_growth.select(["*"])
+     baby_growth.select.order(["measured_on",{"ascending":false}])
+ ≠ baby_growth.select.order(["measured_on",{"ascending":false}])
+     baby_growth.select.order.order(["created_at",{"ascending":false}])
+ ≠ baby_growth.select.order.order(["created_at",{"ascending":false}])
+     baby_growth.select.order.order.limit([60])
+ ≠ baby_growth.select.order.order.limit([60])
+     baby_growth.select.order.order.limit.eq(["baby_id","b1"])
+ ≠ baby_growth.select.order.order.limit.eq(["baby_id","b1"])
+     from:baby_logs
+ ≠ from:post_comments
+     baby_logs.select(["*"])
+ ≠ post_comments.select(["created_by"])
+     baby_logs.select.in(["kind",["breast","formula","pumped"]])
+ ≠ from:baby_logs
+     baby_logs.select.in.gte(["started_at","2026-12-15T15:00:00.000Z"])
+ ≠ baby_logs.select(["*"])
+     baby_logs.select.in.gte.lt(["started_at","2026-12-22T15:00:00.000Z"])
+ ≠ baby_logs.select.in(["kind",["breast","formula","pumped"]])
+     baby_logs.select.in.gte.lt.order(["started_at",{"ascending":false}])
+ ≠ baby_logs.select.in.gte(["started_at","2026-12-15T15:00:00.000Z"])
+     baby_logs.select.in.gte.lt.order.eq(["baby_id","b1"])
+ ≠ baby_logs.select.in.gte.lt(["started_at","2026-12-22T15:00:00.000Z"])
+     rpc:member_stats:{}
  ≠ baby_logs.select.in.gte.lt.order(["started_at",{"ascending":false}])
      ∅
  ≠ baby_logs.select.in.gte.lt.order.eq(["baby_id","b1"])

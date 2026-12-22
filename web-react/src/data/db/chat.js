@@ -24,6 +24,10 @@ export function createChat(sb) {
     familyRoomOut: {
       select: () => sb().from('family_room_out').select('phone,by_self'),
     },
+    // 표 side_room_out
+    sideRoomOut: {
+      select: () => sb().from('side_room_out').select('phone,room').eq('is_out', true),
+    },
     // 표 message_reactions
     messageReactions: {
       selectByMessageIdGte: (a0) => sb().from('message_reactions').select('message_id,user_id,emoji').gte('message_id', a0),
@@ -53,6 +57,8 @@ export function createChat(sb) {
     },
     // 서버 함수(rpc)
     rpc: {
+      sideRoomSet: (a0) => sb().rpc('side_room_set', a0),
+      myLeftRooms: () => sb().rpc('my_left_rooms'),
       familyRoomRejoin: () => sb().rpc('family_room_rejoin'),
       createRoom: (a0) => sb().rpc('create_room', a0),
       myChatConsents: () => sb().rpc('my_chat_consents'),

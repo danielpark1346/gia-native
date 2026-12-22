@@ -55,7 +55,7 @@ function setNativeBadge() {
 }
 // 알림함 표시용 항목으로 변환
 function notiItems() {
-  return (S.notis || []).map(n => ({ title: n.title || '알림', body: n.body || '', timestamp: new Date(n.created_at).getTime(), data: { url: n.url || './', target: n.target || '', room: '' }, nid: n.id }));
+  return (S.notis || []).map(n => ({ title: n.title || '알림', body: n.body || '', timestamp: new Date(n.created_at).getTime(), data: { url: n.url || './', target: n.target || '', room: '', fam: n.family_id || '' }, nid: n.id }));
 }
 // 알림함 "모두 지우기" → 내 모든 알림 읽음
 function clearAllSections() { return NOTI_DATA().readAll(); }
@@ -195,7 +195,7 @@ async function openNotiInbox() {
     clearAll: () => { notis.forEach(n => { if (n._app && n.data && n.data.room) markRoomRead(n.data.room); }); clearAllSections(); renderBell(); closeModal(); },
     clearOne: i => { const n = notis[i]; if (n) clearOne(n); renderBell(); },
     open: i => { const n = notis[i]; if (!n) return; const dt = n.data || {}; clearOne(n); closeModal(); renderBell();
-      navTarget({ tab: (String(dt.url || '').split('#')[1] || ''), room: dt.room || '', target: dt.target || '' }); } });
+      navTarget({ tab: (String(dt.url || '').split('#')[1] || ''), room: dt.room || '', target: dt.target || '', inv: dt.inv, fam: dt.fam || '' }); } });
 }
 
 function isIOS() {
@@ -236,7 +236,7 @@ async function initNativePush() {
     PN.addListener('registrationError', (e) => { console.warn('push reg error', e); window.giaLogError && giaLogError('push', '푸시 등록 실패: ' + ((e && (e.error || e.message)) || JSON.stringify(e)), '', nativePlatform()); _nativePushInit = false; });
     PN.addListener('pushNotificationActionPerformed', (a) => {
       const d = (a && a.notification && a.notification.data) || {};
-      try { navTarget({ tab: (String(d.url || '').split('#')[1] || ''), room: d.room || '', target: d.target || '' }); } catch (e) {}
+      try { navTarget({ tab: (String(d.url || '').split('#')[1] || ''), room: d.room || '', target: d.target || '', fam: d.fam || '' }); } catch (e) {}
     });
     await PN.register();
   } catch (e) { console.warn('initNativePush', e); window.giaLogError && giaLogError('push', '푸시 준비 실패: ' + (e && e.message || e), e && e.stack, nativePlatform()); _nativePushInit = false; }
@@ -287,5 +287,6 @@ function clearNativeBadge() {
 function suppressPush(pd) {
   if (document.visibilityState !== 'visible' || !started) return false;
   const room = pd && pd.room; if (!room) return false;   // 채팅 알림만 억제
+  if (pd.fam && pd.fam !== (VFAM || ACTIVE_FAM)) return false;   // 이름만 같은 다른 스페이스의 방
   return S.tab === 'chat' && S.chatView === 'room' && (S.room || 'family') === room;
 }

@@ -118,7 +118,7 @@ function openHealthAdd(opt = {}) {
           max_chon: f.vis_chon ?? 99, vis_side: f.vis_side || null, baby_id: S.babyId || null };
         if (ev) row.event_id = ev.id;
         if (r.id) { const { error } = await DB.healthRecords.updateById(row, r.id); if (error) throw error; }
-        else { row.family_id = VFAM || ACTIVE_FAM || S.me.family_id; const { error } = await DB.healthRecords.insert(row); if (error) throw error; }
+        else { row.family_id = ACTIVE_FAM || S.me.family_id; const { error } = await DB.healthRecords.insert(row); if (error) throw error; }
         closeModal(); toast('건강기록을 저장했어요'); await loadHealth(); return true;
       } catch (err) { toast('저장 실패: ' + (err.message || err)); return false; } } });
 }
@@ -169,7 +169,9 @@ function openEventFormR({ e, editing, day, time, allDay, kind, rmin, vx }) {
     hint: (v, all, sc) => { const who = notifyWho(sc); return v === '' ? '알림 없이 캘린더에만 표시돼요.' : `🔔 ${remindLabel(+v, all)}에 알림 → ${who.length ? who.join(', ') : '아무도 없음'}`; },
     save: async f => {
       const d = f.day || day;
-      const starts_at = fromLocalInput(`${d}T${f.allDay ? '09:00' : (f.time || '10:00')}`).toISOString();
+      const sd = fromLocalInput(`${d}T${f.allDay ? '09:00' : (f.time || '10:00')}`);
+      if (!okDate(sd)) return '날짜를 확인해 주세요.';
+      const starts_at = sd.toISOString();
       const row = { title: f.title, kind: f.kind, starts_at, all_day: f.allDay, remind_min: f.remind === '' ? null : +f.remind, ...f.scope, vis_chon: f.vis_chon, vis_side: f.vis_side, memo: f.memo };
       if (editing) row.done = f.done; else if (vx) row.ref = vx.key;
       const { error } = await (editing ? DB.babyEvents.updateById(row, e.id) : DB.babyEvents.insert(row));

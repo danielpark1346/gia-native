@@ -14,13 +14,13 @@ function urlOf(p) {
     return S.urls[p]?.url || '';
 }
 // (← 05-feed.js)
-async function signThumbs(paths, w) {
+async function signThumbs(paths, w, fam) {
   const now = Date.now(), key = p => `t${w}:${p}`;
   const need = [...new Set((paths || []).filter(p => p && (!S.urls[key(p)] || S.urls[key(p)].exp < now)))];
   for (let i = 0; i < need.length; i += 100) {
     const b = need.slice(i, i + 100);
     try {
-      const { data } = await DB.storage.createSignedUrls(b.map(thumbPath), URL_TTL);
+      const { data } = await DB.storage.createSignedUrls(b.map(thumbPath), URL_TTL, fam);
       const got = new Map((data || []).map(d => [d.path, d.signedUrl]));
       b.forEach(p => { const u = got.get(thumbPath(p)); S.urls[key(p)] = u ? { url: u, exp: now + URL_REUSE } : { url: '', exp: now + 864e5 }; });
     } catch (_) {}

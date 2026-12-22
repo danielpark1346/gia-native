@@ -21,6 +21,8 @@ function hydrateCache() {
     if (snap.rooms && typeof snap.rooms === 'object') S.rooms = snap.rooms;   // 단체방 목록도 바로
     if (Array.isArray(snap.overview)) S.overview = snap.overview;             // 다른 가족 스페이스 대화방
     if (Array.isArray(snap.famOut)) { S.famOut = new Set(snap.famOut); S.famLeftSelf = !!snap.famLeftSelf; }
+    if (Array.isArray(snap.sideOut)) S.sideOut = new Set(snap.sideOut);
+    if (Array.isArray(snap.leftRooms)) S.leftRooms = snap.leftRooms;
     if (Array.isArray(snap.feeds)) S.feeds = snap.feeds;
     // 저장해 둔 주소 복원 — 단, 옛 Supabase 저장소 주소는 버림(사진·영상은 이제 R2에서 받음. 옛 주소는 용량 초과로 막힐 수 있음)
     if (snap.urls) { const keep = {}; for (const [k, v] of Object.entries(snap.urls)) if (v && !String(v.url || '').includes('/storage/v1/')) keep[k] = v; S.urls = { ...keep, ...S.urls }; }
@@ -84,7 +86,7 @@ async function boot() {
   if (!SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.includes('여기에')) return show('setup');
   if (!window.supabase || !supabase.createClient) return bootFail(new Error('supabase 라이브러리 없음'));
   sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true },
-    global: { fetch: (url, opts = {}) => { const fid = VFAM || ACTIVE_FAM; if (fid) { const u = typeof url === 'string' ? url : (url && url.url) || ''; if (u.includes('/rest/v1') || u.includes('/storage/v1') || u.includes('/functions/v1/media')) { /* 사진·영상 주소 받기(media 함수)에도 '지금 보는 스페이스'를 알려줌 → 다른 스페이스 사진이 안 뜨던 문제 */ const h = new Headers(opts.headers || {}); if (!h.get('x-family-id')) h.set('x-family-id', fid);   /* 요청이 스페이스를 직접 정했으면 그대로 둠 */ opts = { ...opts, headers: h }; } } return fetch(url, withTimeout(url, opts)); } } });
+    global: { fetch: (url, opts = {}) => { const u = typeof url === 'string' ? url : (url && url.url) || '', fid = (VFAM && CHAT_REQ.test(u)) ? VFAM : ACTIVE_FAM; if (fid) { if (u.includes('/rest/v1') || u.includes('/storage/v1') || u.includes('/functions/v1/media')) { /* 사진·영상 주소 받기(media 함수)에도 '지금 보는 스페이스'를 알려줌 → 다른 스페이스 사진이 안 뜨던 문제 */ const h = new Headers(opts.headers || {}); if (!h.get('x-family-id')) h.set('x-family-id', fid);   /* 요청이 스페이스를 직접 정했으면 그대로 둠 */ opts = { ...opts, headers: h }; } } return fetch(url, withTimeout(url, opts)); } } });
   BOOT_STEP = '로그인 정보 확인';
   await adoptOldSession();
   const { data: { session } } = await DB.auth.getSession();
@@ -303,7 +305,7 @@ function otherPhones() {
 }
 
 function sideRoomPhones(s) {
-    return [...new Set(Object.values(S.members).filter(m => isCloseFam(m) && (m.role === 'parent' || m.side === 'B' || m.side === s)).map(m => m.phone))];
+    return [...new Set(Object.values(S.members).filter(m => isCloseFam(m) && (m.role === 'parent' || m.side === 'B' || m.side === s)).map(m => m.phone))].filter(p => !sideLeft(s, p));
 }
 
 function roomPhones(room) {
@@ -330,17 +332,25 @@ async function loadMessages() {
   // ② 최근 300개 메시지의 사진·반응·투표·다른 스페이스 요약
   const RECENT = 300, recent = S.allMsgs.slice(-RECENT);
   await Promise.all([loadReactions(), loadMsgVotes(), signMsgMedia(recent), loadOverview()]);
+  if (store && !VFAM && chatGap()) {   /* 방에 새로 들어갔거나 다시 참여한 경우: 예전 메시지는 '바뀐 것만 받기'에 안 잡힘 → 처음부터 다시 받음 */
+    try { await syncMsgs(); if (chatGap()) { S.allMsgs = []; S.msgCursor = null; S.roomMore = {}; await syncMsgs(); await signMsgMedia(S.allMsgs.slice(-RECENT)); } } catch (_) {}
+  }
   pickRoomMsgs(); renderChatAll(); cacheSave();
   if (!VFAM) loadHomeBundle();   /* 다른 스페이스에 가 있으면: 대화 목록용 내 가족 자료 */
   deskNotifyCheck();
   // ③ 오래된 메시지 사진 링크는 한가할 때
   const older = S.allMsgs.slice(0, -RECENT).flatMap(m => [m.media_path, m.media_poster].filter(Boolean));
-  if (older.length) setTimeout(() => signUrls(older).then(() => { pickRoomMsgs(); renderChatAll(); cacheSave(); }).catch(() => {}), 1500);
+  const vf0 = VFAM; if (older.length) setTimeout(() => (VFAM === vf0 ? signUrls(older, vf0 || undefined) : Promise.reject(new Error('moved'))).then(() => { pickRoomMsgs(); renderChatAll(); cacheSave(); }).catch(() => {}), 1500);
+}
+function chatGap() {   // 서버 요약엔 있는데 폰에 없는 최근 메시지가 있는 방?
+  const mx = {}; S.allMsgs.forEach(m => { const r = m.room || 'family'; if (!(mx[r] >= m.id)) mx[r] = m.id; });
+  return (S.overview || []).some(o => o.family_id === ACTIVE_FAM && o.last_id && !(mx[o.room] >= o.last_id));
 }
 async function loadOverview() {   // 내가 속한 모든 스페이스의 대화방 요약(통합 받은함용)
   try { const { data } = await DB.rpc.myChatOverview(); S.overview = Array.isArray(data) ? data : [];
-    try { const av = S.overview.map(o => o.peer_avatar).filter(Boolean); if (av.length) await signUrls(av); } catch (_) {}
+    try { const by = {}; S.overview.forEach(o => { if (o.peer_avatar) (by[o.family_id] ||= []).push(o.peer_avatar); }); await Promise.all(Object.entries(by).map(([f, ps]) => signUrls(ps, f))); } catch (_) {}
   } catch (_) { S.overview = []; }
+  try { const { data } = await DB.rpc.myLeftRooms(); S.leftRooms = Array.isArray(data) ? data : []; } catch (_) {}
   try { const { data } = await DB.rpc.myRoomInvites(); S.roomInv = Array.isArray(data) ? data : []; try { renderBell(); } catch (_) {} } catch (_) { S.roomInv = S.roomInv || []; }   /* 다른 스페이스에서 온 단체방 초대 */
 }
 // 다른 스페이스 단체방 초대에 답하기: 허용하면 그 스페이스에 들어가고 바로 방을 엶
@@ -375,7 +385,7 @@ function refreshSections() { return NOTI_DATA().refresh(); }
 // 알림함 데이터는 web-react/src/data/notiData.js 가 맡음
 function NOTI_DATA() {
   return NOTI_DATA.v || (NOTI_DATA.v = GiaReact.notiData.createNotiData({ db: DB, st: S,
-    famId: () => VFAM || ACTIVE_FAM || (S.me && S.me.family_id) || '',
+    famId: () => ACTIVE_FAM || (S.me && S.me.family_id) || '',
     onChange: () => { renderSectionDots(); setNativeBadge(); try { renderBell(); } catch (_) {} try { deskNotifyCheck(); } catch (_) {} } }));
 }
 async function nativePickContact() {
@@ -434,6 +444,7 @@ const _msgSyncNow = debounce(async () => {
   if (fresh.length) { renderTyping(); await signMsgMedia(fresh).catch(() => {}); }
   pickRoomMsgs(); renderChat(); msgStoreSave(); deskMsgNotify(fresh); deskNotifyCheck();
 }, 120);
+const _vfamNow = debounce(async () => { const f = VFAM; if (!f) return; try { await loadMessages(); } catch (_) { return; } if (VFAM === f && S.chatView === 'room' && chatVisible()) markRead(); }, 250);
 const _overviewNow = debounce(async () => { await loadOverview(); renderInbox(); if (!VFAM) loadHomeBundle(); deskNotifyCheck(); }, 400);
 const _consentsNow = debounce(async () => { if (VFAM) return; const was = JSON.stringify(S.consents); await loadConsents(); if (JSON.stringify(S.consents) === was) return; await loadMessages(); renderChatAll(); renderBadge(); }, 400);
 const _roomsNow = debounce(async () => { if (VFAM) return; await loadRooms(); renderChatAll(); }, 300);
@@ -469,6 +480,7 @@ const rtPayload = (p, rec) => ({ eventType: RT_EV[p.op] || 'UPDATE', new: p.op =
 const SEC_TABLES = new Set(['posts', 'post_comments', 'stories', 'story_comments', 'baby_logs', 'baby_events']);
 function onFamPing(fid, p) {
   if (p.op === 'i' && SEC_TABLES.has(p.t)) secSyncRT();   // 알림함 빨간점(모든 가족)
+  if (VFAM && fid === VFAM && ['messages', 'message_reactions', 'msg_votes', 'chat_reads'].includes(p.t)) { _vfamNow(); return; }   // 지금 열어 둔 다른 스페이스 방
   if (fid !== ACTIVE_FAM) { if (p.t === 'messages' || p.t === 'chat_reads') _overviewNow(); return; }   // 다른 가족: 받은함 요약만
   switch (p.t) {
     case 'messages': return _msgSyncNow();

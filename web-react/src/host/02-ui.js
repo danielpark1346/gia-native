@@ -198,6 +198,12 @@ async function renderBell() {
   S._bellDot = count > 0 || needEnable;renderTopRight();return;
 }
 function navTarget(d) {   // 알림 데이터로 해당 화면 이동
+  if (d.fam && !d.inv && d.fam !== ACTIVE_FAM && (S.spaces || []).some(s => s.family_id === d.fam)) {   /* 다른 스페이스에서 온 알림 */
+    if (d.room) { setTab('chat'); openXRoom(d.fam, d.room, ((S.overview || []).find(o => o.family_id === d.fam) || {}).space_name); return; }
+    if (/^(post-|cmt-|log-|cal-)/.test(d.target || '') || ['album', 'today', 'feed', 'cal'].includes(d.target || '')) {   // 그 스페이스로 옮긴 뒤 이어서 이동
+      LS.set('jia_nav_after', { fam: d.fam, target: d.target, ts: Date.now() }); try { localStorage.removeItem('jia_babyId'); } catch (_) {} setActiveFam(d.fam); location.reload(); return; }
+  }
+  if (VFAM && !d.inv) { restoreVFAM(); S.chatView = 'inbox'; renderChatAll(); }
   if (d.inv && d.room) { setTab('chat'); openXRoom(d.inv, d.room); return; }
   if (d.room) { setTab('chat'); openRoom(d.room); return; }
   const t = d.target || '';
@@ -210,6 +216,7 @@ function navTarget(d) {   // 알림 데이터로 해당 화면 이동
 }
 // 알림 클릭으로 저장된 이동 목표를 읽어 이동 (iOS 등 해시 유실 대비 — 부팅/복귀 시 호출)
 async function consumePendingNav() {
+  try { const a = LS.get('jia_nav_after', null); if (a) { localStorage.removeItem('jia_nav_after'); if (a.fam === ACTIVE_FAM && Date.now() - (a.ts || 0) < 60000) { navTarget({ target: a.target }); return; } } } catch (_) {}
   try {
     if (!('caches' in window)) return;
     const c = await caches.open('gia-nav');
@@ -221,6 +228,7 @@ async function consumePendingNav() {
 }
 // 주소 해석은 React(Frame.jsx parseHash)가, 이동만 앱이
 function routeTo(r) { if (!r) return;
+  if (r.fam && r.fam !== ACTIVE_FAM) { const pre = { post: 'post-', log: 'log-', calev: 'cal-' }[r.kind]; if (r.kind === 'room' || pre) return navTarget(r.kind === 'room' ? { room: r.val, fam: r.fam } : { target: pre + r.val, fam: r.fam }); }
   if (r.kind === 'room') { setTab('chat'); openRoom(r.val); } else if (r.kind === 'post') goToPost(r.val); else if (r.kind === 'log') goToLog(r.val);
   else if (r.kind === 'calev') goToCalEvent(r.val); else if (r.kind === 'tab') setTab(r.val); }
 function renderTyping() {

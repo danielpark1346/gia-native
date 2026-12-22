@@ -63,6 +63,18 @@ function renderInboxTabs() {
 /* ── 다른 스페이스 방을 내 스페이스를 유지한 채, 기존 방 화면 그대로 열기 ──
    sb 헤더를 뷰 가족(VFAM)으로 라우팅하고 S 데이터만 잠깐 그 가족 것으로 바꿔
    openRoom()을 그대로 재사용 → 입력창·첨부·스티커·전송·키보드 전부 동일. 뒤로가기 시 복구. */
+/* 기본 방(가족·친가·외가) 나가기/다시 참여 — 어느 스페이스 것이든 그 스페이스 기준으로 */
+function presetRoomCall(fam, room, out) {
+  const q = room === 'family' ? sb.rpc(out ? 'family_room_leave' : 'family_room_rejoin') : sb.rpc('side_room_set', { p_room: room, p_out: out });
+  return q.setHeader('x-family-id', fam);
+}
+async function rejoinPreset(fam, room, name) {
+  if (!confirm(`'${name}'에 다시 참여할까요?`)) return;
+  const { error } = await presetRoomCall(fam, room, false); if (error) return toast(error.message);
+  S.leftRooms = (S.leftRooms || []).filter(x => !(x.family_id === fam && x.room === room));
+  if (fam === ACTIVE_FAM) { S.allMsgs = []; S.msgCursor = null; S.roomMore = {}; await loadMessages(); } else { await loadOverview(); loadHomeBundle(); }
+  const ib = $('#inbox'); if (ib) ib._sig = null; renderChatAll(); toast(`'${name}'에 다시 참여했어요`);
+}
 /* 다른 스페이스의 대화방을 길게 누름: 1:1은 내 목록에서 지우기, 단체방은 나가기 (그 스페이스로 옮겨 가지 않고 바로) */
 async function xRoomMenu(fam, room, space, name) {
   const nm = name || '대화방', sp = space ? `${space}네 ` : '';
@@ -74,7 +86,11 @@ async function xRoomMenu(fam, room, space, name) {
     if (!confirm(`${sp}'${nm}' 단체방에서 나갈까요?`)) return;
     const { error } = await DB.rpc.leaveRoom({ p_room: room }); if (error) return toast(error.message);
     toast('단체방에서 나왔어요');
-  } else return toast(`${sp}가족 대화방은 그 스페이스로 이동해서 관리할 수 있어요`);
+  } else {
+    if (!confirm(`${sp}'${nm}'에서 나갈까요?\n메시지와 알림을 받지 않게 돼요. 대화 목록 아래에서 언제든 다시 참여할 수 있어요.`)) return;
+    const { error } = await presetRoomCall(fam, room, true); if (error) return toast(error.message);
+    toast('대화방에서 나왔어요');
+  }
   if (fam === homeFam() && HOMEB) { if (room.startsWith('dm:')) HOMEB.cleared[room] = new Date().toISOString(); else delete HOMEB.rooms[room]; }
   S.overview = (S.overview || []).filter(o => !(o.family_id === fam && o.room === room));
   const ib = $('#inbox'); if (ib) ib._sig = null; renderInbox();
@@ -83,7 +99,8 @@ async function xRoomMenu(fam, room, space, name) {
 async function openXRoom(fam, room, space) {
   const inv = (S.roomInv || []).find(x => x.family_id === fam && x.room === room); if (inv) return answerRoomInvite(inv);   /* 아직 수락 안 한 초대 */
   if (!fam || fam === ACTIVE_FAM) { setTab('chat'); openRoom(room); return; }
-  if (!XSAVE) XSAVE = { me: S.me, members: S.members, allMsgs: S.allMsgs, rooms: S.rooms, rx: S.rx, reads: S.reads, cleared: S.cleared, room: S.room };
+  if (!XSAVE) XSAVE = { me: S.me, members: S.members, allMsgs: S.allMsgs, rooms: S.rooms, rx: S.rx, reads: S.reads, cleared: S.cleared, room: S.room,
+    phoneOf: S.phoneOf, memByPhone: S.memByPhone, consents: S.consents, famOut: S.famOut, sideOut: S.sideOut, roomSpace: S.roomSpace, roomMore: S.roomMore, msgCursor: S.msgCursor, readsReady: S.readsReady };
   VFAM = fam;
   if (matchMedia('(max-width:900px)').matches) try { history.pushState({ gia: 'xroom' }, ''); } catch (e) {}   // 하드웨어 back 대응(openRoom은 chatView가 이미 room이라 push 건너뜀)
   S.room = room; S.chatView = 'room';   // 인박스 뒤집힘 방지: 바로 방 모드로
@@ -100,7 +117,7 @@ async function openXRoom(fam, room, space) {
   openRoom(room);
 }
 function openRoom(room) {
-  if (room === 'family' && S.famOut && !inFamily()) { toast('가족 대화방에 참여하고 있지 않아요'); return; }
+  if ((room === 'family' && S.famOut && !inFamily()) || (S.sideOut && ((room === 'paternal' && !canSeeSideRoom('P')) || (room === 'maternal' && !canSeeSideRoom('M'))))) { toast('참여하고 있지 않은 대화방이에요'); if (VFAM) { restoreVFAM(); S.chatView = 'inbox'; renderChatAll(); } return; }
   if (S.chatView !== 'room' && matchMedia('(max-width:900px)').matches) try { history.pushState({ gia: 'room' }, ''); } catch (e) {}
   S.room = room;S.chatView = 'room';S.chatLimit = 60;replyTo = null;pendImgs = [];pendStk = [];renderPendBar?.();updateSend?.();stkSet(false);pickRoomMsgs();
   S._chatPh = room === 'family' ? '가족에게 메시지...' : `${roomName(room)}에게 메시지...`;
@@ -143,8 +160,8 @@ function openRoomInfo(room) {
       sub: fam ? '가족 모두' : room === 'paternal' ? `친가 · ${members.length}명` : room === 'maternal' ? `외가 · ${members.length}명` : dm ? '1:1 메시지' : `단체방 · ${members.length}명`,
       canName, preset, roomName: S.rooms[room]?.name || '', defName: defNm,
       members: members.map(mm => ({ ...personM(mm.user_id), phone: mm.phone, me: mm.phone === S.me.phone, online: isOnline(mm.phone), kick: (grp || fam) && kickable(room, mm) })),
-      canAdd: grp || dm || (fam && isParent()), canDelete: dm, canLeave: grp || (fam && !realParent()),
-      notes: { famOnlyParents: fam && !isParent(), kickRule: grp && !canKick(room), leaveRejoin: fam && !realParent(), parentManage: fam && realParent() } }, {
+      canAdd: grp || dm || (fam && isParent()), canDelete: dm, canLeave: grp || preset,
+      notes: { famOnlyParents: fam && !isParent(), kickRule: grp && !canKick(room), leaveRejoin: preset, parentManage: fam && realParent() } }, {
       profile: u => openProfile(u),
       kick: async ph => { const nm = personByPhone(ph)?.nickname || '가족'; if (!confirm(`${nm}님을 이 대화방에서 내보낼까요?`)) return;
         const { error } = fam ? await DB.rpc.familyRoomRemove({ p_phone: ph }) : await DB.rpc.removeRoomMember({ p_room: room, p_phone: ph }); if (error) return toast(error.message);
@@ -153,9 +170,9 @@ function openRoomInfo(room) {
       add: () => inviteToRoom(room),
       clear: () => { if (confirm('이 대화방의 지금까지 기록을 내 화면에서 지울까요?\n다른 사람에게는 그대로 보여요.')) clear('대화 기록을 지웠어요'); },
       del: () => { if (confirm('이 대화를 삭제할까요?\n내 목록에서 사라지고, 상대방에게는 그대로 남아요.')) clear('대화를 삭제했어요'); },
-      leave: async () => { if (!confirm(fam ? '가족 대화방에서 나갈까요?\n메시지와 알림을 받지 않게 돼요.' : '이 단체방에서 나갈까요?')) return;
-        const { error } = fam ? await DB.rpc.familyRoomLeave() : await DB.rpc.leaveRoom({ p_room: room }); if (error) return toast(error.message);
-        if (fam) { await loadRooms(); S.allMsgs = S.allMsgs.filter(mm => (mm.room || 'family') !== 'family'); }
+      leave: async () => { if (!confirm(preset ? `'${roomName(room)}'에서 나갈까요?\n메시지와 알림을 받지 않게 돼요. 대화 목록 아래에서 언제든 다시 참여할 수 있어요.` : '이 단체방에서 나갈까요?')) return;
+        const { error } = fam ? await DB.rpc.familyRoomLeave() : preset ? await DB.rpc.sideRoomSet({ p_room: room, p_out: true }) : await DB.rpc.leaveRoom({ p_room: room }); if (error) return toast(error.message);
+        if (preset) { S.allMsgs = S.allMsgs.filter(mm => (mm.room || 'family') !== room); if (VFAM) restoreVFAM(); await loadRooms(); await loadOverview(); msgStoreSave(); }
         delete S.rooms[room]; S.room = 'family'; S.chatView = 'inbox'; renderChatAll(); closeModal(); toast('대화방에서 나왔어요'); },
     });
   }
@@ -368,7 +385,7 @@ const chatActions = { loadOlder: () => loadOlderChat(), jumpLoad: id => jumpLoad
   openXRoom: (fam, room, space) => openXRoom(fam, room, space),
   roomInfo: room => openRoomInfo(room),
   xRoomMenu: (fam, room, space, name) => xRoomMenu(fam, room, space, name),
-  famRejoin: async () => { if (!confirm('가족 대화방에 다시 참여할까요?')) return; const { error } = await DB.rpc.familyRoomRejoin(); if (error) return toast(error.message); await loadMessages(); toast('가족 대화방에 다시 참여했어요'); } };
+  rejoin: (fam, room, name) => rejoinPreset(fam, room, name) };
 // (← 02-ui.js)
 function renderChatInput() {   // 채팅 입력창 (Shell.jsx ChatInput)
   let pend = 0; try { pend = pendImgs.length + pendStk.length; } catch (_) { return; }

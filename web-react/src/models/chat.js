@@ -49,12 +49,13 @@ export function createChat(deps) {
           ago: lm ? D.shortAgo(lm.created_at) : '', ts: lm ? Date.parse(lm.created_at) : 0, tag: spTag(r.room) }; })
         .filter(x => x.ts || x.room === 'family' || x.room === 'paternal' || x.room === 'maternal');   // 목록 = 기본 방(가족·친가·외가, 가족 권한만) + 메시지가 오간 방
     } else if (filter !== 'xspace') rows = ovRowsModel(filter === 'unread', false);
-    const famRejoin = (atHome && filter !== 'xspace' && !D.inFamily() && D.S.famLeftSelf) ? roomAvModel('family') : null;
+    const LN = { family: '가족 대화방', paternal: '친가 대화방', maternal: '외가 대화방' };
+    const left = filter === 'all' ? (D.S.leftRooms || []).filter(x => LN[x.room]).map(x => ({ room: x.room, fam: x.family_id, name: (x.family_id === HF ? '' : x.space_name + '네 ') + LN[x.room] })) : [];   // 내가 나간 기본 방 → 다시 참여
     let xrows = filter === 'all' || filter === 'xspace' ? ovRowsModel(false, true) : filter === 'unread' ? ovRowsModel(true, true) : [];
     // 스페이스를 나누지 않고 한 목록으로: 모든 스페이스의 대화방을 최근 대화 순서대로 (어느 스페이스인지는 이름 옆 꼬리표로)
     if (filter !== 'xspace' && xrows.length) { rows = rows.concat(xrows).map((r, i) => ({ r, i })).sort((a, b) => ((b.r.ts || 0) - (a.r.ts || 0)) || (a.i - b.i)).map(x => x.r); xrows = []; }
-    return { rows, reqs, famRejoin, xrows, xHeader: false,
-      empty: (!rows.length && !reqs.length && !famRejoin && !xrows.length) ? (filter === 'unread' ? '안 읽은 대화가 없어요' : '대화가 없어요') : '', hint: filter === 'all' };
+    return { rows, reqs, left, xrows, xHeader: false,
+      empty: (!rows.length && !reqs.length && !left.length && !xrows.length) ? (filter === 'unread' ? '안 읽은 대화가 없어요' : '대화가 없어요') : '', hint: filter === 'all' };
   }
   function avModel(uid, cls) {
       return ({

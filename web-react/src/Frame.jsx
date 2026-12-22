@@ -62,8 +62,9 @@ const cmtFit = () => window.dispatchEvent(new Event('gia:cmtfit'));   // 열린 
 // 주소(#...)를 화면 이동으로: #room=, #post=, #log=, #calev=, 또는 탭 이름
 export function parseHash(h) {
   h = (h || '').replace(/^#/, '');
+  let fam = ''; const fm = /&fam=([0-9a-f-]{36})$/i.exec(h); if (fm) { fam = fm[1]; h = h.slice(0, fm.index); }
   for (const [p, kind] of [['room=', 'room'], ['post=', 'post'], ['log=', 'log'], ['calev=', 'calev']])
-    if (h.startsWith(p)) return { kind, val: decodeURIComponent(h.slice(p.length)) };
+    if (h.startsWith(p)) return { kind, val: decodeURIComponent(h.slice(p.length)), ...(fam ? { fam } : {}) };
   if (['album', 'today', 'feed', 'chat', 'cal'].includes(h)) return { kind: 'tab', val: h };
   return null;
 }

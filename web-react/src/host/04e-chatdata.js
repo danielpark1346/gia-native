@@ -95,6 +95,7 @@ async function loadRooms() {
     DB.chatRooms.select(), DB.chatRoomMembers.select(), DB.chatState.select(), loadConsents()]);
   const { data: fo } = await DB.familyRoomOut.select(); S.famOut = new Set((fo || []).map(x => x.phone));
   S.famLeftSelf = (fo || []).some(x => x.phone === S.me.phone && (x.by_self || isParent()));
+  try { const { data: so } = await DB.sideRoomOut.select(); S.sideOut = new Set((so || []).map(x => x.room + '|' + x.phone)); } catch (_) {}
   S.rooms = Object.fromEntries((r || []).map(x => [x.id, { ...x, phones: [] }]));
   (m || []).forEach(x => S.rooms[x.room]?.phones.push(x.phone));
   S.cleared = Object.fromEntries((st || []).filter(x => x.cleared_at).map(x => [x.room, x.cleared_at]));
@@ -132,7 +133,8 @@ function syncMsgs() { return CHAT_SYNC().sync(); }
 async function signMsgMedia(list) {   // 원본(배치 서명) + 채팅용 480px 썸네일. 썸네일은 개별 요청이라 비싸므로 '최근 이미지 메시지'만 서명(나머지는 원본 폴백)
   const paths = list.flatMap(m => [m.media_path, m.media_poster].filter(Boolean));
   const imgPaths = list.filter(m => m.kind === 'image' && m.media_path).map(m => m.media_path).slice(-40);   // 썸네일은 1장씩 요청이라 최근 40장만
-  await Promise.all([signUrls(paths), imgPaths.length ? signThumbs(imgPaths, 480) : Promise.resolve()]);
+  const fam = VFAM || undefined;
+  await Promise.all([signUrls(paths, fam), imgPaths.length ? signThumbs(imgPaths, 480, fam) : Promise.resolve()]);
 }
 // (← 07-chat.js)
 function isMineMsg(m) {
@@ -174,8 +176,8 @@ async function loadHomeBundle() {
   if (!awayFromHome()) { HOMEB = null; return; }
   const HF = homeFam(), seq = ++_homeSeq, H = q => q.setHeader('x-family-id', HF);
   try {
-    const [mem, map, boot, reads, r, rm, st, cons, fo, rs] = await Promise.all([H(DB.members.select()), H(DB.rpc.uidPhoneMap()), H(sb.rpc('msgs_bootstrap', { p_n: 50 })), H(DB.chatReads.select()),
-      H(DB.chatRooms.select()), H(DB.chatRoomMembers.select()), H(DB.chatState.select()), H(DB.rpc.myChatConsents()), H(DB.familyRoomOut.select()), H(DB.rpc.myRoomSpaces())]);
+    const [mem, map, boot, reads, r, rm, st, cons, fo, rs, so] = await Promise.all([H(DB.members.select()), H(DB.rpc.uidPhoneMap()), H(sb.rpc('msgs_bootstrap', { p_n: 50 })), H(DB.chatReads.select()),
+      H(DB.chatRooms.select()), H(DB.chatRoomMembers.select()), H(DB.chatState.select()), H(DB.rpc.myChatConsents()), H(DB.familyRoomOut.select()), H(DB.rpc.myRoomSpaces()), H(DB.sideRoomOut.select())]);
     if (seq !== _homeSeq || !Array.isArray(mem.data) || !boot.data) return;
     const ix = GiaReact.familyData.indexMembers(mem.data, map.data || []), uid = S.me.user_id, mine = ix.members[uid]; if (!mine) return;
     const rooms = Object.fromEntries((r.data || []).map(x => [x.id, { ...x, phones: [] }])); (rm.data || []).forEach(x => rooms[x.room] && rooms[x.room].phones.push(x.phone));
@@ -185,6 +187,7 @@ async function loadHomeBundle() {
     const b = { me: { ...mine, family_id: HF }, members: ix.members, phoneOf: ix.phoneOf, memByPhone: ix.memByPhone, allMsgs: msgs, roomMore: more, rooms,
       reads: GiaReact.chatData.readsIndex(reads.data || []), readsReady: true, consents,
       cleared: Object.fromEntries((st.data || []).filter(x => x.cleared_at).map(x => [x.room, x.cleared_at])),
+      sideOut: new Set((so.data || []).map(x => x.room + '|' + x.phone)),
       famOut: new Set((fo.data || []).map(x => x.phone)), famLeftSelf: (fo.data || []).some(x => x.phone === mine.phone && (x.by_self || mine.role === 'parent')),
       roomSpace: Object.fromEntries((Array.isArray(rs.data) ? rs.data : []).map(x => [x.room, { fam: x.family_id, name: x.space_name || '' }])) };
     try { await signUrls(mem.data.map(m => m.avatar_path).filter(Boolean), HF); } catch (_) {}
@@ -202,6 +205,7 @@ function withHome(fn) {   // 목록 계산하는 동안만 내 가족 자료로 
 function restoreVFAM() {
   if (!XSAVE) { VFAM = null; return; }
   Object.assign(S, XSAVE); VFAM = null; XSAVE = null; pickRoomMsgs();
+  setTimeout(() => { if (!VFAM) { _msgSyncNow(); _readsNow(); _roomsNow(); } }, 0);   /* 다른 스페이스 방을 보는 동안 우리 집에 온 것 채우기 */
 }
 // (← 07-chat.js)
 function chatVisible() {
@@ -235,8 +239,9 @@ function sendTargetRows(exceptRoom) {
   return rows;
 }
 // (← 07-chat.js)
+function sideLeft(s, ph) { return !!(S.sideOut && S.sideOut.has((s === 'P' ? 'paternal' : 'maternal') + '|' + ph)); }
 function canSeeSideRoom(s) {
-    return myChonEff() <= 1 && ((S.dev && !isGod()) ? (S.dev.chon === 0 || (S.dev.side || 'B') === 'B' || S.dev.side === s) : (realParent() || S.me?.side === 'B' || S.me?.side === s));
+    return myChonEff() <= 1 && !(S.me && sideLeft(s, S.me.phone)) && ((S.dev && !isGod()) ? (S.dev.chon === 0 || (S.dev.side || 'B') === 'B' || S.dev.side === s) : (realParent() || S.me?.side === 'B' || S.me?.side === s));
 }
 // (← 07-chat.js)
 function msgDb() {
