@@ -102,6 +102,11 @@
   .float.f1{left:-6%;top:22%}
   .float.f2{right:-4%;top:52%}
   .float.f3{left:2%;bottom:10%}
+  .hs{position:absolute;height:auto;pointer-events:none;animation:hs 4.5s ease-in-out infinite}
+  .hs.h0s{display:none}.hs.h1s{width:138px;right:-3%;top:4%;rotate:6deg}.hs.h2s{width:148px;right:-5%;bottom:3%;animation-delay:-2.2s}
+  @keyframes hs{50%{transform:translateY(-8px)}}
+  @media (prefers-reduced-motion:reduce){.hs{animation:none}}
+  @media (max-width:860px){.hero .wrap>div:first-child{position:relative}html.is-pc .stores{margin-left:auto;margin-right:auto}.hs.h0s{display:block;width:92px;right:max(0px,calc(50% - 190px));top:34px;rotate:8deg}.hs.h1s{display:none}.hs.h2s{width:112px;right:-6px;bottom:3%}}
   .float small{display:block;font-weight:500;color:var(--dim);font-size:11px}
 
   /* 기능 */
@@ -191,7 +196,9 @@
 
   /* 마지막 */
   .final{text-align:center;padding:64px 0 72px}
-  .final .face{width:120px;height:120px;margin-bottom:14px}
+  .final .face{width:200px;height:200px;margin-bottom:6px}
+  .feat .stk{display:block;width:112px;height:112px;margin:-4px 0 8px -8px}
+  @media (max-width:620px){.feat:has(.stk){display:grid;grid-template-columns:84px 1fr;column-gap:14px;align-content:center}.feat .stk{width:92px;height:92px;margin:0 0 0 -8px;grid-row:1/3;align-self:center}.feat h3{align-self:end}.final .face{width:168px;height:168px}}
   .final .stores{justify-content:center}
   footer{border-top:1px solid var(--line);padding:26px 0 40px;font-size:13px;color:var(--dim)}
   footer .wrap{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:space-between}
@@ -266,7 +273,7 @@
     <div class="wrap">
       <div>
         <span class="eyebrow">👶 지아 아빠가 만든 우리 가족만의 육아 SNS</span>
-        <h1><em>지</em>금, 우리<br><em>아</em>이는?</h1>
+        <img class="hs h0s" src="/stickers/101.webp" width="340" height="340" alt=""><h1><em>지</em>금, 우리<br><em>아</em>이는?</h1>
         <p class="lead">지금 우리 아이가 뭘 하는지,<br class="m-br"> 가족 모두가 궁금하잖아요.<br>사진·영상, 수유·수면 기록, 가족 대화까지<br>우리 가족끼리만 나누는 육아 SNS, <b class="gia-w">Gia</b>예요.</p>
         <div class="stores" id="download">
           <a class="store" href="https://play.google.com/store/apps/details?id=com.giafamily.gia" target="_blank" rel="noopener">
@@ -287,6 +294,8 @@
         <div class="float f1">🍼 모유수유 기록<small>엄마 · 방금 전</small></div>
         <div class="float f2">💬 외할머니<small>"너무 귀엽다 💕"</small></div>
         <div class="float f3">💉 B형간염 2차<small>내일 · 알림 받기</small></div>
+        <img class="hs h1s" src="/stickers/101.webp" width="340" height="340" alt="">
+        <img class="hs h2s" src="/stickers/124.webp" width="340" height="340" alt="">
       </div>
     </div>
   </div>
@@ -340,12 +349,12 @@
       <h2>아기와 가족을 위한 것만 담았어요</h2>
       <p class="sec-lead">복잡한 SNS 말고, 우리 가족만의 공간이에요.</p>
       <div class="feats">
-        <div class="feat"><div class="ic">📸</div><h3>가족 앨범</h3><p>사진·영상을 올리면 찍은 날짜와 장소로 알아서 정리돼요. 원본 화질 그대로 저장할 수 있어요.</p></div>
-        <div class="feat"><div class="ic">🍼</div><h3>수유·수면 기록</h3><p>좌우 수유 타이머, 분유, 기저귀, 잠까지 한 번에. 다음 수유 시간도 알려 드려요.</p></div>
-        <div class="feat"><div class="ic">💬</div><h3>가족 대화방</h3><p>친가·외가 대화방, 사진 묶어 보내기, 전달하기까지. 카톡처럼 편하게 써요.</p></div>
-        <div class="feat"><div class="ic">📅</div><h3>예방접종·검진 일정</h3><p>생후 날짜에 맞춘 접종·검진 일정과 할 일, 병원 서류를 한곳에 모아요.</p></div>
-        <div class="feat"><div class="ic">📏</div><h3>성장 일지</h3><p>키와 몸무게를 기록하면 그래프로 보여 주고, 주차별 수유 가이드도 함께 알려 드려요.</p></div>
-        <div class="feat"><div class="ic">🔠</div><h3>어르신도 편하게</h3><p>큰 글씨 모드, 밝은 화면과 어두운 화면. 할머니 할아버지 폰에서도 잘 보여요.</p></div>
+        <div class="feat"><img class="stk" src="/stickers/117.webp" width="340" height="340" loading="lazy" alt=""><h3>가족 앨범</h3><p>사진·영상을 올리면 찍은 날짜와 장소로 알아서 정리돼요. 원본 화질 그대로 저장할 수 있어요.</p></div>
+        <div class="feat"><img class="stk" src="/stickers/105.webp" width="340" height="340" loading="lazy" alt=""><h3>수유·수면 기록</h3><p>좌우 수유 타이머, 분유, 기저귀, 잠까지 한 번에. 다음 수유 시간도 알려 드려요.</p></div>
+        <div class="feat"><img class="stk" src="/stickers/128.webp" width="340" height="340" loading="lazy" alt=""><h3>가족 대화방</h3><p>친가·외가 대화방, 사진 묶어 보내기, 전달하기까지. 카톡처럼 편하게 써요.</p></div>
+        <div class="feat"><img class="stk" src="/stickers/119.webp" width="340" height="340" loading="lazy" alt=""><h3>예방접종·검진 일정</h3><p>생후 날짜에 맞춘 접종·검진 일정과 할 일, 병원 서류를 한곳에 모아요.</p></div>
+        <div class="feat"><img class="stk" src="/stickers/102.webp" width="340" height="340" loading="lazy" alt=""><h3>성장 일지</h3><p>키와 몸무게를 기록하면 그래프로 보여 주고, 주차별 수유 가이드도 함께 알려 드려요.</p></div>
+        <div class="feat"><img class="stk" src="/stickers/111.webp" width="340" height="340" loading="lazy" alt=""><h3>어르신도 편하게</h3><p>큰 글씨 모드, 밝은 화면과 어두운 화면. 할머니 할아버지 폰에서도 잘 보여요.</p></div>
       </div>
     </div>
   </section>
@@ -406,7 +415,7 @@
 
   <section class="final">
     <div class="wrap">
-      <div class="face" aria-hidden="true"><svg viewBox="0 0 100 100"><defs><radialGradient id="g2" cx="50%" cy="38%" r="62%"><stop offset="0" stop-color="#FFB7CF"/><stop offset="1" stop-color="#FF7FA8"/></radialGradient></defs><circle cx="20" cy="22" r="14" fill="url(#g2)"/><circle cx="20" cy="22" r="7" fill="#FF6E9C"/><circle cx="80" cy="22" r="14" fill="url(#g2)"/><circle cx="80" cy="22" r="7" fill="#FF6E9C"/><circle cx="50" cy="52" r="46" fill="url(#g2)"/><ellipse cx="50" cy="58" rx="31" ry="30" fill="#FFE7DE"/><path d="M22 44q12-26 38-22q15 3 24 18q-18-8-31-1q-6-11-16 2q-7-4-15 4z" fill="#5B3A36"/><ellipse cx="34" cy="64" rx="6.5" ry="4.5" fill="#FF9BB3" opacity=".8"/><ellipse cx="66" cy="64" rx="6.5" ry="4.5" fill="#FF9BB3" opacity=".8"/><circle cx="40" cy="58" r="3.4" fill="#3a2622"/><circle cx="60" cy="58" r="3.4" fill="#3a2622"/><circle cx="41" cy="57" r="1.1" fill="#fff"/><circle cx="61" cy="57" r="1.1" fill="#fff"/><path d="M43 66q7 6 14 0" fill="none" stroke="#5B3A36" stroke-width="3" stroke-linecap="round"/></svg></div>
+      <img class="face" src="/stickers/127.webp" width="340" height="340" loading="lazy" alt="">
       <h2>지금, 우리 아이는?<br>Gia에서 가족과 함께 봐요</h2>
       <p class="sec-lead">가입은 전화번호 하나면 돼요.</p>
       <div class="stores">
