@@ -812,6 +812,12 @@ aside:not(.inbox-mode) .inbox{display:none}
 .rbar .rb-tx span{display:block;font-size:calc(13px*var(--fz,1));color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rbar button{background:var(--s3);width:30px;height:30px;border-radius:50%;flex:none;font-size:calc(14px*var(--fz,1))}
 .pendbar{padding:8px 12px;border-top:1px solid var(--line);background:var(--s1)}
+.pendbar{position:relative}
+.pendbar.only-stk{padding:0;border:0;background:none;height:0}
+.stkprev{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);z-index:5;width:172px;height:148px;display:grid;place-items:center;border-radius:20px;background:var(--s2);background:color-mix(in srgb,var(--s2) 82%,transparent);box-shadow:0 6px 24px rgba(0,0,0,.14)}
+.stkprev img{width:124px;height:124px;object-fit:contain;display:block;animation:stkpop .18s ease-out}
+.stkprev button{position:absolute;top:2px;right:2px;width:40px;height:40px;padding:0;background:none;color:var(--ink);font-size:18px;display:grid;place-items:center}
+@keyframes stkpop{from{transform:scale(.8);opacity:.4}to{transform:none;opacity:1}}
 .pendbar .pb-row{display:flex;gap:8px;align-items:center;overflow-x:auto}
 .pendbar .pb-th{position:relative;flex:0 0 auto}
 .pendbar .pb-th img{width:56px;height:56px;object-fit:cover;border-radius:10px;border:1px solid var(--line);display:block}
@@ -1611,7 +1617,7 @@ body.boy .home-tab.on .home-ic{box-shadow:0 0 0 2px var(--accent),0 3px 10px rgb
 <span id="viewerSlot" style="display:contents"><div id="viewer" class="viewer hidden"><div class="viewer-box" id="viewerBox"></div><div id="viewerNav"></div><div class="viewer-bar"><button id="viewerSave">⬇ 저장</button><button id="viewerShare"><svg class="i" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-4px;width:18px;height:18px;margin-right:5px"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4"/></svg>공유</button></div><button id="viewerX" class="viewer-x">✕</button></div></span>
 
 <span id="toastSlot" style="display:contents"></span><span id="appEnvSlot" hidden></span><span id="layerSlot" style="display:contents"></span>
-<script type="module" src="react/gia-react.js?v=gia-v447"></script>
+<script type="module" src="react/gia-react.js?v=gia-v448"></script>
 <script>
 // React 화면 파일을 못 불러왔으면 빈 화면 대신 안내 (앱 OTA는 '정상 실행' 신호를 안 보내서 이전 버전으로 자동 되돌아감)
 // 화면 파일(모듈)은 문서를 다 읽은 뒤 실행되므로, 확인도 그 뒤(DOMContentLoaded)에 함
@@ -1623,6 +1629,6 @@ document.addEventListener('DOMContentLoaded', () => {
   document.body.appendChild(d);
 });
 </script>
-<script defer src="host.js?v=gia-v447"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
+<script defer src="host.js?v=gia-v448"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
 </body>
 </html>
