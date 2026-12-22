@@ -121,7 +121,13 @@ export function AppEnv({ m }) {
     setAppH(); [120, 400, 900].forEach(t => setTimeout(setAppH, t));
     // PC 넓은 화면이 되면 채팅 탭은 홈으로 (넓은 화면은 채팅이 옆에 늘 보임)
     const wide = window.matchMedia && matchMedia('(min-width:901px)');
-    if (wide) on(wide, 'change', () => { if (mr.current.tab === 'chat') act.setTab('album'); });
+    // 폰을 가로로 돌려도 넓은 화면이 됨 → 다시 세로로 오면 보던 대화로 돌아감 (넓은 동안 다른 탭으로 옮겼으면 그대로 둠)
+    let cameFromChat = false;
+    if (wide) on(wide, 'change', e => {
+      const isWide = e && typeof e.matches === 'boolean' ? e.matches : wide.matches;
+      if (isWide) { cameFromChat = mr.current.tab === 'chat'; if (cameFromChat) act.setTab('album'); }
+      else if (cameFromChat) { cameFromChat = false; if (mr.current.tab === 'album') act.setTab('chat'); }
+    });
     // 주소(#...) 바뀜 → 해당 화면으로
     on(window, 'hashchange', () => { const r = parseHash(location.hash); if (r) act.route(r); });
     // 뒤로가기 순서: 열린 화면(뷰어 > 편집기 글자 입력 > 댓글 > 스토리 > 편집기 > 바텀시트) → 채팅방이면 목록 → 다른 탭이면 홈 → 홈이면 앱 종료

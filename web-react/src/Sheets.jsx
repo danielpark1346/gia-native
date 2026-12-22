@@ -57,7 +57,7 @@ export function MsgSheet({ m }) {
         <small>{m.meta}</small>
       </div>
       <div className="rxbar">{m.emojis.map(e => <button key={e} data-e={e} className={m.myRx === e ? 'on' : ''} onClick={() => act.react(e)}>{e}</button>)}</div>
-      <div className="row" style={{ margin: '10px 0 4px' }}>
+      <div className="row mact" style={{ margin: '10px 0 4px' }}>
         <button className="ghost" id="mReply" onClick={() => act.reply()}>↩ 답장</button>
         {m.fwd ? <button className="ghost" id="mFwd" onClick={() => act.forward()}>↪ 전달</button> : null}
         {m.text ? <button className="ghost" id="mCopy" onClick={() => act.copy()}>복사</button> : null}

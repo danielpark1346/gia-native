@@ -2,22 +2,22 @@ dom:pm:mine SAME 137 137
 dom:pm:other SAME 193 193
 dom:likers:p1 SAME 322 322
 dom:likers:p0 SAME 135 135
-dom:msg:text-mine DIFF 768 809
-  orig : iv><div class=row style=ar=0.0000;margin:10px0px4px;><button class=ghost id=mReply>↩ 답장</button><button class=ghost id=mCopy>복사</button><button class=ghost id=mEdit>수정</button><button class=ghost danger id=mDel>삭제</button></div><div class=slab>읽음 1</div><div c
-  react: iv><div class=row style=ar=0.0000;margin:10px0px4px;><button class=ghost id=mReply>↩ 답장</button><button class=ghost id=mFwd>↪ 전달</button><button class=ghost id=mCopy>복사</button><button class=ghost id=mEdit>수정</button><button class=ghost danger id=mDel>삭제</butt
-dom:msg:text-other DIFF 828 869
-  orig : iv><div class=row style=ar=0.0000;margin:10px0px4px;><button class=ghost id=mReply>↩ 답장</button><button class=ghost id=mCopy>복사</button></div><div class=slab>반응 2</div><div class=prow data-act=prof data-u=u-me><span class=av-m data-act=prof data-u=u-me>아</span
-  react: iv><div class=row style=ar=0.0000;margin:10px0px4px;><button class=ghost id=mReply>↩ 답장</button><button class=ghost id=mFwd>↪ 전달</button><button class=ghost id=mCopy>복사</button></div><div class=slab>반응 2</div><div class=prow data-act=prof data-u=u-me><span cla
-dom:msg:image DIFF 704 745
-  orig :  data-e=👍>👍</button></div><div class=row style=ar=0.0000;margin:10px0px4px;><button class=ghost id=mReply>↩ 답장</button></div><div class=slab>반응 1</div><div class=prow data-act=prof data-u=u-gm><span class=av-m data-act=prof data-u=u-gm>외</span><b>외할머니</b><span
-  react:  data-e=👍>👍</button></div><div class=row style=ar=0.0000;margin:10px0px4px;><button class=ghost id=mReply>↩ 답장</button><button class=ghost id=mFwd>↪ 전달</button></div><div class=slab>반응 1</div><div class=prow data-act=prof data-u=u-gm><span class=av-m data-act=
-dom:msg:sticker DIFF 525 566
-  orig :  data-e=👍>👍</button></div><div class=row style=ar=0.0000;margin:10px0px4px;><button class=ghost id=mReply>↩ 답장</button></div>
-  react:  data-e=👍>👍</button></div><div class=row style=ar=0.0000;margin:10px0px4px;><button class=ghost id=mReply>↩ 답장</button><button class=ghost id=mFwd>↪ 전달</button></div>
-dom:msg:file DIFF 769 810
-  orig : ></div><div class=row style=ar=0.0000;margin:10px0px4px;><button class=ghost id=mReply>↩ 답장</button><button class=ghost danger id=mDel>삭제</button></div><div class=slab>읽음 1</div><div class=prow data-act=prof data-u=u-mom><span class=av-m data-act=prof data-u=u
-  react: ></div><div class=row style=ar=0.0000;margin:10px0px4px;><button class=ghost id=mReply>↩ 답장</button><button class=ghost id=mFwd>↪ 전달</button><button class=ghost danger id=mDel>삭제</button></div><div class=slab>읽음 1</div><div class=prow data-act=prof data-u=u-mo
-dom:room:family DIFF 1156 1402
+dom:msg:text-mine DIFF 768 814
+  orig : tton class= data-e=🥹>🥹</button><button class= data-e=😢>😢</button><button class= data-e=👍>👍</button></div><div class=row style=ar=0.0000;margin:10px0px4px;><button class=ghost id=mReply>↩ 답장</button><button class=ghost id=mCopy>복사</button><button class=ghost id
+  react: tton class= data-e=🥹>🥹</button><button class= data-e=😢>😢</button><button class= data-e=👍>👍</button></div><div class=row mact style=ar=0.0000;margin:10px0px4px;><button class=ghost id=mReply>↩ 답장</button><button class=ghost id=mFwd>↪ 전달</button><button class=gh
+dom:msg:text-other DIFF 828 874
+  orig : tton class= data-e=🥹>🥹</button><button class= data-e=😢>😢</button><button class= data-e=👍>👍</button></div><div class=row style=ar=0.0000;margin:10px0px4px;><button class=ghost id=mReply>↩ 답장</button><button class=ghost id=mCopy>복사</button></div><div class=slab>
+  react: tton class= data-e=🥹>🥹</button><button class= data-e=😢>😢</button><button class= data-e=👍>👍</button></div><div class=row mact style=ar=0.0000;margin:10px0px4px;><button class=ghost id=mReply>↩ 답장</button><button class=ghost id=mFwd>↪ 전달</button><button class=gh
+dom:msg:image DIFF 704 750
+  orig : tton class= data-e=🥹>🥹</button><button class= data-e=😢>😢</button><button class= data-e=👍>👍</button></div><div class=row style=ar=0.0000;margin:10px0px4px;><button class=ghost id=mReply>↩ 답장</button></div><div class=slab>반응 1</div><div class=prow data-act=prof 
+  react: tton class= data-e=🥹>🥹</button><button class= data-e=😢>😢</button><button class= data-e=👍>👍</button></div><div class=row mact style=ar=0.0000;margin:10px0px4px;><button class=ghost id=mReply>↩ 답장</button><button class=ghost id=mFwd>↪ 전달</button></div><div class
+dom:msg:sticker DIFF 525 571
+  orig : tton class= data-e=🥹>🥹</button><button class= data-e=😢>😢</button><button class= data-e=👍>👍</button></div><div class=row style=ar=0.0000;margin:10px0px4px;><button class=ghost id=mReply>↩ 답장</button></div>
+  react: tton class= data-e=🥹>🥹</button><button class= data-e=😢>😢</button><button class= data-e=👍>👍</button></div><div class=row mact style=ar=0.0000;margin:10px0px4px;><button class=ghost id=mReply>↩ 답장</button><button class=ghost id=mFwd>↪ 전달</button></div>
+dom:msg:file DIFF 769 815
+  orig : tton class= data-e=🥹>🥹</button><button class= data-e=😢>😢</button><button class= data-e=👍>👍</button></div><div class=row style=ar=0.0000;margin:10px0px4px;><button class=ghost id=mReply>↩ 답장</button><button class=ghost danger id=mDel>삭제</button></div><div class
+  react: tton class= data-e=🥹>🥹</button><button class= data-e=😢>😢</button><button class= data-e=👍>👍</button></div><div class=row mact style=ar=0.0000;margin:10px0px4px;><button class=ghost id=mReply>↩ 답장</button><button class=ghost id=mFwd>↪ 전달</button><button class=gh
+dom:room:family DIFF 1156 1408
   orig : ><button class=ghost id=riNameOk style=ar=0.0000;flex:00auto;>변경</button></div><p class=muted style=ar=0.0000;font-size:12px;margin:4px2px0px;>엄마·아빠만 바꿀 수 있고, 가족 모두에게 적용돼요. 비우면 기본 이름으로 돌아가요.</p><div class=slab>참여자 2</div><div class=prow data-act=prof data-u=u-
   react: ><button class=ghost id=riNameOk style=ar=0.0000;flex:00auto;>변경</button></div><p class=muted style=ar=0.0000;font-size:calc(12px*var(--fz,1));margin:4px2px0px;>엄마·아빠만 바꿀 수 있고, 가족 모두에게 적용돼요. 비우면 기본 이름으로 돌아가요.</p><div class=slab>참여자 2</div><div class=prow data-
 dom:room:grp SAME 1290 1290
@@ -65,7 +65,7 @@ log same: False
  ≠ rpc:clear_chat:{"p_room":"family"}                                       toast:엄마님을 내보냈어요
  ≠ toast:대화 기록을 지웠어요                                                        == openRoomInfo('r:abc') #riAdd
  ≠ from:messages                                                            inviteToRoom:r:abc
- ≠ messages.update([{"body":"수정된 메시지","edited_at":"2026-12-22T02:54:17.48   == openRoomInfo('r:abc') #riLeave
+ ≠ messages.update([{"body":"수정된 메시지","edited_at":"2026-12-22T10:53:04.98   == openRoomInfo('r:abc') #riLeave
  ≠ messages.update.eq(["id",102])                                           rpc:leave_room:{"p_room":"r:abc"}
  ≠ toast:수정했어요                                                              toast:대화방에서 나왔어요
  ≠ rpc:rename_room:{"p_room":"r:abc","p_name":"우리끼리"}                       == openRoomInfo('dm:01011112222-01033334444') #riDel
@@ -75,7 +75,7 @@ log same: False
  ≠ ∅                                                                        rpc:clear_chat:{"p_room":"family"}
  ≠ ∅                                                                        toast:대화 기록을 지웠어요
  ≠ ∅                                                                        from:messages
- ≠ ∅                                                                        messages.update([{"body":"수정된 메시지","edited_at":"2026-12-22T02:54:27.12
+ ≠ ∅                                                                        messages.update([{"body":"수정된 메시지","edited_at":"2026-12-22T10:53:14.55
  ≠ ∅                                                                        messages.update.eq(["id",102])
  ≠ ∅                                                                        toast:수정했어요
  ≠ ∅                                                                        rpc:rename_room:{"p_room":"r:abc","p_name":"우리끼리"}
