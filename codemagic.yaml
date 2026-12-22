@@ -293,11 +293,13 @@ workflows:
           keychain initialize
           app-store-connect fetch-signing-files "$BUNDLE_ID" --platform MAC_OS --type MAC_APP_STORE --certificate-key=@env:CERTIFICATE_PRIVATE_KEY --create
           app-store-connect certificates list --type MAC_INSTALLER_DISTRIBUTION --certificate-key=@env:CERTIFICATE_PRIVATE_KEY --save || true
-          keychain add-certificates
+          keychain add-certificates --allow-all-applications
           if ! security find-identity -v | grep -q "Mac Developer Installer"; then
             app-store-connect certificates create --type MAC_INSTALLER_DISTRIBUTION --certificate-key=@env:CERTIFICATE_PRIVATE_KEY --save
-            keychain add-certificates
+            keychain add-certificates --allow-all-applications
           fi
+          # 설치파일(.pkg)을 만드는 productbuild 도 묻지 않고 인증서를 쓰게 함 (임시 키체인이라 빌드가 끝나면 사라짐)
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "" "$(security default-keychain | tr -d '" ')" >/dev/null || true
           security find-identity -v
           P=$(find "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" -name "*.provisionprofile" 2>/dev/null | head -1)
           test -n "$P" || { echo "Mac 프로파일을 못 찾음 → 중단"; exit 1; }
@@ -308,13 +310,16 @@ workflows:
         script: |
           set -e
           cd desktop/dist
-          APP=$(find . -name "Gia.app" -path "*universal*" | head -1)
+          APP=$(find . -name "Gia.app" -path "*/mas-universal/*" | head -1)
           codesign --verify --deep --strict --verbose=1 "$APP"
           codesign -d --entitlements - "$APP" | head -40
           lipo -archs "$APP/Contents/MacOS/Gia"
-          pkgutil --check-signature *.pkg
+          PKG=$(find . -name "*.pkg" | head -1)
+          test -n "$PKG" || { echo "설치파일이 없음 → 중단"; exit 1; }
+          pkgutil --check-signature "$PKG" | tee /tmp/sig.txt
+          grep -q "Developer Installer" /tmp/sig.txt
     artifacts:
-      - desktop/dist/*.pkg
+      - desktop/dist/**/*.pkg
     publishing:
       app_store_connect:
         auth: integration
