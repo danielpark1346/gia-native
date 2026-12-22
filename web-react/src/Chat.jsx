@@ -223,10 +223,6 @@ export function Inbox({ model }) {
       {model.reqs && model.reqs.length ? <div className="inbox-req" id="inboxReq"><div className="inbox-sec">💌 메시지 요청 <b>{model.reqs.length}</b></div>
         {model.reqs.map(r => <InboxRow key={'q' + r.room} r={r} />)}</div> : null}
       {model.rows.map(r => <InboxRow key={'h' + r.room + (r.fam || '')} r={r} />)}
-      {(model.left || []).map(x => (
-        <button className="irow left-room" key={'l' + x.fam + x.room} data-left={x.room} onClick={e => { e.stopPropagation(); act.rejoin(x.fam, x.room, x.name); }}>
-          <span className="xsp-badge grp" style={{ fontSize: 'calc(22px*var(--fz,1))', opacity: .55 }}>🚪</span><span className="itx"><b>{x.name}</b><small>나간 방이에요 · 눌러서 다시 참여하기</small></span>
-        </button>))}
       {model.xHeader ? <div className="inbox-sec">다른 가족 스페이스</div> : null}
       {model.xrows.map(r => <InboxRow key={'x' + r.room + (r.fam || '')} r={r} />)}
       {model.empty ? <p className="muted" style={{ textAlign: 'center', padding: '30px 14px' }}>{model.empty}</p> : null}

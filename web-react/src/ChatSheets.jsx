@@ -44,6 +44,7 @@ export function NewChat({ m }) {
       {m.people.length ? <PickList id="ncList" people={m.people} sel={sel} setSel={setSel} q={q.trim()} /> : <div className="picks" id="ncList">{EMPTY_PICK}</div>}
       <div id="ncNameBox" className={n < 2 && !hasOut ? 'hidden' : ''}><label>{hasOut ? '대화방 이름' : '단체방 이름 (선택)'}</label><input id="ncName" maxLength={30} placeholder={hasOut ? '예: 조리원 동기' : '예: 외가 식구들'} value={name} onChange={e => setName(e.target.value)} /></div>
       <button className="primary" id="ncGo" disabled={!n || busy || needName} style={{ marginTop: 14 }} onClick={go}>{!n ? '대화 상대를 골라주세요' : needName ? '대화방 이름을 적어주세요' : n === 1 && !hasOut ? '채팅하기' : `단체방 만들기 (나 포함 ${n + 1}명)`}</button>
+      {(m.left || []).map(x => <button className="left-link" key={x.fam + x.room} data-left={x.room} onClick={() => act.rejoin(x)}>{x.name} 다시 들어가기</button>)}
     </>
   );
 }

@@ -173,7 +173,8 @@ async function outsidePeople() {
 async function openNewChat(pre = []) {
   if (!Array.isArray(pre)) pre = [];
   const outs = await outsidePeople(), outSet = new Set(outs.map(o => o.phone)), outName = ph => (outs.find(o => o.phone === ph) || {}).name || '친구';
-  return openReactSheet('newChat', { key: 'nc' + Date.now(), pre, people: pickPeople().concat(outs) }, {
+  return openReactSheet('newChat', { key: 'nc' + Date.now(), pre, people: pickPeople().concat(outs), left: pre.length ? [] : leftRoomList() }, {
+    rejoin: x => rejoinPreset(x.fam, x.room, x.name),
     go: async (ps, name) => {
       const xs = ps.filter(ph => outSet.has(ph)); ps = ps.slice();
       if (ps.length === 1 && !xs.length) { closeModal(); openRoom(dmRoom(ps[0])); return true; }
