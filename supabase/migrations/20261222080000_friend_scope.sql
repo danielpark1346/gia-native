@@ -101,3 +101,6 @@ as $function$
                    or (not is_friend() and h.max_chon >= coalesce(my_chon(), 1000)
                        and (h.vis_side is null or my_side() = 'B' or my_side() = h.vis_side))));
 $function$;
+
+-- (추가) 친구도 게시물은 올릴 수 있게 되돌림 — 스토리·일정·건강 기록은 계속 불가
+alter policy posts_insert on public.posts with check ((select is_member()) and created_by = (select auth.uid()));
