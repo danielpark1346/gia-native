@@ -1,4 +1,5 @@
 // 웹 푸시(VAPID) + 네이티브 FCM(안드로이드) + 네이티브 APNs(iOS). 가족 단위 발송.
+// v49: 알림에 어느 스페이스인지(fam) 담음, 친가·외가 방 나간 사람 제외
 // v48: 친구(99촌)는 하루 기록·일정 알림 제외
 // v46: 메시지 요청 — 거절한 방은 알림 없음, 허용 전에는 '메시지 요청' 한 번만
 // v45: 이유식(solid) 기록 알림 — 이름 '🥣 이유식', 메모 없으면 먹은 재료·양을 내용으로
@@ -46,7 +47,7 @@ async function fcmAccessToken(cfg: any): Promise<string | null> {
 }
 async function fcmSend(accessToken: string, projectId: string, token: string, m: any): Promise<number> {
   try {
-    const body = { message: { token, notification: { title: m.title, body: String(m.body ?? "").slice(0, 140) }, data: { url: m.url || "./", room: m.room || "", target: m.target || "", tag: m.tag || "" }, android: { priority: "high", notification: { sound: "default", tag: m.collapse || m.tag || undefined } }, apns: { headers: { "apns-priority": "10" }, payload: { aps: { sound: "default", "thread-id": m.tag || undefined } } } } };
+    const body = { message: { token, notification: { title: m.title, body: String(m.body ?? "").slice(0, 140) }, data: { url: m.url || "./", room: m.room || "", target: m.target || "", tag: m.tag || "", fam: m.fam || "" }, android: { priority: "high", notification: { sound: "default", tag: m.collapse || m.tag || undefined } }, apns: { headers: { "apns-priority": "10" }, payload: { aps: { sound: "default", "thread-id": m.tag || undefined } } } } };
     const res = await fetch(`https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`, { method: "POST", headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" }, body: JSON.stringify(body) });
     if (res.ok) return 1;
     const t = await res.text();
@@ -80,7 +81,7 @@ async function apnsSend(jwt: string, cfg: any, deviceToken: string, m: any, prod
   const host = prod ? "api.push.apple.com" : "api.sandbox.push.apple.com";
   const payload = JSON.stringify({
     aps: { alert: { title: m.title, body: String(m.body ?? "").slice(0, 140) }, sound: "default", "thread-id": m.tag || undefined, badge: (typeof m.badge === "number" ? m.badge : undefined) },
-    url: m.url || "./", room: m.room || "", target: m.target || "", tag: m.tag || "",
+    url: m.url || "./", room: m.room || "", target: m.target || "", tag: m.tag || "", fam: m.fam || "",
   });
   try {
     const res = await fetch(`https://${host}/3/device/${deviceToken}`, {
@@ -175,6 +176,7 @@ Deno.serve(async (req) => {
 
       const results: any[] = [];
       async function send(recipients: string[], pref: string, msg: { title: string; body: string; url: string; tag: string; room?: string; target?: string; collapse?: string }, isMsg = false, section = "", famId = "", perUser?: (uid: string) => any) {
+        msg = { ...msg, fam: famId || r?.family_id || "" } as any;   // 알림을 누르면 그 스페이스로 가도록
         const forUser = (uid: string) => (perUser ? { ...msg, ...(perUser(uid) || {}) } : msg);
         if (!recipients.length) return { sent: 0, recipients: 0 };
         if (section && famId) { try { await sb.rpc("add_notis", { p_uids: recipients, p_family: famId, p_section: section, p_title: msg.title, p_body: String(msg.body ?? "").slice(0, 140), p_url: msg.url || "./", p_target: msg.target || "", p_tag: msg.tag || "" }); } catch (_) {} }
@@ -308,7 +310,9 @@ Deno.serve(async (req) => {
           title = `💬 ${nick} · ${info?.name || "단체 대화방"}`; tag = room;
         } else if (room === "paternal" || room === "maternal") {
           const side = room === "paternal" ? "P" : "M";
-          recipients = fam.filter((m: any) => notMe(m) && close(m) && (m.role === "parent" || m.side === "B" || m.side === side)).map((m: any) => m.user_id);
+          const { data: so } = await sb.from("side_room_out").select("phone").eq("family_id", r.family_id).eq("room", room).eq("is_out", true);
+          const sout = new Set((so ?? []).map((x: any) => x.phone));   // 방을 나간 사람
+          recipients = fam.filter((m: any) => notMe(m) && close(m) && !sout.has(m.phone) && (m.role === "parent" || m.side === "B" || m.side === side)).map((m: any) => m.user_id);
           title = `💬 ${nick} · ${room === "paternal" ? "친가" : "외가"} 대화방`; tag = room;
         } else {
           const { data: fo } = await sb.from("family_room_out").select("phone").eq("family_id", r.family_id);
