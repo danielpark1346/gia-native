@@ -1,0 +1,1 @@
+-- my_chat_overview: 내가 '대화 삭제'(chat_state.cleared_at)한 시점 이전 메시지는 빼고 계산 (다른 스페이스 대화도 목록에서 지워지게). 서버 적용본과 같음.
