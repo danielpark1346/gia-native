@@ -301,5 +301,15 @@
   }); });
 })();
 </script>
+<script>
+/* 방문 수 세기: 날짜와 횟수만 남기고 개인 정보는 보내지 않음 */
+(function () { try {
+  if (/bot|crawl|spider|slurp|yeti|daumoa|scrap|preview|headless|lighthouse/i.test(navigator.userAgent)) return;
+  var d = new Date(Date.now() + 324e5).toISOString().slice(0, 10), n = false, f = false;
+  try { n = localStorage.getItem('gia_v_home') !== d; localStorage.setItem('gia_v_home', d); f = localStorage.getItem('gia_v_site') !== d; localStorage.setItem('gia_v_site', d); } catch (e) {}
+  fetch('https://xrnlmqfcojiupshfuhdc.supabase.co/rest/v1/rpc/site_hit', { method: 'POST', keepalive: true, headers: { apikey: 'sb_publishable_AXQOw9r_tUMBPuqk10EFcw_qNgg24zo', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_page: 'home', p_new: n, p_first: f }) }).catch(function () {});
+} catch (e) {} })();
+</script>
 </body>
 </html>
