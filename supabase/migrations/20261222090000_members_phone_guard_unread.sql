@@ -1,0 +1,7 @@
+-- 12/22 2차 점검 (서버에 적용됨, 삭제 없음)
+-- ① members_phone_guard (members BEFORE INSERT / UPDATE OF phone,user_id 트리거) + auth_phone_ok(p_phone):
+--    구성원 줄의 전화번호는 로그인 계정이 문자 인증한 번호(auth.users.phone)와 같아야 함. 이미 그 번호로 가입된 계정은 통과.
+--    전에는 create_family / join_by_code / join_family 가 '그 번호가 최근 30분 안에 인증됐는가'만 봐서,
+--    다른 사람이 그 틈에 남의 번호로 가입 → claim_my_memberships 로 그 사람의 스페이스를 가져갈 수 있었음.
+-- ② users_unread: 각 스페이스에서 들어갈 수 있는 방만 셈 (in_room 과 같은 기준, 단체방 포함)
+-- 함수 본문은 서버에 적용된 정의와 같음.
