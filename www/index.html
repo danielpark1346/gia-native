@@ -653,6 +653,10 @@ body.kb-open .cs-foot{padding-bottom:8px!important}
 .pet-sub{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .pet-sub .nx{color:var(--accent2);font-weight:600}
 @keyframes breath{50%{box-shadow:0 0 0 12px rgba(255,79,139,.12)}}
+/* 친구(99촌) 화면: 일정 추가 숨김 + 가족 전용 탭 안내 */
+body.is-friend #cmAdd, body.is-friend #cmTodo, body.is-friend [data-vxadd]{display:none!important}
+body.is-friend #p-today::before{content:'🔒 하루 기록과 성장 기록은 가족만 볼 수 있어요';display:block;margin:14px 16px 4px;padding:14px 16px;border-radius:14px;background:var(--s2);color:var(--sub);font-size:14px;text-align:center}
+body.is-friend #p-cal::before{content:'🔒 일정과 건강 기록은 가족만 볼 수 있어요';display:block;margin:14px 16px 4px;padding:14px 16px;border-radius:14px;background:var(--s2);color:var(--sub);font-size:14px;text-align:center}
 @keyframes breathB{50%{box-shadow:0 0 0 12px rgba(46,139,255,.14)}}
 .row{display:flex;gap:8px;align-items:center}
 .row>*{flex:1}
@@ -1585,7 +1589,7 @@ body.boy .home-tab.on .home-ic{box-shadow:0 0 0 2px var(--accent),0 3px 10px rgb
 <span id="viewerSlot" style="display:contents"><div id="viewer" class="viewer hidden"><div class="viewer-box" id="viewerBox"></div><div id="viewerNav"></div><div class="viewer-bar"><button id="viewerSave">⬇ 저장</button><button id="viewerShare"><svg class="i" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-4px;width:18px;height:18px;margin-right:5px"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4"/></svg>공유</button></div><button id="viewerX" class="viewer-x">✕</button></div></span>
 
 <span id="toastSlot" style="display:contents"></span><span id="appEnvSlot" hidden></span><span id="layerSlot" style="display:contents"></span>
-<script type="module" src="react/gia-react.js?v=gia-v429"></script>
+<script type="module" src="react/gia-react.js?v=gia-v430"></script>
 <script>
 // React 화면 파일을 못 불러왔으면 빈 화면 대신 안내 (앱 OTA는 '정상 실행' 신호를 안 보내서 이전 버전으로 자동 되돌아감)
 // 화면 파일(모듈)은 문서를 다 읽은 뒤 실행되므로, 확인도 그 뒤(DOMContentLoaded)에 함
@@ -1597,6 +1601,6 @@ document.addEventListener('DOMContentLoaded', () => {
   document.body.appendChild(d);
 });
 </script>
-<script defer src="host.js?v=gia-v429"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
+<script defer src="host.js?v=gia-v430"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
 </body>
 </html>
