@@ -61,7 +61,7 @@ export function MyAv({ m }) {
 export function Stories({ m }) {
   const act = useActions();
   const person = p => (
-    <button key={p.phone} className="story" data-u={p.uid} data-phone={p.phone} data-mine={p.mine ? 1 : ''} data-story={p.hasStory ? 1 : ''}
+    <button key={p.phone} className="story" data-u={p.uid} data-mine={p.mine ? 1 : ''} data-story={p.hasStory ? 1 : ''}
       onClick={e => { if (p.mine && e.target.closest('.plus')) return act.compose(); if (p.hasStory) return act.view(p.phone); if (p.mine) return act.compose(); act.profile(p.uid); }}>
       <div className={'ring ' + p.ring}>{p.url ? <img src={p.url} alt="" /> : <span style={{ background: 'var(--s3)' }}>{p.nick.slice(0, 1)}</span>}
         {p.mine ? <span className="plus">+</span> : p.on ? <span className="dot" /> : null}</div>
@@ -119,7 +119,7 @@ export function PostShare({ m }) {
       <input id="psSearch" placeholder="이름 검색" style={{ margin: '6px 0 10px' }} value={q} onChange={e => setQ(e.target.value)} />
       <div className="picks sendlist" id="psList">
         {m.rows.map(r => (
-          <label key={r.room || r.phone} className={'pick ps-t' + (t && !(r.text).includes(t) ? ' hidden' : '')} data-room={r.room || undefined} data-phone={r.phone || undefined} onClick={() => act.send(r.target)}>
+          <label key={r.room || r.phone} className={'pick ps-t' + (t && !(r.text).includes(t) ? ' hidden' : '')} data-room={r.room || undefined} onClick={() => act.send(r.target)}>
             {r.roomAv ? <RoomAvatar a={r.roomAv} /> : <Avatar uid={r.av.uid} url={r.av.url} name={r.av.name} cls="av-m" />}
             <span><b>{r.name}</b><small>{r.sub}</small></span><i className="go"><Icon svg={m.sendSvg} /></i>
           </label>))}

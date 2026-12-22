@@ -30,7 +30,7 @@ function clearActiveFam() { ACTIVE_FAM = ''; ['jia_familyId', 'jia_fam_uid', 'ji
  *  메인
  * ========================================================= */
 function applyRoleUI() {
-  RF.body.parent = isParent();RF.body.god = isGod();renderAppEnv();renderTodayR();renderFeedR();return;
+  RF.body.parent = isParent();RF.body.god = isGod();RF.body.friend = isFriendMe();renderAppEnv();renderTodayR();renderFeedR();return;
 }
 
 async function checkPendingInvites() {   // 내 번호로 온, 아직 수락 안 한 가족 초대 → 수락/거절 카드
@@ -255,6 +255,9 @@ function famOut() {
 }
 
 // 그룹 대화방(가족·친가·외가)은 "가까운 가족"만 — 부모(chon0)·가족(chon1). 친척(2)·친구(99)는 제외.
+/* 친구(99촌, 부모 아님): 대화·게시물·스토리만 — 하루/성장/일정/건강 기록은 서버에서 안 보임 */
+function isFriendMe() { return !!S.me && !isGod() && !isParent() && myChonEff() >= 99; }
+
 function myChonEff() {
     return isGod() ? 0 : (S.dev && S.dev.chon !== 'god' ? S.dev.chon : (S.me?.chon ?? 99));
 }

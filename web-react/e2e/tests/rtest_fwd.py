@@ -17,7 +17,7 @@ with sync_playwright() as p:
         if not has: return {'btn': False}
         pg.evaluate("() => document.querySelector('#mFwd').click()"); pg.wait_for_timeout(200)
         h3 = pg.evaluate(H3)
-        targets = pg.evaluate("() => [...document.querySelectorAll('#psList .ps-t')].map(e => e.dataset.room || ('dm:' + e.dataset.phone))")
+        targets = pg.evaluate("() => [...document.querySelectorAll('#psList .ps-t')].map(e => e.dataset.room || 'dm')")
         pg.evaluate("() => document.querySelectorAll('#psList .ps-t')[0].click()"); pg.wait_for_timeout(250)
         row = pg.evaluate("() => window._rows[window._rows.length - 1]")
         return {'btn': True, 'title': h3, 'hasFamily': 'family' in targets, 'n': len(targets), 'row': row,

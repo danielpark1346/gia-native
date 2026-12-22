@@ -653,6 +653,10 @@ body.kb-open .cs-foot{padding-bottom:8px!important}
 .pet-sub{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .pet-sub .nx{color:var(--accent2);font-weight:600}
 @keyframes breath{50%{box-shadow:0 0 0 12px rgba(255,79,139,.12)}}
+/* 친구(99촌) 화면: 일정 추가 숨김 + 가족 전용 탭 안내 */
+body.is-friend #cmAdd, body.is-friend #cmTodo, body.is-friend [data-vxadd]{display:none!important}
+body.is-friend #p-today::before{content:'🔒 하루 기록과 성장 기록은 가족만 볼 수 있어요';display:block;margin:14px 16px 4px;padding:14px 16px;border-radius:14px;background:var(--s2);color:var(--sub);font-size:14px;text-align:center}
+body.is-friend #p-cal::before{content:'🔒 일정과 건강 기록은 가족만 볼 수 있어요';display:block;margin:14px 16px 4px;padding:14px 16px;border-radius:14px;background:var(--s2);color:var(--sub);font-size:14px;text-align:center}
 @keyframes breathB{50%{box-shadow:0 0 0 12px rgba(46,139,255,.14)}}
 .row{display:flex;gap:8px;align-items:center}
 .row>*{flex:1}

@@ -1,21 +1,21 @@
 DIFF tab
-    #cmVax at 2391
+    #cmVax at 2428
       O: type="button">전체 일정 보기 ▾ <small class="muted">완료 0 · 전체 31</small></button><p class="muted" style="margin: 10px 0px 0px; line-height: 1.5; font-size: 11.5px;">질병관리청 2026 표준예방접종일정·국민건강보험공단 영유아 건강검진 기준 참고용이에요. 국가예방접종과 영유아검진은 무료예요. 정확한 날짜는 소아청소년과와 <a href="https://nip.kdca.go.kr" rel="noopener" style="color: var(--accent2);" target="_blank">예방접종도우미</a>에서 확인하세요.</p></div>
       R: type="button">전체 일정 보기 ▾ <small class="muted">완료 0 · 전체 31</small></button><p class="muted" style="margin: 10px 0px 0px; line-height: 1.5; font-size: calc(11.5px*var(--fz,1));">질병관리청 2026 표준예방접종일정·국민건강보험공단 영유아 건강검진 기준 참고용이에요. 국가예방접종과 영유아검진은 무료예요. 정확한 날짜는 소아청소년과와 <a href="https://nip.kdca.go.kr" rel="noopener" style="color: var(--accent2);" target="_blank">예방접종도우미</a>에서 확인하세요.</p></div>
 DIFF sel+3
-    #cmVax at 2391
+    #cmVax at 2428
       O: type="button">전체 일정 보기 ▾ <small class="muted">완료 0 · 전체 31</small></button><p class="muted" style="margin: 10px 0px 0px; line-height: 1.5; font-size: 11.5px;">질병관리청 2026 표준예방접종일정·국민건강보험공단 영유아 건강검진 기준 참고용이에요. 국가예방접종과 영유아검진은 무료예요. 정확한 날짜는 소아청소년과와 <a href="https://nip.kdca.go.kr" rel="noopener" style="color: var(--accent2);" target="_blank">예방접종도우미</a>에서 확인하세요.</p></div>
       R: type="button">전체 일정 보기 ▾ <small class="muted">완료 0 · 전체 31</small></button><p class="muted" style="margin: 10px 0px 0px; line-height: 1.5; font-size: calc(11.5px*var(--fz,1));">질병관리청 2026 표준예방접종일정·국민건강보험공단 영유아 건강검진 기준 참고용이에요. 국가예방접종과 영유아검진은 무료예요. 정확한 날짜는 소아청소년과와 <a href="https://nip.kdca.go.kr" rel="noopener" style="color: var(--accent2);" target="_blank">예방접종도우미</a>에서 확인하세요.</p></div>
 DIFF next
-    #cmVax at 2391
+    #cmVax at 2428
       O: type="button">전체 일정 보기 ▾ <small class="muted">완료 0 · 전체 31</small></button><p class="muted" style="margin: 10px 0px 0px; line-height: 1.5; font-size: 11.5px;">질병관리청 2026 표준예방접종일정·국민건강보험공단 영유아 건강검진 기준 참고용이에요. 국가예방접종과 영유아검진은 무료예요. 정확한 날짜는 소아청소년과와 <a href="https://nip.kdca.go.kr" rel="noopener" style="color: var(--accent2);" target="_blank">예방접종도우미</a>에서 확인하세요.</p></div>
       R: type="button">전체 일정 보기 ▾ <small class="muted">완료 0 · 전체 31</small></button><p class="muted" style="margin: 10px 0px 0px; line-height: 1.5; font-size: calc(11.5px*var(--fz,1));">질병관리청 2026 표준예방접종일정·국민건강보험공단 영유아 건강검진 기준 참고용이에요. 국가예방접종과 영유아검진은 무료예요. 정확한 날짜는 소아청소년과와 <a href="https://nip.kdca.go.kr" rel="noopener" style="color: var(--accent2);" target="_blank">예방접종도우미</a>에서 확인하세요.</p></div>
 DIFF prev
-    #cmVax at 2391
+    #cmVax at 2428
       O: type="button">전체 일정 보기 ▾ <small class="muted">완료 0 · 전체 31</small></button><p class="muted" style="margin: 10px 0px 0px; line-height: 1.5; font-size: 11.5px;">질병관리청 2026 표준예방접종일정·국민건강보험공단 영유아 건강검진 기준 참고용이에요. 국가예방접종과 영유아검진은 무료예요. 정확한 날짜는 소아청소년과와 <a href="https://nip.kdca.go.kr" rel="noopener" style="color: var(--accent2);" target="_blank">예방접종도우미</a>에서 확인하세요.</p></div>
       R: type="button">전체 일정 보기 ▾ <small class="muted">완료 0 · 전체 31</small></button><p class="muted" style="margin: 10px 0px 0px; line-height: 1.5; font-size: calc(11.5px*var(--fz,1));">질병관리청 2026 표준예방접종일정·국민건강보험공단 영유아 건강검진 기준 참고용이에요. 국가예방접종과 영유아검진은 무료예요. 정확한 날짜는 소아청소년과와 <a href="https://nip.kdca.go.kr" rel="noopener" style="color: var(--accent2);" target="_blank">예방접종도우미</a>에서 확인하세요.</p></div>
 DIFF today
-    #cmVax at 2391
+    #cmVax at 2428
       O: type="button">전체 일정 보기 ▾ <small class="muted">완료 0 · 전체 31</small></button><p class="muted" style="margin: 10px 0px 0px; line-height: 1.5; font-size: 11.5px;">질병관리청 2026 표준예방접종일정·국민건강보험공단 영유아 건강검진 기준 참고용이에요. 국가예방접종과 영유아검진은 무료예요. 정확한 날짜는 소아청소년과와 <a href="https://nip.kdca.go.kr" rel="noopener" style="color: var(--accent2);" target="_blank">예방접종도우미</a>에서 확인하세요.</p></div>
       R: type="button">전체 일정 보기 ▾ <small class="muted">완료 0 · 전체 31</small></button><p class="muted" style="margin: 10px 0px 0px; line-height: 1.5; font-size: calc(11.5px*var(--fz,1));">질병관리청 2026 표준예방접종일정·국민건강보험공단 영유아 건강검진 기준 참고용이에요. 국가예방접종과 영유아검진은 무료예요. 정확한 날짜는 소아청소년과와 <a href="https://nip.kdca.go.kr" rel="noopener" style="color: var(--accent2);" target="_blank">예방접종도우미</a>에서 확인하세요.</p></div>
 SAME detail-e1
@@ -62,21 +62,21 @@ DIFF adddoc
 SAME close
 SAME e2-ro
 DIFF e2-ro-back
-    #cmVax at 2391
+    #cmVax at 2428
       O: type="button">전체 일정 보기 ▾ <small class="muted">완료 0 · 전체 31</small></button><p class="muted" style="margin: 10px 0px 0px; line-height: 1.5; font-size: 11.5px;">질병관리청 2026 표준예방접종일정·국민건강보험공단 영유아 건강검진 기준 참고용이에요. 국가예방접종과 영유아검진은 무료예요. 정확한 날짜는 소아청소년과와 <a href="https://nip.kdca.go.kr" rel="noopener" style="color: var(--accent2);" target="_blank">예방접종도우미</a>에서 확인하세요.</p></div>
       R: type="button">전체 일정 보기 ▾ <small class="muted">완료 0 · 전체 31</small></button><p class="muted" style="margin: 10px 0px 0px; line-height: 1.5; font-size: calc(11.5px*var(--fz,1));">질병관리청 2026 표준예방접종일정·국민건강보험공단 영유아 건강검진 기준 참고용이에요. 국가예방접종과 영유아검진은 무료예요. 정확한 날짜는 소아청소년과와 <a href="https://nip.kdca.go.kr" rel="noopener" style="color: var(--accent2);" target="_blank">예방접종도우미</a>에서 확인하세요.</p></div>
 DIFF todo-check
-    #cmVax at 2391
+    #cmVax at 2428
       O: type="button">전체 일정 보기 ▾ <small class="muted">완료 0 · 전체 31</small></button><p class="muted" style="margin: 10px 0px 0px; line-height: 1.5; font-size: 11.5px;">질병관리청 2026 표준예방접종일정·국민건강보험공단 영유아 건강검진 기준 참고용이에요. 국가예방접종과 영유아검진은 무료예요. 정확한 날짜는 소아청소년과와 <a href="https://nip.kdca.go.kr" rel="noopener" style="color: var(--accent2);" target="_blank">예방접종도우미</a>에서 확인하세요.</p></div>
       R: type="button">전체 일정 보기 ▾ <small class="muted">완료 0 · 전체 31</small></button><p class="muted" style="margin: 10px 0px 0px; line-height: 1.5; font-size: calc(11.5px*var(--fz,1));">질병관리청 2026 표준예방접종일정·국민건강보험공단 영유아 건강검진 기준 참고용이에요. 국가예방접종과 영유아검진은 무료예요. 정확한 날짜는 소아청소년과와 <a href="https://nip.kdca.go.kr" rel="noopener" style="color: var(--accent2);" target="_blank">예방접종도우미</a>에서 확인하세요.</p></div>
-    log at 83
-      O: ['from:baby_events', 'baby_events.update([{"done":true,"done_at":"2026-12-21T13:31:14.425Z"}])', 'baby_events.update.eq(["id","t1"])', 'toast:할 일 완료! 👏', 'loadEvents']
-      R: ['from:baby_events', 'baby_events.update([{"done":true,"done_at":"2026-12-21T13:31:39.854Z"}])', 'baby_events.update.eq(["id","t1"])', 'toast:할 일 완료! 👏', 'loadEvents']
+    log at 81
+      O: ['from:baby_events', 'baby_events.update([{"done":true,"done_at":"2026-12-22T02:01:37.516Z"}])', 'baby_events.update.eq(["id","t1"])', 'toast:할 일 완료! 👏', 'loadEvents']
+      R: ['from:baby_events', 'baby_events.update([{"done":true,"done_at":"2026-12-22T02:02:03.252Z"}])', 'baby_events.update.eq(["id","t1"])', 'toast:할 일 완료! 👏', 'loadEvents']
 SAME todo-row
 DIFF todo-done-btn
-    log at 83
-      O: ['from:baby_events', 'baby_events.update([{"done":true,"done_at":"2026-12-21T13:31:15.172Z"}])', 'baby_events.update.eq(["id","t3"])', 'toast:할 일 완료! 👏', 'loadEvents']
-      R: ['from:baby_events', 'baby_events.update([{"done":true,"done_at":"2026-12-21T13:31:40.599Z"}])', 'baby_events.update.eq(["id","t3"])', 'toast:할 일 완료! 👏', 'loadEvents']
+    log at 81
+      O: ['from:baby_events', 'baby_events.update([{"done":true,"done_at":"2026-12-22T02:01:38.270Z"}])', 'baby_events.update.eq(["id","t3"])', 'toast:할 일 완료! 👏', 'loadEvents']
+      R: ['from:baby_events', 'baby_events.update([{"done":true,"done_at":"2026-12-22T02:02:04.006Z"}])', 'baby_events.update.eq(["id","t3"])', 'toast:할 일 완료! 👏', 'loadEvents']
 DIFF todo-new
     sheet at 710
       O: >👩 엄마쪽만</option></select></div><p class="muted" id="tdWho" style="margin: 6px 2px 0px;">볼 수 있는 가족: 아빠, 엄마, 외할머니</p><p class="muted" style="font-size: 12px; margin: 8px 2px 0px;">체크하기 전까지 캘린더에 계속 남아 있어요.</p><div class="err" id="tdErr"></div><button class="primary" id="tdSave">추가</button></div>
@@ -90,9 +90,9 @@ DIFF todo-vis
       O: option>👩 엄마쪽만</option></select></div><p class="muted" id="tdWho" style="margin: 6px 2px 0px;">볼 수 있는 가족: 아빠, 엄마</p><p class="muted" style="font-size: 12px; margin: 8px 2px 0px;">체크하기 전까지 캘린더에 계속 남아 있어요.</p><div class="err" id="tdErr">할 일을 입력해주세요</div><button class="primary" id="tdSave">추가</button></div>
       R: option>👩 엄마쪽만</option></select></div><p class="muted" id="tdWho" style="margin: 6px 2px 0px;">볼 수 있는 가족: 아빠, 엄마</p><p class="muted" style="font-size: calc(12px*var(--fz,1)); margin: 8px 2px 0px;">체크하기 전까지 캘린더에 계속 남아 있어요.</p><div class="err" id="tdErr">할 일을 입력해주세요</div><button class="primary" id="tdSave">추가</button></div>
 DIFF todo-save
-    log at 118
-      O: ['from:baby_events', 'baby_events.insert([{"title":"분유 사기","kind":"todo","all_day":true,"starts_at":"2026-12-21T13:31:16.654Z","memo":"3통","vis_chon":1,"vis_side":"M","remind_min":null,"notify_scope":")', 'loadEvents', 'toast:할 일을 추가했어요']
-      R: ['from:baby_events', 'baby_events.insert([{"title":"분유 사기","kind":"todo","all_day":true,"starts_at":"2026-12-21T13:31:42.102Z","memo":"3통","vis_chon":1,"vis_side":"M","remind_min":null,"notify_scope":")', 'loadEvents', 'toast:할 일을 추가했어요']
+    log at 116
+      O: ['from:baby_events', 'baby_events.insert([{"title":"분유 사기","kind":"todo","all_day":true,"starts_at":"2026-12-22T02:01:39.784Z","memo":"3통","vis_chon":1,"vis_side":"M","remind_min":null,"notify_scope":")', 'loadEvents', 'toast:할 일을 추가했어요']
+      R: ['from:baby_events', 'baby_events.insert([{"title":"분유 사기","kind":"todo","all_day":true,"starts_at":"2026-12-22T02:02:05.507Z","memo":"3통","vis_chon":1,"vis_side":"M","remind_min":null,"notify_scope":")', 'loadEvents', 'toast:할 일을 추가했어요']
 DIFF todo-edit
     sheet at 720
       O: ption><option>👩 엄마쪽만</option></select></div><p class="muted" id="tdWho" style="margin: 6px 2px 0px;">나만 볼 수 있어요</p><p class="muted" style="font-size: 12px; margin: 8px 2px 0px;">체크하기 전까지 캘린더에 계속 남아 있어요.</p><div class="err" id="tdErr"></div><button class="primary" id="tdSave">수정 완료</button><button class="ghost danger" id="tdDel" style="width: 100%; margin-top: 10px;">삭제</button></div>
@@ -100,17 +100,17 @@ DIFF todo-edit
 SAME todo-del
 SAME done-del
 DIFF vx-all
-    #cmDay at 1022
+    #cmDay at 1203
       O: s="vis"><span class="vbadge vb-dad">🔒 가족</span></small></span><span aria-hidden="true" class="td-edit">›</span></div></div><details class="done-todos"><summary>✓ 완료한 할 일 1개</summary><div class="todo done" data-td="t2"><input class="tdck-done" data-td="t2" type="checkbox"><span class="ttx"><b style="text-decoration: line-through; opacity: 0.55;">출생신고</b></span><button class="td-del" data-tddel="t2"
       R: s="vis"><span class="vbadge vb-dad">🔒 가족</span></small></span><span aria-hidden="true" class="td-edit">›</span></div></div><details class="done-todos" open=""><summary>✓ 완료한 할 일 1개</summary><div class="todo done" data-td="t2"><input class="tdck-done" data-td="t2" type="checkbox"><span class="ttx"><b style="text-decoration: line-through; opacity: 0.55;">출생신고</b></span><button class="td-del" data-td
-    #cmVax at 9088
+    #cmVax at 9162
       O: ></div><button class="ghost sm" data-vxadd="y12">일정 추가</button></div></div><p class="muted" style="margin: 10px 0px 0px; line-height: 1.5; font-size: 11.5px;">질병관리청 2026 표준예방접종일정·국민건강보험공단 영유아 건강검진 기준 참고용이에요. 국가예방접종과 영유아검진은 무료예요. 정확한 날짜는 소아청소년과와 <a href="https://nip.kdca.go.kr" rel="noopener" style="color: var(--accent2);" target="_blank">예방접종도우미</a>에서 확인하세요.</p></div>
       R: ></div><button class="ghost sm" data-vxadd="y12">일정 추가</button></div></div><p class="muted" style="margin: 10px 0px 0px; line-height: 1.5; font-size: calc(11.5px*var(--fz,1));">질병관리청 2026 표준예방접종일정·국민건강보험공단 영유아 건강검진 기준 참고용이에요. 국가예방접종과 영유아검진은 무료예요. 정확한 날짜는 소아청소년과와 <a href="https://nip.kdca.go.kr" rel="noopener" style="color: var(--accent2);" target="_blank">예방접종도우미</a>에서 확인하세요.</p></div>
 DIFF vx-all2
-    #cmDay at 1022
+    #cmDay at 1203
       O: s="vis"><span class="vbadge vb-dad">🔒 가족</span></small></span><span aria-hidden="true" class="td-edit">›</span></div></div><details class="done-todos"><summary>✓ 완료한 할 일 1개</summary><div class="todo done" data-td="t2"><input class="tdck-done" data-td="t2" type="checkbox"><span class="ttx"><b style="text-decoration: line-through; opacity: 0.55;">출생신고</b></span><button class="td-del" data-tddel="t2"
       R: s="vis"><span class="vbadge vb-dad">🔒 가족</span></small></span><span aria-hidden="true" class="td-edit">›</span></div></div><details class="done-todos" open=""><summary>✓ 완료한 할 일 1개</summary><div class="todo done" data-td="t2"><input class="tdck-done" data-td="t2" type="checkbox"><span class="ttx"><b style="text-decoration: line-through; opacity: 0.55;">출생신고</b></span><button class="td-del" data-td
-    #cmVax at 2391
+    #cmVax at 2428
       O: type="button">전체 일정 보기 ▾ <small class="muted">완료 0 · 전체 31</small></button><p class="muted" style="margin: 10px 0px 0px; line-height: 1.5; font-size: 11.5px;">질병관리청 2026 표준예방접종일정·국민건강보험공단 영유아 건강검진 기준 참고용이에요. 국가예방접종과 영유아검진은 무료예요. 정확한 날짜는 소아청소년과와 <a href="https://nip.kdca.go.kr" rel="noopener" style="color: var(--accent2);" target="_blank">예방접종도우미</a>에서 확인하세요.</p></div>
       R: type="button">전체 일정 보기 ▾ <small class="muted">완료 0 · 전체 31</small></button><p class="muted" style="margin: 10px 0px 0px; line-height: 1.5; font-size: calc(11.5px*var(--fz,1));">질병관리청 2026 표준예방접종일정·국민건강보험공단 영유아 건강검진 기준 참고용이에요. 국가예방접종과 영유아검진은 무료예요. 정확한 날짜는 소아청소년과와 <a href="https://nip.kdca.go.kr" rel="noopener" style="color: var(--accent2);" target="_blank">예방접종도우미</a>에서 확인하세요.</p></div>
 DIFF vx-add
@@ -126,9 +126,9 @@ DIFF e4-edit
 SAME e4-del
 SAME seg-todo
 DIFF tv-check
-    log at 83
-      O: ['from:baby_events', 'baby_events.update([{"done":true,"done_at":"2026-12-21T13:31:21.055Z"}])', 'baby_events.update.eq(["id","t3"])', 'toast:할 일 완료! 👏', 'loadEvents']
-      R: ['from:baby_events', 'baby_events.update([{"done":true,"done_at":"2026-12-21T13:31:46.515Z"}])', 'baby_events.update.eq(["id","t3"])', 'toast:할 일 완료! 👏', 'loadEvents']
+    log at 81
+      O: ['from:baby_events', 'baby_events.update([{"done":true,"done_at":"2026-12-22T02:01:44.211Z"}])', 'baby_events.update.eq(["id","t3"])', 'toast:할 일 완료! 👏', 'loadEvents']
+      R: ['from:baby_events', 'baby_events.update([{"done":true,"done_at":"2026-12-22T02:02:09.937Z"}])', 'baby_events.update.eq(["id","t3"])', 'toast:할 일 완료! 👏', 'loadEvents']
 SAME tv-uncheck
 SAME tv-row
 DIFF tv-add
@@ -141,8 +141,8 @@ DIFF seg-health
       R: id="cmHealth"><div class="hr-h"><b>🏥 건강기록</b><button class="hr-add" id="hrAdd" type="button">＋ 기록 추가</button></div><p class="muted" style="font-size: calc(12.5px*var(--fz,1)); margin: -4px 0px 12px;">캘린더의 병원·접종·검진 일정이 자동으로 여기 나타나요. 탭하면 서류를 보고, 왼쪽으로 밀거나 길게 누르면 편집해요.</p><div class="hr-card hr-ev" data-ev="e4"><button class="hr-open" type="button"><span class="hr-ic">🩺</span><span class="hr-tx"><b>1차
 DIFF hr-open
     sheet at 356
-      O: 력 검사</span><button class="hd-edit" id="hdEdit" type="button">편집</button></h3><button data-close="">✕</button></div><p class="muted" style="font-size: 13px; margin: -4px 0px 12px;">검사 결과 · 12월 18일 (금)</p><div class="hd-memo">정상</div><div class="hd-grid" id="hdGrid"><button class="hd-it img" data-hi="0" type="button"><img alt="" data-p="u/p1.jpg" src="https://x/s/u/p1.jpg"></button><button class="hd
-      R: 력 검사</span><button class="hd-edit" id="hdEdit" type="button">편집</button></h3><button data-close="">✕</button></div><p class="muted" style="font-size: calc(13px*var(--fz,1)); margin: -4px 0px 12px;">검사 결과 · 12월 18일 (금)</p><div class="hd-memo">정상</div><div class="hd-grid" id="hdGrid"><button class="hd-it img" data-hi="0" type="button"><img alt="" data-p="u/p1.jpg" src="https://x/s/u/p1.jpg"></button
+      O: 력 검사</span><button class="hd-edit" id="hdEdit" type="button">편집</button></h3><button data-close="">✕</button></div><p class="muted" style="font-size: 13px; margin: -4px 0px 12px;">검사 결과 · 12월 19일 (토)</p><div class="hd-memo">정상</div><div class="hd-grid" id="hdGrid"><button class="hd-it img" data-hi="0" type="button"><img alt="" data-p="u/p1.jpg" src="https://x/s/u/p1.jpg"></button><button class="hd
+      R: 력 검사</span><button class="hd-edit" id="hdEdit" type="button">편집</button></h3><button data-close="">✕</button></div><p class="muted" style="font-size: calc(13px*var(--fz,1)); margin: -4px 0px 12px;">검사 결과 · 12월 19일 (토)</p><div class="hd-memo">정상</div><div class="hd-grid" id="hdGrid"><button class="hd-it img" data-hi="0" type="button"><img alt="" data-p="u/p1.jpg" src="https://x/s/u/p1.jpg"></button
 SAME hd-img
 SAME hd-pdf
 SAME hd-edit
@@ -150,8 +150,8 @@ SAME ha-chip
 SAME ha-save
 DIFF hr-ev
     sheet at 357
-      O: G 접종</span><button class="hd-edit" id="hdEdit" type="button">편집</button></h3><button data-close="">✕</button></div><p class="muted" style="font-size: 13px; margin: -4px 0px 12px;">예방접종 · 12월 24일 (목)</p><div class="hd-memo">왼팔</div><div class="hd-grid" id="hdGrid"><p class="muted" style="font-size: 13px; grid-column: 1 / -1; text-align: center; padding: 18px 0px;">아직 첨부한 서류가 없어요.</p></div><button c
-      R: G 접종</span><button class="hd-edit" id="hdEdit" type="button">편집</button></h3><button data-close="">✕</button></div><p class="muted" style="font-size: calc(13px*var(--fz,1)); margin: -4px 0px 12px;">예방접종 · 12월 24일 (목)</p><div class="hd-memo">왼팔</div><div class="hd-grid" id="hdGrid"><p class="muted" style="font-size: calc(13px*var(--fz,1)); grid-column: 1 / -1; text-align: center; padding: 18px 0px;
+      O: G 접종</span><button class="hd-edit" id="hdEdit" type="button">편집</button></h3><button data-close="">✕</button></div><p class="muted" style="font-size: 13px; margin: -4px 0px 12px;">예방접종 · 12월 25일 (금)</p><div class="hd-memo">왼팔</div><div class="hd-grid" id="hdGrid"><p class="muted" style="font-size: 13px; grid-column: 1 / -1; text-align: center; padding: 18px 0px;">아직 첨부한 서류가 없어요.</p></div><button c
+      R: G 접종</span><button class="hd-edit" id="hdEdit" type="button">편집</button></h3><button data-close="">✕</button></div><p class="muted" style="font-size: calc(13px*var(--fz,1)); margin: -4px 0px 12px;">예방접종 · 12월 25일 (금)</p><div class="hd-memo">왼팔</div><div class="hd-grid" id="hdGrid"><p class="muted" style="font-size: calc(13px*var(--fz,1)); grid-column: 1 / -1; text-align: center; padding: 18px 0px;
 DIFF hr-ev-add
     sheet at 681
       O: rgin-top: 4px;">날짜</label><input id="hrD" type="date"><label>서류 (사진·PDF)</label><div class="hr-files" id="hrFiles"><p class="muted" style="font-size: 12px; margin: 2px;">첨부한 서류가 없어요.</p></div><button class="ghost" id="hrPick" style="width: 100%; margin-top: 6px;" type="button">＋ 사진·PDF 추가</button><input accept="image/*,application/pdf" hidden="" id="hrFile" multiple="" type="file"><label>메모</label
@@ -168,12 +168,12 @@ DIFF hr-empty
       R: id="cmHealth"><div class="hr-h"><b>🏥 건강기록</b><button class="hr-add" id="hrAdd" type="button">＋ 기록 추가</button></div><p class="muted" style="font-size: calc(12.5px*var(--fz,1)); margin: -4px 0px 12px;">캘린더의 병원·접종·검진 일정이 자동으로 여기 나타나요. 탭하면 서류를 보고, 왼쪽으로 밀거나 길게 누르면 편집해요.</p><div class="hr-card hr-ev" data-ev="e4"><button class="hr-open" type="button"><span class="hr-ic">🩺</span><span class="hr-tx"><b>1차
 SAME hr-load
 DIFF seg-cal
-    #cmVax at 2391
+    #cmVax at 2428
       O: type="button">전체 일정 보기 ▾ <small class="muted">완료 0 · 전체 31</small></button><p class="muted" style="margin: 10px 0px 0px; line-height: 1.5; font-size: 11.5px;">질병관리청 2026 표준예방접종일정·국민건강보험공단 영유아 건강검진 기준 참고용이에요. 국가예방접종과 영유아검진은 무료예요. 정확한 날짜는 소아청소년과와 <a href="https://nip.kdca.go.kr" rel="noopener" style="color: var(--accent2);" target="_blank">예방접종도우미</a>에서 확인하세요.</p></div>
       R: type="button">전체 일정 보기 ▾ <small class="muted">완료 0 · 전체 31</small></button><p class="muted" style="margin: 10px 0px 0px; line-height: 1.5; font-size: calc(11.5px*var(--fz,1));">질병관리청 2026 표준예방접종일정·국민건강보험공단 영유아 건강검진 기준 참고용이에요. 국가예방접종과 영유아검진은 무료예요. 정확한 날짜는 소아청소년과와 <a href="https://nip.kdca.go.kr" rel="noopener" style="color: var(--accent2);" target="_blank">예방접종도우미</a>에서 확인하세요.</p></div>
 SAME nobirth
 DIFF birth
-    #cmVax at 2391
+    #cmVax at 2428
       O: type="button">전체 일정 보기 ▾ <small class="muted">완료 0 · 전체 31</small></button><p class="muted" style="margin: 10px 0px 0px; line-height: 1.5; font-size: 11.5px;">질병관리청 2026 표준예방접종일정·국민건강보험공단 영유아 건강검진 기준 참고용이에요. 국가예방접종과 영유아검진은 무료예요. 정확한 날짜는 소아청소년과와 <a href="https://nip.kdca.go.kr" rel="noopener" style="color: var(--accent2);" target="_blank">예방접종도우미</a>에서 확인하세요.</p></div>
       R: type="button">전체 일정 보기 ▾ <small class="muted">완료 0 · 전체 31</small></button><p class="muted" style="margin: 10px 0px 0px; line-height: 1.5; font-size: calc(11.5px*var(--fz,1));">질병관리청 2026 표준예방접종일정·국민건강보험공단 영유아 건강검진 기준 참고용이에요. 국가예방접종과 영유아검진은 무료예요. 정확한 날짜는 소아청소년과와 <a href="https://nip.kdca.go.kr" rel="noopener" style="color: var(--accent2);" target="_blank">예방접종도우미</a>에서 확인하세요.</p></div>
 SAME goto

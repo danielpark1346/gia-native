@@ -82,7 +82,7 @@ export function AppEnv({ m }) {
   const bodyKey = JSON.stringify(m.body || {});
   useLayoutEffect(() => {
     const bd = m.body || {};
-    [['parent', 'is-parent'], ['god', 'god-view'], ['dev', 'dev-on'], ['boy', 'boy']].forEach(([k, c]) => { if (bd[k] != null) document.body.classList.toggle(c, !!bd[k]); });
+    [['parent', 'is-parent'], ['god', 'god-view'], ['dev', 'dev-on'], ['boy', 'boy'], ['friend', 'is-friend']].forEach(([k, c]) => { if (bd[k] != null) document.body.classList.toggle(c, !!bd[k]); });
   }, [bodyKey]);
   useEffect(() => {
     const off = [], handles = [];

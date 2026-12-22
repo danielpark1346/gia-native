@@ -120,6 +120,7 @@ function addAction() {
     return S.room === 'family' && !isParent() ? null : { icon: 'inv', title: '대화상대 초대', run: () => inviteToRoom(S.room) };
   }
   if (t === 'cal') {
+    if (isFriendMe()) return null;   /* 친구는 일정·건강 기록 추가 불가 */
     if (S.calView === 'health') return { icon: 'plus', title: '건강기록 추가', run: () => openHealthAdd() };
     return { icon: 'cal', title: '일정 추가', run: () => openEventForm({ date: S.calSel }) };
   }
