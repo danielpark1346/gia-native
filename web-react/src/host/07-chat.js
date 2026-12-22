@@ -463,7 +463,7 @@ function renderChatBars() {
     else if (wait.length) req = { mode: 'sent', text: grp ? `${wait.map(ph => personByPhone(ph)?.nickname || '가족').slice(0, 3).join(', ')}${wait.length > 3 ? ` 외 ${wait.length - 3}명` : ''}님이 허용하면 들어와요` : '상대가 허용하면 대화가 시작돼요' };
   } } catch (_) {}
   GiaReact.live($('#chatBarsSlot'), 'chatBars', { get: () => ({ key: 'cb', req, typing, reply, pend, stk: { open: RF.stkOpen, cur: S.stkPack || 'base', canAdd: !isFriendMe() && !isGod(), packs: RF.stkReady ? stkPacks() : null } }) }, {
-    stkTab: id => { S.stkPack = id; LS.set('gia_stk_pack', id); renderChatBars(); }, stkAdd: () => openStickerPack(), stkEdit: id => openStickerPack(id),
+    stkTab: id => { S.stkPack = id; LS.set('gia_stk_pack', id); renderChatBars(); }, stkAdd: () => toast('준비 중인 기능이에요'),   /* 열 때: openStickerPack() */ stkEdit: id => openStickerPack(id),
     cancel: () => clearReply(), reqAnswer: ok => answerRequest(S.room, ok),
     remove: i => { const f = pendImgs[i]; if (f && f._u) URL.revokeObjectURL(f._u); pendImgs.splice(i, 1); renderPendBar(); },
     edit: i => { const f = pendImgs[i]; if (!f || !f.type.startsWith('image/')) return; openPhotoEditor(f, blob => { const nf = editedFile(blob); if (f._u) URL.revokeObjectURL(f._u); pendImgs[i] = nf; renderPendBar(); }); },
