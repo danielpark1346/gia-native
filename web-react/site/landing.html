@@ -115,13 +115,70 @@
   .feat p{margin:0;color:var(--sub);font-size:15px}
 
   /* 아빠의 이야기 */
-  .story-sec{padding-top:24px}
-  .story{display:grid;grid-template-columns:auto 1fr;gap:26px;align-items:start;background:linear-gradient(180deg,#FFF3F6,#FFFDF9);border:1px solid #F2DDE4;border-radius:28px;padding:34px}
-  .story-face{width:72px;height:72px;border-radius:20px;box-shadow:0 6px 18px rgba(120,60,200,.25)}
-  .story p{color:var(--sub);margin:0 0 12px;font-size:16px}
-  .story .sign{color:var(--ink);margin:18px 0 0}
-  .story .sign b{color:var(--accent2)}
-  @media (max-width:560px){.story{grid-template-columns:1fr;padding:24px;gap:14px}}
+  /* 아빠의 편지 — 글꼴은 편지에 나오는 글자만 담은 작은 파일(OFL). 문구를 바꾸면 글꼴도 다시 만들어야 함 */
+  @font-face{font-family:LetterBatang;src:url(/fonts/letter-batang.woff2) format("woff2");font-display:swap}
+  @font-face{font-family:LetterPen;src:url(/fonts/letter-pen.woff2) format("woff2");font-display:swap}
+  @font-face{font-family:LetterCaveat;src:url(/fonts/letter-caveat.woff2) format("woff2");font-display:swap}
+  .gia-dad-letter,.gia-dad-letter *{box-sizing:border-box}
+  .gia-dad-letter{
+    --rose:#bd5f74;--ink:#433b37;--muted:#99827d;
+    padding:24px 22px 56px;
+    color:var(--ink);
+    font-family:LetterBatang,"Gowun Batang","Noto Serif KR",AppleMyungjo,Batang,serif;
+    word-break:keep-all;overflow-wrap:break-word;
+  }
+  .gia-dad-letter__paper{
+    position:relative;
+    max-width:1036px;margin:0 auto;
+    padding:clamp(32px,5.3vw,76px) clamp(26px,7.4vw,106px) clamp(35px,5.5vw,78px);
+    border:1px solid #e8dcd3;
+    border-radius:5px 9px 9px 5px;
+    background:
+      radial-gradient(ellipse at 100% 0%,rgba(251,225,229,.50),transparent 43%),
+      linear-gradient(102deg,#fffdf8 0%,#fffdf9 67%,#fef9f5 100%);
+    box-shadow:0 18px 42px -25px rgba(91,58,49,.35), 0 2px 7px rgba(108,74,59,.06);
+    isolation:isolate;
+  }
+  .gia-dad-letter__paper::before{
+    content:"";position:absolute;top:0;bottom:0;left:clamp(11px,2.5vw,34px);width:1px;
+    background:rgba(189,95,116,.15);pointer-events:none;z-index:-1
+  }
+  .gia-dad-letter__top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:22px}
+  .gia-dad-letter__eyebrow{font-size:16px;color:var(--rose);letter-spacing:.045em;margin:0}
+  .gia-dad-letter__date{font-family:LetterCaveat,Caveat,cursive;font-size:25px;color:var(--muted);font-weight:500;white-space:nowrap;line-height:1}
+  .gia-dad-letter h2{
+    font-family:LetterPen,"Nanum Pen Script",LetterBatang,serif;
+    font-size:clamp(29px,4.25vw,53px);font-weight:400;line-height:1.34;
+    letter-spacing:-.045em;margin:0 0 27px;color:#40302e;
+  }
+  .gia-dad-letter__body{font-size:clamp(17px,1.6vw,21px);line-height:1.96;letter-spacing:-.03em}
+  .gia-dad-letter__body p{margin:0 0 22px}
+  .gia-dad-letter__question{
+    position:relative;display:inline;
+    color:#a84d62;background:linear-gradient(transparent 66%,#f7d9df 66%,#f7d9df 95%,transparent 95%);
+    box-decoration-break:clone;-webkit-box-decoration-break:clone;
+  }
+  .gia-dad-letter__closing{
+    border-top:1px solid #ead9d5;margin-top:30px;padding-top:24px;
+    font-size:clamp(17px,1.6vw,21px);line-height:1.85;color:#a84d62;
+  }
+  .gia-dad-letter__closing p{margin:0}
+  .gia-dad-letter__signature{
+    display:flex;flex-direction:column;align-items:flex-end;margin:26px 0 0;padding:0;border:0;background:none;gap:1px;
+    color:#a9576a;
+  }
+  .gia-dad-letter__signature span:first-child{font-family:LetterPen,"Nanum Pen Script",LetterBatang,serif;font-size:clamp(23px,2.4vw,34px);letter-spacing:-.05em;line-height:1.25}
+  .gia-dad-letter__signature span:last-child{font-family:LetterCaveat,Caveat,cursive;font-weight:600;font-size:23px;line-height:1.15;color:#ac8e83;transform:rotate(-4deg)}
+  @media(max-width:600px){
+    .gia-dad-letter{padding-left:14px;padding-right:14px}
+    .gia-dad-letter__paper{padding-left:28px;padding-right:22px}
+    .gia-dad-letter__top{margin-bottom:18px}
+    .gia-dad-letter__eyebrow{font-size:14px}
+    .gia-dad-letter__date{font-size:21px}
+    .gia-dad-letter h2{margin-bottom:20px;font-size:clamp(24px,7.7vw,42px)}
+    .gia-dad-letter__signature span:first-child{font-size:30px}
+    .gia-dad-letter__body p{margin-bottom:19px}
+  }
 
   /* 가족끼리만 */
   .private{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:36px;display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center}
@@ -234,19 +291,30 @@
     </div>
   </div>
 
-  <section class="story-sec">
-    <div class="wrap">
-      <div class="story">
-        <img class="story-face" src="/icons/gia-192.png" alt="Gia 앱 아이콘">
-        <div>
-          <span class="eyebrow">지아 아빠의 이야기</span>
-          <h2>처음엔 우리 지아 하나를 위해 만들었어요</h2>
-          <p>2026년 12월, 지아가 태어났어요. 사진은 하루에도 수십 장씩 쌓이는데, 할머니 할아버지께는 단체방에 흩어져 보내고, 수유 시간은 메모장에, 접종 일정은 달력에 따로 적고 있었어요.</p>
-          <p>그래서 우리 가족만 들어올 수 있는 공간을 직접 만들었어요. 사진도, 수유 기록도, 가족 대화도 한곳에. 할머니 할아버지 폰에서도 잘 보이게 큰 글씨까지요.</p>
-          <p class="sign">이제 우리 아이의 Gia가 되어 줄게요. <b>— 지아 아빠</b></p>
-        </div>
+  <section class="gia-dad-letter" aria-labelledby="gia-dad-letter-title">
+    <article class="gia-dad-letter__paper">
+      <header class="gia-dad-letter__top">
+        <p class="gia-dad-letter__eyebrow">지아 아빠의 이야기</p>
+        <time class="gia-dad-letter__date" datetime="2026-12">Dec. 2026</time>
+      </header>
+      <h2 id="gia-dad-letter-title">처음엔 아내와 지아를 위해 만들었어요.</h2>
+      <div class="gia-dad-letter__body">
+        <p>2026년 12월, 저도 드디어 아빠가 되었어요.</p>
+        <p>막상 육아를 시작해 보니 생각보다 챙겨야 할 것들이 정말 많더라고요. 수유 시간과 기저귀, 수면 기록부터 아이의 성장과 건강 상태, 예방접종과 병원 일정까지요.</p>
+        <p>하루에도 수십 장씩 찍는 지아의 사진은 양가 부모님께 각각 보내드려야 하고, 가족 단체방에 올렸던 사진은 나중에 다시 찾기도 어려웠어요. 아내와 육아 정보를 공유하다 보면 서로 놓치는 부분도 생기고요.</p>
+        <p><span class="gia-dad-letter__question">우리 아이를 중심으로 이 모든 것을 한곳에서 할 수 있으면 얼마나 편할까?</span></p>
+        <p>아내는 조금 더 편하게 육아를 기록하고, 저는 아이의 건강과 일정을 함께 챙기고, 할머니 할아버지는 따로 사진을 보내드리지 않아도 언제든 지아의 하루를 함께할 수 있도록.</p>
+        <p>그렇게 Gia를 만들었어요. 처음엔 우리 가족만을 위한 앱이었지만, 다른 엄마 아빠들도 같은 고민을 하고 있을 것 같아 여러분과도 나누고 싶었어요.</p>
       </div>
-    </div>
+      <div class="gia-dad-letter__closing">
+        <p>육아는 조금 더 편하게, 가족은 조금 더 가깝게, 추억은 조금 더 오래.</p>
+        <p>기록하는 데 쓰는 시간이 줄어든 만큼, 아이와 더 많은 시간을 함께할 수 있기를 바라요.</p>
+      </div>
+      <footer class="gia-dad-letter__signature">
+        <span>지아 아빠 드림</span>
+        <span>With love, Gia's dad</span>
+      </footer>
+    </article>
   </section>
 
   <section id="screens">
