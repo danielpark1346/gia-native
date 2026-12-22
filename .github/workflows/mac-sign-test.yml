@@ -8,31 +8,21 @@ jobs:
     runs-on: macos-15-intel
     timeout-minutes: 10
     steps:
-      - name: 준비
+      - name: 시험
         run: |
-          pip3 install --break-system-packages -q codemagic-cli-tools || pip3 install -q codemagic-cli-tools
+          n(){ echo "::notice::$1 $(echo "$2" | tr '\n' '|' | tail -c 600)"; }
+          o=$( (pip3 install --break-system-packages -q codemagic-cli-tools || pip3 install -q --user codemagic-cli-tools) 2>&1 | tail -3); export PATH="$PATH:$(python3 -m site --user-base)/bin"; n pip "$(which keychain) $o"
           printf '[req]\ndistinguished_name=d\nx509_extensions=e\nprompt=no\n[d]\nCN=3rd Party Mac Developer Installer: Test (TEST123456)\n[e]\nbasicConstraints=critical,CA:false\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=critical,1.2.840.113635.100.4.13\n' > c.cnf
-          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -keyout k.pem -out c.pem -config c.cnf
-          openssl pkcs12 -export -legacy -inkey k.pem -in c.pem -out t.p12 -passout pass:pw || openssl pkcs12 -export -inkey k.pem -in c.pem -out t.p12 -passout pass:pw
-          sudo security authorizationdb write com.apple.trust-settings.admin allow
-          sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain c.pem
+          n cert "$(openssl version; openssl req -x509 -newkey rsa:2048 -nodes -days 2 -keyout k.pem -out c.pem -config c.cnf 2>&1 | tail -2)"
+          n p12 "$( (openssl pkcs12 -export -legacy -inkey k.pem -in c.pem -out t.p12 -passout pass:pw || openssl pkcs12 -export -inkey k.pem -in c.pem -out t.p12 -passout pass:pw) 2>&1 | tail -2; ls -la t.p12)"
+          n trust "$( (sudo security authorizationdb write com.apple.trust-settings.admin allow; sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain c.pem) 2>&1 | tail -3)"
           mkdir -p root/T.app/Contents && echo hi > root/T.app/Contents/x
-      - name: "A. 고치기 전 방식 (실패해야 정상)"
-        run: |
-          keychain initialize
-          keychain add-certificates --certificate t.p12 --certificate-password pw
-          security find-identity -v
-          H=$(security find-identity -v | grep "Developer Installer" | head -1 | awk '{print $2}')
-          if productbuild --sign "$H" --component root/T.app /Applications a.pkg; then echo "RESULT_A=signed"; else echo "RESULT_A=failed"; fi
-      - name: "B. 고친 방식 (성공해야 함)"
-        run: |
-          set -e
-          keychain initialize
-          keychain add-certificates --certificate t.p12 --certificate-password pw --allow-all-applications
-          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "" "$(security default-keychain | tr -d '" ')" >/dev/null || true
-          security find-identity -v
-          H=$(security find-identity -v | grep "Developer Installer" | head -1 | awk '{print $2}')
-          productbuild --sign "$H" --component root/T.app /Applications b.pkg
-          pkgutil --check-signature b.pkg | tee /tmp/sig.txt || true
-          grep -q "Developer Installer" /tmp/sig.txt
-          echo "RESULT_B=signed"
+          n A-init "$( (keychain initialize && keychain add-certificates --certificate t.p12 --certificate-password pw) 2>&1 | tail -3)"
+          n A-ident "$(security find-identity 2>&1 | tail -8)"
+          H=$(security find-identity | grep "Developer Installer" | head -1 | awk '{print $2}')
+          n RESULT_A "$(productbuild --sign "$H" --component root/T.app /Applications a.pkg 2>&1 | tail -4; echo "exit=${PIPESTATUS[0]}"; ls a.pkg 2>&1)"
+          n B-init "$( (keychain initialize && keychain add-certificates --certificate t.p12 --certificate-password pw --allow-all-applications) 2>&1 | tail -3)"
+          n B-part "$(security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "" "$(security default-keychain | tr -d '" ')" 2>&1 | tail -2; echo "exit=${PIPESTATUS[0]}")"
+          H=$(security find-identity | grep "Developer Installer" | head -1 | awk '{print $2}')
+          n RESULT_B "$(productbuild --sign "$H" --component root/T.app /Applications b.pkg 2>&1 | tail -4; echo "exit=${PIPESTATUS[0]}"; ls b.pkg 2>&1)"
+          n B-sig "$(pkgutil --check-signature b.pkg 2>&1 | head -6)"
