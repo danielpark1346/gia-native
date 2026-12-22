@@ -82,7 +82,7 @@ function deskMsgNotify(fresh) {   // 방금 들어온 메시지: 읽음 처리�
 }
 function deskNotifyCheck() {
   if (!window.giaDesktop || !S.me || !('Notification' in window) || VFAM) return;
-  const P = prefs(), kindOf = t => /^log-/.test(t) ? 'log' : /^post-/.test(t) ? 'post' : /^cmt-/.test(t) ? 'cmt' : /^cal-/.test(t) ? 'cal' : t === 'today' ? 'feed' : t === 'album' ? 'story' : t === 'news' ? 'news' : '';
+  const P = prefs(), kindOf = t => /^log-/.test(t) ? 'log' : /^(post|album)-/.test(t) ? 'post' : /^cmt-/.test(t) ? 'cmt' : /^cal-/.test(t) ? 'cal' : t === 'today' ? 'feed' : t === 'album' ? 'story' : t === 'news' ? 'news' : '';
   const list = appNotis().filter(n => n.data.inv).map(n => ({ ...n, pk: 'msg', k: (n.data.inv || '') + '|' + n.data.room + '|' + n.timestamp }));   /* 대화 메시지는 deskMsgNotify 가 따로 알림 */
   (S.overview || []).filter(o => o.family_id !== ACTIVE_FAM && o.unread > 0 && o.last_by !== S.me.user_id).forEach(o => list.push({ k: o.family_id + '|' + o.room + '|' + o.last_id,
     pk: 'msg', title: `💬 ${o.room_name || '대화방'} · ${o.space_name || '가족'}네`, body: o.last_body || kindPrev(o.last_kind) || '새 메시지', data: { xfam: o.family_id, room: o.room, space: o.space_name } }));

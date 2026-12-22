@@ -24,11 +24,13 @@ export function createFeedData(deps) {
     const from = more ? (st.postsRaw?.length || 0) : 0;
     const to = more ? from + PAGE - 1 : Math.max(st.postsRaw?.length || 0, PAGE) - 1;
     if (more) st.loadingMore = true;
+    const base = st.postsRaw;   // 받는 사이에 목록이 다른 보기 것으로 바뀌면(피드↔앨범) 받은 건 버림
     let q = db.posts.select();
     q = view === 'grid' ? q.order('taken_on', { ascending: false }).order('created_at', { ascending: false }) : q.eq('album_only', false).order('created_at', { ascending: false });   // 앨범에만 넣은 사진은 피드에 안 보임
     const { data, error } = await q.range(from, to);
     if (more) st.loadingMore = false;
     if (error) { console.error(error); return null; }
+    if (st.postsRaw !== base) return null;
     const rows = data || [];
     // 댓글은 누를 때 받음(처음 부담↓): 개수만 남기고 본문은 비움
     rows.forEach(p => { p._cmtN = (Array.isArray(p.post_comments) && p.post_comments[0] && typeof p.post_comments[0].count === 'number') ? p.post_comments[0].count : 0; p._cmtLoaded = false; p.post_comments = []; });

@@ -41,6 +41,7 @@
   .brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none}
   .brand img{width:36px;height:36px;border-radius:10px;box-shadow:0 2px 8px rgba(120,60,200,.25)}
   .logo{font-family:"Grand Hotel",cursive;font-size:34px;line-height:1;text-decoration:none;color:var(--ink)}
+  .nav-r{display:inline-flex;align-items:center;gap:18px}.nav-lk{text-decoration:none;font-weight:700;font-size:15px}
   .nav-cta{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:999px;background:var(--ink);color:#fff;text-decoration:none;font-weight:700;font-size:14px}
 
   /* 첫 화면 */
@@ -55,7 +56,7 @@
   .store.pc small{opacity:.9}
   .pc-only{display:none!important}
   html.is-pc .pc-only{display:inline-flex!important}
-  html.is-pc .stores{flex-wrap:nowrap}
+  @media (min-width:1100px){html.is-pc .stores{flex-wrap:nowrap}}
   html.is-pc .store{min-width:0;width:200px;height:62px;box-sizing:border-box;padding:11px 14px 11px 14px;white-space:nowrap}   /* 세 버튼 같은 크기 */
   .pc-tip{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#2A2521;color:#fff;border-radius:14px;padding:14px 18px;font-size:14px;line-height:1.55;max-width:min(92vw,460px);box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:50}
   .pc-tip b{color:#FFB7CF}
@@ -151,7 +152,7 @@
 <header class="nav" id="nav">
   <div class="wrap">
     <a class="brand" href="/"><img src="/icons/gia-192.png" alt=""><span class="logo">Gia</span></a>
-    <a class="nav-cta" href="#download">앱 받기</a>
+    <span class="nav-r"><a class="nav-lk" href="/blog">블로그</a><a class="nav-cta" href="#download">앱 받기</a></span>
   </div>
 </header>
 
@@ -273,6 +274,7 @@
   <div class="wrap">
     <span>© BONDI · Gia</span>
     <nav>
+      <a href="/blog">블로그</a>
       <a href="/privacy.html">개인정보처리방침</a>
       <a href="/terms.html">이용약관</a>
       <a href="/support.html">고객지원</a>

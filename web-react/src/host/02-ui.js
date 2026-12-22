@@ -1,7 +1,7 @@
 /* 화면 틀 (모달·바텀시트·토스트·탭·스크롤 등 React 화면 연결) */
 function renderPanes() {
   let tab = 'album'; try { tab = S.tab || 'album'; } catch (_) {}
-  GiaReact.live(document.getElementById('main'), 'panes', { get: () => ({ key: 'pn', tab, panes: PANE_IDS, scroll: PANE_SCROLL }) }, { swipe: v => { if (S.albumView !== v) { S.albumView = v; LS.set('jia_albumview', v); renderAlbum(); reloadPosts(); mainTop(); } } });
+  GiaReact.live(document.getElementById('main'), 'panes', { get: () => ({ key: 'pn', tab, panes: PANE_IDS, scroll: PANE_SCROLL }) }, { swipe: v => { if (curView() !== v) { setAlbumView(v); reloadPosts(); mainTop(); } } });
 }
 
 function mainTop() {
@@ -182,7 +182,7 @@ async function openNewChat(pre = []) {
       const ask = ps.filter(ph => !outSet.has(ph) && !directOK(ph)).map(ph => personByPhone(ph)?.nickname || '가족');
       if (ask.length && !confirm(`${ask.slice(0, 3).join(', ')}${ask.length > 3 ? ` 외 ${ask.length - 3}명` : ''}님에게 초대 요청을 보낼까요?\n각자 허용해야 단체방에 들어와요.`)) return false;
       const { data, error } = await DB.rpc.createRoom({ p_name: name, p_phones: ps });
-      if (error) { toast('만들기 실패: ' + error.message); return false; }
+      if (error || typeof data !== 'string' || !data) { toast('만들기 실패: ' + ((error && error.message) || '다시 시도해 주세요')); return false; }
       await loadRooms(); closeModal(); openRoom(data); toast(xs.length ? '단체방을 만들고 초대를 보냈어요' : '단체방을 만들었어요'); return true; } });
 }
 

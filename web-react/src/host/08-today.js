@@ -100,8 +100,9 @@ function whoAt(m, i, g = S.fam.baby_gender) { const R = whoRef(g), ks = Object.k
 function openGrowthModal(g) {
   g = g || {};const today = S.logDate || dkey(new Date());
   return openReactSheet('growthForm', { key: 'gf' + Date.now(), edit: !!g.id, date: g.measured_on ? String(g.measured_on).slice(0, 10) : today, h: String(g.height_cm ?? ''), w: String(g.weight_kg ?? '') }, {
-    save: async f => { const w = f.w ? +f.w : null, h = f.h ? +f.h : null;
+    save: async f => { const num = v => { const n = parseFloat(v); return Number.isFinite(n) && n > 0 ? n : null; }, w = num(f.w), h = num(f.h);
       if (w == null && h == null) return toast('몸무게나 키를 입력해주세요');
+      if ((w != null && w > 150) || (h != null && h > 250)) return toast('숫자를 다시 확인해 주세요 (몸무게 kg, 키 cm)');
       const row = { measured_on: f.date || today, weight_kg: w, height_cm: h };
       if (!g.id && S.babyId) row.baby_id = S.babyId;
       const { error } = g.id ? await DB.babyGrowth.updateById(row, g.id) : await DB.babyGrowth.insert(row);

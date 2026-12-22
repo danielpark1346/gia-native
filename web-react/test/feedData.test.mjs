@@ -50,3 +50,12 @@ test('댓글: 한 번만 받음', async () => {
   assert.equal(p._cmtN, 2); assert.deepEqual(calls, ['cmts:p1']);
 });
 test('통계', async () => { const { fd, st } = fake([]); await fd.loadStats(); assert.deepEqual(st.cmtByUid, { 'u-me': 3 }); });
+
+test('받는 사이에 목록이 다른 보기 것으로 바뀌면 받은 결과를 버림', async () => {
+  let release; const gate = new Promise(r => { release = r; });
+  const o = { eq: () => o, order: () => o, range: async () => { await gate; return { data: [{ id: 'x', post_comments: [{ count: 0 }] }], error: null }; } };
+  const st = { postsRaw: [{ id: 'old' }], postsHasMore: false };
+  const fd = createFeedData({ db: { posts: { select: () => o }, postVotes: { selectByPostIdIn: async () => ({ data: [] }) } }, st, me: () => ({}), personOf: u => u, onChange: () => {}, toast: () => {} });
+  const p = fd.fetchPage({ view: 'feed' }); const other = [{ id: 'grid1' }]; st.postsRaw = other; release();
+  assert.equal(await p, null); assert.equal(st.postsRaw, other);
+});

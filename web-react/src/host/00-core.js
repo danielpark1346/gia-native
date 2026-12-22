@@ -257,7 +257,7 @@ const _ggT = new Set();
   el.addEventListener('touchstart', e => { if (e.touches.length !== 1) { x0 = null; return; } const t = e.target;
     ok = !t.closest('.car,.stories,.story,input,textarea,video'); x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
   el.addEventListener('touchend', e => { if (x0 == null || !ok) { x0 = null; return; } const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
-    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 2) { const v = dx < 0 ? 'grid' : 'feed'; if (S.albumView !== v) { S.albumView = v; LS.set('jia_albumview', v); renderAlbum(); reloadPosts(); mainTop(); } } }, { passive: true });
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 2) { const v = dx < 0 ? 'grid' : 'feed'; if (curView() !== v) { setAlbumView(v); reloadPosts(); mainTop(); } } }, { passive: true });
 })();
 /* 위쪽 ＋ 버튼: 탭마다 하는 일이 바뀜 */
 const ADD_ICONS = {

@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /ota/
+
+Sitemap: https://giafamilysns.com/sitemap.xml

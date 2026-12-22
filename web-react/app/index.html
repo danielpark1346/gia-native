@@ -826,10 +826,21 @@ aside:not(.inbox-mode) .inbox{display:none}
 .filechip .ft small{color:var(--sub);font-size:calc(12px*var(--fz,1))}
 .b.sticker{background:none!important;padding:0!important;border-radius:0!important}
 .b.sticker img{width:132px;height:132px;object-fit:contain;border-radius:22px;display:block}
-.stkpanel{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:var(--s1);max-height:42dvh;overflow-y:auto}
-.stkpanel button{background:var(--s2);border-radius:12px;padding:4px;aspect-ratio:1}
-.stkpanel button:active{background:var(--s3)}
-.stkpanel button img{width:100%;height:100%;object-fit:contain;border-radius:8px;display:block}
+.stkpanel{border-top:1px solid var(--line);background:var(--s1)}
+.stkhead{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+.stktabs{flex:1;min-width:0;display:flex;gap:4px;padding:6px 4px 6px 12px;overflow-x:auto;scrollbar-width:none}.stktabs::-webkit-scrollbar{display:none}
+.stktabs button{flex:none;width:44px;height:44px;padding:5px;border-radius:12px;background:none;opacity:.55}.stktabs button.on{background:var(--s3);opacity:1}
+.stktabs img{width:100%;height:100%;object-fit:contain;border-radius:8px;display:block}
+.stkadd{flex:none;width:48px;height:44px;margin-right:6px;background:none;color:var(--ink);font-size:26px;font-weight:300;line-height:1}
+.stkgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:10px 12px;max-height:36dvh;overflow-y:auto}
+.stkgrid button{background:var(--s2);border-radius:12px;padding:4px;aspect-ratio:1}
+.stkgrid button:active{background:var(--s3)}
+.stkgrid button img{width:100%;height:100%;object-fit:contain;border-radius:8px;display:block}
+.stkgrid .stkedit{grid-column:1/-1;aspect-ratio:auto;padding:12px;background:none;color:var(--sub);font-size:calc(13px*var(--fz,1))}
+.stkpick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0;max-height:44dvh;overflow-y:auto}
+.stkpick>*{position:relative;aspect-ratio:1;border-radius:12px;background:var(--s2);margin:0}.stkpick img{width:100%;height:100%;object-fit:contain;padding:4px;display:block}
+.stkpick div button{position:absolute;top:2px;right:2px;width:24px;height:24px;padding:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:12px;line-height:24px}
+.stkpick .stkpick-add{display:flex;align-items:center;justify-content:center;border:1.5px dashed var(--line2);background:none;color:var(--sub);font-size:28px;font-weight:300;cursor:pointer}
 .b.emoji-only{background:none!important;padding:2px 2px;border-radius:0!important;line-height:1.15}
 .mrow.mine .b.emoji-only{color:inherit}
 .mcol .b.eo1{font-size:calc(88px*var(--fz,1));line-height:1}
@@ -1591,7 +1602,7 @@ body.boy .home-tab.on .home-ic{box-shadow:0 0 0 2px var(--accent),0 3px 10px rgb
 <span id="viewerSlot" style="display:contents"><div id="viewer" class="viewer hidden"><div class="viewer-box" id="viewerBox"></div><div id="viewerNav"></div><div class="viewer-bar"><button id="viewerSave">⬇ 저장</button><button id="viewerShare"><svg class="i" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-4px;width:18px;height:18px;margin-right:5px"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4"/></svg>공유</button></div><button id="viewerX" class="viewer-x">✕</button></div></span>
 
 <span id="toastSlot" style="display:contents"></span><span id="appEnvSlot" hidden></span><span id="layerSlot" style="display:contents"></span>
-<script type="module" src="react/gia-react.js?v=gia-v437"></script>
+<script type="module" src="react/gia-react.js?v=gia-v438"></script>
 <script>
 // React 화면 파일을 못 불러왔으면 빈 화면 대신 안내 (앱 OTA는 '정상 실행' 신호를 안 보내서 이전 버전으로 자동 되돌아감)
 // 화면 파일(모듈)은 문서를 다 읽은 뒤 실행되므로, 확인도 그 뒤(DOMContentLoaded)에 함
@@ -1603,6 +1614,6 @@ document.addEventListener('DOMContentLoaded', () => {
   document.body.appendChild(d);
 });
 </script>
-<script defer src="host.js?v=gia-v437"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
+<script defer src="host.js?v=gia-v438"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
 </body>
 </html>

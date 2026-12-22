@@ -92,3 +92,22 @@
   for = "/landing.html"
   [headers.values]
     Cache-Control = "no-cache"
+
+# 블로그: 글은 서버(blog_posts)에 있고, Cloudflare Worker(gia-blog)가 화면을 만들어 줌
+[[redirects]]
+  from = "/blog"
+  to = "https://gia-blog.gia-family.workers.dev/blog"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/blog/*"
+  to = "https://gia-blog.gia-family.workers.dev/blog/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/sitemap.xml"
+  to = "https://gia-blog.gia-family.workers.dev/blog/sitemap.xml"
+  status = 200
+  force = true

@@ -29,7 +29,7 @@ function visLabel(max_chon, vis_side) {
 
 
 function renderAlbumBar() {   // 앨범 위쪽 줄 (Shell.jsx AlbumBar)
-  GiaReact.live($('#albumBar'), 'albumBar', { get: () => ({ key: 'ab', view: S.albumView === 'grid' ? 'grid' : 'feed' }) }, { view: v => { S.albumView = v; LS.set('jia_albumview', v); renderAlbum(); updateAddBtn(); reloadPosts(); mainTop(); }, cal: () => openAlbumCal() });
+  GiaReact.live($('#albumBar'), 'albumBar', { get: () => ({ key: 'ab', view: S.albumView === 'grid' ? 'grid' : 'feed' }) }, { view: v => { setAlbumView(v); reloadPosts(); mainTop(); }, cal: () => openAlbumCal() });
 }
 
 function postGallery(p) {
@@ -376,8 +376,8 @@ function goToDay(k) {
   setTimeout(tryScroll, 50);
 }
 async function goToAlbumDay(k) {
-  const was = S.albumView; setTab('album'); S.albumFilter = 'all'; S.albumView = 'grid'; LS.set('jia_albumview', 'grid'); renderAlbum(); updateAddBtn();
-  if (was !== 'grid' || !S.posts.some(p => p.taken_on === k)) await loadPosts();   // 피드와 앨범은 받는 순서가 달라서 다시 받음
+  setTab('album'); S.albumFilter = 'all'; const ch = setAlbumView('grid');
+  if (ch || !S.posts.some(p => p.taken_on === k)) await loadPosts();   // 피드와 앨범은 받는 순서가 달라서 다시 받음
   goToDay(k);
 }
 /* ----- 앨범에 사진 한꺼번에 추가: 올리기·이어 올리기는 04c-media.js BULK ----- */
@@ -506,8 +506,8 @@ async function setAvatarFromUrl(src) {
 // 알림을 눌러 들어왔을 때 해당 탭으로
 // 특정 게시물로 이동 + 강조 (피드에 없으면 더 불러오며 찾기)
 function goToPost(pid, openCmt) {
-  if (!pid) return; const was = S.albumView; setTab('album'); S.albumFilter = 'all'; S.albumView = 'feed'; LS.set('jia_albumview', 'feed'); renderAlbum(); updateAddBtn();
-  if (was === 'grid') loadPosts();   // 앨범과 피드는 받는 순서가 달라서 다시 받음
+  if (!pid) return; setTab('album'); S.albumFilter = 'all';
+  if (setAlbumView('feed')) loadPosts();   // 앨범과 피드는 받는 순서가 달라서 다시 받음
   let n = 0; const tryScroll = () => {
   // React: 게시물이 불러와져 있으면 Feed.jsx가 이동·강조 (입력칸은 React 카드에 없음)
   if (S.posts.some(p => p.id === pid)) return focusCard(pid, 'start', 1800);
@@ -537,7 +537,7 @@ const feedActions = {
   tag: c => { S.albumFilter = c; renderAlbum(); mainTop(); toast(c === 'baby' ? `#${babyTagName()} 게시물만 보는 중` : `#${c.slice(2)} 게시물만 보는 중`); },
   openViewer: (id, idx) => { const p = S.posts.find(x => x.id === id); if (p) openViewer(postGallery(p), { idx: Math.max(0, idx || 0) }); },
   gridOpen: (date, i) => openDateGallery(date, +i),
-  gridText: pid => { S.albumView = 'feed'; LS.set('jia_albumview', 'feed'); renderAlbum(); updateAddBtn(); focusCard(pid, 'start', 1600); },
+  gridText: pid => goToPost(pid),
   loadMore: () => loadMorePosts(),
 };
 // (← 02-ui.js)

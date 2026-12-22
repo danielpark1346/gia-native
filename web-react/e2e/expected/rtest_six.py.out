@@ -4,35 +4,35 @@ SAME back-album
 SAME goToPost
 SAME hl-gone
 SAME grid
-SAME gridText
-DIFF filter-top {'card7': ('', 'transition: box-shadow 0.3s; box-shadow: 0 0 0 3px var(--accent2);'), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
-DIFF filter-all {'card7': ('', 'transition: box-shadow 0.3s;'), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
-DIFF chat-open {'card7': ('', 'transition: box-shadow 0.3s;'), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
-DIFF chat-up {'card7': ('', 'transition: box-shadow 0.3s;'), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
-DIFF chat-newmsg {'card7': ('', 'transition: box-shadow 0.3s;'), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
-DIFF chat-force {'card7': ('', 'transition: box-shadow 0.3s;'), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
-DIFF chat-newmsg2 {'card7': ('', 'transition: box-shadow 0.3s;'), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
-DIFF jump {'card7': ('', 'transition: box-shadow 0.3s;'), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
-DIFF jump-after {'card7': ('', 'transition: box-shadow 0.3s;'), 'flash': ('102', ''), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
-DIFF older {'card7': ('', 'transition: box-shadow 0.3s;'), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
-DIFF older-click {'card7': ('', 'transition: box-shadow 0.3s;'), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
-DIFF attach {'card7': ('', 'transition: box-shadow 0.3s;'), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
-DIFF attach-close {'card7': ('', 'transition: box-shadow 0.3s;'), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
-DIFF cmt-open {'card7': ('', 'transition: box-shadow 0.3s;'), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
-DIFF cvis-open {'card7': ('', 'transition: box-shadow 0.3s;'), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
-DIFF cvis-ok {'card7': ('', 'transition: box-shadow 0.3s;'), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
-DIFF cvis-cancel {'card7': ('', 'transition: box-shadow 0.3s;'), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
-DIFF cmt-close {'card7': ('', 'transition: box-shadow 0.3s;'), 'cs': ('cmtSheet:cs-ov', '-:cs-ov'), 'cvis': ('🔒 가족', ''), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
-DIFF cmt-gone {'card7': ('', 'transition: box-shadow 0.3s;'), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
-DIFF cmt-reopen-fast {'card7': ('', 'transition: box-shadow 0.3s;'), 'cs': ('cmtSheet:cs-ov cmtSheet:cs-ov open', '-:cs-ov cmtSheet:cs-ov open'), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
-DIFF cmt-close2 {'card7': ('', 'transition: box-shadow 0.3s;'), 'cs': ('cmtSheet:cs-ov open', ''), 'cvis': ('👪 전체', ''), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
-DIFF prog {'card7': ('', 'transition: box-shadow 0.3s;'), 'cs': ('cmtSheet:cs-ov open', ''), 'cvis': ('👪 전체', ''), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
-DIFF prog-done {'card7': ('', 'transition: box-shadow 0.3s;'), 'cs': ('cmtSheet:cs-ov open', ''), 'cvis': ('👪 전체', ''), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
-DIFF prog-again {'card7': ('', 'transition: box-shadow 0.3s;'), 'cs': ('cmtSheet:cs-ov open', ''), 'cvis': ('👪 전체', ''), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
-DIFF dev-on {'card7': ('', 'transition: box-shadow 0.3s;'), 'cs': ('cmtSheet:cs-ov open', ''), 'cvis': ('👪 전체', ''), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
-DIFF dev-god {'card7': ('', 'transition: box-shadow 0.3s;'), 'cs': ('cmtSheet:cs-ov open', ''), 'cvis': ('👪 전체', ''), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
-DIFF dev-off {'card7': ('', 'transition: box-shadow 0.3s;'), 'cs': ('cmtSheet:cs-ov open', ''), 'cvis': ('👪 전체', ''), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
-DIFF role {'card7': ('', 'transition: box-shadow 0.3s;'), 'cs': ('cmtSheet:cs-ov open', ''), 'cvis': ('👪 전체', ''), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
-DIFF boy {'card7': ('', 'transition: box-shadow 0.3s;'), 'cs': ('cmtSheet:cs-ov open', ''), 'cvis': ('👪 전체', ''), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
-DIFF girl {'card7': ('', 'transition: box-shadow 0.3s;'), 'cs': ('cmtSheet:cs-ov open', ''), 'cvis': ('👪 전체', ''), 'toast': ('#l 게시물만 보는 중', '#일상 게시물만 보는 중')}
+DIFF gridText {'card5': ('', 'none'), 'card7': ('transition: box-shadow 0.3s; box-shadow: 0 0 0 3px var(--accent2);', 'none'), 'mainTop': (1, 0)}
+DIFF filter-top {'ERR': (None, "Page.evaluate: TypeError: Cannot read properties of null (reading 'click')\n    at eval (eval at evaluate (:311:30), <anonymous>:1:146)\n    at UtilityScript.evaluate (<anonymous>:318:18)\n    at Utility"), 'active': ('BODY', None), 'body': ('', None), 'card5': ('', None), 'card7': ('', None), 'chat': ('bottom', None), 'cs': ('', None), 'cvis': ('', None), 'dev': ('none', None), 'flash': ('', None), 'grid': (False, None), 'mainTop': (0, None), 'modal': ('-', None), 'ped': (0, None), 'sv': (0, None), 'toast': ('#l 게시물만 보는 중', None), 'up': ('none', None)}
+DIFF filter-all {'card5': ('', 'none'), 'card7': ('', 'none'), 'toast': ('#l 게시물만 보는 중', '')}
+DIFF chat-open {'card5': ('', 'none'), 'card7': ('', 'none'), 'toast': ('#l 게시물만 보는 중', '')}
+DIFF chat-up {'card5': ('', 'none'), 'card7': ('', 'none'), 'toast': ('#l 게시물만 보는 중', '')}
+DIFF chat-newmsg {'card5': ('', 'none'), 'card7': ('', 'none'), 'toast': ('#l 게시물만 보는 중', '')}
+DIFF chat-force {'card5': ('', 'none'), 'card7': ('', 'none'), 'toast': ('#l 게시물만 보는 중', '')}
+DIFF chat-newmsg2 {'card5': ('', 'none'), 'card7': ('', 'none'), 'toast': ('#l 게시물만 보는 중', '')}
+DIFF jump {'card5': ('', 'none'), 'card7': ('', 'none'), 'toast': ('#l 게시물만 보는 중', '')}
+DIFF jump-after {'card5': ('', 'none'), 'card7': ('', 'none'), 'flash': ('102', ''), 'toast': ('#l 게시물만 보는 중', '')}
+DIFF older {'card5': ('', 'none'), 'card7': ('', 'none'), 'toast': ('#l 게시물만 보는 중', '')}
+DIFF older-click {'card5': ('', 'none'), 'card7': ('', 'none'), 'toast': ('#l 게시물만 보는 중', '')}
+DIFF attach {'card5': ('', 'none'), 'card7': ('', 'none'), 'toast': ('#l 게시물만 보는 중', '')}
+DIFF attach-close {'card5': ('', 'none'), 'card7': ('', 'none'), 'toast': ('#l 게시물만 보는 중', '')}
+DIFF cmt-open {'card5': ('', 'none'), 'card7': ('', 'none'), 'cs': ('cmtSheet:cs-ov open', ''), 'cvis': ('👪 전체', ''), 'toast': ('#l 게시물만 보는 중', '')}
+DIFF cvis-open {'ERR': (None, "Page.evaluate: TypeError: Cannot read properties of null (reading 'click')\n    at eval (eval at evaluate (:311:30), <anonymous>:1:50)\n    at UtilityScript.evaluate (<anonymous>:318:18)\n    at UtilityS"), 'active': ('BODY', None), 'body': ('', None), 'card5': ('', None), 'card7': ('', None), 'chat': ('bottom', None), 'cs': ('cmtSheet:cs-ov open', None), 'cvis': ('👪 전체', None), 'dev': ('none', None), 'flash': ('', None), 'grid': (False, None), 'mainTop': (0, None), 'modal': ('댓글 공개 범위', None), 'ped': (0, None), 'sv': (0, None), 'toast': ('#l 게시물만 보는 중', None), 'up': ('none', None)}
+DIFF cvis-ok {'ERR': (None, "Page.evaluate: TypeError: Cannot set properties of null (setting 'value')\n    at eval (eval at evaluate (:311:30), <anonymous>:1:48)\n    at UtilityScript.evaluate (<anonymous>:318:18)\n    at UtilitySc"), 'active': ('BODY', None), 'body': ('', None), 'card5': ('', None), 'card7': ('', None), 'chat': ('bottom', None), 'cs': ('cmtSheet:cs-ov open', None), 'cvis': ('🔒 가족', None), 'dev': ('none', None), 'flash': ('', None), 'grid': (False, None), 'mainTop': (0, None), 'modal': ('-', None), 'ped': (0, None), 'sv': (0, None), 'toast': ('#l 게시물만 보는 중', None), 'up': ('none', None)}
+DIFF cvis-cancel {'ERR': (None, "Page.evaluate: TypeError: Cannot read properties of null (reading 'click')\n    at eval (eval at evaluate (:311:30), <anonymous>:1:50)\n    at UtilityScript.evaluate (<anonymous>:318:18)\n    at UtilityS"), 'active': ('BODY', None), 'body': ('', None), 'card5': ('', None), 'card7': ('', None), 'chat': ('bottom', None), 'cs': ('cmtSheet:cs-ov open', None), 'cvis': ('🔒 가족', None), 'dev': ('none', None), 'flash': ('', None), 'grid': (False, None), 'mainTop': (0, None), 'modal': ('-', None), 'ped': (0, None), 'sv': (0, None), 'toast': ('#l 게시물만 보는 중', None), 'up': ('none', None)}
+DIFF cmt-close {'card5': ('', 'none'), 'card7': ('', 'none'), 'cs': ('cmtSheet:cs-ov', ''), 'cvis': ('🔒 가족', ''), 'toast': ('#l 게시물만 보는 중', '')}
+DIFF cmt-gone {'card5': ('', 'none'), 'card7': ('', 'none'), 'toast': ('#l 게시물만 보는 중', '')}
+DIFF cmt-reopen-fast {'card5': ('', 'none'), 'card7': ('', 'none'), 'cs': ('cmtSheet:cs-ov cmtSheet:cs-ov open', ''), 'cvis': ('👪 전체', ''), 'toast': ('#l 게시물만 보는 중', '')}
+DIFF cmt-close2 {'card5': ('', 'none'), 'card7': ('', 'none'), 'cs': ('cmtSheet:cs-ov open', ''), 'cvis': ('👪 전체', ''), 'toast': ('#l 게시물만 보는 중', '')}
+DIFF prog {'card5': ('', 'none'), 'card7': ('', 'none'), 'cs': ('cmtSheet:cs-ov open', ''), 'cvis': ('👪 전체', ''), 'toast': ('#l 게시물만 보는 중', '')}
+DIFF prog-done {'card5': ('', 'none'), 'card7': ('', 'none'), 'cs': ('cmtSheet:cs-ov open', ''), 'cvis': ('👪 전체', ''), 'toast': ('#l 게시물만 보는 중', '')}
+DIFF prog-again {'card5': ('', 'none'), 'card7': ('', 'none'), 'cs': ('cmtSheet:cs-ov open', ''), 'cvis': ('👪 전체', ''), 'toast': ('#l 게시물만 보는 중', '')}
+DIFF dev-on {'card5': ('', 'none'), 'card7': ('', 'none'), 'cs': ('cmtSheet:cs-ov open', ''), 'cvis': ('👪 전체', ''), 'toast': ('#l 게시물만 보는 중', '')}
+DIFF dev-god {'card5': ('', 'none'), 'card7': ('', 'none'), 'cs': ('cmtSheet:cs-ov open', ''), 'cvis': ('👪 전체', ''), 'toast': ('#l 게시물만 보는 중', '')}
+DIFF dev-off {'card5': ('', 'none'), 'card7': ('', 'none'), 'cs': ('cmtSheet:cs-ov open', ''), 'cvis': ('👪 전체', ''), 'toast': ('#l 게시물만 보는 중', '')}
+DIFF role {'card5': ('', 'none'), 'card7': ('', 'none'), 'cs': ('cmtSheet:cs-ov open', ''), 'cvis': ('👪 전체', ''), 'toast': ('#l 게시물만 보는 중', '')}
+DIFF boy {'card5': ('', 'none'), 'card7': ('', 'none'), 'cs': ('cmtSheet:cs-ov open', ''), 'cvis': ('👪 전체', ''), 'toast': ('#l 게시물만 보는 중', '')}
+DIFF girl {'card5': ('', 'none'), 'card7': ('', 'none'), 'cs': ('cmtSheet:cs-ov open', ''), 'cvis': ('👪 전체', ''), 'toast': ('#l 게시물만 보는 중', '')}
 errs ["Cannot read properties of undefined (reading 'catch')"] ["Cannot read properties of undefined (reading 'catch')"]

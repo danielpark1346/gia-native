@@ -313,7 +313,7 @@ export function PendBar({ m }) {
       {m.files.map((f, i) => f.img
         ? <div key={'f' + i} className="pb-th"><img src={f.url} alt="" /><button type="button" data-i={i} aria-label="삭제" onClick={() => act.remove(i)}>✕</button><button type="button" className="pb-edit" data-ie={i} aria-label="꾸미기" onClick={() => act.edit(i)}>✏️</button></div>
         : <div key={'f' + i} className="pb-th pb-file"><span className="pf">📄</span><em>{f.name}</em><button type="button" data-i={i} aria-label="삭제" onClick={() => act.remove(i)}>✕</button></div>)}
-      {m.stk.map((id, i) => <div key={'s' + i} className="pb-th pb-stk"><img src={`stickers/${id}.webp`} alt="" /><button type="button" data-s={i} aria-label="삭제" onClick={() => act.removeStk(i)}>✕</button></div>)}
+      {m.stk.map((src, i) => <div key={'s' + i} className="pb-th pb-stk"><img src={src} alt="" /><button type="button" data-s={i} aria-label="삭제" onClick={() => act.removeStk(i)}>✕</button></div>)}
       <span className="pb-hint">보내기를 누르면 전송돼요</span>
     </div>
   );

@@ -76,6 +76,7 @@ export function createChat(deps) {
       return { kind: 'post', mid: m.id, postId: m.post_id || '', author: au ? avModel(au) : null, thumb: m.media_path ? D.urlOf(m.media_path) : '', body: m.body || '', deleted: !m.body && !m.post_id }; }
     if (m.kind === 'storyreply') return { kind: 'storyreply', mid: m.id, thumb: m.media_path ? D.urlOf(m.media_path) : '', body: m.body || '' };
     if (m.kind === 'poll' || m.poll) { const pm = (m.poll && Array.isArray(m.poll.options)) ? pollModel({ poll: m.poll, post_votes: m.msg_votes || [] }) : null; return { kind: 'poll', mid: m.id, poll: pm }; }
+    if (m.kind === 'sticker' && m.media_path) return { kind: 'sticker', mid: m.id, src: D.urlOf(m.media_path) };   // 가족이 올린 스티커
     if (m.kind === 'sticker') { const sid = String(m.body || '01').replace(/[^0-9]/g, '') || '01'; return { kind: 'sticker', mid: m.id, src: `stickers/${sid.padStart(2, '0')}.webp` }; }
     if (m.kind === 'file') return { kind: 'file', mid: m.id, url: D.urlOf(m.media_path), name: m.file_name || '', size: m.file_size ? D.fmtMB(m.file_size) : '' };
     const eo = D.emojiOnly(m.body);

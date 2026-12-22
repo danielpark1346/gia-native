@@ -1,3 +1,4 @@
+import { useRef, useEffect } from 'react';
 import { useActions } from './actions.js';
 import { profProps } from './profile.js';
 import { RoomAvatar } from './chatShared.jsx';
@@ -47,7 +48,18 @@ export function Typing({ m }) {
 }
 
 /* ----- 스티커 패널 ----- */
-export function StickerPanel({ m }) {
+export function StickerPanel({ m }) {   // 위: 묶음 고르는 줄 + ＋(추가), 아래: 스티커들
   const act = useActions();
-  return <>{m.ids.map(id => <button key={id} type="button" data-s={id} onClick={() => act.pick(id)}><img src={`stickers/${id}.webp`} alt={'스티커 ' + id} loading="lazy" /></button>)}</>;
+  const cur = m.packs.find(p => p.id === m.cur) || m.packs[0], grid = useRef(null);
+  useEffect(() => { if (grid.current) grid.current.scrollTop = 0; }, [cur.id]);
+  return <>
+    <div className="stkhead">
+      <div className="stktabs">{m.packs.map(p => <button key={p.id} type="button" data-pack={p.id} className={p.id === cur.id ? 'on' : undefined} title={p.name} onClick={() => act.stkTab(p.id)}><img src={p.items[0] ? p.items[0].src : ''} alt={p.name} /></button>)}</div>
+      {m.canAdd ? <button type="button" className="stkadd" id="stkAdd" title="스티커 추가" aria-label="스티커 추가" onClick={() => act.stkAdd()}>＋</button> : null}
+    </div>
+    <div className="stkgrid" ref={grid}>
+      {cur.items.map(x => <button key={x.id} type="button" data-s={x.id} onClick={() => act.pick(x.id)}><img src={x.src} alt={'스티커 ' + (cur.id === 'base' ? x.id : cur.name)} loading="lazy" /></button>)}
+      {cur.canEdit ? <button type="button" className="stkedit" id="stkEdit" onClick={() => act.stkEdit(cur.id)}>'{cur.name}' 스티커 넣고 빼기</button> : null}
+    </div>
+  </>;
 }

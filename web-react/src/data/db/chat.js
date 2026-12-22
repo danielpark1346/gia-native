@@ -59,6 +59,9 @@ export function createChat(sb) {
     rpc: {
       sideRoomSet: (a0) => sb().rpc('side_room_set', a0),
       sideRoomAdd: (a0) => sb().rpc('side_room_add', a0),
+      myStickerPacks: () => sb().rpc('my_sticker_packs'),
+      stickerPackSave: (a0) => sb().rpc('sticker_pack_save', a0),
+      stickerPackHide: (a0) => sb().rpc('sticker_pack_hide', a0),
       createRoom: (a0) => sb().rpc('create_room', a0),
       myChatConsents: () => sb().rpc('my_chat_consents'),
       setParentKind: (a0) => sb().rpc('set_parent_kind', a0),

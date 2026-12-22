@@ -42,7 +42,7 @@ export function ChatBars({ m }) {
       <div className={'typing-bar' + (m.typing ? '' : ' hidden')} id="typingBar">{m.typing ? <Typing m={m.typing} /> : null}</div>
       <div className={'rbar' + (m.reply ? '' : ' hidden')} id="replyBar">{m.reply ? <ReplyBar m={m.reply} /> : null}</div>
       <div className={'pendbar' + (m.pend ? '' : ' hidden')} id="pendBar">{m.pend ? <Suspense fallback={null}><PendBar m={m.pend} /></Suspense> : null}</div>
-      <div className={'stkpanel' + (m.stk.open ? '' : ' hidden')} id="stkPanel">{m.stk.ids ? <StickerPanel m={m.stk} /> : null}</div>
+      <div className={'stkpanel' + (m.stk.open ? '' : ' hidden')} id="stkPanel">{m.stk.packs ? <StickerPanel m={m.stk} /> : null}</div>
     </>
   );
 }

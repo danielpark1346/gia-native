@@ -120,3 +120,32 @@ export function PollVoters({ m }) {
     </>
   );
 }
+
+/* ----- 우리 가족 스티커 묶음 만들기·고치기 ----- */
+export function StickerPack({ m }) {
+  const act = useActions();
+  const [name, setName] = useState(m.name || ''), [items, setItems] = useState(m.items || []), [busy, setBusy] = useState(''), [err, setErr] = useState('');
+  const pick = async e => {
+    const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return;
+    const room = m.max - items.length; setErr(fs.length > room ? `한 묶음에 ${m.max}개까지 넣을 수 있어요. 뒤의 ${fs.length - room}개는 빠졌어요.` : '');
+    setBusy('사진 준비하는 중…'); const add = await act.prep(fs.slice(0, Math.max(0, room))); setBusy('');
+    if (add.bad) setErr(`열 수 없는 파일 ${add.bad}개는 빼고 넣었어요.`);
+    setItems(x => [...x, ...add.list]);
+  };
+  const save = async () => {
+    if (!items.length) return setErr('스티커로 쓸 그림을 골라주세요');
+    setErr(''); setBusy('올리는 중…'); const e = await act.save(name.trim() || '우리 스티커', items, t => setBusy(t)); setBusy(''); if (e) setErr(e);
+  };
+  return <>
+    <div className="sheet-h"><h3>{m.edit ? '스티커 고치기' : '스티커 추가'}</h3><button data-close="" onClick={() => act.close()}>✕</button></div>
+    <p className="muted" style={{ margin: '0 2px 10px' }}>{m.space ? `${m.space}네 가족만 쓸 수 있는 스티커예요. ` : ''}배경이 투명한 정사각형 그림(PNG·WebP)이 가장 예뻐요. 크기는 알아서 맞춰드려요.</p>
+    <label>묶음 이름</label><input id="spName" value={name} maxLength={20} placeholder="예: 우리 아기 스티커" onChange={e => setName(e.target.value)} />
+    <div className="stkpick" id="spList">
+      {items.map(x => <div key={x.id}><img src={x.src} alt="" /><button type="button" aria-label="빼기" onClick={() => setItems(a => a.filter(y => y.id !== x.id))}>✕</button></div>)}
+      {items.length < m.max ? <label className="stkpick-add">＋<input id="spFiles" type="file" accept="image/*" multiple hidden onChange={pick} /></label> : null}
+    </div>
+    <div className="err" id="spErr">{err}</div>
+    <button className="primary" id="spSave" disabled={!!busy || !items.length} onClick={save}>{busy || (items.length ? `스티커 ${items.length}개 저장` : '저장')}</button>
+    {m.edit ? <button className="ghost" id="spHide" style={{ width: '100%', marginTop: 8 }} disabled={!!busy} onClick={() => act.hide()}>이 묶음 없애기</button> : null}
+  </>;
+}

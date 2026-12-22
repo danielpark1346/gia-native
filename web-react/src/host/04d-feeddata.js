@@ -6,11 +6,40 @@ function FEED_DATA() {
     db: DB, st: S, me: () => S.me, personOf, onChange: id => rerenderCard(id), toast,
   }));
 }
+/* 피드와 앨범은 받는 목록이 다름(피드=게시순·앨범 전용 제외, 앨범=찍은 날짜순).
+   보기마다 받아둔 목록을 따로 들고 있다가, 바꾸는 순간 바로 보여주고 뒤에서 새로 받음 (늦게 '뽕' 뜨지 않게) */
+const VIEW_KEEP = {};
+const curView = () => ((S.albumView || LS.get('jia_albumview', 'feed')) === 'grid' ? 'grid' : 'feed');
+function setAlbumView(v) {
+  v = v === 'grid' ? 'grid' : 'feed'; const old = curView(), ch = old !== v;
+  if (ch) {
+    VIEW_KEEP[old] = { postsRaw: S.postsRaw || [], postsHasMore: !!S.postsHasMore, at: Date.now() };   // 방금까지 보던 목록이라 새것
+    const c = VIEW_KEEP[v]; if (c) { S.postsRaw = c.postsRaw; S.postsHasMore = c.postsHasMore; S.posts = devFilter(S.postsRaw); }
+  }
+  S.albumView = v; LS.set('jia_albumview', v); renderAlbum(); updateAddBtn();
+  return ch;
+}
+// 지금 안 보는 쪽 목록을 미리 받아둠 (처음 한 번 + 그 뒤로는 20초에 한 번까지만)
+async function keepOtherView() {
+  const cur = curView(), other = cur === 'grid' ? 'feed' : 'grid', fam = ACTIVE_FAM, had = VIEW_KEEP[other];
+  if (!S.me || keepOtherView.busy || (had && Date.now() - had.at < 20000)) return;
+  keepOtherView.busy = true;
+  try {
+    const st = { postsRaw: [], postsHasMore: false };
+    const fd = GiaReact.feedData.createFeedData({ db: DB, st, me: () => S.me, personOf, onChange: () => {}, toast: () => {} });
+    const rows = await fd.fetchPage({ view: other }); if (!rows) return;
+    await Promise.all([signUrls(rows.flatMap(p => p.post_photos.flatMap(ph => [ph.path, ph.poster].filter(Boolean)))), signThumbs(rows.flatMap(p => p.post_photos.filter(ph => !isVid(ph)).map(ph => ph.path)), 800)]);
+    if (fam !== ACTIVE_FAM || curView() !== cur) return;
+    VIEW_KEEP[other] = { postsRaw: st.postsRaw, postsHasMore: st.postsHasMore, at: Date.now() };
+    warmImages(rows.flatMap(p => p.post_photos.map(ph => isVid(ph) ? (ph.poster ? urlOf(ph.poster) : '') : dispUrl(ph.path, 800))).slice(0, 18));   // 첫 화면에 보일 사진
+  } catch (_) {} finally { keepOtherView.busy = false; }
+}
 // (← 05-feed.js)
 async function loadPosts(more = false) {
-  const before = more ? (S.postsRaw || []).length : 0;
-  const rows = await FEED_DATA().fetchPage({ more, view: S.albumView || LS.get('jia_albumview', 'feed') });
+  const before = more ? (S.postsRaw || []).length : 0, view = curView();
+  const rows = await FEED_DATA().fetchPage({ more, view });
   if (!rows) return;
+  if (view !== curView()) { VIEW_KEEP[view] = { postsRaw: S.postsRaw, postsHasMore: S.postsHasMore, at: Date.now() }; return; }   // 받는 사이 보기를 바꿨고 그쪽 목록이 아직 없던 경우 (곧 다시 받음)
   if (!more) await FEED_DATA().loadStats();
   const allPaths = S.postsRaw.flatMap(p => p.post_photos.flatMap(ph => [ph.path, ph.poster].filter(Boolean)));
   const imgPaths = S.postsRaw.flatMap(p => p.post_photos.filter(ph => !isVid(ph)).map(ph => ph.path));
@@ -19,6 +48,7 @@ async function loadPosts(more = false) {
   warmPosts(S.postsRaw.slice(before));   // 새로 받은 게시물 사진을 미리 받아 둠(스크롤 전에)
   renderAlbum();
   cacheSave();
+  if (!more) keepOtherView();
 }
 // (← 05-feed.js)
 // 실시간 좋아요/댓글: 전체 리로드 대신 해당 게시물만 증분 업데이트 (동시접속 많아도 가벼움)

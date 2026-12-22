@@ -110,6 +110,7 @@ async function openXRoom(fam, room, space) {
   openRoom(room);
 }
 function openRoom(room) {
+  if (typeof room !== 'string' || !room) return;
   if ((room === 'family' && S.famOut && !inFamily()) || (S.sideOut && ((room === 'paternal' && !canSeeSideRoom('P')) || (room === 'maternal' && !canSeeSideRoom('M'))))) { toast('참여하고 있지 않은 대화방이에요'); if (VFAM) { restoreVFAM(); S.chatView = 'inbox'; renderChatAll(); } return; }
   if (S.chatView !== 'room' && matchMedia('(max-width:900px)').matches) try { history.pushState({ gia: 'room' }, ''); } catch (e) {}
   S.room = room;S.chatView = 'room';S.chatLimit = 60;replyTo = null;pendImgs = [];pendStk = [];renderPendBar?.();updateSend?.();stkSet(false);pickRoomMsgs();
@@ -210,7 +211,7 @@ function openMsgSheet(mid, focus) {
   const rx = S.rx[mid] || [];
   const myRx = rx.find(r => r.user_id === S.me.user_id)?.emoji;
   {
-    const preview = text ? { kind: 'text', body: m.body } : m.kind === 'sticker' ? { kind: 'sticker', src: `stickers/${String(m.body || '01').replace(/[^0-9]/g, '').padStart(2, '0')}.webp` }
+    const preview = text ? { kind: 'text', body: m.body } : m.kind === 'sticker' ? { kind: 'sticker', src: m.media_path ? urlOf(m.media_path) : `stickers/${String(m.body || '01').replace(/[^0-9]/g, '').padStart(2, '0')}.webp` }
       : m.kind === 'file' ? { kind: 'file', name: m.file_name || '파일', size: m.file_size ? fmtMB(m.file_size) : '' } : { kind: 'media', src: m.kind === 'image' ? urlOf(m.media_path) : urlOf(m.media_poster) };
     const fwd = canForward(m);
     return openReactSheet('msgSheet', { key: mid, focus, mine, text, fwd, preview, meta: `${nameOf(m.created_by)} · ${fmtDate(dkey(m.created_at))} ${fmtTime(m.created_at)}${m.edited_at ? ' · 수정됨' : ''}`,
@@ -237,6 +238,7 @@ const FWD_KINDS = ['text', 'image', 'video', 'file', 'sticker', 'post'];
 function canForward(m) { return !VFAM && !!m && FWD_KINDS.includes(m.kind || 'text') && !(m.kind === 'text' && !m.body) && !m.poll; }
 function forwardRow(m, room) {
   const k = m.kind || 'text', row = { room, body: m.body || '' }; if (k !== 'text') row.kind = k;   // 글은 보낼 때처럼 kind 없이
+  if (k === 'sticker' && m.media_path) row.media_path = m.media_path;
   if (k === 'image' || k === 'video' || k === 'file' || k === 'post') Object.assign(row, { media_path: m.media_path || null, media_poster: m.media_poster || null, width: m.width || null, height: m.height || null });
   if (k === 'file') Object.assign(row, { file_name: m.file_name || null, file_size: m.file_size || null });
   if (k === 'post') row.post_id = m.post_id || null;
@@ -331,6 +333,61 @@ async function sendChatFiles(files, rfOverride) {
   }
 }
 
+/* ----- 스티커 묶음: 기본 + 가족이 올린 것 (서버 sticker_packs). 고른 스티커는 기본이면 번호, 가족 것이면 파일 경로 ----- */
+const isOwnStk = id => String(id).includes('/');
+function stkSrc(id) { return isOwnStk(id) ? urlOf(id) : `stickers/${id}.webp`; }
+function stkPacks() {
+  const base = { id: 'base', name: '기본', items: Array.from({ length: STK_N }, (_, i) => { const id = String(i + 1).padStart(2, '0'); return { id, src: stkSrc(id) }; }) };
+  return [base, ...(S.stkPacks || []).map(p => ({ id: p.id, name: p.name, canEdit: p.can_edit, items: p.paths.map(x => ({ id: x, src: urlOf(x) })) }))];
+}
+let _stkAt = 0;
+async function loadStickerPacks(force) {   // 스티커 창을 열 때 받음 (1분에 한 번까지)
+  if (!S.me || isGod() || (!force && Date.now() - _stkAt < 60000)) return;
+  _stkAt = Date.now();
+  try {
+    const { data, error } = await DB.rpc.myStickerPacks(); if (error) throw error;
+    const list = Array.isArray(data) ? data.filter(p => p && Array.isArray(p.paths) && p.paths.length) : [];
+    await signUrls(list.flatMap(p => p.paths)); S.stkPacks = list; S.stkPack ||= LS.get('gia_stk_pack', 'base'); renderChatBars();
+  } catch (e) { _stkAt = 0; console.warn('stickers', e); }
+}
+// 올릴 그림 → 384 정사각형 안에 맞춤(투명 배경 유지). 움직이는 그림은 원본 그대로
+async function stickerBlob(f) {
+  const head = new TextDecoder('latin1').decode(await f.slice(0, 64).arrayBuffer());
+  if (f.type === 'image/gif' || /ANIM/.test(head)) { if (f.size > 1048576) throw new Error('BIG'); return { blob: f, ext: f.type === 'image/gif' ? 'gif' : 'webp' }; }
+  const u = URL.createObjectURL(f);
+  try {
+    const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('BAD')); i.src = u; });
+    const N = 384, r = Math.min(1, N / Math.max(im.naturalWidth, im.naturalHeight)), w = Math.max(1, Math.round(im.naturalWidth * r)), h = Math.max(1, Math.round(im.naturalHeight * r)), n = Math.max(w, h);
+    const c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, (n - w) / 2, (n - h) / 2, w, h);
+    const blob = await new Promise(ok => c.toBlob(ok, 'image/webp', 0.9)); if (!blob) throw new Error('BAD');
+    return { blob, ext: blob.type === 'image/webp' ? 'webp' : 'png' };   // 아이폰은 webp로 못 만들어서 png로 나옴
+  } finally { URL.revokeObjectURL(u); }
+}
+function openStickerPack(id) {
+  if (roGuard()) return;
+  const p = id ? (S.stkPacks || []).find(x => x.id === id) : null; if (id && !p) return;
+  openReactSheet('stickerPack', { key: 'sp' + Date.now(), edit: !!p, name: p ? p.name : '', max: 60, space: p ? '' : shortName(), items: p ? p.paths.map(x => ({ id: x, src: urlOf(x) })) : [] }, {
+    prep: async fs => { const list = []; let bad = 0;
+      for (const f of fs) { try { const b = await stickerBlob(f); list.push({ id: 'n' + crypto.randomUUID(), src: URL.createObjectURL(b.blob), ...b }); } catch (_) { bad++; } }
+      return { list, bad }; },
+    save: async (name, items, step) => {
+      try {
+        const paths = []; let n = 0; const total = items.filter(x => x.blob).length;
+        for (const x of items) {
+          if (!x.blob) { paths.push(x.id); continue; }
+          step(`올리는 중… ${++n}/${total}`);
+          if (!x.path) { const path = `${S.me.user_id}/stickers/${crypto.randomUUID()}.${x.ext}`; const { error } = await DB.storage.upload2(path, x.blob, { contentType: x.blob.type, cacheControl: '31536000' }); if (error) throw error; x.path = path; }
+          paths.push(x.path);
+        }
+        const { data, error } = await DB.rpc.stickerPackSave({ p_id: p ? p.id : null, p_name: name, p_paths: paths }); if (error) throw error;
+        S.stkPack = data; LS.set('gia_stk_pack', data); await loadStickerPacks(true); closeModal(); stkSet(true); toast(p ? '스티커를 고쳤어요' : `스티커 ${items.length}개를 추가했어요`); return null;
+      } catch (e) { return '저장 실패: ' + (e.message || e); }
+    },
+    hide: async () => { if (!confirm(`'${p.name}' 묶음을 없앨까요?\n이미 보낸 스티커는 대화방에 그대로 남아요.`)) return;
+      const { error } = await DB.rpc.stickerPackHide({ p_id: p.id }); if (error) return toast('실패: ' + error.message);
+      S.stkPack = 'base'; LS.set('gia_stk_pack', 'base'); await loadStickerPacks(true); closeModal(); toast('묶음을 없앴어요'); } });
+}
+
 // React 채팅 보내기 (기존 제출 처리와 같은 순서). 실패하면 false → 입력창에 글을 되돌림
 async function chatSend(body) {
   if (roGuard()) return false;
@@ -343,7 +400,7 @@ async function chatSend(body) {
   if (imgs.length) { await sendChatFiles(imgs, rf); usedRf = true; }
   for (const id of stks) {
     const srf = usedRf ? {} : rf; usedRf = true;
-    const { data, error } = await DB.messages.insertSingle({ kind: 'sticker', body: id, room: S.room, ...srf });
+    const { data, error } = await DB.messages.insertSingle({ kind: 'sticker', ...(isOwnStk(id) ? { body: '', media_path: id } : { body: id }), room: S.room, ...srf });
     if (error) { toast('스티커 전송 실패: ' + error.message); } else if (!S.allMsgs.some(m => m.id === data.id)) { S.allMsgs.push(data); }
   }
   if (stks.length) { pickRoomMsgs(); renderChat(true); }
@@ -394,7 +451,7 @@ function renderChatInput() {   // 채팅 입력창 (Shell.jsx ChatInput)
 // (← 02-ui.js)
 // 채팅 아래 줄들 (Frame.jsx ChatBars): 입력 중 · 답장 · 보낼 사진 · 스티커 패널
 function renderChatBars() {
-  let pend = null; try { if (pendImgs.length || pendStk.length) pend = { key: 'pb', stk: [...pendStk], files: pendImgs.map(f => { const img = f.type.startsWith('image/'); return { img, name: f.name, url: img ? (f._u || (f._u = URL.createObjectURL(f))) : '' }; }) }; } catch (_) { return; }
+  let pend = null; try { if (pendImgs.length || pendStk.length) pend = { key: 'pb', stk: pendStk.map(stkSrc), files: pendImgs.map(f => { const img = f.type.startsWith('image/'); return { img, name: f.name, url: img ? (f._u || (f._u = URL.createObjectURL(f))) : '' }; }) }; } catch (_) { return; }
   const reply = replyTo ? { name: nameOf(replyTo.reply_uid), text: replyTo.reply_text } : null;
   const typing = RF.typing.length ? { names: RF.typing } : null;
   let req = null;
@@ -404,7 +461,8 @@ function renderChatBars() {
       text: '허용하면 대화하고 사진·영상을 볼 수 있어요. 거절해도 상대에게 알리지 않아요.' };
     else if (wait.length) req = { mode: 'sent', text: grp ? `${wait.map(ph => personByPhone(ph)?.nickname || '가족').slice(0, 3).join(', ')}${wait.length > 3 ? ` 외 ${wait.length - 3}명` : ''}님이 허용하면 들어와요` : '상대가 허용하면 대화가 시작돼요' };
   } } catch (_) {}
-  GiaReact.live($('#chatBarsSlot'), 'chatBars', { get: () => ({ key: 'cb', req, typing, reply, pend, stk: { open: RF.stkOpen, ids: RF.stkReady ? Array.from({ length: STK_N }, (_, i) => String(i + 1).padStart(2, '0')) : null } }) }, {
+  GiaReact.live($('#chatBarsSlot'), 'chatBars', { get: () => ({ key: 'cb', req, typing, reply, pend, stk: { open: RF.stkOpen, cur: S.stkPack || 'base', canAdd: !isFriendMe() && !isGod(), packs: RF.stkReady ? stkPacks() : null } }) }, {
+    stkTab: id => { S.stkPack = id; LS.set('gia_stk_pack', id); renderChatBars(); }, stkAdd: () => openStickerPack(), stkEdit: id => openStickerPack(id),
     cancel: () => clearReply(), reqAnswer: ok => answerRequest(S.room, ok),
     remove: i => { const f = pendImgs[i]; if (f && f._u) URL.revokeObjectURL(f._u); pendImgs.splice(i, 1); renderPendBar(); },
     edit: i => { const f = pendImgs[i]; if (!f || !f.type.startsWith('image/')) return; openPhotoEditor(f, blob => { const nf = editedFile(blob); if (f._u) URL.revokeObjectURL(f._u); pendImgs[i] = nf; renderPendBar(); }); },
@@ -531,7 +589,7 @@ function renderReplyBar() {
 }
 // (← 02-ui.js)
 function renderStk() {
-  if (!RF.stkReady) { RF.stkReady = true; renderChatBars(); }return;
+  if (!RF.stkReady) { RF.stkReady = true; renderChatBars(); } loadStickerPacks(); return;
 }
 // (← 02-ui.js)
 function sendTyping() { if (S.chatView !== 'room') return; const now = Date.now(); if (now - _typingAt < 1500) return; _typingAt = now;
