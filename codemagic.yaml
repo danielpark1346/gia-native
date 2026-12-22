@@ -293,7 +293,6 @@ workflows:
           keychain initialize
           app-store-connect fetch-signing-files "$BUNDLE_ID" --platform MAC_OS --type MAC_APP_STORE --certificate-key=@env:CERTIFICATE_PRIVATE_KEY --create
           app-store-connect certificates list --type MAC_INSTALLER_DISTRIBUTION --certificate-key=@env:CERTIFICATE_PRIVATE_KEY --save || true
-          ls "$HOME/Library/MobileDevice/Certificates"
           keychain add-certificates
           if ! security find-identity -v | grep -q "Mac Developer Installer"; then
             app-store-connect certificates create --type MAC_INSTALLER_DISTRIBUTION --certificate-key=@env:CERTIFICATE_PRIVATE_KEY --save
