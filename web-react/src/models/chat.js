@@ -46,7 +46,8 @@ export function createChat(deps) {
         return { room: r.room, unread: r.unread || 0, avatar: roomAvModel(r.room), name: D.roomName(r.room), cnt: grp && r.room !== 'family' ? D.roomPhones(r.room).length : 0,
           preview: lm ? `${D.isMineMsg(lm) ? '나: ' : (grp ? D.nameOf(lm.created_by) + ': ' : '')}${D.msgPreview(lm)}`
             : r.room === 'family' ? '가족 모두와 대화해요' : r.room === 'paternal' ? '친가(아빠쪽) 가족과 대화해요' : r.room === 'maternal' ? '외가(엄마쪽) 가족과 대화해요' : grp ? `${D.roomPhones(r.room).length}명 · 대화를 시작해보세요` : '메시지를 보내보세요',
-          ago: lm ? D.shortAgo(lm.created_at) : '', ts: lm ? Date.parse(lm.created_at) : 0, tag: spTag(r.room) }; });
+          ago: lm ? D.shortAgo(lm.created_at) : '', ts: lm ? Date.parse(lm.created_at) : 0, tag: spTag(r.room) }; })
+        .filter(x => !(x.tag && !x.ts));   // 다른 스페이스 사람과의 방은 메시지가 오간 뒤에만 목록에 보임
     } else if (filter !== 'xspace') rows = ovRowsModel(filter === 'unread', false);
     const famRejoin = (atHome && filter !== 'xspace' && !D.inFamily() && D.S.famLeftSelf) ? roomAvModel('family') : null;
     let xrows = filter === 'all' || filter === 'xspace' ? ovRowsModel(false, true) : filter === 'unread' ? ovRowsModel(true, true) : [];
