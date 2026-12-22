@@ -337,8 +337,9 @@ async function sendChatFiles(files, rfOverride) {
 const isOwnStk = id => String(id).includes('/');
 function stkSrc(id) { return isOwnStk(id) ? urlOf(id) : `stickers/${id}.webp`; }
 function stkPacks() {
-  const base = { id: 'base', name: '기본', items: Array.from({ length: STK_N }, (_, i) => { const id = String(i + 1).padStart(2, '0'); return { id, src: stkSrc(id) }; }) };
-  return [base, ...(S.stkPacks || []).map(p => ({ id: p.id, name: p.name, canEdit: p.can_edit, items: p.paths.map(x => ({ id: x, src: urlOf(x) })) }))];
+  const mk = (id, name, ids) => ({ id, name, items: ids.map(x => ({ id: x, src: stkSrc(x) })) }), jia = stkJia();
+  const base = mk('base', '기본', stkCommon());
+  return [base, ...(jia.length ? [mk('jia', '지아', jia)] : []), ...(S.stkPacks || []).map(p => ({ id: p.id, name: p.name, canEdit: p.can_edit, items: p.paths.map(x => ({ id: x, src: urlOf(x) })) }))];
 }
 let _stkAt = 0;
 async function loadStickerPacks(force) {   // 스티커 창을 열 때 받음 (1분에 한 번까지)

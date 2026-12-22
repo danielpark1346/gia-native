@@ -509,7 +509,10 @@ let pendImgs = [];
   chat.addEventListener('touchcancel', end, { passive: true });
 })();
 
-const STK_N = 28;
+const STK_N = 28, JIA_FAM = '00000000-0000-0000-0000-000000000001';
+/* 스티커 번호: 101~128 = 모든 가족 공용(곰돌이), 01~28 = 지아 스티커(지아네에서만 고를 수 있음. 이미 보낸 메시지가 이 번호를 써서 번호·파일은 그대로 둠) */
+const stkCommon = () => Array.from({ length: STK_N }, (_, i) => String(101 + i));
+const stkJia = () => (VFAM || ACTIVE_FAM) === JIA_FAM ? Array.from({ length: STK_N }, (_, i) => String(i + 1).padStart(2, '0')) : [];
 // PC에서 파일 끌어다 놓기 (드래그앤드롭) — React는 Frame.jsx AppEnv가 처리
 (() => {
   const zone = $('#aside'); if (!zone || true) return;

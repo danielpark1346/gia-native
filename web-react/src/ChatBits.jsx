@@ -58,7 +58,7 @@ export function StickerPanel({ m }) {   // 위: 묶음 고르는 줄 + ＋(추�
       {m.canAdd ? <button type="button" className="stkadd" id="stkAdd" title="스티커 추가" aria-label="스티커 추가" onClick={() => act.stkAdd()}>＋</button> : null}
     </div>
     <div className="stkgrid" ref={grid}>
-      {cur.items.map(x => <button key={x.id} type="button" data-s={x.id} onClick={() => act.pick(x.id)}><img src={x.src} alt={'스티커 ' + (cur.id === 'base' ? x.id : cur.name)} loading="lazy" /></button>)}
+      {cur.items.map(x => <button key={x.id} type="button" data-s={x.id} onClick={() => act.pick(x.id)}><img src={x.src} alt={'스티커 ' + (/^\d+$/.test(x.id) ? x.id : cur.name)} loading="lazy" /></button>)}
       {cur.canEdit ? <button type="button" className="stkedit" id="stkEdit" onClick={() => act.stkEdit(cur.id)}>'{cur.name}' 스티커 넣고 빼기</button> : null}
     </div>
   </>;

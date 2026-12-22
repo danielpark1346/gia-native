@@ -24,7 +24,7 @@ function openPhotoEditor(src, onSave) {
   function buildReact() {
     const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img, 0, 0);
     if (objUrl) URL.revokeObjectURL(objUrl);
-    const stickers = Array.from({ length: STK_N }, (_, i) => 'stickers/' + String(i + 1).padStart(2, '0') + '.webp');
+    const stickers = [...stkCommon(), ...stkJia()].map(id => `stickers/${id}.webp`);
     const it = { key: 'p' + (++_lyN), kind: 'photoEditor', m: { key: 'pe', base: c, emoji: PED_EMOJI, colors: PED_COLORS, filters: PED_FILTERS, stickers },
       act: { toast, save: onSave, close: () => { LY.ped = LY.ped.filter(x => x !== it); renderLayers(); } } };
     LY.ped.push(it); renderLayers();   // 그릇(.ped)은 main.jsx Layers
