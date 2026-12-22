@@ -16,13 +16,16 @@ jobs:
           n cert "$(openssl version; openssl req -x509 -newkey rsa:2048 -nodes -days 2 -keyout k.pem -out c.pem -config c.cnf 2>&1 | tail -2)"
           n p12 "$( (openssl pkcs12 -export -legacy -inkey k.pem -in c.pem -out t.p12 -passout pass:pw || openssl pkcs12 -export -inkey k.pem -in c.pem -out t.p12 -passout pass:pw) 2>&1 | tail -2; ls -la t.p12)"
           n trust "$( (sudo security authorizationdb write com.apple.trust-settings.admin allow; sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain c.pem) 2>&1 | tail -3)"
-          mkdir -p root/T.app/Contents && echo hi > root/T.app/Contents/x
+          mkdir -p root/T.app/Contents/MacOS && printf '#!/bin/sh\necho hi\n' > root/T.app/Contents/MacOS/T && chmod +x root/T.app/Contents/MacOS/T
+          printf '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.test.t</string><key>CFBundleExecutable</key><string>T</string><key>CFBundleName</key><string>T</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1.0</string></dict></plist>\n' > root/T.app/Contents/Info.plist
           n A-init "$( (keychain initialize && keychain add-certificates --certificate t.p12 --certificate-password pw) 2>&1 | tail -3)"
-          n A-ident "$(security find-identity 2>&1 | tail -8)"
+          n A-ident "$(security find-identity 2>&1 | tail -3)"
           H=$(security find-identity | grep "Developer Installer" | head -1 | awk '{print $2}')
           n RESULT_A "$(productbuild --sign "$H" --component root/T.app /Applications a.pkg 2>&1 | tail -4; echo "exit=${PIPESTATUS[0]}"; ls a.pkg 2>&1)"
+          n A-del "$(security delete-keychain "$(security default-keychain | tr -d '" ')" 2>&1; security find-identity | grep -c Installer)"
           n B-init "$( (keychain initialize && keychain add-certificates --certificate t.p12 --certificate-password pw --allow-all-applications) 2>&1 | tail -3)"
           n B-part "$(security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "" "$(security default-keychain | tr -d '" ')" 2>&1 | tail -2; echo "exit=${PIPESTATUS[0]}")"
           H=$(security find-identity | grep "Developer Installer" | head -1 | awk '{print $2}')
           n RESULT_B "$(productbuild --sign "$H" --component root/T.app /Applications b.pkg 2>&1 | tail -4; echo "exit=${PIPESTATUS[0]}"; ls b.pkg 2>&1)"
+          n B2-noA "$(security delete-keychain "$(security default-keychain | tr -d '" ')" 2>&1; keychain initialize >/dev/null 2>&1; keychain add-certificates --certificate t.p12 --certificate-password pw >/dev/null 2>&1; security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "" "$(security default-keychain | tr -d '" ')" >/dev/null 2>&1; productbuild --sign "$H" --component root/T.app /Applications c.pkg 2>&1 | tail -3; echo "exit=${PIPESTATUS[0]}")"
           n B-sig "$(pkgutil --check-signature b.pkg 2>&1 | head -6)"
