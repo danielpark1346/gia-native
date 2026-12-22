@@ -112,7 +112,7 @@ export function RoomInfo({ m }) {
       <button className="ghost" id="riClear" style={{ width: '100%' }} onClick={() => act.clear()}>대화 기록 지우기 <small className="muted">(내 화면에서만)</small></button>
       {m.canDelete ? <button className="ghost danger" id="riDel" style={{ width: '100%', marginTop: 8 }} onClick={() => act.del()}>대화 삭제</button> : null}
       {m.canLeave ? <button className="ghost danger" id="riLeave" style={{ width: '100%', marginTop: 8 }} onClick={() => act.leave()}>대화방 나가기</button> : null}
-      {m.notes.leaveRejoin ? <p className="muted" style={{ fontSize: 'calc(12px*var(--fz,1))', marginTop: 6 }}>나가도 대화 목록에서 언제든 다시 참여할 수 있어요.</p> : null}
+      {m.notes.leaveRejoin ? <p className="muted" style={{ fontSize: 'calc(12px*var(--fz,1))', marginTop: 6 }}>나간 뒤에는 방에 있는 가족이 초대해야 다시 들어올 수 있어요.</p> : null}
       {m.notes.parentManage ? <p className="muted" style={{ fontSize: 'calc(12px*var(--fz,1))', marginTop: 6 }}>엄마·아빠는 가족 대화방을 관리해요. 위 참여자 옆 <b style={{ color: 'var(--accent2)' }}>내보내기</b>로 가족을 내보낼 수 있어요.</p> : null}
     </>
   );

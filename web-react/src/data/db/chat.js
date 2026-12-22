@@ -58,8 +58,7 @@ export function createChat(sb) {
     // 서버 함수(rpc)
     rpc: {
       sideRoomSet: (a0) => sb().rpc('side_room_set', a0),
-      myLeftRooms: () => sb().rpc('my_left_rooms'),
-      familyRoomRejoin: () => sb().rpc('family_room_rejoin'),
+      sideRoomAdd: (a0) => sb().rpc('side_room_add', a0),
       createRoom: (a0) => sb().rpc('create_room', a0),
       myChatConsents: () => sb().rpc('my_chat_consents'),
       setParentKind: (a0) => sb().rpc('set_parent_kind', a0),

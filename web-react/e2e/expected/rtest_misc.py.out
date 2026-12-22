@@ -22,7 +22,9 @@ newchat-pre DIFF 811 817
 nc-go1 DIFF 829 835
   orig : ct=prof data-u=u-mom>엄</span><span><b>엄마</b><small>엄마·아빠</small></span><i class=ck></i></label><label class=pick><input type=checkbox></input><span class=av-m data-act=prof data-u=u-gm>외</span><span><b>외할머니</b><small>친척</small></span><i class=ck></i></label></div><div c
   react: ct=prof data-u=u-mom>엄</span><span><b>엄마</b><small>엄마·아빠</small></span><i class=ck></i></label><label class=pick><input checked= type=checkbox></input><span class=av-m data-act=prof data-u=u-gm>외</span><span><b>외할머니</b><small>친척</small></span><i class=ck></i></label></d
-inv-fam SAME 602 602
+inv-fam DIFF 602 606
+  orig : iv class=sheet-h><h3>가족 대화방 초대</h3><button data-close=>✕</button></div><p class=muted style=ar=0.0000;margin:0px0px8px;>내보냈던 가족을 다시 초대해요. 새로 가입한 가족은 자동으로 들어와요.</p><div class=picks id=raList><label class=pick><input type=checkbox></input><span class=av-m data-act=prof da
+  react: iv class=sheet-h><h3>가족 대화방 초대</h3><button data-close=>✕</button></div><p class=muted style=ar=0.0000;margin:0px0px8px;>나갔거나 내보낸 가족을 다시 초대해요. 새로 가입한 가족은 자동으로 들어와요.</p><div class=picks id=raList><label class=pick><input type=checkbox></input><span class=av-m data-act=pro
 inv-fam-go SAME | |hidden | 
 inv-room SAME 434 434
 inv-room-pick SAME 418 418

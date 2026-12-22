@@ -39,7 +39,7 @@ function saveCache() {
       posts: (S.posts || []).slice(-nP), allMsgs: msgsForCache(nM),
       feeds: (S.feeds || []).slice(-60), urls: withUrls ? S.urls : {},
       reads: S.readsReady ? S.reads : null, cleared: S.cleared || {},
-      rooms: S.rooms || {}, overview: S.overview || [], famOut: S.famOut ? [...S.famOut] : null, famLeftSelf: !!S.famLeftSelf, sideOut: S.sideOut ? [...S.sideOut] : null, leftRooms: S.leftRooms || [] };
+      rooms: S.rooms || {}, overview: S.overview || [], famOut: S.famOut ? [...S.famOut] : null, famLeftSelf: !!S.famLeftSelf, sideOut: S.sideOut ? [...S.sideOut] : null };
     localStorage.setItem(CKEY, JSON.stringify(snap));
   };
   try { put(200, 300, true); }

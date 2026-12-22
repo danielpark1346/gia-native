@@ -44,7 +44,6 @@ export function NewChat({ m }) {
       {m.people.length ? <PickList id="ncList" people={m.people} sel={sel} setSel={setSel} q={q.trim()} /> : <div className="picks" id="ncList">{EMPTY_PICK}</div>}
       <div id="ncNameBox" className={n < 2 && !hasOut ? 'hidden' : ''}><label>{hasOut ? '대화방 이름' : '단체방 이름 (선택)'}</label><input id="ncName" maxLength={30} placeholder={hasOut ? '예: 조리원 동기' : '예: 외가 식구들'} value={name} onChange={e => setName(e.target.value)} /></div>
       <button className="primary" id="ncGo" disabled={!n || busy || needName} style={{ marginTop: 14 }} onClick={go}>{!n ? '대화 상대를 골라주세요' : needName ? '대화방 이름을 적어주세요' : n === 1 && !hasOut ? '채팅하기' : `단체방 만들기 (나 포함 ${n + 1}명)`}</button>
-      {(m.left || []).map(x => <button className="left-link" key={x.fam + x.room} data-left={x.room} onClick={() => act.rejoin(x)}>{x.name} 다시 들어가기</button>)}
     </>
   );
 }
@@ -57,12 +56,12 @@ export function RoomInvite({ m }) {
   const go = async () => { if (!sel.length) return; setBusy(true); const ok = await act.go(m.people.filter(p => sel.includes(p.phone)).map(p => p.phone)); if (!ok) setBusy(false); };
   if (m.mode === 'family') return (
     <>
-      <div className="sheet-h"><h3>가족 대화방 초대</h3><Close /></div>
+      <div className="sheet-h"><h3>{m.title || '가족 대화방 초대'}</h3><Close /></div>
       {m.people.length ? <>
-        <p className="muted" style={{ margin: '0 0 8px' }}>내보냈던 가족을 다시 초대해요. 새로 가입한 가족은 자동으로 들어와요.</p>
+        <p className="muted" style={{ margin: '0 0 8px' }}>나갔거나 내보낸 가족을 다시 초대해요. 새로 가입한 가족은 자동으로 들어와요.</p>
         <PickList id="raList" people={m.people} sel={sel} setSel={setSel} />
         <button className="primary" id="raGo" style={{ marginTop: 14 }} onClick={go}>초대하기</button>
-      </> : <p className="muted">가족 모두가 이미 대화방에 있어요. 새 가족은 설정 → 가족 초대에서 초대하면 자동으로 들어와요.</p>}
+      </> : <p className="muted">모두 이미 대화방에 있어요. 새 가족은 설정 → 가족 초대에서 초대하면 자동으로 들어와요.</p>}
     </>
   );
   return (

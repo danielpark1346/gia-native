@@ -22,7 +22,6 @@ function hydrateCache() {
     if (Array.isArray(snap.overview)) S.overview = snap.overview;             // 다른 가족 스페이스 대화방
     if (Array.isArray(snap.famOut)) { S.famOut = new Set(snap.famOut); S.famLeftSelf = !!snap.famLeftSelf; }
     if (Array.isArray(snap.sideOut)) S.sideOut = new Set(snap.sideOut);
-    if (Array.isArray(snap.leftRooms)) S.leftRooms = snap.leftRooms;
     if (Array.isArray(snap.feeds)) S.feeds = snap.feeds;
     // 저장해 둔 주소 복원 — 단, 옛 Supabase 저장소 주소는 버림(사진·영상은 이제 R2에서 받음. 옛 주소는 용량 초과로 막힐 수 있음)
     if (snap.urls) { const keep = {}; for (const [k, v] of Object.entries(snap.urls)) if (v && !String(v.url || '').includes('/storage/v1/')) keep[k] = v; S.urls = { ...keep, ...S.urls }; }
@@ -350,7 +349,6 @@ async function loadOverview() {   // 내가 속한 모든 스페이스의 대화
   try { const { data } = await DB.rpc.myChatOverview(); S.overview = Array.isArray(data) ? data : [];
     try { const by = {}; S.overview.forEach(o => { if (o.peer_avatar) (by[o.family_id] ||= []).push(o.peer_avatar); }); await Promise.all(Object.entries(by).map(([f, ps]) => signUrls(ps, f))); } catch (_) {}
   } catch (_) { S.overview = []; }
-  try { const { data } = await DB.rpc.myLeftRooms(); S.leftRooms = Array.isArray(data) ? data : []; } catch (_) {}
   try { const { data } = await DB.rpc.myRoomInvites(); S.roomInv = Array.isArray(data) ? data : []; try { renderBell(); } catch (_) {} } catch (_) { S.roomInv = S.roomInv || []; }   /* 다른 스페이스에서 온 단체방 초대 */
 }
 // 다른 스페이스 단체방 초대에 답하기: 허용하면 그 스페이스에 들어가고 바로 방을 엶
