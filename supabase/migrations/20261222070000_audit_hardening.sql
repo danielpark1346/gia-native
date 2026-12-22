@@ -1,0 +1,9 @@
+-- 12/22 전체 점검 보강 (서버에 적용됨, 삭제 없음)
+-- ① rename_room: 기본 대화방(가족/친가/외가) 이름 변경이 다른 가족의 줄을 덮어쓰지 않게 (on conflict ... where chat_rooms.family_id = my_family())
+-- ② chat_can_read, chat_status: anon 실행 권한 회수 / members_profile_carry, msg_tombstone(트리거 함수): 직접 실행 권한 회수
+-- ③ leave_room 은 아래 내용으로 바꿔야 함 (삭제문이 들어 있어 운영자가 직접 실행):
+--    create or replace function public.leave_room(p_room text) returns void language plpgsql security definer set search_path to 'public' as $$
+--    begin
+--      if p_room not like 'r:%' or not in_room(p_room) then raise exception 'forbidden'; end if;
+--      delete from chat_room_members where room = p_room and phone = my_phone();
+--    end $$;
