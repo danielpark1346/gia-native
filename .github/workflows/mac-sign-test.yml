@@ -10,7 +10,7 @@ jobs:
     steps:
       - name: 시험
         run: |
-          n(){ echo "::notice::$1 $(echo "$2" | tr '\n' '|' | tail -c 600)"; }
+          n(){ case "$1" in RESULT_*|B2-noA|B-sig) ;; *) echo "$1 $2"; return;; esac; echo "::notice::$1 $(echo "$2" | tr '\n' '|' | tail -c 600)"; }
           o=$( (pip3 install --break-system-packages -q codemagic-cli-tools || pip3 install -q --user codemagic-cli-tools) 2>&1 | tail -3); export PATH="$PATH:$(python3 -m site --user-base)/bin"; n pip "$(which keychain) $o"
           printf '[req]\ndistinguished_name=d\nx509_extensions=e\nprompt=no\n[d]\nCN=3rd Party Mac Developer Installer: Test (TEST123456)\n[e]\nbasicConstraints=critical,CA:false\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=critical,1.2.840.113635.100.4.13\n' > c.cnf
           n cert "$(openssl version; openssl req -x509 -newkey rsa:2048 -nodes -days 2 -keyout k.pem -out c.pem -config c.cnf 2>&1 | tail -2)"
