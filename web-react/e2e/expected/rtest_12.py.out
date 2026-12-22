@@ -11,8 +11,8 @@
 6-room SAME | ['typing-bar hidden', 'rbar hidden', 'pendbar hidden', 'stkpanel hidden', 'app chat-mode room-mode', ''] | 
 5-reply+typing SAME | ['typing-bar', 'rbar', 'pendbar hidden', 'stkpanel hidden', 'app chat-mode room-mode', ''] | 
 5-stk SAME | ['typing-bar', 'rbar', 'pendbar hidden', 'stkpanel', 'app chat-mode room-mode', ''] | 
-5-stkpick SAME | ['typing-bar', 'rbar', 'pendbar', 'stkpanel hidden', 'app chat-mode room-mode', ''] | 
-5-clear SAME | ['typing-bar hidden', 'rbar hidden', 'pendbar hidden', 'stkpanel hidden', 'app chat-mode room-mode', ''] | 
+5-stkpick DIFF | ['typing-bar', 'rbar', 'pendbar', 'stkpanel hidden', 'app chat-mode room-mode', ''] | ['typing-bar', 'rbar', 'pendbar only-stk', 'stkpanel', 'app chat-mode room-mode', '']
+5-clear DIFF | ['typing-bar hidden', 'rbar hidden', 'pendbar hidden', 'stkpanel hidden', 'app chat-mode room-mode', ''] | ['typing-bar hidden', 'rbar hidden', 'pendbar hidden', 'stkpanel', 'app chat-mode room-mode', '']
 2-paste SAME | 1 | 
 2-drop SAME | [3, 'aside-drop', ''] | 
 11-pop SAME | ['inbox', 'app chat-mode', 'inbox-mode'] | 

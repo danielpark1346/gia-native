@@ -4,7 +4,7 @@ A0 DIFF 2758 2737
 A1 DIFF 2992 3159
   orig : >올려도 돼요 ✍️</p><div class=prev id=upPrev><div class=pv data-ei=0><img src=BLOB></img><button class=pv-edit type=button>✏️</button></div><div class=pv data-ei=1><video playsinline= preload=metadata src=BLOB#t=0.1></video><span>🎬</span><button class=pv-edit type=button>✂️</button></div></div><p class=m
   react: >올려도 돼요 ✍️</p><div class=prev id=upPrev><div class=pv data-ei=0><img src=BLOB></img><button class=pv-edit type=button>✏️</button><button class=pv-x type=button>✕</button></div><div class=pv data-ei=1><video playsinline= preload=metadata src=BLOB#t=0.1></video><span>🎬</span><button class=pv-edit type
-Adate SAME | 2026-12-21 | 
+Adate SAME | 2026-12-23 | 
 A2 DIFF 2992 3159
   orig : >올려도 돼요 ✍️</p><div class=prev id=upPrev><div class=pv data-ei=0><img src=BLOB></img><button class=pv-edit type=button>✏️</button></div><div class=pv data-ei=1><video playsinline= preload=metadata src=BLOB#t=0.1></video><span>🎬</span><button class=pv-edit type=button>✂️</button></div></div><p class=m
   react: >올려도 돼요 ✍️</p><div class=prev id=upPrev><div class=pv data-ei=0><img src=BLOB></img><button class=pv-edit type=button>✏️</button><button class=pv-x type=button>✕</button></div><div class=pv data-ei=1><video playsinline= preload=metadata src=BLOB#t=0.1></video><span>🎬</span><button class=pv-edit type
@@ -16,21 +16,25 @@ A3 DIFF 3115 3282
 Aclosed SAME | True | 
 Aerr SAME | ['업로드 실패: 볼 사람을 한 명 이상 선택해주세요', '다시 시도'] | 
 C0 DIFF 3449 3523
-  orig : 가 (여러 개 가능)<input accept=image/*,video/* hidden= id=peAdd multiple= type=file></input></label><div class=prev id=peAddPrev></div><label>날짜 (앨범·캘린더에 표시될 날)</label><input id=peDate max=2026-12-21 type=date></input><label>한마디</label><textarea id=peCap maxlength=1000></textarea><label>해시태그</label><div c
+  orig : 가 (여러 개 가능)<input accept=image/*,video/* hidden= id=peAdd multiple= type=file></input></label><div class=prev id=peAddPrev></div><label>날짜 (앨범·캘린더에 표시될 날)</label><input id=peDate max=2026-12-23 type=date></input><label>한마디</label><textarea id=peCap maxlength=1000></textarea><label>해시태그</label><div c
   react: 가 (여러 개 가능)<input accept=image/*,video/* hidden= id=peAdd multiple= type=file></input></label><div class=prev id=peAddPrev></div><button class=dateline id=peDateLine type=button>📅 12월 17일 (목)<span class=muted>· 게시물 날짜 · 바꾸기</span></button><input id=peDate readonly= type=hidden></input><label>한마디</la
 C1 DIFF 3453 3527
-  orig : 가 (여러 개 가능)<input accept=image/*,video/* hidden= id=peAdd multiple= type=file></input></label><div class=prev id=peAddPrev></div><label>날짜 (앨범·캘린더에 표시될 날)</label><input id=peDate max=2026-12-21 type=date></input><label>한마디</label><textarea id=peCap maxlength=1000></textarea><label>해시태그</label><div c
+  orig : 가 (여러 개 가능)<input accept=image/*,video/* hidden= id=peAdd multiple= type=file></input></label><div class=prev id=peAddPrev></div><label>날짜 (앨범·캘린더에 표시될 날)</label><input id=peDate max=2026-12-23 type=date></input><label>한마디</label><textarea id=peCap maxlength=1000></textarea><label>해시태그</label><div c
   react: 가 (여러 개 가능)<input accept=image/*,video/* hidden= id=peAdd multiple= type=file></input></label><div class=prev id=peAddPrev></div><button class=dateline id=peDateLine type=button>📅 12월 17일 (목)<span class=muted>· 게시물 날짜 · 바꾸기</span></button><input id=peDate readonly= type=hidden></input><label>한마디</la
 C2 DIFF 3725 3799
-  orig :  data-ai=1><img src=BLOB></img><button class=pv-edit type=button>✏️</button><button class=pv-x type=button>✕</button></div></div><label>날짜 (앨범·캘린더에 표시될 날)</label><input id=peDate max=2026-12-21 type=date></input><label>한마디</label><textarea id=peCap maxlength=1000></textarea><label>해시태그</label><div c
+  orig :  data-ai=1><img src=BLOB></img><button class=pv-edit type=button>✏️</button><button class=pv-x type=button>✕</button></div></div><label>날짜 (앨범·캘린더에 표시될 날)</label><input id=peDate max=2026-12-23 type=date></input><label>한마디</label><textarea id=peCap maxlength=1000></textarea><label>해시태그</label><div c
   react:  data-ai=1><img src=BLOB></img><button class=pv-edit type=button>✏️</button><button class=pv-x type=button>✕</button></div></div><button class=dateline id=peDateLine type=button>📅 12월 17일 (목)<span class=muted>· 게시물 날짜 · 바꾸기</span></button><input id=peDate readonly= type=hidden></input><label>한마디</la
 C3 DIFF 3525 3599
-  orig :  data-ai=1><img src=BLOB></img><button class=pv-edit type=button>✏️</button><button class=pv-x type=button>✕</button></div></div><label>날짜 (앨범·캘린더에 표시될 날)</label><input id=peDate max=2026-12-21 type=date></input><label>한마디</label><textarea id=peCap maxlength=1000></textarea><label>해시태그</label><div c
+  orig :  data-ai=1><img src=BLOB></img><button class=pv-edit type=button>✏️</button><button class=pv-x type=button>✕</button></div></div><label>날짜 (앨범·캘린더에 표시될 날)</label><input id=peDate max=2026-12-23 type=date></input><label>한마디</label><textarea id=peCap maxlength=1000></textarea><label>해시태그</label><div c
   react:  data-ai=1><img src=BLOB></img><button class=pv-edit type=button>✏️</button><button class=pv-x type=button>✕</button></div></div><button class=dateline id=peDateLine type=button>📅 12월 17일 (목)<span class=muted>· 게시물 날짜 · 바꾸기</span></button><input id=peDate readonly= type=hidden></input><label>한마디</la
 D0 SAME 166 166
 E0 SAME 312 312
-F0 SAME 477 477
-F1 SAME 355 355
+F0 DIFF 477 482
+  orig : <div class=pb-row><div class=pb-th><img alt= src=BLOB></img><button aria-label=삭제 data-i=0 type=button>✕</button><button aria-label=꾸미기 class=pb-edit data-ie=0 type=button>✏️</butto
+  react: <div class=stkprev><img alt=보낼 스티커 src=stickers/03.webp></img><button aria-label=스티커 빼기 data-s=0 type=button>✕</button></div><div class=pb-row><div class=pb-th><img alt= src=BLOB></
+F1 DIFF 355 360
+  orig : <div class=pb-row><div class=pb-th><img alt= src=BLOB></img><button aria-label=삭제 data-i=0 type=button>✕</button><button aria-label=꾸미기 class=pb-edit data-ie=0 type=button>✏️</butto
+  react: <div class=stkprev><img alt=보낼 스티커 src=stickers/03.webp></img><button aria-label=스티커 빼기 data-s=0 type=button>✕</button></div><div class=pb-row><div class=pb-th><img alt= src=BLOB></
 F2 SAME | pendbar hidden | 
 G0 DIFF 2780 2838
   orig : 아기 추가</h3><button data-close=>✕</button></div><div class=sec><label>성별<span class=muted style=ar=0.0000;font-weight:400;font-size:12px;>· 선택 시 앱 테마색</span></label><div class=segpick id=fGender><button class=spk boy data-g=M type=button>👦 남아</button><button class=spk girl data-g=F type=button>👧 여아</b
@@ -43,21 +47,21 @@ Gboy2 SAME | False |
 errors SAME | [] | 
 log same: False
  = == new post
- = up:u-me/2026-12-21/uuid1.jpg
- ≠ tus:u-me/2026-12-21/uuid2.webm:video/webm
-     up:u-me/2026-12-21/uuid1-t.jpg
- ≠ up:u-me/2026-12-21/uuid2-poster.jpg
-     tus:u-me/2026-12-21/uuid2.webm:video/webm
- ≠ posts.insert([{"taken_on":"2026-12-21","category":"baby","tags":["외가","공원"],"caption":"첫 나들이 #공원","max_chon":-1,"vis_side":null,"allow_phones":["01033
-     up:u-me/2026-12-21/uuid2-poster.jpg
+ = up:u-me/2026-12-23/uuid1.jpg
+ ≠ tus:u-me/2026-12-23/uuid2.webm:video/webm
+     up:u-me/2026-12-23/uuid1-t.jpg
+ ≠ up:u-me/2026-12-23/uuid2-poster.jpg
+     tus:u-me/2026-12-23/uuid2.webm:video/webm
+ ≠ posts.insert([{"taken_on":"2026-12-23","category":"baby","tags":["외가","공원"],"caption":"첫 나들이 #공원","max_chon":-1,"vis_side":null,"allow_phones":["01033
+     up:u-me/2026-12-23/uuid2-poster.jpg
  ≠ posts.select([])
-     posts.insert([{"taken_on":"2026-12-21","category":"baby","tags":["외가","공원"],"caption":"첫 나들이 #공원","max_chon":-1,"vis_side":null,"allow_phones":["01033
+     posts.insert([{"taken_on":"2026-12-23","category":"baby","tags":["외가","공원"],"caption":"첫 나들이 #공원","max_chon":-1,"vis_side":null,"allow_phones":["01033
  ≠ posts.single([])
      posts.select([])
- ≠ post_photos.insert([[{"path":"u-me/2026-12-21/uuid1.jpg","kind":"image","width":10,"height":10,"sort":0,"post_id":"NEWPOST"},{"path":"u-me/2026-12-21/
+ ≠ post_photos.insert([[{"path":"u-me/2026-12-23/uuid1.jpg","kind":"image","width":10,"height":10,"sort":0,"post_id":"NEWPOST"},{"path":"u-me/2026-12-23/
      posts.single([])
  ≠ toast:올렸어요 📷
-     post_photos.insert([[{"path":"u-me/2026-12-21/uuid1.jpg","kind":"image","width":10,"height":10,"sort":0,"taken_at":null,"post_id":"NEWPOST"},{"path":"
+     post_photos.insert([[{"path":"u-me/2026-12-23/uuid1.jpg","kind":"image","width":10,"height":10,"sort":0,"taken_at":null,"src_key":"14y-037233a1a951257
  ≠ loadPosts
      toast:올렸어요 📷
  ≠ == new post err
@@ -91,7 +95,7 @@ log same: False
  ≠ messages.select(["media_poster"])
      up:u-me/2026-12-17/uuid4-t.jpg
  ≠ messages.in(["media_poster",["u/p1.jpg"]])
-     post_photos.insert([[{"post_id":"p1","path":"u-me/2026-12-17/uuid3.jpg","kind":"image","width":10,"height":10,"sort":22,"taken_at":null},{"post_id":"p
+     post_photos.insert([[{"post_id":"p1","path":"u-me/2026-12-17/uuid3.jpg","kind":"image","width":10,"height":10,"sort":22,"taken_at":null,"src_key":"u6-
  ≠ stories.select(["media_path"])
      toast:게시물을 수정했어요
  ≠ stories.in(["media_path",["u/p1.jpg"]])

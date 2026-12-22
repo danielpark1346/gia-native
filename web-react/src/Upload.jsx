@@ -308,15 +308,16 @@ export function ChatAttach() {
 /* ===== 채팅 입력창 위 '보낼 사진' 줄 ===== */
 export function PendBar({ m }) {
   const act = useActions();
-  return (
-    <div className="pb-row">
+  return <>
+    {/* 고른 스티커: 대화 위에 떠 있는 큰 미리보기 */}
+    {m.stk.map((src, i) => <div key={'s' + i} className="stkprev"><img key={src} src={src} alt="보낼 스티커" /><button type="button" data-s={i} aria-label="스티커 빼기" onClick={() => act.removeStk(i)}>✕</button></div>)}
+    {m.files.length ? <div className="pb-row">
       {m.files.map((f, i) => f.img
         ? <div key={'f' + i} className="pb-th"><img src={f.url} alt="" /><button type="button" data-i={i} aria-label="삭제" onClick={() => act.remove(i)}>✕</button><button type="button" className="pb-edit" data-ie={i} aria-label="꾸미기" onClick={() => act.edit(i)}>✏️</button></div>
         : <div key={'f' + i} className="pb-th pb-file"><span className="pf">📄</span><em>{f.name}</em><button type="button" data-i={i} aria-label="삭제" onClick={() => act.remove(i)}>✕</button></div>)}
-      {m.stk.map((src, i) => <div key={'s' + i} className="pb-th pb-stk"><img src={src} alt="" /><button type="button" data-s={i} aria-label="삭제" onClick={() => act.removeStk(i)}>✕</button></div>)}
       <span className="pb-hint">보내기를 누르면 전송돼요</span>
-    </div>
-  );
+    </div> : null}
+  </>;
 }
 
 /* ===== 온보딩: 아기 추가 ===== */

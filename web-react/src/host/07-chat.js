@@ -467,8 +467,8 @@ function renderChatBars() {
     cancel: () => clearReply(), reqAnswer: ok => answerRequest(S.room, ok),
     remove: i => { const f = pendImgs[i]; if (f && f._u) URL.revokeObjectURL(f._u); pendImgs.splice(i, 1); renderPendBar(); },
     edit: i => { const f = pendImgs[i]; if (!f || !f.type.startsWith('image/')) return; openPhotoEditor(f, blob => { const nf = editedFile(blob); if (f._u) URL.revokeObjectURL(f._u); pendImgs[i] = nf; renderPendBar(); }); },
-    removeStk: i => { pendStk.splice(i, 1); renderPendBar(); },
-    pick: id => { pendStk.push(id); stkSet(false); renderPendBar(); } });
+    removeStk: i => { pendStk.splice(i, 1); renderPendBar(); updateSend(); },
+    pick: id => { pendStk = [id]; renderPendBar(); updateSend(); } });   // 카톡 방식: 창은 그대로, 다른 걸 누르면 미리보기가 바뀜 → 보내기로 전송
 }
 // (← 02-ui.js)
 // React 채팅 헤더 (web-react/src/ChatBits.jsx ChatHead)
