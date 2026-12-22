@@ -201,7 +201,7 @@ export function ChatRoom({ model }) {
 /* ----- 대화방 목록 ----- */
 function InboxRowView({ r }) {
   const act = useActions();
-  const press = usePress(() => { if (!r.fam) act.roomInfo(r.room); }, () => { if (r.fam) act.openXRoom(r.fam, r.room, r.space); else act.openRoom(r.room); });
+  const press = usePress(() => { if (r.req) return; if (r.fam) act.xRoomMenu(r.fam, r.room, r.space, r.name); else act.roomInfo(r.room); }, () => { if (r.fam) act.openXRoom(r.fam, r.room, r.space); else act.openRoom(r.room); });
   return (
     <button className={'irow ' + (r.xspace ? 'xspace ' : '') + (r.unread ? 'unread' : '')} data-room={r.room} {...(r.fam ? { 'data-fam': r.fam, 'data-space': r.space } : {})} {...press}>
       {r.avatar ? <RoomAvatar a={r.avatar} /> : r.badge.img

@@ -64,6 +64,15 @@ const VIS_RANGE = [
 ];
 const VIS_SIDE = [['', '👪 양쪽 (아빠·엄마쪽)'], ['P', '👨 아빠쪽만'], ['M', '👩 엄마쪽만']];
 const VIS_ENV = { range: VIS_RANGE, side: VIS_SIDE };   // React VisPicker용
+/* 친구(99촌)가 올릴 때는 공개 범위가 항상 '친구까지' (자기보다 좁은 범위로는 올릴 수 없음) */
+const FRIEND_VIS = { max_chon: 99, vis_side: null };
+function visEnvMe() { return isFriendMe() ? { range: [VIS_RANGE[3]], side: [VIS_SIDE[0]] } : VIS_ENV; }
+/* 스토리 기본 공개 범위 = 친척까지. 예전 기본값(모두 공개)이 저장돼 있던 기기는 한 번만 친척까지로 맞춤 */
+function storyVisDefault() {
+  if (isFriendMe()) return { ...FRIEND_VIS };
+  if (!LS.get('jia_story_vis_v2', 0)) { LS.set('jia_story_vis_v2', 1); LS.set('jia_story_vis', { max_chon: 2, vis_side: null }); }
+  return LS.get('jia_story_vis', { max_chon: 2, vis_side: null });
+}
 
 /* ---------- 상태 ---------- */
 let sb, deferredInstall = null;

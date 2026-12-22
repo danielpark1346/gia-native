@@ -42,7 +42,7 @@ function renderTextStory(text, grad) {
   return new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.9));
 }
 function storyCompose(initFile) {
-  openReactSheet('story', { key: 'st' + Date.now(), file: initFile || null, lastVis: LS.get('jia_story_vis', { max_chon: 99, vis_side: null }), bgs: STORY_BGS, visEnv: VIS_ENV, tagEnv: reactTagEnv() }, {
+  openReactSheet('story', { key: 'st' + Date.now(), file: initFile || null, lastVis: storyVisDefault(), bgs: STORY_BGS, visEnv: visEnvMe(), tagEnv: reactTagEnv() }, {
     toast, who: whoCanSee, pickMedia: pickOneMedia,
     editPhoto: f => new Promise(ok => openPhotoEditor(f, blob => ok(editedFile(blob)))),
     trimVideo: f => new Promise(ok => openVideoTrimmer(f, nf => ok(nf || null))),
@@ -54,6 +54,7 @@ function storyCompose(initFile) {
   return;
 }
 async function uploadStory(file, vis, caption, keepOpts) {
+  const fr = isFriendMe(); if (fr) vis = { ...FRIEND_VIS };
   const id = crypto.randomUUID(), vid = file.type.startsWith('video/'), dir = `${S.me.user_id}/story`;
   const keep = keepOpts && keepOpts.keep ? { keep_as_post: true, post_category: keepOpts.category || 'baby', post_tags: keepOpts.tags || [] } : {};
   const pb = progressBar('스토리 올리는 중…');
@@ -74,7 +75,7 @@ async function uploadStory(file, vis, caption, keepOpts) {
     }
     const { error } = await DB.stories.insert(row); if (error) throw error;
     pb.set('올렸어요 ✓', 100); pb.done();
-    LS.set('jia_story_vis', vis);
+    if (!fr) LS.set('jia_story_vis', vis);
     await loadStories(); renderStories(); toast('스토리를 올렸어요 ✨');
   } catch (err) { pb.done(); toast('스토리 업로드 실패: ' + (err.message || err)); }
 }

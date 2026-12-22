@@ -148,7 +148,7 @@ export function NewPost({ m }) {
       <TagEditor ref={tagRef} id="upTags" env={m.tagEnv} />
       {files.length ? <DateLine id="upDate" date={date} setDate={setDate} max={m.today} src={dsrc} onPick={() => setDsrc('edit')} /> : <input id="upDate" type="hidden" value={m.today} readOnly />}
       <label>누가 볼 수 있나요? (공개 범위)</label>
-      <VisPicker id="up" env={m.visEnv} max={m.vis.max} side={m.vis.side} opt={{ people: true }} onChange={setVis} />
+      <VisPicker id="up" env={m.visEnv} max={m.vis.max} side={m.vis.side} opt={{ people: m.people.length > 0 }} onChange={setVis} />
       <PeoplePick id="upPeople" people={m.people} sel={sel} setSel={setSel} show={!!vis.people} />
       <p className="muted" id="upWho" style={{ margin: '6px 2px 0' }}>{who}</p>
       <label>한마디</label><textarea id="upCap" maxLength={1000} placeholder={m.capPh} value={cap} onChange={e => setCap(e.target.value)} />
@@ -219,7 +219,7 @@ export function PostEdit({ m }) {
       <label>한마디</label><textarea id="peCap" maxLength={1000} value={cap} onChange={e => setCap(e.target.value)} />
       <label>해시태그</label><TagEditor ref={tagRef} id="peTags" env={m.tagEnv} baby={m.baby} tags={m.tags} />
       <label>누가 볼 수 있나요? (공개 범위)</label>
-      <VisPicker id="pe" env={m.visEnv} max={m.vis.max} side={m.vis.side} opt={{ people: true, peopleSel: m.vis.peopleSel }} onChange={setVis} />
+      <VisPicker id="pe" env={m.visEnv} max={m.vis.max} side={m.vis.side} opt={{ people: m.people.length > 0, peopleSel: m.vis.peopleSel }} onChange={setVis} />
       <PeoplePick id="pePeople" people={m.people} sel={sel} setSel={setSel} show={!!vis.people} />
       <p className="muted" id="peWho" style={{ margin: '6px 2px 0' }}>{who}</p>
       <PollEdit pre="pe" v={poll} set={setPoll} variant="edit" />

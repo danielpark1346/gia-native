@@ -63,6 +63,23 @@ function renderInboxTabs() {
 /* ── 다른 스페이스 방을 내 스페이스를 유지한 채, 기존 방 화면 그대로 열기 ──
    sb 헤더를 뷰 가족(VFAM)으로 라우팅하고 S 데이터만 잠깐 그 가족 것으로 바꿔
    openRoom()을 그대로 재사용 → 입력창·첨부·스티커·전송·키보드 전부 동일. 뒤로가기 시 복구. */
+/* 다른 스페이스의 대화방을 길게 누름: 1:1은 내 목록에서 지우기, 단체방은 나가기 (그 스페이스로 옮겨 가지 않고 바로) */
+async function xRoomMenu(fam, room, space, name) {
+  const nm = name || '대화방', sp = space ? `${space}네 ` : '';
+  if (room.startsWith('dm:')) {
+    if (!confirm(`${sp}'${nm}' 대화를 삭제할까요?\n내 목록에서 사라지고, 상대방에게는 그대로 남아요.`)) return;
+    const { error } = await sb.rpc('clear_chat', { p_room: room }).setHeader('x-family-id', fam); if (error) return toast(error.message);
+    toast('대화를 삭제했어요');
+  } else if (room.startsWith('r:')) {
+    if (!confirm(`${sp}'${nm}' 단체방에서 나갈까요?`)) return;
+    const { error } = await DB.rpc.leaveRoom({ p_room: room }); if (error) return toast(error.message);
+    toast('단체방에서 나왔어요');
+  } else return toast(`${sp}가족 대화방은 그 스페이스로 이동해서 관리할 수 있어요`);
+  if (fam === homeFam() && HOMEB) { if (room.startsWith('dm:')) HOMEB.cleared[room] = new Date().toISOString(); else delete HOMEB.rooms[room]; }
+  S.overview = (S.overview || []).filter(o => !(o.family_id === fam && o.room === room));
+  const ib = $('#inbox'); if (ib) ib._sig = null; renderInbox();
+  try { await loadOverview(); if (!VFAM) loadHomeBundle(); renderInbox(); } catch (_) {}
+}
 async function openXRoom(fam, room, space) {
   const inv = (S.roomInv || []).find(x => x.family_id === fam && x.room === room); if (inv) return answerRoomInvite(inv);   /* 아직 수락 안 한 초대 */
   if (!fam || fam === ACTIVE_FAM) { setTab('chat'); openRoom(room); return; }
@@ -350,6 +367,7 @@ const chatActions = { loadOlder: () => loadOlderChat(), jumpLoad: id => jumpLoad
   openRoom: room => openRoom(room),
   openXRoom: (fam, room, space) => openXRoom(fam, room, space),
   roomInfo: room => openRoomInfo(room),
+  xRoomMenu: (fam, room, space, name) => xRoomMenu(fam, room, space, name),
   famRejoin: async () => { if (!confirm('가족 대화방에 다시 참여할까요?')) return; const { error } = await DB.rpc.familyRoomRejoin(); if (error) return toast(error.message); await loadMessages(); toast('가족 대화방에 다시 참여했어요'); } };
 // (← 02-ui.js)
 function renderChatInput() {   // 채팅 입력창 (Shell.jsx ChatInput)

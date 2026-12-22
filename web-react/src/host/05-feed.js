@@ -257,8 +257,8 @@ function openPostEdit(id) {
   const photos = [...p0.post_photos].sort((a, b) => a.sort - b.sort);
   const removed = new Set();
   return openReactSheet('postEdit', { key: 'pe' + id, photos: photos.map(ph => ({ id: ph.id, thumb: thumbOf(ph), vid: isVid(ph) })), date: p0.taken_on, today: dkey(new Date()), accept: mediaAccept(),
-    caption: p0.caption || '', baby: (p0.category || 'baby') === 'baby', tags: p0.tags || [], tagEnv: reactTagEnv(), visEnv: VIS_ENV, maxVideoMB: MAX_VIDEO_MB,
-    vis: { max: p0.max_chon ?? 99, side: p0.vis_side, peopleSel: (p0.allow_phones || []).length > 0 }, allow: p0.allow_phones || [], people: pickPeople(), poll: p0.poll, hadVotes: (p0.post_votes || []).length > 0 }, {
+    caption: p0.caption || '', baby: (p0.category || 'baby') === 'baby', tags: p0.tags || [], tagEnv: reactTagEnv(), visEnv: visEnvMe(), maxVideoMB: MAX_VIDEO_MB,
+    vis: { max: p0.max_chon ?? 99, side: p0.vis_side, peopleSel: (p0.allow_phones || []).length > 0 }, allow: p0.allow_phones || [], people: isFriendMe() ? [] : pickPeople(), poll: p0.poll, hadVotes: (p0.post_votes || []).length > 0 }, {
     toast, who: whoCanSee, editPhoto: f => new Promise(ok => openPhotoEditor(f, blob => keepTaken(f, editedFile(blob)).then(ok))), trimVideo: f => new Promise(ok => openVideoTrimmer(f, nf => (nf ? keepTaken(f, nf) : Promise.resolve(null)).then(ok))),
     editExisting: pid => new Promise(async ok => { const ph = photos.find(p => p.id === pid); if (!ph) return ok(null);
       if (isVid(ph)) openVideoTrimmer(async () => { const { data, error } = await DB.storage.download(ph.path);
@@ -267,7 +267,7 @@ function openPostEdit(id) {
         if (error || !data) { toast('사진을 불러오지 못했어요'); return ok(null); } openPhotoEditor(data, blob => ok(editedFile(blob))); } }),
     save: async (d, setBtn) => {
       const { caption, taken_on, poll, category, tags } = d, removed = new Set(d.removed), addFiles = d.addFiles, hadVotes = (p0.post_votes || []).length > 0;
-      const max_chon = d.vis.people ? -1 : d.vis.max_chon, vis_side = d.vis.people ? null : d.vis.vis_side, allow_phones = d.vis.people ? d.allow : [];
+      const fr = isFriendMe(), max_chon = fr ? 99 : d.vis.people ? -1 : d.vis.max_chon, vis_side = fr ? null : d.vis.people ? null : d.vis.vis_side, allow_phones = fr ? [] : d.vis.people ? d.allow : [];
       try {
         const { error } = await DB.posts.updateById(
           { caption, taken_on, max_chon, vis_side, allow_phones, category, tags, poll },
@@ -380,7 +380,7 @@ function openNewPost() {
   // 새 게시물 시트
   if (roGuard()) return;
   return openReactSheet('newPost', { key: 'np' + Date.now(), today: dkey(new Date()), maxVideoMB: MAX_VIDEO_MB, accept: mediaAccept(), capPh: `${shortName()}의 오늘, 우리 집 이야기를 남겨주세요 (#태그 가능)`,
-    tagEnv: reactTagEnv(), visEnv: VIS_ENV, vis: { max: LS.get('jia_vis', 99), side: LS.get('jia_vis_side', null) }, people: pickPeople(), allow: [] },
+    tagEnv: reactTagEnv(), visEnv: visEnvMe(), vis: isFriendMe() ? { max: 99, side: null } : { max: LS.get('jia_vis', 99), side: LS.get('jia_vis_side', null) }, people: isFriendMe() ? [] : pickPeople(), allow: [] },
     { toast, who: whoCanSee, visShort, dkey, editPhoto: f => new Promise(ok => openPhotoEditor(f, blob => keepTaken(f, editedFile(blob)).then(ok))), trimVideo: f => new Promise(ok => openVideoTrimmer(f, nf => (nf ? keepTaken(f, nf) : Promise.resolve(null)).then(ok))), submit: reactNewPost });
 }
 // React 새 게시물 올리기 (기존 #upGo와 같은 순서·같은 문구). 실패하면 오류 문구를 돌려줌
@@ -409,13 +409,13 @@ async function reactNewPost(d, setBtn) {
         uploaded.push({ path, kind: 'image', width: w, height: h, sort: i, taken_at, ...(await locOf(f)) });
       }
     }
-    const rv = d.vis, maxc = rv.people ? -1 : rv.max_chon, vside = rv.people ? null : rv.vis_side, allow = rv.people ? d.allow : [];
+    const fr = isFriendMe(), rv = fr ? { ...FRIEND_VIS, people: false } : d.vis, maxc = rv.people ? -1 : rv.max_chon, vside = rv.people ? null : rv.vis_side, allow = rv.people ? d.allow : [];
     const { data: post, error: e1 } = await DB.posts.insertSingle(
       { taken_on: date, category: d.category, tags: d.tags, caption: d.caption.trim() || null, max_chon: maxc, vis_side: vside, allow_phones: allow, poll }
     );
     if (e1) throw e1;
     if (uploaded.length) { const { error: e2 } = await DB.postPhotos.insert(uploaded.map(u => ({ ...u, post_id: post.id }))); if (e2) throw e2; }
-    LS.set('jia_vis', rv.people ? 99 : maxc); LS.set('jia_vis_side', rv.people ? null : vside);
+    if (!fr) { LS.set('jia_vis', rv.people ? 99 : maxc); LS.set('jia_vis_side', rv.people ? null : vside); }
     closeModal(); toast(uploaded.length ? '올렸어요 📷' : '올렸어요 ✍️'); S.albumFilter = 'all'; await loadPosts();
     mainScroll({ sel: '#d-' + date });
     return null;
