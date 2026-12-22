@@ -70,6 +70,7 @@
     "readNoti": ".rpc('read_noti', a0)",
     "savePushSub": ".rpc('save_push_sub', a0)",
     "albumMonth": ".rpc('album_month')",
+    "albumBatchDone": ".rpc('album_batch_done', a0)",
     "amDev": ".rpc('admin_ok')",
     "setConsents": ".rpc('set_consents')",
     "myConsents": ".rpc('my_consents')"
@@ -165,7 +166,8 @@
   },
   "postPhotos": {
     "deleteByIdIn": ".from('post_photos').delete().in('id', a0)",
-    "insert": ".from('post_photos').insert(a0)"
+    "insert": ".from('post_photos').insert(a0)",
+    "selectSrcKeys": ".from('post_photos').select('src_key').in('src_key', a0)"
   },
   "messages": {
     "insertSingle": ".from('messages').insert(a0).select().single()",

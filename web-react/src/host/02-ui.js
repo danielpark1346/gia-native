@@ -126,6 +126,7 @@ function addAction() {
   }
   if (t === 'today') return isParent() ? { icon: 'log', title: '기록 추가', run: openLogPicker } : null;
   if (t === 'feed') return canFeed() ? { icon: 'log', title: '수유 기록', run: openFeedPicker } : null;
+  if (t === 'album' && S.albumView === 'grid' && !isFriendMe()) return { icon: 'plus', title: '앨범에 사진 추가', run: () => openBulkAdd() };   // 앨범 보기: 글 없이 여러 장 (친구는 피드 게시물만)
   return { icon: 'plus', title: '사진·영상 올리기', run: () => openNewPost() };
 }
 function updateAddBtn() {
@@ -200,7 +201,7 @@ async function renderBell() {
 function navTarget(d) {   // 알림 데이터로 해당 화면 이동
   if (d.fam && !d.inv && d.fam !== ACTIVE_FAM && (S.spaces || []).some(s => s.family_id === d.fam)) {   /* 다른 스페이스에서 온 알림 */
     if (d.room) { setTab('chat'); openXRoom(d.fam, d.room, ((S.overview || []).find(o => o.family_id === d.fam) || {}).space_name); return; }
-    if (/^(post-|cmt-|log-|cal-)/.test(d.target || '') || ['album', 'today', 'feed', 'cal'].includes(d.target || '')) {   // 그 스페이스로 옮긴 뒤 이어서 이동
+    if (/^(post-|cmt-|log-|cal-|album-)/.test(d.target || '') || ['album', 'today', 'feed', 'cal'].includes(d.target || '')) {   // 그 스페이스로 옮긴 뒤 이어서 이동
       LS.set('jia_nav_after', { fam: d.fam, target: d.target, ts: Date.now() }); try { localStorage.removeItem('jia_babyId'); } catch (_) {} setActiveFam(d.fam); location.reload(); return; }
   }
   if (VFAM && !d.inv) { restoreVFAM(); S.chatView = 'inbox'; renderChatAll(); }
@@ -208,6 +209,7 @@ function navTarget(d) {   // 알림 데이터로 해당 화면 이동
   if (d.room) { setTab('chat'); openRoom(d.room); return; }
   const t = d.target || '';
   if (t.startsWith('post-')) return goToPost(t.slice(5));
+  if (/^album-\d{4}-\d\d-\d\d$/.test(t)) return goToAlbumDay(t.slice(6));   // 앨범에 한꺼번에 추가 알림 → 앨범 보기의 그 날
   if (t.startsWith('cmt-')) return goToPost(t.slice(4), true);
   if (t.startsWith('log-')) return goToLog(t.slice(4));
   if (t.startsWith('cal-')) return goToCalEvent(t.slice(4));

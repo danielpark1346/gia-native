@@ -224,3 +224,37 @@ async function compress(file, max = 1600, q = 0.85, filter = '') {
   const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', q));
   return { blob, w, h };
 }
+
+/* ----- 앨범에 한꺼번에 올리기: 어느 탭에 있든 뒤에서 계속 올림 (web-react/src/data/bulkUpload.js) ----- */
+let _bulkLock = null;
+function BULK() {
+  return BULK.v || (BULK.v = GiaReact.bulk.createBulk({ db: DB, uid: () => S.me.user_id, fam: () => ACTIVE_FAM, dkey: t => dkey(new Date(t)), store: typeof indexedDB !== 'undefined' ? GiaReact.bulk.idbStore() : null,
+    ready: () => navigator.onLine !== false && !(isNative() && document.hidden),
+    upload: async (it, f, dir) => {
+      const id = crypto.randomUUID();
+      if (!((f.type || '').startsWith('video/'))) { const path = `${dir}/${id}.jpg`, { w, h } = await uploadImage(f, path); return { path, kind: 'image', width: w, height: h }; }
+      const meta = await videoPoster(f), ext = ((f.name || '').split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4', path = `${dir}/${id}.${ext}`;
+      await uploadResumable(path, f, f.type || 'video/mp4', () => {});
+      let poster = null; if (meta.blob) { poster = `${dir}/${id}-poster.jpg`; const { error } = await DB.storage.upload(poster, meta.blob); if (error) poster = null; }
+      return { path, poster, kind: 'video', width: meta.w, height: meta.h, duration: meta.duration };
+    },
+    onChange: () => { renderBulkBar(); bulkAwake(); },
+    onDone: ({ n, fail, miss }) => { if (n) { loadPosts(); if (!fail && !miss) toast(`앨범에 ${n}장을 추가했어요 🖼`, 3500); } } }));
+}
+// 올리는 동안 화면이 저절로 꺼지지 않게 (되는 폰만)
+async function bulkAwake() {
+  const on = !!(BULK().state() || {}).running;
+  try { if (on && !_bulkLock && !document.hidden && navigator.wakeLock) { _bulkLock = await navigator.wakeLock.request('screen'); _bulkLock.addEventListener('release', () => { _bulkLock = null; }); } else if (!on && _bulkLock) { const l = _bulkLock; _bulkLock = null; await l.release(); } } catch (_) {}
+}
+function renderBulkBar() {
+  let el = document.getElementById('bulkBar'); if (!el) { el = document.createElement('div'); el.id = 'bulkBar'; document.body.appendChild(el); }
+  GiaReact.live(el, 'bulkBar', { get: () => ({ key: 'bb', b: BULK().state() }) }, {
+    retry: () => BULK().retry(), again: async () => { await BULK().dismiss(); openBulkAdd(); },
+    close: () => { const b = BULK().state(); if (b && b.running && !confirm('사진 올리기를 그만할까요?\n이미 올라간 사진은 앨범에 남아요.')) return; BULK().dismiss().then(() => loadPosts()); } });
+}
+// 앱이 꺼졌다 켜졌을 때 남은 사진 이어 올리기 (창을 두 개 열어도 한쪽에서만)
+async function bulkResume() {
+  const go = async () => { if (await BULK().resume()) toast('올리다 만 앨범 사진을 이어서 올려요', 3000); };
+  try { if (navigator.locks) { navigator.locks.request('gia-bulk', { ifAvailable: true }, async l => { if (!l) return; await go(); await new Promise(() => {}); }); return; } } catch (_) {}
+  go();
+}

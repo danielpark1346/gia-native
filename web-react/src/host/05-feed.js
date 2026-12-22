@@ -29,7 +29,7 @@ function visLabel(max_chon, vis_side) {
 
 
 function renderAlbumBar() {   // 앨범 위쪽 줄 (Shell.jsx AlbumBar)
-  GiaReact.live($('#albumBar'), 'albumBar', { get: () => ({ key: 'ab', view: S.albumView === 'grid' ? 'grid' : 'feed' }) }, { view: v => { S.albumView = v; LS.set('jia_albumview', v); renderAlbum(); reloadPosts(); mainTop(); }, cal: () => openAlbumCal() });
+  GiaReact.live($('#albumBar'), 'albumBar', { get: () => ({ key: 'ab', view: S.albumView === 'grid' ? 'grid' : 'feed' }) }, { view: v => { S.albumView = v; LS.set('jia_albumview', v); renderAlbum(); updateAddBtn(); reloadPosts(); mainTop(); }, cal: () => openAlbumCal() });
 }
 
 function postGallery(p) {
@@ -106,7 +106,7 @@ function renderAlbum() {
 // 앨범 화면 값: 피드=올린 순서(게시일 헤더), 앨범=사진마다 찍은 날짜 칸
 function albumModel() {
   const feedView = S.albumView !== 'grid';
-  let list = S.posts.filter(matchFilter);
+  let list = S.posts.filter(p => matchFilter(p) && !(feedView && p.album_only));   // 앨범에만 넣은 사진은 피드에 안 보임
   list = feedView
     ? [...list].sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))
     : albumByShot(list);
@@ -300,12 +300,12 @@ function openPostEdit(id) {
               await uploadResumable(path, f, f.type || 'video/mp4', (a, t) => setBtn(`영상 ${i + 1}/${addFiles.length} · ${Math.floor(a / t * 100)}%`));
               let poster = null;
               if (meta.blob) { poster = `${dir}/${vid}-poster.jpg`; const { error: pe } = await DB.storage.upload(poster, meta.blob); if (pe) poster = null; }
-              newRows.push({ post_id: id, path, poster, kind: 'video', width: meta.w, height: meta.h, duration: meta.duration, sort: sort++, taken_at, ...(await locOf(f)) });
+              newRows.push({ post_id: id, path, poster, kind: 'video', width: meta.w, height: meta.h, duration: meta.duration, sort: sort++, taken_at, src_key: await GiaReact.bulk.fileKey(f), ...(await locOf(f)) });
             } else {
               setBtn(`사진 올리는 중... ${i + 1}/${addFiles.length}`);
               const path = `${dir}/${crypto.randomUUID()}.jpg`, taken_at = d.manualDate ? null : await takenAtOf(f);
               const { w, h } = await uploadImage(f, path);
-              newRows.push({ post_id: id, path, kind: 'image', width: w, height: h, sort: sort++, taken_at, ...(await locOf(f)) });
+              newRows.push({ post_id: id, path, kind: 'image', width: w, height: h, sort: sort++, taken_at, src_key: await GiaReact.bulk.fileKey(f), ...(await locOf(f)) });
             }
           }
           const { error: ie } = await DB.postPhotos.insert(newRows); if (ie) throw ie;
@@ -352,8 +352,7 @@ function openAlbumCal() {
           const ph = ps?.flatMap(p => p.post_photos).find(x => thumbOf(x)); const n = ps ? ps.reduce((a, p) => a + p.post_photos.length, 0) : 0;
           return { k, d, has: !!ps, today: k === today, n, thumb: ph ? thumbOf(ph) : '' }; }) }; },
     fetch: ym => loadCalMonth(ym),
-    go: k => { closeModal(); setTab('album'); S.albumFilter = 'all'; S.albumView = 'grid';   // 날짜 칸은 앨범 보기 기준이라 앨범 보기로
-      renderAlbum(); renderAlbumBar(); goToDay(k); } });
+    go: k => { closeModal(); goToAlbumDay(k); } });   // 날짜 칸은 앨범 보기 기준이라 앨범 보기로
 }
 // 서버에서 한 달치 날짜별 사진 수·대표 사진 받아 S.calDays[ym]에 (대표 사진 주소 서명까지). 실패하면 불러온 게시물로 그린 그대로
 async function loadCalMonth(ym) {
@@ -375,6 +374,33 @@ function goToDay(k) {
     if (n++ < 40 && S.postsHasMore && (!oldest || oldest > k)) { loadMorePosts(); setTimeout(tryScroll, 450); }
   };
   setTimeout(tryScroll, 50);
+}
+async function goToAlbumDay(k) {
+  const was = S.albumView; setTab('album'); S.albumFilter = 'all'; S.albumView = 'grid'; LS.set('jia_albumview', 'grid'); renderAlbum(); updateAddBtn();
+  if (was !== 'grid' || !S.posts.some(p => p.taken_on === k)) await loadPosts();   // 피드와 앨범은 받는 순서가 달라서 다시 받음
+  goToDay(k);
+}
+/* ----- 앨범에 사진 한꺼번에 추가: 올리기·이어 올리기는 04c-media.js BULK ----- */
+function openBulkAdd() {
+  if (roGuard()) return;
+  const b = BULK().state(); if (b && b.running) return toast('앞에 고른 사진을 아직 올리고 있어요. 끝나면 이어서 추가해 주세요', 3500);
+  return openReactSheet('bulkAdd', { key: 'bk' + Date.now(), today: dkey(new Date()), max: GiaReact.bulk.BULK_MAX, accept: mediaAccept(), visEnv: visEnvMe(), vis: { max: LS.get('jia_vis', 99), side: LS.get('jia_vis_side', null) }, people: pickPeople(), allow: [] }, {
+    who: whoCanSee, dkey: t => dkey(new Date(t)),
+    scan: (fs, onStep) => GiaReact.bulk.scanFiles(fs, { ...GiaReact.mediaTime, existing: BULK().existing, onStep }),
+    go: async (list, v, allow, day) => { const vis = { max_chon: v.people ? -1 : v.max_chon, vis_side: v.people ? null : v.vis_side, allow_phones: v.people ? allow : [] };
+      if (!(await BULK().start(list, vis, day))) return '앞에 고른 사진을 아직 올리고 있어요';
+      if (!v.people) { LS.set('jia_vis', v.max_chon); LS.set('jia_vis_side', v.vis_side); }
+      closeModal(); return null; } });
+}
+async function deleteAlbumPhoto(d) {   // 앨범에만 넣은 사진 한 장 지우기 (그 날 마지막 사진이면 빈 묶음도 같이)
+  if (!confirm('이 사진을 앨범에서 삭제할까요?\n되돌릴 수 없어요.')) return;
+  const p = S.posts.find(x => x.id === d.post), left = p ? p.post_photos.filter(x => x.id !== d.id).length : 1;
+  const { error } = left ? await DB.postPhotos.deleteByIdIn([d.id]) : await DB.posts.deleteById(d.post);
+  if (error) return toast('삭제 실패: ' + error.message);
+  removeUnshared([d.path, d.poster]); closeViewer();
+  for (const arr of [S.posts, S.postsRaw || []]) for (const x of arr) if (x.id === d.post) x.post_photos = x.post_photos.filter(y => y.id !== d.id);
+  if (!left) { S.posts = S.posts.filter(x => x.id !== d.post); S.postsRaw = (S.postsRaw || []).filter(x => x.id !== d.post); }
+  renderAlbum(); toast('삭제했어요');
 }
 function openNewPost() {
   // 새 게시물 시트
@@ -401,12 +427,12 @@ async function reactNewPost(d, setBtn) {
         await uploadResumable(path, f, f.type || 'video/mp4', (a, t) => setBtn(`영상 올리는 중 ${i + 1}/${files.length} · ${Math.floor(a / t * 100)}% (${fmtMB(a)} / ${fmtMB(t)})`));
         let poster = null;
         if (meta.blob) { poster = `${dir}/${id}-poster.jpg`; const { error: pe } = await DB.storage.upload(poster, meta.blob); if (pe) poster = null; }
-        uploaded.push({ path, poster, kind: 'video', width: meta.w, height: meta.h, duration: meta.duration, sort: i, taken_at, ...(await locOf(f)) });
+        uploaded.push({ path, poster, kind: 'video', width: meta.w, height: meta.h, duration: meta.duration, sort: i, taken_at, src_key: await GiaReact.bulk.fileKey(f), ...(await locOf(f)) });
       } else {
         setBtn(`사진 올리는 중... ${i + 1}/${files.length}`);
         const path = `${dir}/${crypto.randomUUID()}.jpg`, taken_at = d.manualDate ? null : await takenAtOf(f);
         const { w, h } = await uploadImage(f, path);
-        uploaded.push({ path, kind: 'image', width: w, height: h, sort: i, taken_at, ...(await locOf(f)) });
+        uploaded.push({ path, kind: 'image', width: w, height: h, sort: i, taken_at, src_key: await GiaReact.bulk.fileKey(f), ...(await locOf(f)) });
       }
     }
     const fr = isFriendMe(), rv = fr ? { ...FRIEND_VIS, people: false } : d.vis, maxc = rv.people ? -1 : rv.max_chon, vside = rv.people ? null : rv.vis_side, allow = rv.people ? d.allow : [];
@@ -480,7 +506,8 @@ async function setAvatarFromUrl(src) {
 // 알림을 눌러 들어왔을 때 해당 탭으로
 // 특정 게시물로 이동 + 강조 (피드에 없으면 더 불러오며 찾기)
 function goToPost(pid, openCmt) {
-  if (!pid) return; setTab('album'); S.albumFilter = 'all'; S.albumView = 'feed'; LS.set('jia_albumview', 'feed'); renderAlbum();
+  if (!pid) return; const was = S.albumView; setTab('album'); S.albumFilter = 'all'; S.albumView = 'feed'; LS.set('jia_albumview', 'feed'); renderAlbum(); updateAddBtn();
+  if (was === 'grid') loadPosts();   // 앨범과 피드는 받는 순서가 달라서 다시 받음
   let n = 0; const tryScroll = () => {
   // React: 게시물이 불러와져 있으면 Feed.jsx가 이동·강조 (입력칸은 React 카드에 없음)
   if (S.posts.some(p => p.id === pid)) return focusCard(pid, 'start', 1800);
@@ -510,7 +537,7 @@ const feedActions = {
   tag: c => { S.albumFilter = c; renderAlbum(); mainTop(); toast(c === 'baby' ? `#${babyTagName()} 게시물만 보는 중` : `#${c.slice(2)} 게시물만 보는 중`); },
   openViewer: (id, idx) => { const p = S.posts.find(x => x.id === id); if (p) openViewer(postGallery(p), { idx: Math.max(0, idx || 0) }); },
   gridOpen: (date, i) => openDateGallery(date, +i),
-  gridText: pid => { S.albumView = 'feed'; LS.set('jia_albumview', 'feed'); renderAlbum(); focusCard(pid, 'start', 1600); },
+  gridText: pid => { S.albumView = 'feed'; LS.set('jia_albumview', 'feed'); renderAlbum(); updateAddBtn(); focusCard(pid, 'start', 1600); },
   loadMore: () => loadMorePosts(),
 };
 // (← 02-ui.js)
@@ -532,7 +559,7 @@ function openDateGallery(date, idx) {
   const list = albumByShot(S.posts.filter(matchFilter));   // 앨범 칸과 같은 묶음·순서
   const items = []; let offset = 0, acc = 0, hit = false;
   for (const p of list) { if (p.taken_on === date) { hit = true; } if (!hit) acc += p.post_photos.length;
-    [...p.post_photos].sort((a, b) => a.sort - b.sort).forEach((ph, i) => items.push({ src: urlOf(ph.path), video: isVid(ph), poster: ph.poster ? urlOf(ph.poster) : '', name: 'gia_' + (p.taken_on || ''), date: p.taken_on, taken: ph.taken_at || null, place: ph.place || postPlaceOf(p), fwd: { path: ph.path, poster: ph.poster || null, w: ph.width || null, h: ph.height || null, video: isVid(ph) }, post: p.id, pidx: ph.osort ?? i })); }
+    [...p.post_photos].sort((a, b) => a.sort - b.sort).forEach((ph, i) => items.push({ src: urlOf(ph.path), video: isVid(ph), poster: ph.poster ? urlOf(ph.poster) : '', name: 'gia_' + (p.taken_on || ''), date: p.taken_on, taken: ph.taken_at || null, place: ph.place || postPlaceOf(p), fwd: { path: ph.path, poster: ph.poster || null, w: ph.width || null, h: ph.height || null, video: isVid(ph) }, post: p.album_only ? null : p.id, pidx: ph.osort ?? i, del: p.album_only && canEdit(p) ? { id: ph.id, post: p.id, path: ph.path, poster: ph.poster || null } : null })); }
   offset = acc;
   if (items.length) openViewer(items, { idx: Math.max(0, Math.min(items.length - 1, offset + (idx || 0))) });
 }

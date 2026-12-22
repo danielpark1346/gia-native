@@ -25,7 +25,7 @@ export function createFeedData(deps) {
     const to = more ? from + PAGE - 1 : Math.max(st.postsRaw?.length || 0, PAGE) - 1;
     if (more) st.loadingMore = true;
     let q = db.posts.select();
-    q = view === 'grid' ? q.order('taken_on', { ascending: false }).order('created_at', { ascending: false }) : q.order('created_at', { ascending: false });
+    q = view === 'grid' ? q.order('taken_on', { ascending: false }).order('created_at', { ascending: false }) : q.eq('album_only', false).order('created_at', { ascending: false });   // 앨범에만 넣은 사진은 피드에 안 보임
     const { data, error } = await q.range(from, to);
     if (more) st.loadingMore = false;
     if (error) { console.error(error); return null; }

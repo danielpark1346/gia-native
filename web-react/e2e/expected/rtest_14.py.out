@@ -73,77 +73,87 @@ sv-prev SAME 1088 1088
 sv-closed SAME | True | 
 errors SAME | [] | 
 log same: False
+ ≠ posts.select.order(["created_at",{"ascending":false}])
+     posts.select.eq(["album_only",false])
+ ≠ posts.select.order.range([14,37])
+     posts.select.eq.order(["created_at",{"ascending":false}])
+ ≠ rpc:gonggu_track:{"p_item":"g1","p_kind":"view","p_place":"feed","p_family":"f1"}
+     posts.select.eq.order.range([14,37])
+ ≠ == cal
+     rpc:gonggu_track:{"p_item":"g1","p_kind":"view","p_place":"feed","p_family":"f1"}
  ≠ == cal-prev
-     rpc:album_month:{"p_from":"2026-12-01","p_to":"2026-12-31"}
+     == cal
  ≠ == share
-     == cal-prev
+     rpc:album_month:{"p_from":"2026-12-01","p_to":"2026-12-31"}
  ≠ == share-send
-     rpc:album_month:{"p_from":"2026-11-01","p_to":"2026-11-30"}
+     == cal-prev
  ≠ share:p0:r:abc
-     == share
+     rpc:album_month:{"p_from":"2026-11-01","p_to":"2026-11-30"}
  ≠ == prog
-     == share-send
+     == share
  ≠ == devbar
-     share:p0:r:abc
+     == share-send
  ≠ == devbar-god
-     == prog
+     share:p0:r:abc
  ≠ == devbar-off
-     == devbar
+     == prog
  ≠ == inbox-head
-     == devbar-god
+     == devbar
  ≠ == inbox-tab
-     == devbar-off
+     == devbar-god
  ≠ == room-head
-     == inbox-head
+     == devbar-off
  ≠ == room-info
+     == inbox-head
+ ≠ roomInfo:family
      from:messages
  ≠ roomInfo:family
      messages.select(["id"])
- ≠ roomInfo:family
-     messages.select.eq(["room","family"])
  ≠ from:chat_reads
-     messages.select.eq.lt(["id",100])
+     messages.select.eq(["room","family"])
  ≠ chat_reads.upsert([{"family_id":"f1","user_id":"u-me","room":"family","last_read_id":115,"updated_)
-     messages.select.eq.lt.limit([1])
+     messages.select.eq.lt(["id",100])
  ≠ == reply
-     == inbox-tab
+     messages.select.eq.lt.limit([1])
  ≠ == reply-x
-     == room-head
+     == inbox-tab
  ≠ == typing
-     == room-info
+     == room-head
  ≠ == typing-off
-     roomInfo:family
+     == room-info
  ≠ == stk
      roomInfo:family
  ≠ == stk-pick
-     from:chat_reads
+     roomInfo:family
  ≠ == dm-head
-     chat_reads.upsert([{"family_id":"f1","user_id":"u-me","room":"family","last_read_id":115,"updated_)
+     from:chat_reads
  ≠ == viewer
-     == reply
+     chat_reads.upsert([{"family_id":"f1","user_id":"u-me","room":"family","last_read_id":115,"updated_)
  ≠ == viewer-next
-     == reply-x
+     == reply
  ≠ == viewer-save
-     == typing
+     == reply-x
  ≠ == viewer-x
-     == typing-off
+     == typing
  ≠ == viewer2
-     == stk
+     == typing-off
  ≠ == viewer-bg
-     == stk-pick
+     == stk
  ≠ == sv
-     == dm-head
+     == stk-pick
  ≠ seen:s1
-     from:messages
+     == dm-head
  ≠ like:s1
-     messages.select(["id"])
+     from:messages
  ≠ react:s1🔥
+     messages.select(["id"])
+ ≠ seen:s2
      messages.select.eq(["room","dm:01011112222-01033334444"])
- ≠ seen:s2
-     messages.select.eq.lt(["id",201])
  ≠ seen:s3
-     messages.select.eq.lt.limit([1])
+     messages.select.eq.lt(["id",201])
  ≠ seen:s2
+     messages.select.eq.lt.limit([1])
+ ≠ ∅
      == viewer
  ≠ ∅
      == viewer-next

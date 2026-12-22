@@ -159,6 +159,54 @@ export function NewPost({ m }) {
   );
 }
 
+/* ===== 앨범에 한꺼번에 추가 (글 없이, 피드에는 안 보임) =====
+   미리보기 사진은 안 그림: 원본 100장을 한꺼번에 그리면 폰 메모리가 모자라 앱이 꺼질 수 있음 → 달별 장수로 보여줌 */
+export function BulkAdd({ m }) {
+  const act = useActions();
+  const [list, setList] = useState(null);   // 살펴본 결과
+  const [step, setStep] = useState(null);   // [본 것, 전체]
+  const [over, setOver] = useState(0);
+  const [day, setDay] = useState(m.today);
+  const [err, setErr] = useState('');
+  const { vis, setVis, sel, setSel } = useVis(m);
+  const run = useRef(0);
+  const pick = async e => {
+    const all = [...e.target.files]; e.target.value = ''; if (!all.length) return;
+    const id = ++run.current, fs = all.slice(0, m.max); setErr(''); setOver(all.length - fs.length); setList(null); setStep([0, fs.length]);
+    const r = await act.scan(fs, (a, b) => { if (run.current === id) setStep([a, b]); });
+    if (run.current !== id) return; setStep(null); setList(r);
+  };
+  const up = (list || []).filter(x => !x.dup), dup = (list || []).length - up.length, noDay = up.filter(x => !x.t).length;
+  const months = {}; up.forEach(x => { const k = (x.t ? act.dkey(x.t) : day).slice(0, 7); months[k] = (months[k] || 0) + 1; });
+  const keys = Object.keys(months).sort().reverse(), nV = up.filter(x => isVideo(x.file)).length;
+  const what = [up.length - nV ? `사진 ${up.length - nV}장` : '', nV ? `영상 ${nV}개` : ''].filter(Boolean).join(' · ');
+  const go = async () => { if (vis.people && !sel.length) return setErr('볼 사람을 한 명 이상 선택해주세요');
+    const e = await act.go(up, vis, m.people.filter(p => sel.includes(p.phone)).map(p => p.phone), day || m.today); if (e) setErr(e); };
+  const who = vis.people ? `선택한 ${sel.length}명만 볼 수 있어요` : `볼 수 있는 가족: ${act.who(vis.max_chon, vis.vis_side).join(', ')}`;
+  return (
+    <>
+      <div className="sheet-h"><h3>앨범에 사진 추가</h3><Close /></div>
+      <p className="muted" style={{ margin: '0 2px 10px' }}>글 없이 앨범에만 들어가요. 피드에는 안 보이고, 찍은 날짜대로 자동으로 정리돼요.</p>
+      <label className="drop">🖼 {list ? '다시 고르기' : `사진·영상 여러 장 고르기 (한 번에 ${m.max}장까지)`}<input id="bkFiles" type="file" accept={m.accept || 'image/*,video/*'} multiple hidden onChange={pick} /></label>
+      {step ? <p className="muted" id="bkStep" style={{ textAlign: 'center', margin: '14px 0' }}>사진 살펴보는 중 {step[0]}/{step[1]}</p> : null}
+      {list ? <>
+        <div className="bk-sum" id="bkSum"><b>{what || '새로 올릴 사진이 없어요'}</b>
+          {keys.length ? <div className="bk-months">{keys.slice(0, 12).map(k => <span key={k}>{+k.slice(0, 4)}년 {+k.slice(5)}월 <b>{months[k]}장</b></span>)}{keys.length > 12 ? <span>외 {keys.length - 12}달</span> : null}</div> : null}
+          {dup ? <p className="muted">이미 올린 사진 {dup}장은 빼고 올려요.</p> : null}
+          {over > 0 ? <p className="muted">{m.max}장이 넘어서 뒤의 {over}장은 빠졌어요. 다 올린 뒤에 이어서 추가해 주세요.</p> : null}
+        </div>
+        {noDay ? <><label>찍은 날짜를 모르는 사진 {noDay}장을 넣을 날</label><input id="bkDay" type="date" value={day} max={m.today} onChange={e => setDay(e.target.value)} /></> : null}
+        <label>누가 볼 수 있나요? (공개 범위)</label>
+        <VisPicker id="bk" env={m.visEnv} max={m.vis.max} side={m.vis.side} opt={{ people: m.people.length > 0 }} onChange={setVis} />
+        <PeoplePick id="bkPeople" people={m.people} sel={sel} setSel={setSel} show={!!vis.people} />
+        <p className="muted" style={{ margin: '6px 2px 0' }}>{who}</p>
+      </> : null}
+      <div className="err" id="bkErr">{err}</div>
+      <button className="primary" id="bkGo" disabled={!up.length} onClick={go}>{up.length ? `${up.length}장 앨범에 추가` : '앨범에 추가'}</button>
+    </>
+  );
+}
+
 /* ===== 게시물 수정 ===== */
 export function PostEdit({ m }) {
   const act = useActions();

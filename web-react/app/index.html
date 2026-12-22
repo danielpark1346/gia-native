@@ -1193,6 +1193,8 @@ body.kb-open.kb-android .app{height:calc(100% - var(--kb,0px))!important}   /* �
 .vt-fallback.hidden{display:none}
 .drop{display:flex;align-items:center;justify-content:center;gap:8px;border:1.5px dashed var(--line2);border-radius:16px;padding:26px;color:var(--ink);font-weight:700;background:var(--s1);cursor:pointer;font-size:calc(15px*var(--fz,1));margin-top:6px}
 .drop:hover{border-color:var(--accent)}
+.room-mode~#bulkBar .bulkbar{bottom:auto;top:calc(70px + var(--safe-t,0px))}
+.bulkbar{position:fixed;left:12px;right:12px;bottom:calc(78px + var(--safe-b));max-width:440px;margin:0 auto;z-index:90;padding:11px 14px;border-radius:16px;background:var(--s1);border:1px solid var(--line2);box-shadow:0 8px 24px rgba(0,0,0,.18);color:var(--ink);font-size:calc(14px*var(--fz,1))}.bb-row{display:flex;align-items:center;gap:8px}.bb-row b{flex:1;font-weight:700}.bb-row button{background:none;border:0;color:var(--accent2);font-weight:700;padding:6px 8px;font-size:calc(13px*var(--fz,1));cursor:pointer}.bb-row #bbX{color:var(--sub)}.bb-line{display:block;height:4px;border-radius:4px;background:var(--line2);margin-top:8px;overflow:hidden}.bb-line i{display:block;height:100%;background:var(--accent2);transition:width .3s}.bk-sum{margin:12px 0 4px;padding:13px 14px;border:1px solid var(--line2);border-radius:14px;background:var(--s1)}.bk-sum p{margin:8px 0 0}.bk-months{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}.bk-months span{padding:5px 10px;border-radius:999px;background:var(--s2);font-size:calc(12.5px*var(--fz,1));color:var(--sub)}.bk-months b{color:var(--ink)}
 .dateline{display:block;width:100%;text-align:left;margin-top:14px;padding:11px 14px;border:1px solid var(--line2);border-radius:14px;background:var(--s1);color:var(--ink);font-weight:700;font-size:calc(14px*var(--fz,1));cursor:pointer}.dateline .muted{font-weight:500}
 /* 약관 동의 묶음 (전체 동의 + 필수 + 선택) */
 .ag-box{margin-top:14px;border:1px solid var(--line2);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:9px;background:var(--s1)}.ag-row{display:flex;align-items:flex-start;gap:9px;font-weight:400;font-size:calc(13px*var(--fz,1));cursor:pointer;margin:0;line-height:1.45}.ag-row input{width:18px;height:18px;flex:none;margin-top:1px;accent-color:var(--accent)}.ag-all{padding-bottom:9px;border-bottom:1px solid var(--line2);font-size:calc(14px*var(--fz,1))}.ag-need{color:var(--accent);font-weight:700}.ag-opt{color:var(--sub);font-weight:700}.ag-link{text-decoration:underline}.ag-note{font-size:calc(11.5px*var(--fz,1));margin:2px 0 0}
@@ -1589,7 +1591,7 @@ body.boy .home-tab.on .home-ic{box-shadow:0 0 0 2px var(--accent),0 3px 10px rgb
 <span id="viewerSlot" style="display:contents"><div id="viewer" class="viewer hidden"><div class="viewer-box" id="viewerBox"></div><div id="viewerNav"></div><div class="viewer-bar"><button id="viewerSave">⬇ 저장</button><button id="viewerShare"><svg class="i" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-4px;width:18px;height:18px;margin-right:5px"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4"/></svg>공유</button></div><button id="viewerX" class="viewer-x">✕</button></div></span>
 
 <span id="toastSlot" style="display:contents"></span><span id="appEnvSlot" hidden></span><span id="layerSlot" style="display:contents"></span>
-<script type="module" src="react/gia-react.js?v=gia-v436"></script>
+<script type="module" src="react/gia-react.js?v=gia-v437"></script>
 <script>
 // React 화면 파일을 못 불러왔으면 빈 화면 대신 안내 (앱 OTA는 '정상 실행' 신호를 안 보내서 이전 버전으로 자동 되돌아감)
 // 화면 파일(모듈)은 문서를 다 읽은 뒤 실행되므로, 확인도 그 뒤(DOMContentLoaded)에 함
@@ -1601,6 +1603,6 @@ document.addEventListener('DOMContentLoaded', () => {
   document.body.appendChild(d);
 });
 </script>
-<script defer src="host.js?v=gia-v436"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
+<script defer src="host.js?v=gia-v437"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
 </body>
 </html>

@@ -77,6 +77,17 @@ export function AlbumBar({ m }) {
   );
 }
 
+/* ----- 앨범에 한꺼번에 올리는 중 표시 (어느 탭에서나 아래에 뜸) ----- */
+export function BulkBar({ m }) {
+  const act = useActions(), b = m.b; if (!b) return null;
+  const end = !b.running, bad = b.fail + b.miss, pct = b.total ? Math.round((b.done + b.fail + b.miss) / b.total * 100) : 0;
+  const text = end ? (b.fail ? `${b.fail}장을 못 올렸어요` : `${b.miss}장은 다시 골라주세요`) : b.waiting ? `인터넷 연결을 기다려요 ${b.done}/${b.total}` : `앨범에 올리는 중 ${b.done}/${b.total}`;
+  return <div className="bulkbar" id="bulkBarIn"><div className="bb-row"><b>{text}</b>
+    {end && b.fail ? <button id="bbRetry" onClick={() => act.retry()}>다시 시도</button> : end && bad ? <button id="bbAgain" onClick={() => act.again()}>고르기</button> : null}
+    <button id="bbX" aria-label={end ? '닫기' : '그만 올리기'} onClick={() => act.close()}>{end ? '닫기' : '그만'}</button></div>
+    {end ? null : <i className="bb-line"><i style={{ width: pct + '%' }} /></i>}</div>;
+}
+
 /* ----- 떠 있는 ＋ 버튼 (새 게시물) ----- */
 export const Fab = ({ m }) => { const act = useActions(); return <button className={'fab' + (m.hidden ? ' hidden' : '')} id="fab" title="사진·영상 올리기" onClick={() => act.run()}>＋</button>; };
 

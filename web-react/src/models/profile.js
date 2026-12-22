@@ -9,7 +9,7 @@ export function createProfile(deps) {
     const visits = uids.reduce((a, u) => a + (D.S.members[u]?.visit_count || 0), 0);
     const active = uids.reduce((a, u) => a + (D.S.members[u]?.active_sec || 0), 0);
     const leaders = D.familyLeaders();
-    const posts = D.S.posts.filter(p => uids.includes(p.created_by));
+    const posts = D.S.posts.filter(p => !p.album_only && uids.includes(p.created_by));
     const online = uids.some(u => D.S.online.has(u));
     const seenTs = uids.map(u => D.S.members[u]?.last_seen).filter(Boolean).sort().pop();
     const seenD = seenTs ? new Date(seenTs) : null;

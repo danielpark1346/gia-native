@@ -92,7 +92,7 @@ export function createFeed(deps) {
           if (phs.length) phs.forEach(ph => {
             if (D.isVid(ph)) G.cells.push({ key: ph.path, kind: 'video', date: g.k, i: pi++, poster: ph.poster ? D.urlOf(ph.poster) : '', src: D.urlOf(ph.path) || '' });
             else G.cells.push({ key: ph.path, kind: 'image', date: g.k, i: pi++, src: D.dispUrl(ph.path, 800), fallback: D.urlOf(ph.path) }); });
-          else G.cells.push({ key: 't-' + p.id, kind: 'text', pid: p.id, text: (p.caption || '').slice(0, 80) }); });
+          else if (!p.album_only) G.cells.push({ key: 't-' + p.id, kind: 'text', pid: p.id, text: (p.caption || '').slice(0, 80) }); });
       } else {
         G.items = [];
         g.items.forEach(p => {

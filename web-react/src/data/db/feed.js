@@ -27,6 +27,7 @@ export function createFeed(sb) {
     postPhotos: {
       deleteByIdIn: (a0) => sb().from('post_photos').delete().in('id', a0),
       insert: (a0) => sb().from('post_photos').insert(a0),
+      selectSrcKeys: (a0) => sb().from('post_photos').select('src_key').in('src_key', a0),
     },
     // 표 post_votes
     postVotes: {
@@ -51,6 +52,7 @@ export function createFeed(sb) {
       clearPostTaken: (a0) => sb().rpc('clear_post_taken', a0),
       setVideoPoster: (a0) => sb().rpc('set_video_poster', a0),
       albumMonth: (a0) => sb().rpc('album_month', a0),
+      albumBatchDone: (a0) => sb().rpc('album_batch_done', a0),
       amDev: () => sb().rpc('admin_ok'),
       setConsents: (a0) => sb().rpc('set_consents', a0),   // 약관·광고 수신 동의 저장(동의 시각 기록)
       myConsents: () => sb().rpc('my_consents'),   // 개발자인지: 서버가 로그인한 전화번호로 판단   // 앨범 달력: 그 달 날짜별 사진 수·대표 사진

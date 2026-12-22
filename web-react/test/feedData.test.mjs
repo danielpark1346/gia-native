@@ -5,7 +5,7 @@ import { createFeedData, PAGE } from '../src/data/feedData.js';
 
 function fake(rows) {
   const calls = [];
-  const chain = (name, result) => { const o = { order: (...a) => (calls.push(name + '.order' + JSON.stringify(a)), o), range: async (f, t) => (calls.push(`${name}.range(${f},${t})`), { data: result(f, t), error: null }) }; return o; };
+  const chain = (name, result) => { const o = { eq: (...a) => (calls.push(name + '.eq' + JSON.stringify(a)), o), order: (...a) => (calls.push(name + '.order' + JSON.stringify(a)), o), range: async (f, t) => (calls.push(`${name}.range(${f},${t})`), { data: result(f, t), error: null }) }; return o; };
   const db = {
     posts: { select: () => chain('posts', (f, t) => rows.slice(f, t + 1).map(r => ({ ...r, post_comments: [{ count: 2 }] }))) },
     postVotes: { selectByPostIdIn: async ids => (calls.push('votes' + JSON.stringify(ids)), { data: [{ post_id: ids[0], option_id: 'o1', user_id: 'u-mom' }] }),
@@ -26,7 +26,7 @@ test('첫 페이지: PAGE개, 댓글은 개수만, 투표는 따로 받음', asy
   const { fd, st, calls } = fake(posts(30)); await fd.fetchPage({ view: 'feed' });
   assert.equal(st.postsRaw.length, PAGE); assert.equal(st.postsHasMore, true);
   assert.equal(st.postsRaw[0]._cmtN, 2); assert.deepEqual(st.postsRaw[0].post_comments, []); assert.equal(st.postsRaw[0].post_votes.length, 1);
-  assert.deepEqual(calls.slice(0, 2), ['posts.order["created_at",{"ascending":false}]', `posts.range(0,${PAGE - 1})`]);
+  assert.deepEqual(calls.slice(0, 3), ['posts.eq["album_only",false]', 'posts.order["created_at",{"ascending":false}]', `posts.range(0,${PAGE - 1})`]);
 });
 test('앨범은 찍은 날짜순, 더 받기는 이어 붙이고 끝을 앎', async () => {
   const { fd, st, calls } = fake(posts(30)); await fd.fetchPage({ view: 'grid' }); await fd.fetchPage({ more: true, view: 'grid' });

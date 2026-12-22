@@ -8,6 +8,7 @@
   "sideRoomSet": ".rpc('side_room_set', a0)",
   "sideRoomAdd": ".rpc('side_room_add', a0)",
   "setGod": ".rpc('set_god', a0)",
+  "albumBatchDone": ".rpc('album_batch_done', a0)",
   "createRoom": ".rpc('create_room', a0)",
   "myChatConsents": ".rpc('my_chat_consents')",
   "setParentKind": ".rpc('set_parent_kind', a0)",
@@ -163,7 +164,8 @@
  },
  "postPhotos": {
   "deleteByIdIn": ".from('post_photos').delete().in('id', a0)",
-  "insert": ".from('post_photos').insert(a0)"
+  "insert": ".from('post_photos').insert(a0)",
+    "selectSrcKeys": ".from('post_photos').select('src_key').in('src_key', a0)"
  },
  "messages": {
   "insertSingle": ".from('messages').insert(a0).select().single()",

@@ -69,7 +69,7 @@ const SHEETS = { profile: Profile, settings: L('settings', 'Settings'), postMenu
   notiSettings: Misc.NotiSettings, notiInbox: Misc.NotiInbox, userActions: Misc.UserActions, report: Misc.Report, rename: Misc.Rename,
   avatarChooser: Misc.AvatarChooser, commentVis: Misc.CommentVis, gonggu: Misc.Gonggu, joinByCode: Misc.JoinByCode, iosGuide: Misc.IosGuide,
   pushAsk: Misc.PushAsk, pendingInvite: Misc.PendingInvite, visitHistory: Misc.VisitHistory, godFamilies: Misc.GodFamilies, devPicker: Misc.DevPicker, radio: Misc.Radio,
-  newPost: L('upload', 'NewPost'), postEdit: L('upload', 'PostEdit'), mediaSheet: L('upload', 'MediaSheet'), chatAttach: L('upload', 'ChatAttach'), pendBar: L('upload', 'PendBar'), onbBaby: L('upload', 'OnbBaby'),
+  newPost: L('upload', 'NewPost'), bulkAdd: L('upload', 'BulkAdd'), bulkBar: Shell.BulkBar, postEdit: L('upload', 'PostEdit'), mediaSheet: L('upload', 'MediaSheet'), chatAttach: L('upload', 'ChatAttach'), pendBar: L('upload', 'PendBar'), onbBaby: L('upload', 'OnbBaby'),
   babyNav: Album.BabyNav, myAv: Album.MyAv, stories: Album.Stories, filter: Album.Filter, albumCal: Album.AlbumCal, postShare: Album.PostShare, upProg: Album.UpProg, devBar: Album.DevBar,
   chatHead: ChatBits.ChatHead, replyBar: ChatBits.ReplyBar, typing: ChatBits.Typing, stickers: ChatBits.StickerPanel, viewer: Viewer, storyViewer: L('storyViewer', 'StoryViewer'),
   text: Shell.Text, chatBadge: Shell.ChatBadge, addBtn: Shell.AddBtn, wordmark: Shell.Wordmark,
@@ -141,10 +141,11 @@ export { setProfileOpener } from './profile.js';
 export { parseHash } from './Frame.jsx';
 export { runBack } from './backstack.js';
 export { chatBottom } from './chatShared.jsx';
-export const version = 'react-109';
+export const version = 'react-110';
 export * as chatData from './data/chatSync.js';   // 채팅 데이터 계층 (host.js에서 GiaReact.chatData로 씀)
 export * as feedData from './data/feedData.js';   // 피드 데이터 계층
 export * as familyData from './data/familyData.js';   // 가족 데이터 계층
+export * as bulk from './data/bulkUpload.js';   // 앨범에 한꺼번에 추가
 export * as storyData from './data/storyData.js';   // 스토리 데이터 계층
 export * as notiData from './data/notiData.js';   // 알림함 데이터 계층
 export * as db from './data/db/index.js';   // 서버 요청 모듈 (host.js에서 GiaReact.db.createDB로 씀)
