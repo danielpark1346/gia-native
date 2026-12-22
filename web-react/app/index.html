@@ -1354,6 +1354,12 @@ span.av-s{display:inline-grid}
   .app.room-mode aside{grid-row:1/-1;min-height:0}
   .app.room-mode .chat-f{padding-bottom:calc(10px + var(--safe-b))}
   .app.room-mode #chatHead{padding-top:var(--safe-t)}
+  /* 스티커: 입력창 아래, 키보드 자리에 키보드와 같은 높이 */
+  aside .chat-f{order:1}
+  aside .stkpanel{order:2;flex:none;box-sizing:border-box;height:max(0px,calc(var(--stk-h,340px) - var(--stk-gap,0px)));display:flex;flex-direction:column;overflow:hidden;padding-bottom:var(--safe-b)}
+  aside .stkpanel .stkhead{flex:none}
+  aside .stkpanel .stkgrid{flex:1;min-height:0;max-height:none;align-content:start}
+  body.stk-open .app .chat-f{padding-bottom:10px!important}
   .chip{padding:3px}
   .chip .lbl,.chip #myName,.chip .pen{display:none}
   .me{margin-left:auto}

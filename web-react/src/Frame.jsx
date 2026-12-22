@@ -112,6 +112,12 @@ export function AppEnv({ m }) {
     const typingNow = () => { const ae = document.activeElement; return !!(ae && ae.closest && ae.closest('.chat-f, .cmt-f')); };
     const vv = window.visualViewport;
     const placeProg = () => { try { window.placeUpProg && window.placeUpProg(); } catch (_) {} };   // 올리는 중 바를 입력창 위로 다시 맞춤
+    // 화면이 키보드만큼 줄어드는 기기(아이폰·웹): 줄어든 만큼 스티커 칸도 줄여서 입력창이 제자리에 있게 하고, 키보드가 다 뜨면 스티커를 치움
+    const full = {};
+    const fitStk = () => { if (!vv || (vv.scale || 1) > 1.05) return; const w = window.innerWidth, h = Math.round(vv.height); if (!(full[w] >= h)) { full[w] = h; act.fullH(h); }
+      const gap = full[w] - h, kb = gap > 150 ? gap : 0; root.style.setProperty('--stk-gap', kb + 'px'); if (kb && typingNow()) act.kbShown(kb); };
+    fitStk(); [600, 1500].forEach(t => setTimeout(fitStk, t));
+    if (vv) on(vv, 'resize', fitStk);
     if (vv) on(vv, 'resize', () => { setAppH(); placeProg(); setTimeout(placeProg, 120); if (!m.native) { const typing = typingNow(); body.classList.toggle('kb-open', typing); if (typing) act.scrollChatInRoom(); } });
     on(document, 'focusin', e => { if (!m.native && e.target.closest && e.target.closest('.chat-f, .cmt-f')) { body.classList.add('kb-open'); setTimeout(() => act.scrollChatInRoom(true), 60); } });
     on(document, 'focusout', e => { if (!m.native && e.target.closest && e.target.closest('.chat-f, .cmt-f')) setTimeout(() => { if (!document.querySelector('.chat-f textarea:focus, .cmt-f input:focus')) body.classList.remove('kb-open'); }, 120); });
@@ -141,6 +147,7 @@ export function AppEnv({ m }) {
       listen(A, 'appStateChange', ({ isActive }) => act.appActive(!!isActive));   // 복귀 시 새로고침 / 백그라운드 갈 때 아이콘 배지
       listen(A, 'backButton', () => {
         if (runBack()) return;
+        if (act.stkOpen()) { act.stkClose(); return; }   // 스티커가 떠 있으면 먼저 닫기
         if (leaveRoomIfIn()) return;
         const t = mr.current.tab; if (t && t !== 'album') { act.setTab('album'); return; }
         if (A.exitApp) A.exitApp();
@@ -150,8 +157,10 @@ export function AppEnv({ m }) {
     if (native && P && P.Keyboard && P.Keyboard.addListener) {
       const KB = P.Keyboard, android = !!(Cap.getPlatform && Cap.getPlatform() === 'android');
       listen(KB, 'keyboardWillShow', info => {
+        if (act.stkOpen() && !/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '')) return;   // 스티커로 막 바꾼 뒤 늦게 온 신호
         root.style.setProperty('--kb', ((info && info.keyboardHeight) || 0) + 'px');
         body.classList.add('kb-open'); body.classList.remove('kb-sub'); body.classList.toggle('kb-android', android);
+        if (android) act.kbShown(Math.round((info && info.keyboardHeight) || 0));   // 같은 순간에 스티커를 치움 → 입력창이 그대로 있음
         setTimeout(() => { setAppH(); act.scrollChatInRoom(); cmtFit(); placeProg(); }, 60); setTimeout(placeProg, 300);
         setTimeout(setAppH, 260);
       });

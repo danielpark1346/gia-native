@@ -120,6 +120,7 @@ export function Panes({ m }) {
 }
 
 /* ----- 채팅 입력창 ----- */
+const KB_SVG = '<svg class="i" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M7 9.5h.01M10.3 9.5h.01M13.7 9.5h.01M17 9.5h.01M7 12.5h.01M10.3 12.5h.01M13.7 12.5h.01M17 12.5h.01M9 15.7h6"/></svg>';
 export function ChatInput({ m }) {
   const act = useActions();
   const [text, setText] = useState('');
@@ -148,7 +149,7 @@ export function ChatInput({ m }) {
           onChange={e => { setText(e.target.value); fit(); if (e.target.value.trim()) act.typing(); }}
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && m.desktop()) { e.preventDefault(); submit(); } }}
           onFocus={() => act.focused()} />
-        <button type="button" className="cmedia stk" id="stkBtn" title="스티커" onClick={() => act.stk()}><Icon svg={m.icons.stk} /></button>
+        <button type="button" className="cmedia stk" id="stkBtn" title={m.stkOpen ? '키보드' : '스티커'} onClick={() => { if (m.stkOpen && ta.current) ta.current.focus(); else act.stk(); }}><Icon svg={m.stkOpen ? KB_SVG : m.icons.stk} /></button>
       </div>
       <button className="sendbtn" id="sendBtn" title="보내기" style={show ? undefined : { display: 'none' }} onMouseDown={e => e.preventDefault()}><Icon svg={m.icons.send} /></button>
     </form>

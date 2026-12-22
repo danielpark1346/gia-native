@@ -266,7 +266,7 @@ function renderAppEnv() {
   try { void IS_NATIVE; } catch (_) { return; }   // 스크립트 다 읽기 전 호출이면 끝에서 한 번에 그림
   GiaReact.live(document.getElementById('appEnvSlot'), 'appEnv', { get: () => ({ key: 'env', native: IS_NATIVE, tab: S.tab, inRoom: S.chatView === 'room', body: { ...RF.body }, chatMode: S.tab === 'chat',
     roomMode: S.tab === 'chat' && S.chatView === 'room' && RF.inbox !== true, inboxMode: RF.inbox == null ? null : RF.inbox }) }, {
-    fmtPhone: fmtPhoneLive, inRoom: () => !!(S.me && S.chatView === 'room'),
+    fmtPhone: fmtPhoneLive, stkOpen: () => RF.stkOpen, stkClose: () => stkSet(false), kbShown: h => kbShown(h), fullH: h => { RF.fullH = { ...(RF.fullH || {}), [innerWidth]: h }; }, inRoom: () => !!(S.me && S.chatView === 'room'),
     addFiles: fs => { fs.forEach(f => pendImgs.push(f)); renderPendBar(); focusChatIn(); },
     scrollChatInRoom: anyTab => { if (S.chatView === 'room' && (anyTab || S.tab === 'chat')) scrollChat(); },
     setTab: t => setTab(t), route: r => routeTo(r), appActive: on => { if (on) refreshSections(); else setNativeBadge(); },

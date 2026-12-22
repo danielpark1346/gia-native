@@ -446,8 +446,8 @@ const chatActions = { loadOlder: () => loadOlderChat(), jumpLoad: id => jumpLoad
 // (← 02-ui.js)
 function renderChatInput() {   // 채팅 입력창 (Shell.jsx ChatInput)
   let pend = 0; try { pend = pendImgs.length + pendStk.length; } catch (_) { return; }
-  GiaReact.live($('#chatFormSlot'), 'chatInput', { get: () => ({ key: 'ci', locked: S.chatView === 'room' && myConsent(S.room) === 'pending', icons: SHELL_ICONS.chat, placeholder: needsRequest(S.room) ? '첫 메시지로 대화를 요청해요' : (S._chatPh || '메시지 입력'), pend, focusN: _chatFocusN, desktop: () => matchMedia('(min-width:901px)').matches }) }, { send: body => chatSend(body), files: e => addPendFiles(e), plus: () => openChatAttach(), stk: () => { renderStk(); stkSet('toggle'); },
-      typing: () => sendTyping(), focused: () => { setTimeout(scrollChat, 100); setTimeout(scrollChat, 350); } });
+  GiaReact.live($('#chatFormSlot'), 'chatInput', { get: () => ({ key: 'ci', locked: S.chatView === 'room' && myConsent(S.room) === 'pending', icons: SHELL_ICONS.chat, placeholder: needsRequest(S.room) ? '첫 메시지로 대화를 요청해요' : (S._chatPh || '메시지 입력'), pend, stkOpen: RF.stkOpen && stkPhone(), focusN: _chatFocusN, desktop: () => matchMedia('(min-width:901px)').matches }) }, { send: body => chatSend(body), files: e => addPendFiles(e), plus: () => openChatAttach(), stk: () => stkToggle(),
+      typing: () => { if (stkPhone()) stkSet(false); sendTyping(); }, focused: () => { stkFocus(); setTimeout(scrollChat, 100); setTimeout(scrollChat, 350); } });
 }
 // (← 02-ui.js)
 // 채팅 아래 줄들 (Frame.jsx ChatBars): 입력 중 · 답장 · 보낼 사진 · 스티커 패널

@@ -59,9 +59,33 @@ function openJoinByCode() {
       } catch (err) { const m = String(err.message || err);
         return m.includes('bad_code') ? '초대코드가 맞지 않아요. 다시 확인해주세요.' : m.includes('phone_not_verified') ? '전화번호 인증이 필요해요.' : '참여 실패: ' + m; } } });
 }
+/* 스티커 ↔ 키보드 바꾸기 (휴대폰, 카톡 방식): 스티커는 입력창 '아래', 키보드가 있던 자리에 같은 높이로 뜸
+   - 입력칸이 늘 같은 높이에 있으므로 키보드가 올라올 때 화면이 밀리지 않음 (전에는 스티커가 입력창 위에 떠서, 밀린 만큼 빈 공간이 남았음)
+   - 키보드 높이는 기기·화면 폭마다 달라서 뜰 때마다 기억해 둠 (Frame.jsx AppEnv가 kbHeight로 알려줌) */
+var _stkT = 0;
+function stkPhone() { return !matchMedia('(min-width:901px)').matches; }
+function stkHeight() { const h = (LS.get('gia_kb_h', null) || {})[innerWidth] || 340, full = Math.max(innerHeight, (RF.fullH || {})[innerWidth] || 0); return Math.round(Math.max(200, Math.min(h, full * .6))); }
 function stkSet(v) {
-  { const nv = v === 'toggle' ? !RF.stkOpen : !!v; if (nv === RF.stkOpen) return; RF.stkOpen = nv; try { renderChatBars(); } catch (_) {} return; }
+  const nv = v === 'toggle' ? !RF.stkOpen : !!v; clearTimeout(_stkT); if (nv === RF.stkOpen) return; RF.stkOpen = nv;
+  if (nv) document.documentElement.style.setProperty('--stk-h', stkHeight() + 'px');
+  document.body.classList.toggle('stk-open', nv);
+  try { renderChatBars(); renderChatInput(); } catch (_) {}
+  if (nv && stkPhone()) { setTimeout(() => { if (S.chatView === 'room') scrollChat(); }, 60); }
+  try { window.placeUpProg && setTimeout(window.placeUpProg, 60); } catch (_) {}
 }
+// 스티커 버튼: 키보드가 떠 있으면 내리고 그 자리에 스티커
+function stkToggle() {
+  renderStk(); if (RF.stkOpen) return stkSet(false);
+  if (stkPhone()) {
+    const ae = document.activeElement; if (ae && ae.blur) ae.blur();
+    // 안드로이드 앱은 키보드가 화면을 덮는 방식 → 앱 높이를 바로 되돌리고 스티커를 깔아 두면 키보드가 내려가며 드러남
+    if (document.body.classList.contains('kb-android')) { document.documentElement.style.setProperty('--kb', '0px'); document.body.classList.remove('kb-open', 'kb-sub', 'kb-android'); }
+  }
+  stkSet(true);
+}
+// 입력칸을 누름: 키보드가 실제로 뜰 때(kbShown) 스티커를 치움. 키보드가 안 뜨는 기기(외장 키보드)는 잠시 뒤 치움
+function stkFocus() { if (!RF.stkOpen || !stkPhone()) return; clearTimeout(_stkT); _stkT = setTimeout(() => stkSet(false), 900); }
+function kbShown(h) { if (h > 150) { const o = LS.get('gia_kb_h', null) || {}; if (o[innerWidth] !== h) { o[innerWidth] = h; LS.set('gia_kb_h', o); } } if (RF.stkOpen && stkPhone()) stkSet(false); }
 // 고정 틀의 글자 한 조각: React면 Text 부품으로, 아니면 textContent
 function setText(el, text) {
   if (!el) return;GiaReact.live(el, 'text', { get: () => ({ key: 't', text: String(text ?? '') }) }, {});
