@@ -110,6 +110,35 @@ export function AppEnv({ m }) {
     }
     // 키보드(웹): 입력칸에 포커스가 있으면 키보드가 올라온 것으로 봄. 앱(네이티브)은 아래 키보드 플러그인이 판단
     const typingNow = () => { const ae = document.activeElement; return !!(ae && ae.closest && ae.closest('.chat-f, .cmt-f')); };
+    // PC: 옆으로 넘기는 줄(기록 단추·스토리·태그·사진 묶음…)을 마우스로 잡고 끌어서 넘기기. 끌었으면 놓을 때 단추가 눌리지 않게 함
+    if (window.matchMedia && matchMedia('(hover:hover) and (pointer:fine)').matches) {
+      let d = null, noClick = false, tm = 0;
+      const rowOf = el => { for (let e = el; e && e !== body && e.nodeType === 1; e = e.parentElement) { if (e.scrollWidth - e.clientWidth > 2 && /auto|scroll/.test(getComputedStyle(e).overflowX)) return e; } return null; };
+      const end = () => {
+        if (!d) return; const { el, on: moved, v } = d; d = null; if (!moved) return;
+        noClick = true; setTimeout(() => { noClick = false; }, 0);
+        const free = () => el.classList.remove('mdrag');
+        if (!el._snap) { if (Math.abs(v) > .3) el.scrollBy({ left: v * 220, behavior: 'smooth' }); return free(); }
+        const L0 = el.getBoundingClientRect().left, x = el.scrollLeft + v * 260, max = el.scrollWidth - el.clientWidth;   // 사진 묶음처럼 칸에 맞춰 멈추는 줄: 가까운 칸으로
+        const stops = [...el.children].map(c => Math.min(max, c.getBoundingClientRect().left - L0 + el.scrollLeft));
+        el.scrollTo({ left: stops.reduce((b, s) => Math.abs(s - x) < Math.abs(b - x) ? s : b, stops[0] || 0), behavior: 'smooth' }); clearTimeout(tm); tm = setTimeout(free, 450);
+      };
+      on(document, 'mousedown', e => {
+        if (e.button || !e.target.closest || e.target.closest('input,textarea,select,[contenteditable],canvas,video[controls]')) return;
+        const el = rowOf(e.target); if (!el) return;
+        clearTimeout(tm); document.querySelectorAll('.mdrag').forEach(x => x.classList.remove('mdrag'));
+        el._snap = !/^none/.test(getComputedStyle(el).scrollSnapType || 'none'); d = { el, x: e.clientX, y: e.clientY, s: el.scrollLeft, lx: e.clientX, lt: e.timeStamp, v: 0, on: false };
+      });
+      on(document, 'mousemove', e => {
+        if (!d) return; if (!(e.buttons & 1)) return end();
+        const dx = e.clientX - d.x; if (!d.on) { if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(e.clientY - d.y)) return; d.on = true; d.el.classList.add('mdrag'); try { getSelection().removeAllRanges(); } catch (_) {} }
+        e.preventDefault(); d.el.scrollLeft = d.s - dx; const dt = e.timeStamp - d.lt; if (dt > 0) { d.v = .6 * d.v + .4 * (d.lx - e.clientX) / dt; d.lx = e.clientX; d.lt = e.timeStamp; }
+      });
+      on(document, 'mouseup', e => { if (d && e.timeStamp - d.lt > 80) d.v = 0; end(); });
+      on(window, 'blur', end);
+      on(document, 'dragstart', e => { if (d) e.preventDefault(); });   // 사진·링크 끌어내기 대신 넘기기
+      on(document, 'click', e => { if (noClick) { noClick = false; e.preventDefault(); e.stopPropagation(); } }, true);
+    }
     // 키보드가 떠 있을 때 대화방의 스크롤 안 되는 곳(입력창·머리글·짧은 대화)을 잡고 밀면 화면이 통째로 끌려가 빈 공간이 생김 → 그 밀림만 막음
     if (zone) {
       let t0 = null;
