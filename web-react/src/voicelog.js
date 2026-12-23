@@ -25,12 +25,12 @@ function sino(w) {
 // 한글 숫자를 아라비아 숫자로 (단위가 붙었거나 십·백·천이 들어간 경우만 — '이유식'의 '이' 같은 건 건드리지 않음)
 export function normalize(text) {
   let s = ' ' + String(text || '').toLowerCase().replace(/[“”"'`]/g, '').replace(/[!?~…]+/g, ' ').replace(/(\d),(\d{3})/g, '$1$2')
-    .replace(/(?<!\d)[.,](?!\d)|[.,](?!\d)|(?<!\d)[.,]/g, ' , ').replace(/\s+/g, ' ').trim() + ' ';
+    .replace(/[.,]/g, (m, i, t) => /\d/.test(t[i - 1] || '') && /\d/.test(t[i + 1] || '') ? m : ' , ').replace(/\s+/g, ' ').trim() + ' ';
   s = s.replace(/반\s*시간/g, '30분');
-  s = s.replace(new RegExp(`(?<![가-힣])(${Object.keys(NATIVE).join('|')})\\s*(시간|시(?!작)|번|숟|스푼|방울|알|포)`, 'g'), (_, w, u) => NATIVE[w] + u);
-  s = s.replace(new RegExp(`(?<![가-힣\\d])([영공일이삼사오육륙칠팔구십백천]+)(\\s*)(?=(${UNIT})|\\s|$)`, 'g'), (m, w, sp, unit) => {
+  s = s.replace(new RegExp(`(^|[^가-힣])(${Object.keys(NATIVE).join('|')})\\s*(시간|시(?!작)|번|숟|스푼|방울|알|포)`, 'g'), (_, p, w, u) => p + NATIVE[w] + u);
+  s = s.replace(new RegExp(`(^|[^가-힣\\d])([영공일이삼사오육륙칠팔구십백천]+)(?=\\s*(${UNIT})|\\s|$)`, 'g'), (m, p, w, unit) => {
     if (!unit && !/[십백천]/.test(w)) return m;
-    const n = sino(w); return n == null ? m : n + sp; });
+    const n = sino(w); return n == null ? m : p + n; });
   s = s.replace(/(\d+)\s*점\s*(\d|[영공일이삼사오육륙칠팔구])/g, (_, a, b) => `${a}.${b in SINO ? SINO[b] : b}`);
   s = s.replace(/(\d+)\s*도\s*(\d)\s*부/g, '$1.$2도');
   return s.replace(/\s+/g, ' ').trim();
@@ -110,12 +110,12 @@ function takeAmount(s) {
 // 종류 찾기: [종류, 정규식] — 앞에 있을수록 먼저 봄
 const KIND_RX = [
   ['growth', /몸무게|체중|(?:^|\s)키(?:는|가)?\s*\d|신장\s*\d/],
-  ['temp', /체온|(?<!해)열(?=이|은|\s*\d)|\d{2}(?:\.\d)?\s*도/],
-  ['med', new RegExp(`${MEDS.join('|')}|투약|(?<![예계절])약(?!간|속|하)`)],
+  ['temp', /체온|(?:^|[^해])열(?=이|은|\s*\d)|\d{2}(?:\.\d)?\s*도/],
+  ['med', new RegExp(`${MEDS.join('|')}|투약|(?:^|[^예계절])약(?!간|속|하)`)],
   ['diaper', /기저귀|소변|오줌|쉬야|쉬(?!었|는|고|워|운|면)|대변|응가|응아|똥|끙가|설사|묽은\s*변/],
   ['pump', /유축/],
   ['formula', /분유|젖병/],
-  ['solid', /이유식|유아식|미음|퓨레|간식|떡뻥|(?<![가-힣])죽(?=\s|을|도|이|$)|밥\s*(?:을\s*)?먹/],
+  ['solid', /이유식|유아식|미음|퓨레|간식|떡뻥|(?:^|[^가-힣])죽(?=\s|을|도|이|$)|밥\s*(?:을\s*)?먹/],
   ['breast', /모유|직수|젖(?!병)|왼쪽|오른쪽|양쪽|왼\s*젖|오른\s*젖/],
   ['feed', /수유|맘마/],
   ['sleep', /낮잠|밤잠|잠(?!깐|시|자리)|잤|재웠|재움|수면|취침|기상|깼|깨어났|일어났|잔다|자요|자는\s*중|자고|꿈나라/],
@@ -126,7 +126,7 @@ function findKinds(s, foods) {
   const hits = [];
   for (const [k, rx] of KIND_RX) { const m = s.match(rx); if (m) hits.push({ k, i: m.index }); }
   const has = k => hits.some(h => h.k === k), drop = k => { const i = hits.findIndex(h => h.k === k); if (i >= 0) hits.splice(i, 1); };
-  if (!has('solid') && /먹|줬|주었/.test(s)) { const f = foods.find(x => x.length > 1 && s.includes(x)) || (/(?<![가-힣])배(?=\s|를|도|$)/.test(s) ? '배' : null); if (f && !has('formula') && !has('pump')) hits.push({ k: 'solid', i: s.indexOf(f) }); }
+  if (!has('solid') && /먹|줬|주었/.test(s)) { const f = foods.find(x => x.length > 1 && s.includes(x)) || (/(?:^|[^가-힣])배(?=\s|를|도|$)/.test(s) ? '배' : null); if (f && !has('formula') && !has('pump')) hits.push({ k: 'solid', i: s.indexOf(f) }); }
   if (has('pump')) drop('breast');
   if (has('pump') || has('formula') || has('breast')) drop('feed');
   if (has('temp') && !/\d/.test(s)) drop('temp');
@@ -167,7 +167,7 @@ function parseOne(kind, clause, raw, C) {
     return { type: 'growth', icon: ICON.growth, kind: 'growth', start: at, day: dayKey(at), w: wk, h: hc, label: [hc != null ? `키 ${hc}cm` : '', wk != null ? `몸무게 ${wk}kg` : ''].filter(Boolean).join(' · ') };
   }
   if (kind === 'temp') {
-    const m = s.match(/(?<![\d.])((?:3[4-9]|4[0-3])(?:\.\d+)?)\s*도/) || s.match(/(?:체온|열)[^\d]{0,6}(\d{2}(?:\.\d+)?)/); const v = m ? +m[1] : NaN;
+    const m = s.match(/(?:^|[^\d.])((?:3[4-9]|4[0-3])(?:\.\d+)?)\s*도/) || s.match(/(?:체온|열)[^\d]{0,6}(\d{2}(?:\.\d+)?)/); const v = m ? +m[1] : NaN;
     if (!(v >= 30 && v <= 45)) return fail('체온을 다시 확인해 주세요. 예: 체온 37.5도');
     return mk({ ...span(null), end: null, val: Math.round(v * 10) / 10 }, `체온 ${Math.round(v * 10) / 10}℃`);
   }
@@ -220,7 +220,7 @@ function parseOne(kind, clause, raw, C) {
   if (kind === 'pump' && /먹|수유|줬|주었/.test(s)) kind = 'pumped';
   const d = takeDur(s), am = takeAmount(d.rest);
   if (kind === 'solid') {
-    const fs = [...new Set(foods.filter(x => x === '배' ? /(?<![가-힣])배(?=\s|를|도|$)/.test(s) : s.includes(x)))].filter((x, _, a) => !a.some(o => o !== x && o.includes(x)));
+    const fs = [...new Set(foods.filter(x => x === '배' ? /(?:^|[^가-힣])배(?=\s|를|도|$)/.test(s) : s.includes(x)))].filter((x, _, a) => !a.some(o => o !== x && o.includes(x)));
     const react = /안\s*먹|거부|뱉|못\s*먹/.test(s) ? 'no' : /잘\s*먹|다\s*먹|완밥|싹싹|맛있게/.test(s) ? 'like' : /조금|반만|남겼|남김|보통/.test(s) ? 'ok' : '';
     if (am && am.n > 1000) return fail('양을 다시 확인해 주세요.');
     const unit = am && am.unit === 'g' ? 'g' : 'ml';
@@ -253,7 +253,7 @@ export function parseVoice(text, opts = {}) {
   s = s.replace(/자고\s+(일어났|깼|있)/g, '자고$1');
   const C = { now, foods };
   // 문장 나누기: "…먹고 …했어", "…, …", "그리고"
-  let clauses = s.split(/\s*(?:,|그리고|그\s*다음에|그다음에|다음에|하고\s*나서|고\s*나서)\s*|(?<=[가-힣])고\s+(?=\S)/).map(x => x.trim()).filter(Boolean);
+  let clauses = s.replace(/([가-힣])고\s+(?=\S)/g, '$1\u0001').split(/\s*(?:,|그리고|그\s*다음에|그다음에|다음에|하고\s*나서|고\s*나서)\s*|\u0001/).map(x => x.trim()).filter(Boolean);
   const parts = [];
   for (const c of clauses) {
     const ks = findKinds(c, foods);

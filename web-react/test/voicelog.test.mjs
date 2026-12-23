@@ -90,3 +90,14 @@ test('아직 오지 않은 시간은 기록하지 않음 · 숫자 바꾸기 · 
   assert.equal(normalize('이유식 오십 그램'), '이유식 50 그램'); assert.equal(normalize('일 분유'), '일 분유'); assert.equal(normalize('세 시 반에'), '3시 반에');
   assert.ok(looksDone('분유 120 먹었어')); assert.ok(looksDone('응가했어요.')); assert.ok(!looksDone('분유 120')); assert.ok(!looksDone('응가'));
 });
+
+// 예전 아이폰(iOS 16.3 이하)은 정규식의 '뒤돌아보기' (?<= … ) (?<! … )를 읽지 못해 앱이 통째로 안 켜짐 → 앱 코드 어디에도 쓰지 않기
+import fs from 'node:fs';
+import path from 'node:path';
+test('앱 코드에 정규식 뒤돌아보기를 쓰지 않음 (예전 아이폰에서 앱이 안 켜짐)', () => {
+  const bad = [];
+  const walk = d => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name);
+    if (f.isDirectory()) walk(p); else if (/\.(js|jsx|html)$/.test(f.name) && /\(\?<[=!]/.test(fs.readFileSync(p, 'utf8'))) bad.push(p); } };
+  walk('src'); if (/\(\?<[=!]/.test(fs.readFileSync('app/index.html', 'utf8'))) bad.push('app/index.html');
+  assert.deepEqual(bad, []);
+});
