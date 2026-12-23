@@ -65,7 +65,7 @@ export const renderFeed = (c, model, actions) => mount(c, <Feed model={model} />
 // 바텀시트: React 시트를 #sheet에 그림. 기존 문자열 시트를 열 때는 unmountSheet로 React를 먼저 내려놓음
 const SHEETS = { profile: Profile, settings: L('settings', 'Settings'), postMenu: PostMenu, likers: Likers, msgSheet: MsgSheet, msgEdit: MsgEdit, roomInfo: RoomInfo, comments: CommentSheet,
   story: L('story', 'StoryCompose'), storyToPost: L('story', 'StoryToPost'), photoEditor: L('photoEditor', 'PhotoEditor'), videoTrimmer: L('videoTrimmer', 'VideoTrimmer'),
-  newChat: L('chatSheets', 'NewChat'), roomInvite: L('chatSheets', 'RoomInvite'), stickerPack: L('chatSheets', 'StickerPack'), stickerMaker: L('stickerMaker', 'StickerMaker'), pollCompose: L('chatSheets', 'PollCompose'), pollVoters: L('chatSheets', 'PollVoters'),
+  newChat: L('chatSheets', 'NewChat'), roomInvite: L('chatSheets', 'RoomInvite'), stickerPack: L('chatSheets', 'StickerPack'), stickerMaker: L('stickerMaker', 'StickerMaker'), stickerGift: L('stickerMaker', 'StickerGift'), pollCompose: L('chatSheets', 'PollCompose'), pollVoters: L('chatSheets', 'PollVoters'),
   notiSettings: Misc.NotiSettings, notiInbox: Misc.NotiInbox, userActions: Misc.UserActions, report: Misc.Report, rename: Misc.Rename,
   avatarChooser: Misc.AvatarChooser, commentVis: Misc.CommentVis, gonggu: Misc.Gonggu, joinByCode: Misc.JoinByCode, iosGuide: Misc.IosGuide,
   pushAsk: Misc.PushAsk, pendingInvite: Misc.PendingInvite, visitHistory: Misc.VisitHistory, godFamilies: Misc.GodFamilies, devPicker: Misc.DevPicker, radio: Misc.Radio,
@@ -141,7 +141,7 @@ export { setProfileOpener } from './profile.js';
 export { parseHash } from './Frame.jsx';
 export { runBack } from './backstack.js';
 export { chatBottom } from './chatShared.jsx';
-export const version = 'react-134';
+export const version = 'react-135';
 export * as chatData from './data/chatSync.js';   // 채팅 데이터 계층 (host.js에서 GiaReact.chatData로 씀)
 export * as feedData from './data/feedData.js';   // 피드 데이터 계층
 export * as familyData from './data/familyData.js';   // 가족 데이터 계층

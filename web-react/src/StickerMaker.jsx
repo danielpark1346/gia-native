@@ -3,6 +3,17 @@ import { useActions } from './actions.js';
 import { STYLES, SUGGEST, MAX_PHRASES, MAX_LEN, addPhrases, phraseKey } from './stickerai.js';
 
 /* 우리 가족 이모티콘 만들기. 사진·스타일·표현 고르기 → 만드는 중/결과(같은 화면). 그리기는 본체(07-chat.js MK)가 하므로 창을 닫아도 이어짐 */
+export function StickerGift() {   // 가입 축하: 새 가족의 부모에게 한 번
+  const act = useActions();
+  return <div className="npush">
+    <div className="bell">🎁</div>
+    <h3>가입을 축하합니다!</h3>
+    <p>우리 가족 이모티콘 28개를 만들 수 있는<br /><b>이용권 1회</b>를 선물로 드렸어요.</p>
+    <p className="muted">가족당 1회 · 어른 사진 3~5장이면 돼요<br />나중에 만들려면 채팅 → 이모티콘 → ＋</p>
+    <button className="primary" id="sgGo" onClick={() => act.make()}>지금 만들기</button>
+    <button className="muted" id="sgLater" style={{ marginTop: 12, padding: 8 }} onClick={() => act.close()}>나중에</button>
+  </div>;
+}
 export function StickerMaker({ m }) {
   const act = useActions(), [, tick] = useState(0);
   useEffect(() => act.sub(() => tick(n => n + 1)), []);
@@ -49,7 +60,7 @@ function Setup({ m, busy, mk }) {
     <p className="muted" id="mkCnt">직접 고른 말 {list.length}개 · AI가 골라 주는 말 {MAX_PHRASES - list.length}개</p>
     <div className="err" id="mkErr">{err}</div>
     <button className="primary" id="mkGo" disabled={load || m.left < 1 || (needPay && mk.full)} onClick={go}>{m.left < 1 ? '오늘은 다 만들었어요 · 내일 다시' : needPay && mk.full ? '오늘은 마감됐어요 · 내일 다시' : needPay ? `${act.price()} 결제하고 28개 만들기` : '이모티콘 28개 만들기'}</button>
-    {mk.free ? null : <p className="mk-fine" id="mkPay">{needPay ? `한 번 결제하면 28개 한 묶음을 만들어요. 다시 그리기 ${mk.regen}번이 들어 있고, 캐릭터를 못 그리면 이용권을 돌려드려요.` : `이용권 ${mk.credits}회가 있어요. 결제 없이 만들 수 있어요.`}</p>}
+    {mk.free ? null : <p className="mk-fine" id="mkPay">{needPay ? `한 번 결제하면 28개 한 묶음을 만들어요. 다시 그리기 ${mk.regen}번이 들어 있고, 캐릭터를 못 그리면 이용권을 돌려드려요.` : `${mk.gift ? '가입 선물 ' : ''}이용권 ${mk.credits}회가 있어요. 결제 없이 만들 수 있어요.`}</p>}
   </>;
 }
 function Result({ mk }) {

@@ -473,12 +473,21 @@ async function payBuy() {   // → { ok } | { cancel } | { err }
   return new Promise(ok => { const tm = setTimeout(() => payDone({ err: '결제 확인이 늦어지고 있어요. 결제했다면 다시 결제하지 말고 이 창을 다시 열어 주세요.' }), 300e3); PAY.wait = r => { clearTimeout(tm); ok(r); };
     P.store.order(offer).then(e => { if (!e) return; payDone(Number(e.code) === P.ErrorCode.PAYMENT_CANCELLED ? { cancel: true } : { err: '결제하지 못했어요. 다시 해 주세요.' }); }, () => payDone({ err: '결제하지 못했어요. 다시 해 주세요.' })); });
 }
+// 가입 축하 창: 새로 만든 가족의 부모에게 한 번. 줄지 말지는 서버가 정함(sticker_gift). 다른 창이 떠 있으면 닫힐 때까지 기다림
+async function stickerGift() {
+  const fam = ACTIVE_FAM, k = 'gia_gift_' + fam; if (!fam || isGod() || !isParent() || LS.get(k, false)) return;
+  let d = null; try { const r = await DB.rpc.stickerGift(); if (r.error) return; d = r.data; } catch (_) { return; }
+  if (!d || !d.gift) return;
+  for (let n = 0; RF.modal.open || document.hidden || S.tab === 'chat' && S.chatView === 'room'; n++) { if (n > 200) return; await mkWait(1500); }
+  if (fam !== ACTIVE_FAM || LS.get(k, false)) return; LS.set(k, true);
+  openReactSheet('stickerGift', { key: 'sg' }, { make: () => { closeModal(); setTimeout(openStickerMaker, 50); } });
+}
 async function openStickerMaker() {
   if (roGuard()) return; if (openStickerMaker.busy) return; openStickerMaker.busy = true;
   try {
     const V = GiaReact.stickerAi, { data: st, error } = await DB.rpc.stickerAiStatus(); if (error) return toast('연결을 확인하고 다시 눌러 주세요');
     if (!st || !st.ok) return toast(st && st.why === 'member' ? V.stickerErr('member') : '준비 중인 기능이에요');
-    const pf = payPf(), hasJob = !!(MK.job || st.job); MK.free = !!st.free; MK.credits = st.credits || 0; MK.krw = (st.pay && st.pay.krw) || 0; MK.full = !!st.full;
+    const pf = payPf(), hasJob = !!(MK.job || st.job); MK.free = !!st.free; MK.credits = st.credits || 0; MK.gift = !!st.gift; MK.krw = (st.pay && st.pay.krw) || 0; MK.full = !!st.full;
     if (!st.free && st.pay) { const on = pf && st.pay[pf];
       if (on && window.CdvPurchase) payInit(st.pay.product);
       else if (!MK.credits && !hasJob) return toast(!pf ? '이모티콘 만들기는 휴대폰 앱에서 할 수 있어요' : on ? '앱을 최신 버전으로 업데이트하면 만들 수 있어요' : '준비 중인 기능이에요', 4000); }
