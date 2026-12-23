@@ -9,10 +9,11 @@ export function StickerMaker({ m }) {
   const mk = act.state();
   return <>
     <div className="sheet-h"><h3>우리 가족 이모티콘 만들기</h3><button data-close="" onClick={() => act.close()}>✕</button></div>
-    {mk.job ? <Result mk={mk} /> : <Setup m={m} busy={mk.busy} />}
+    {mk.job ? <Result mk={mk} /> : <Setup m={m} busy={mk.busy} mk={mk} />}
   </>;
 }
-function Setup({ m, busy }) {
+function Setup({ m, busy, mk }) {
+  const needPay = !mk.free && !(mk.credits > 0);
   const act = useActions();
   const [sub, setSub] = useState('adult'), [who, setWho] = useState(''), [ph, setPh] = useState([]), [style, setStyle] = useState('cute'), [list, setList] = useState([]), [inp, setInp] = useState('');
   const [err, setErr] = useState(''), [load, setLoad] = useState(false);
@@ -23,7 +24,9 @@ function Setup({ m, busy }) {
   const go = async () => {
     let l = list; if (inp.trim()) { const r = addPhrases(list, inp); if (r.err) return setErr(r.err); l = r.list; setList(l); setInp(''); }
     if (ph.length < 3) return setErr('같은 사람 사진을 3장 이상 골라 주세요.');
-    setErr(''); const e = await act.begin({ subject: sub, who: who.trim(), photos: ph.map(p => p.url), style, phrases: l }); if (e) setErr(e);
+    setErr('');
+    if (needPay) { setLoad(true); const r = await act.pay(); setLoad(false); if (!r.ok) return r.cancel ? undefined : setErr(r.err); }
+    const e = await act.begin({ subject: sub, who: who.trim(), photos: ph.map(p => p.url), style, phrases: l }); if (e) setErr(e);
   };
   if (busy) return <div className="mk-wait"><b>🎨</b><p>사진을 보고 캐릭터를 그리고 있어요</p><small>1~2분쯤 걸려요. 이 창은 닫아도 되지만 앱은 켜 두세요.</small></div>;
   return <>
@@ -44,7 +47,8 @@ function Setup({ m, busy }) {
     <div className="chips" id="mkSug">{SUGGEST[sub].filter(t => !list.some(x => phraseKey(x) === phraseKey(t))).map(t => <button key={t} type="button" onClick={() => add(t)}>＋ {t}</button>)}</div>
     <p className="muted" id="mkCnt">직접 고른 말 {list.length}개 · AI가 골라 주는 말 {MAX_PHRASES - list.length}개</p>
     <div className="err" id="mkErr">{err}</div>
-    <button className="primary" id="mkGo" disabled={load || m.left < 1} onClick={go}>{m.left < 1 ? '오늘은 다 만들었어요 · 내일 다시' : '이모티콘 28개 만들기'}</button>
+    <button className="primary" id="mkGo" disabled={load || m.left < 1 || (needPay && mk.full)} onClick={go}>{m.left < 1 ? '오늘은 다 만들었어요 · 내일 다시' : needPay && mk.full ? '오늘은 마감됐어요 · 내일 다시' : needPay ? `${act.price()} 결제하고 28개 만들기` : '이모티콘 28개 만들기'}</button>
+    {mk.free ? null : <p className="mk-fine" id="mkPay">{needPay ? `한 번 결제하면 28개 한 묶음을 만들어요. 다시 그리기 ${mk.regen}번이 들어 있고, 캐릭터를 못 그리면 이용권을 돌려드려요.` : `이용권 ${mk.credits}회가 있어요. 결제 없이 만들 수 있어요.`}</p>}
     <p className="mk-fine" id="mkFine">{child ? '보호자 동의 사진만' : '허락받은 14세 이상 사진만'} · 사진은 OpenAI(미국)로 보내요 · <a href="https://giafamilysns.com/privacy.html" target="_blank" rel="noopener">자세히</a></p>
   </>;
 }

@@ -66,6 +66,7 @@ export function createChat(sb) {
       stickerAiStatus: () => sb().rpc('sticker_ai_status'),
       stickerAiPut: (a0) => sb().rpc('sticker_ai_put', a0),
       stickerAiText: (a0) => sb().rpc('sticker_ai_text', a0),
+      iapVerify: (a0) => sb().functions.invoke('iap-verify', { body: a0 }),   // 스토어 결제 확인 → 이용권
       stickerAiBad: (a0) => sb().rpc('sticker_ai_bad', a0),
       stickerAiFinish: (a0) => sb().rpc('sticker_ai_finish', a0),
       stickerAiDraw: (a0, fam) => sb().functions.invoke('sticker-ai', { body: a0, headers: fam ? { 'x-family-id': fam } : {} }),

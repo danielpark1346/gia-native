@@ -442,11 +442,46 @@ async function mkResume(j) {   // 만들던 묶음 이어서
   MK.items = j.items.map(x => ({ i: x.i, text: x.text, src: x.src, st: x.st === 'ok' && x.path ? 'ok' : 'todo', path: x.path })); mkEmit();
   Promise.all(MK.items.filter(x => x.st === 'ok').map(async it => { try { it.art = await get(it.path); await mkView(it); } catch (_) { it.st = 'todo'; } })).then(mkRun);
 }
+// ── 스토어 결제(1회 이용권). 부품: cordova-plugin-purchase(새 앱 빌드에만 있음). 결제가 진짜인지는 서버(iap-verify)가 애플·구글에 물어 확인한 뒤 이용권을 줌
+const PAY = { init: null, wait: null, id: '', pf: null, price: '' };
+const payPf = () => { try { const C = window.Capacitor; const p = C && C.isNativePlatform && C.isNativePlatform() ? C.getPlatform() : null; return p === 'ios' || p === 'android' ? p : null; } catch (_) { return null; } };
+const payDone = r => { const w = PAY.wait; PAY.wait = null; if (w) w(r); };
+async function payVerify(t) {   // 결제된 거래 하나 확인. 확인되면 끝내기(finish). 못 하면 끝내지 않고 둠 → 다음에 창을 열 때 다시 확인함(돈만 나가는 일 없음)
+  if (!(t.products || []).some(p => p.id === PAY.id)) return;
+  const tx = PAY.pf === 'ios' ? t.transactionId : (t.nativePurchase && t.nativePurchase.purchaseToken) || t.purchaseId; if (!tx) return;
+  let d = null;
+  for (let k = 0; k < 4; k++) { try { const r = await DB.rpc.iapVerify({ platform: PAY.pf, tx: String(tx) }); d = r && !r.error ? r.data : null; } catch (_) {} if (d && (d.ok || !d.retry)) break; await mkWait(1500 * (k + 1)); }
+  if (d && d.ok) { try { await t.finish(); } catch (_) {} if (d.status === 'paid') { MK.credits = Math.max(1, MK.credits || 0); mkEmit(); } payDone(d.status === 'paid' ? { ok: true } : { err: '이미 쓴 결제예요. 다시 눌러 주세요.' }); return; }
+  payDone({ err: d && d.why === 'pending' ? '결제가 아직 처리 중이에요. 끝나면 이 창을 다시 열어 주세요.' : d && d.why === 'other_user' ? '다른 계정에서 결제한 거예요. 그 계정으로 로그인해 주세요.' : '결제는 됐는데 확인이 늦어지고 있어요. 다시 결제하지 말고, 잠시 뒤 이 창을 다시 열어 주세요.' });
+}
+function payInit(id) {
+  const P = window.CdvPurchase, pf = payPf(); if (!P || !P.store || !pf) return Promise.resolve(false);
+  if (PAY.init) { try { P.store.update(); } catch (_) {} return PAY.init; }
+  PAY.id = id; PAY.pf = pf; const plat = pf === 'ios' ? P.Platform.APPLE_APPSTORE : P.Platform.GOOGLE_PLAY;
+  return PAY.init = (async () => { try {
+    P.store.register([{ id, type: P.ProductType.CONSUMABLE, platform: plat }]);
+    P.store.when().productUpdated(() => payPrice(plat)).approved(t => { payVerify(t); }).pending(() => payDone({ err: '결제가 승인을 기다리고 있어요. 승인되면 이 창을 다시 열어 주세요.' }));
+    await P.store.initialize([pf === 'ios' ? { platform: plat, options: { needAppReceipt: false } } : plat]); payPrice(plat); return true;
+  } catch (e) { console.warn('pay init', e); PAY.init = null; return false; } })();
+}
+function payPrice(plat) { try { const o = window.CdvPurchase.store.get(PAY.id, plat).getOffer(), p = o && o.pricingPhases[0]; if (p && p.price && p.price !== PAY.price) { PAY.price = p.price; mkEmit(); } } catch (_) {} }
+async function payBuy() {   // → { ok } | { cancel } | { err }
+  if (PAY.wait) return { err: '결제가 진행 중이에요.' };
+  await Promise.race([PAY.init, mkWait(8000)]); if (MK.credits > 0) return { ok: true };   // 지난번 결제가 방금 확인됨
+  const P = window.CdvPurchase, plat = PAY.pf === 'ios' ? P.Platform.APPLE_APPSTORE : P.Platform.GOOGLE_PLAY, prod = P.store.get(PAY.id, plat), offer = prod && prod.getOffer();
+  if (!offer) return { err: '스토어에서 상품을 불러오지 못했어요. 잠시 뒤 다시 해 주세요.' };
+  return new Promise(ok => { const tm = setTimeout(() => payDone({ err: '결제 확인이 늦어지고 있어요. 결제했다면 다시 결제하지 말고 이 창을 다시 열어 주세요.' }), 300e3); PAY.wait = r => { clearTimeout(tm); ok(r); };
+    P.store.order(offer).then(e => { if (!e) return; payDone(Number(e.code) === P.ErrorCode.PAYMENT_CANCELLED ? { cancel: true } : { err: '결제하지 못했어요. 다시 해 주세요.' }); }, () => payDone({ err: '결제하지 못했어요. 다시 해 주세요.' })); });
+}
 async function openStickerMaker() {
   if (roGuard()) return; if (openStickerMaker.busy) return; openStickerMaker.busy = true;
   try {
     const V = GiaReact.stickerAi, { data: st, error } = await DB.rpc.stickerAiStatus(); if (error) return toast('연결을 확인하고 다시 눌러 주세요');
     if (!st || !st.ok) return toast(st && st.why === 'member' ? V.stickerErr('member') : '준비 중인 기능이에요');
+    const pf = payPf(), hasJob = !!(MK.job || st.job); MK.free = !!st.free; MK.credits = st.credits || 0; MK.krw = (st.pay && st.pay.krw) || 0; MK.full = !!st.full;
+    if (!st.free && st.pay) { const on = pf && st.pay[pf];
+      if (on && window.CdvPurchase) payInit(st.pay.product);
+      else if (!MK.credits && !hasJob) return toast(!pf ? '이모티콘 만들기는 휴대폰 앱에서 할 수 있어요' : on ? '앱을 최신 버전으로 업데이트하면 만들 수 있어요' : '준비 중인 기능이에요', 4000); }
     if (MK.fam && MK.fam !== ACTIVE_FAM) mkReset(); MK.fam = ACTIVE_FAM; MK.regen = st.regen || 0;
     if (!MK.job && !MK.busy && st.job && st.job.base_path) { try { await mkResume(st.job); } catch (e) { mkReset(); MK.fam = ACTIVE_FAM; console.warn('stk resume', e); } }
     openReactSheet('stickerMaker', { key: 'mk' + Date.now(), allowChild: !!st.allow_child, left: st.left }, {
@@ -455,7 +490,8 @@ async function openStickerMaker() {
         c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); list.push({ id: crypto.randomUUID(), url: c.toDataURL('image/jpeg', 0.88) }); } catch (_) { bad++; } finally { URL.revokeObjectURL(u); } } return { list, bad }; },
       begin: async f => { if (MK.busy) return null; const run = MK.run; MK.busy = true; mkEmit(); const d = await mkCall({ action: 'begin', consent: true, ...f }); if (run !== MK.run) return null; MK.busy = false;
         if (d.err) { mkEmit(); const e = V.stickerErr(d.err); if (!MK.subs.size) toast(e, 5000); return e; }
-        MK.job = d.job; MK.who = f.who; MK.base = d.base; MK.dropped = d.dropped || []; MK.items = d.items; mkEmit(); mkKeep(-1, d.base); mkRun(); return null; },
+        if (!MK.free) MK.credits = Math.max(0, MK.credits - 1); MK.job = d.job; MK.who = f.who; MK.base = d.base; MK.dropped = d.dropped || []; MK.items = d.items; mkEmit(); mkKeep(-1, d.base); mkRun(); return null; },
+      pay: () => payBuy(), price: () => PAY.price || (MK.krw ? MK.krw.toLocaleString('ko-KR') + '원' : ''),
       redraw: i => mkOne(MK.items.find(x => x.i === i)), retry: () => { MK.items.forEach(x => { if (x.st === 'fail') x.st = 'todo'; }); mkEmit(); mkRun(); },
       text: (i, t) => { const it = MK.items.find(x => x.i === i); it.text = t; if (it.art) mkView(it); clearTimeout(it.tm); const job = MK.job; it.tm = setTimeout(() => { DB.rpc.stickerAiText({ p_job: job, p_i: i, p_text: t }).then(() => {}, () => {}); }, 900); },
       toggle: i => { const it = MK.items.find(x => x.i === i); it.out = !it.out; mkEmit(); },
