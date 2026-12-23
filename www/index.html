@@ -174,7 +174,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
 input,textarea,select{border:1px solid var(--line2);border-radius:12px;padding:12px 14px;background:var(--s1);width:100%;outline:none;font-size:calc(16px*var(--fz,1));transition:border-color .15s}
 input:focus,textarea:focus,select:focus{border-color:var(--accent)}
 input::placeholder,textarea::placeholder{color:var(--dim)}
-input[type=date],input[type=datetime-local]{color-scheme:dark}
+input[type=date],input[type=time],input[type=datetime-local]{color-scheme:dark}html.light input[type=date],html.light input[type=time],html.light input[type=datetime-local]{color-scheme:light}
 select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--sub) 50%),linear-gradient(135deg,var(--sub) 50%,transparent 50%);
   background-position:calc(100% - 18px) 52%,calc(100% - 13px) 52%;background-size:5px 5px;background-repeat:no-repeat;padding-right:34px}
 textarea{resize:vertical;min-height:80px}
@@ -1131,6 +1131,16 @@ body.kb-open.kb-android .app{height:calc(100% - var(--kb,0px))!important}   /* �
 .sheet::before{content:"";display:block;width:38px;height:4px;border-radius:2px;background:var(--line2);margin:0 auto 10px}
 @keyframes up{from{transform:translateY(60px);opacity:.4}}
 @media(min-width:700px){.modal{align-items:center}.sheet{border-radius:20px}.sheet::before{display:none}.sheet{padding-top:16px}}
+.sheet-foot{margin-top:12px}.sheet-foot .err{margin:0 0 6px}.sheet-foot .err:empty{display:none}
+.sheet-foot.pin{position:sticky;bottom:calc(-22px - var(--safe-b));z-index:6;margin:12px -18px calc(-22px - var(--safe-b));padding:10px 18px calc(12px + var(--safe-b));background:var(--s2)}
+.sheet-foot.pin::before{content:"";position:absolute;left:0;right:0;top:-14px;height:14px;background:linear-gradient(to top,rgba(0,0,0,.10),transparent);opacity:0;transition:opacity .15s;pointer-events:none}
+.sheet-foot.pin.more{border-top:1px solid var(--line2)}.sheet-foot.pin.more::before{opacity:1}
+.sec .sheet-foot.pin{margin:12px -16px -16px;padding:10px 16px 14px;background:var(--s1);border-radius:0 0 16px 16px}
+@media(hover:none){.sheet-foot.pin.typing{position:static}.sheet-foot.pin.typing::before{opacity:0}.sheet-foot.pin.typing.more{border-top-color:transparent}}   /* 글을 쓰는 동안은 고정을 풂: 키보드 위에서 입력칸을 가리지 않게 */
+.vis-on{font-weight:600;opacity:.85;font-size:calc(13px*var(--fz,1))}
+.sheet:has(.sheet-foot.pin){scroll-padding-bottom:84px}
+.fold{display:block;width:calc(100% - 4px);text-align:left;margin:6px 2px 0;line-height:1.45}.fold i{font-style:normal;color:var(--accent2);font-weight:600;margin-left:4px;white-space:nowrap}.fold small{display:block;margin-top:3px;font-size:calc(12.5px*var(--fz,1))}
+.drop small{font-weight:500;color:var(--sub);font-size:calc(12.5px*var(--fz,1))}
 .sheet-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
 .sheet-h h3{font-size:calc(17px*var(--fz,1));font-weight:800}
 .sheet-h button{font-size:calc(20px*var(--fz,1));color:var(--sub);padding:4px 8px}
@@ -1663,7 +1673,7 @@ body.boy .home-tab.on .home-ic{box-shadow:0 0 0 2px var(--accent),0 3px 10px rgb
 <span id="viewerSlot" style="display:contents"><div id="viewer" class="viewer hidden"><div class="viewer-box" id="viewerBox"></div><div id="viewerNav"></div><div class="viewer-bar"><button id="viewerSave">⬇ 저장</button><button id="viewerShare"><svg class="i" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-4px;width:18px;height:18px;margin-right:5px"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4"/></svg>공유</button></div><button id="viewerX" class="viewer-x">✕</button></div></span>
 
 <span id="toastSlot" style="display:contents"></span><span id="appEnvSlot" hidden></span><span id="layerSlot" style="display:contents"></span>
-<script type="module" src="react/gia-react.js?v=gia-v471"></script>
+<script type="module" src="react/gia-react.js?v=gia-v473"></script>
 <script>
 // React 화면 파일을 못 불러왔으면 빈 화면 대신 안내 (앱 OTA는 '정상 실행' 신호를 안 보내서 이전 버전으로 자동 되돌아감)
 // 화면 파일(모듈)은 문서를 다 읽은 뒤 실행되므로, 확인도 그 뒤(DOMContentLoaded)에 함
@@ -1675,6 +1685,6 @@ document.addEventListener('DOMContentLoaded', () => {
   document.body.appendChild(d);
 });
 </script>
-<script defer src="host.js?v=gia-v471"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
+<script defer src="host.js?v=gia-v473"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
 </body>
 </html>
