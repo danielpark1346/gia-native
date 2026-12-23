@@ -1,5 +1,6 @@
 // 우리 가족 이모티콘 만들기: 인물 사진 3~5장 → 기준 캐릭터 1장 → 표현 28개를 한 장씩(1024 투명 WebP) 그림.
 // - 사진은 이 함수가 그림을 그릴 때만 쓰고 어디에도 저장하지 않음. 그 뒤 그림들은 '기준 캐릭터' 그림만 보고 그림(사진을 다시 보내지 않음).
+// - 28개는 4개씩 2×2 한 장으로 그리고 앱이 자름(비용 줄이기). 잘못 잘린 것·다시 그리기는 하나씩.
 // - 글자는 그림에 넣지 않음(앱이 위에 얹음 → 문구는 AI 없이 무료로 고침).
 // - 장면(포즈) 설명은 서버가 정함: 기본 표현은 아래 목록, 직접 적은 말은 Claude Haiku가 장면으로 바꾸고 부적절한 말은 뺌.
 // - 14세 미만 사진은 DB의 allow_child 스위치가 켜져 있을 때만(OpenAI '데이터 보관 안 함' 승인 뒤). 아이는 실사형·목욕·기저귀 장면 없음.
@@ -208,7 +209,21 @@ Deno.serve(async (req) => {
       return json({ job: b.job, items: items.map((x, i) => ({ i, text: x.text, src: x.src, st: "todo" })), dropped, base: `data:image/webp;base64,${r.b64}` });
     }
 
-    // 2) 표현 하나 그리기 (처음 또는 다시 그리기). 기준 캐릭터 그림은 앱이 다시 보내고, 서버가 처음 그린 것과 같은지 확인
+    // 2-1) 표현 4개를 2×2 한 장에
+    if (body?.action === "sheet") {
+      const base = dataUrl(body.base), is = (Array.isArray(body.is) ? body.is : []).map(Number);
+      if (!base || is.length !== 4 || is.some((i: number) => !Number.isInteger(i)) || !/^[0-9a-f-]{36}$/i.test(String(body.job || ""))) return json({ err: "bad" });
+      const { data: t, error: te } = await admin.rpc("sticker_ai_take_sheet", { p_job: body.job, p_user: uid, p_is: is, p_hash: await sha(base.b64) });
+      if (te || !t?.ok) return json({ err: te ? "error" : t?.why || "off" });
+      const where = ["TOP-LEFT", "TOP-RIGHT", "BOTTOM-LEFT", "BOTTOM-RIGHT"];
+      const list = t.items.map((x: any, k: number) => `${where[k]}: ${x.scene} (conveys "${clean(x.text, 16)}", do not write it)`).join("\n");
+      const r = await draw(KEY, t, `Draw a sheet of exactly four separate chat stickers in a 2x2 grid. Each sticker shows the exact same character as in the reference image: same face, hairstyle, outfit, colors and the same drawing style (${STYLE[t.style]}).\n${list}\nLayout rules: each sticker stays fully inside its own quarter of the canvas and fills most of it, with its small props close to the character. Leave a wide empty transparent gap along the vertical and horizontal center lines. Stickers must never touch, overlap or share props. No grid lines, frames or panels. Each quarter has one character with a clearly different pose and expression. ${SAFE}`, [base], safeId);
+      await admin.rpc("sticker_ai_sheet_done", { p_job: body.job, p_is: is, p_ok: !!r.b64, p_tok_in: r.tin, p_tok_out: r.tout, p_cost: r.cost, p_err: r.b64 ? null : r.err || "error" });
+      if (!r.b64) return json({ err: r.err === "blocked" ? "blocked" : "draw", retry: !!r.retry });
+      return json({ is, image: `data:image/webp;base64,${r.b64}` });
+    }
+
+    // 2-2) 표현 하나 그리기 (처음 또는 다시 그리기). 기준 캐릭터 그림은 앱이 다시 보내고, 서버가 처음 그린 것과 같은지 확인
     if (body?.action === "item") {
       const base = dataUrl(body.base), i = Number(body.i);
       if (!base || !Number.isInteger(i) || !/^[0-9a-f-]{36}$/i.test(String(body.job || ""))) return json({ err: "bad" });

@@ -8,3 +8,12 @@ test('이모티콘 표현: 여러 개 넣기 · 중복 · 길이 · 28개까지'
   for (const l of Object.values(SUGGEST)) { assert.equal(new Set(l.map(phraseKey)).size, l.length); assert.ok(l.every(x => x.length <= MAX_LEN)); }
   assert.ok(stickerErr('zzz') && stickerErr('daily') !== stickerErr('zzz'));
 });
+import { splitSheet } from '../src/stickerai.js';
+test('4개짜리 한 장 나누기: 칸을 조금 넘은 것은 살리고, 붙은 것·빈 칸은 못 나눔', () => {
+  const n = 200, mk = rs => { const a = new Uint8Array(n * n); for (const [x0, y0, x1, y1] of rs) for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) a[y * n + x] = 255; return a; };
+  const four = [[10, 10, 85, 90], [115, 10, 190, 90], [10, 115, 90, 190], [115, 115, 190, 190]];
+  assert.deepEqual(splitSheet(mk(four), n).cells.map(Boolean), [true, true, true, true]);
+  let r = splitSheet(mk([[10, 10, 85, 90], [85, 40, 106, 46], ...four.slice(1)]), n); assert.deepEqual(r.cells[0].box, [10, 10, 105, 89]); assert.equal(r.own[42 * n + 104], 0); assert.ok(r.cells[1]);   // 팔이 옆 칸으로 조금 넘어감
+  r = splitSheet(mk([...four, [85, 40, 115, 50]]), n); assert.deepEqual(r.cells.map(Boolean), [false, false, true, true]);   // 둘이 붙음
+  assert.deepEqual(splitSheet(mk(four.slice(0, 3)), n).cells.map(Boolean), [true, true, true, false]);
+});

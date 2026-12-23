@@ -393,7 +393,7 @@ async function mkView(it) { const n = it.vn = (it.vn || 0) + 1; try { const b = 
 // 그림 서버 부르기. 요청이 몰려 막히면(분당 장수 한도 등) 그때부터는 12초에 한 장씩 천천히, 실패한 건 쉬었다가 다시
 const mkWait = ms => new Promise(ok => setTimeout(ok, ms));
 async function mkCall(body) {
-  const item = body.action === 'item', run = MK.run;
+  const item = body.action !== 'begin', run = MK.run;
   for (let k = 0; ; k++) {
     if (item) { while (run === MK.run && Date.now() < MK.nextAt) await mkWait(Math.min(1000, MK.nextAt - Date.now() + 30)); if (run !== MK.run) return { err: 'stop' }; if (MK.slow) MK.nextAt = Date.now() + 12500; }
     let d = null; try { const r = await DB.rpc.stickerAiDraw(body, MK.fam); d = r && !r.error ? r.data : null; } catch (_) {}
@@ -412,9 +412,26 @@ async function mkOne(it) {
   if (d.image) { if (again) MK.nRegen++; it.st = 'ok'; it.art = d.image; await mkView(it); mkKeep(it.i, d.image); mkEmit(); return null; }
   const msg = GiaReact.stickerAi.stickerErr(d.err); if (!again) { it.st = 'fail'; it.err = msg; } mkEmit(); return msg;
 }
+// 4개짜리 한 장 자르기 → 512 그림 4장 (나눌 수 없는 칸은 null)
+async function mkCut(url) {
+  const im = await mkImg(url), n = im.naturalWidth, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, n, n);
+  const src = x.getImageData(0, 0, n, n), a = new Uint8Array(n * n); for (let i = 0; i < a.length; i++) a[i] = src.data[i * 4 + 3];
+  const { own, cells } = GiaReact.stickerAi.splitSheet(a, n);
+  return cells.map((cell, k) => { if (!cell) return null; const [x0, y0, x1, y1] = cell.box, w = x1 - x0 + 1, h = y1 - y0 + 1, p = document.createElement('canvas'); p.width = w; p.height = h; const px = p.getContext('2d'), d = px.createImageData(w, h);
+    for (let y = 0; y < h; y++) for (let z = 0; z < w; z++) { const s = (y + y0) * n + z + x0; if (own[s] === k || (own[s] === -1 && a[s] && a[s] < 24)) { const i = s * 4, o = (y * w + z) * 4; d.data[o] = src.data[i]; d.data[o + 1] = src.data[i + 1]; d.data[o + 2] = src.data[i + 2]; d.data[o + 3] = src.data[i + 3]; } }
+    px.putImageData(d, 0, 0); const N = 512, r = Math.min(1.25, (N - 12) / Math.max(w, h)), f = document.createElement('canvas'); f.width = f.height = N; const fx = f.getContext('2d'); fx.imageSmoothingQuality = 'high'; fx.drawImage(p, (N - w * r) / 2, (N - h * r) / 2, w * r, h * r); return f.toDataURL('image/webp', 0.95); });
+}
+async function mkSheet(its) {   // 4개를 한 장으로. 안 되면 하나씩
+  const run = MK.run; its.forEach(x => { x.busy = true; x.err = ''; }); mkEmit();
+  const d = await mkCall({ action: 'sheet', job: MK.job, is: its.map(x => x.i), base: MK.base }); if (run !== MK.run) return;
+  its.forEach(x => { x.busy = false; }); if (!d.image) { if (d.err === 'busy' || d.err === 'off' || d.err === 'job') { its.forEach(x => { x.st = 'fail'; x.err = GiaReact.stickerAi.stickerErr(d.err); }); mkEmit(); return; } for (const x of its) await mkOne(x); return; }
+  let cut = [null, null, null, null]; try { cut = await mkCut(d.image); } catch (e) { console.warn('stk cut', e); } if (run !== MK.run) return;
+  const bad = []; for (let k = 0; k < 4; k++) { const it = its[k]; if (cut[k]) { it.st = 'ok'; it.art = cut[k]; await mkView(it); mkKeep(it.i, cut[k]); } else bad.push(it); } mkEmit();
+  for (const it of bad) { try { await DB.rpc.stickerAiBad({ p_job: MK.job, p_i: it.i }); } catch (_) {} if (run !== MK.run) return; await mkOne(it); }
+}
 async function mkRun() {
   if (MK.going === MK.run) return; const run = MK.going = MK.run, q = MK.items.filter(x => x.st === 'todo');
-  const work = async () => { let it; while (run === MK.run && (it = q.shift())) await mkOne(it); };
+  const work = async () => { while (run === MK.run && q.length) { if (q.length >= 4) await mkSheet(q.splice(0, 4)); else await mkOne(q.shift()); } };
   mkAwake(true);
   try { await Promise.all([work(), work(), work()]); } finally { if (MK.going === run) { MK.going = null; mkAwake(false); } }
   if (run !== MK.run) return; mkEmit(); if (!MK.subs.size && MK.items.some(x => x.st === 'ok')) toast('이모티콘을 다 그렸어요! 채팅 이모티콘 창의 ＋를 눌러 확인해 보세요', 6000);

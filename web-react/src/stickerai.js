@@ -27,3 +27,22 @@ const MSG = {
   photos: '사진을 3장에서 5장 골라 주세요.', consent: '사진 사용 동의가 필요해요.', blocked: '이 사진이나 표현으로는 그릴 수 없어요. 다른 것으로 해 주세요.', draw: '그림을 그리지 못했어요. 다시 해 주세요.',
 };
 export const stickerErr = c => MSG[c] || '잠시 문제가 있었어요. 다시 해 주세요.';
+
+/* 2×2 한 장에서 스티커 4개 나누기. alpha: 투명도 배열(n×n). 붙어 있는 덩어리마다 가운데가 들어 있는 칸의 것으로 봄 → 칸을 조금 넘은 팔·소품도 안 잘림.
+   돌려줌: 칸마다 { box:[x0,y0,x1,y1] } 또는 null(비었거나, 옆 칸과 붙어 있어 나눌 수 없음). own: 픽셀이 어느 칸 것인지(-1 없음) */
+export function splitSheet(alpha, n) {
+  const own = new Int8Array(n * n).fill(-1), seen = new Uint8Array(n * n), q = new Int32Array(n * n), H = n / 2;
+  const out = [0, 1, 2, 3].map(() => ({ box: [n, n, 0, 0], area: 0, main: 0, bad: false }));
+  for (let s = 0; s < n * n; s++) {
+    if (seen[s] || alpha[s] < 24) continue;
+    let h = 0, t = 0, sx = 0, sy = 0, x0 = n, y0 = n, x1 = 0, y1 = 0; q[t++] = s; seen[s] = 1; const quad = [0, 0, 0, 0];
+    while (h < t) { const p = q[h++], x = p % n, y = (p / n) | 0; sx += x; sy += y; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; quad[(y >= H ? 2 : 0) + (x >= H ? 1 : 0)]++;
+      for (const m of [x > 0 ? p - 1 : -1, x < n - 1 ? p + 1 : -1, y > 0 ? p - n : -1, y < n - 1 ? p + n : -1]) if (m >= 0 && !seen[m] && alpha[m] >= 24) { seen[m] = 1; q[t++] = m; } }
+    if (t < n * n * 0.00004) continue;   // 티끌
+    const k = (sy / t >= H ? 2 : 0) + (sx / t >= H ? 1 : 0), o = out[k];
+    for (let i = 0; i < t; i++) own[q[i]] = k;
+    if (t > n * n * 0.01) quad.forEach((c, z) => { if (z !== k && c > t * 0.2) { o.bad = true; out[z].bad = true; } });   // 두 칸에 크게 걸친 덩어리 = 스티커끼리 붙음
+    o.area += t; o.main = Math.max(o.main, t); o.box = [Math.min(o.box[0], x0), Math.min(o.box[1], y0), Math.max(o.box[2], x1), Math.max(o.box[3], y1)];
+  }
+  return { own, cells: out.map(o => (o.bad || o.main < n * n * 0.02 ? null : { box: o.box })) };
+}
