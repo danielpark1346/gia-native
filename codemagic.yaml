@@ -19,6 +19,7 @@ workflows:
         - giakeystore
       vars:
         PACKAGE_NAME: "com.giafamily.gia"
+        APP_VERSION: "1.1"   # 스토어에 보이는 버전 이름. 1.1 = 말로 기록(마이크) 들어간 빌드. 큰 변화가 있을 때만 올리면 됨(빌드 번호는 자동으로 올라감)
       node: 20
     scripts:
       - name: npm install
@@ -33,7 +34,8 @@ workflows:
           # 버전 코드는 CI 빌드번호 기반으로 매번 증가 (Play 중복 방지). +100 오프셋으로 기존 1과 충돌 회피
           VC=$((BUILD_NUMBER + 100))
           sed -i '' -E "s/versionCode [0-9]+/versionCode ${VC}/" android/app/build.gradle || true
-          echo "versionCode -> ${VC}"
+          sed -i '' -E "s/versionName \"[^\"]*\"/versionName \"${APP_VERSION}\"/" android/app/build.gradle || true
+          echo "versionCode -> ${VC} / $(grep -o 'versionName "[^"]*"' android/app/build.gradle)"
           # API 36 빌드: AGP 8.9.1 + Gradle 8.11.1 필요
           sed -i '' -E "s#com.android.tools.build:gradle:[0-9.]+#com.android.tools.build:gradle:8.9.1#g" android/build.gradle || true
           sed -i '' -E "s#gradle-[0-9.]+-(all|bin)\.zip#gradle-8.11.1-all.zip#g" android/gradle/wrapper/gradle-wrapper.properties || true
@@ -115,6 +117,8 @@ workflows:
         BUNDLE_ID: "com.giafamily.gia"
         XCODE_WORKSPACE: "ios/App/App.xcworkspace"
         XCODE_SCHEME: "App"
+        # 앱스토어에 보이는 버전. 이미 승인·출시된 버전(1.0)과 같은 번호로는 새 빌드를 올릴 수 없어서 올려 둠. 1.1 = 아이패드 + 말로 기록(마이크)
+        APP_VERSION: "1.1"
       node: 20
       # Xcode 27(latest). iOS 27 SDK로 빌드한 앱은 UIScene 생명주기를 써야 켜짐(애플 TN3187) → 아래 'UIScene 적용' 단계가 처리
       # (2026-12-20 심사 거절 원인: Xcode 27 빌드인데 UIScene 없음 → iPadOS 27.3에서 실행 즉시 종료)
@@ -180,6 +184,8 @@ workflows:
           # 수출 규정: 표준 HTTPS만 사용 → 면제. 제출 때마다 묻는 암호화 질문 자동 스킵
           /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$PLIST" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :ITSAppUsesNonExemptEncryption false" "$PLIST"
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" "$PLIST" 2>/dev/null || true
+          sed -i '' -E "s/MARKETING_VERSION = [0-9.]+;/MARKETING_VERSION = ${APP_VERSION};/g" ios/App/App.xcodeproj/project.pbxproj
+          echo "앱 버전: $(grep -o 'MARKETING_VERSION = [^;]*' ios/App/App.xcodeproj/project.pbxproj | sort -u | tr '\n' ' ') / $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$PLIST")"
           # 아이패드는 네 방향 모두 지원해야 화면 나누기(멀티태스킹) 심사 통과 — 화면은 넓은 배치(PC 화면)로 자동 전환됨
           /usr/libexec/PlistBuddy -c "Delete :UISupportedInterfaceOrientations~ipad" "$PLIST" 2>/dev/null || true
           /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations~ipad array" "$PLIST"
