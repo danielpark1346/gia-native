@@ -63,6 +63,7 @@ export function createChat(sb) {
       stickerPackSave: (a0) => sb().rpc('sticker_pack_save', a0),
       stickerPackHide: (a0) => sb().rpc('sticker_pack_hide', a0),
       // 우리 가족 이모티콘 만들기(AI): 상태 · 그림 자리 · 문구 · 끝내기 · 그리기(sticker-ai 함수)
+      stickerAiCandBad: (a0) => sb().rpc('sticker_ai_cand_bad', a0),
       stickerGift: () => sb().rpc('sticker_gift'),   // 가입 선물(가족당 1회) 확인
       stickerAiStatus: () => sb().rpc('sticker_ai_status'),
       stickerAiPut: (a0) => sb().rpc('sticker_ai_put', a0),
