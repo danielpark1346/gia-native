@@ -60,9 +60,9 @@ const VIS_RANGE = [
   { v: '0', t: '🔒 엄마·아빠만' },
   { v: '1', t: '👨‍👩‍👧 가족까지' },
   { v: '2', t: '👪 친척까지' },
-  { v: '99', t: '🌏 친구까지 (모두 공개)' },
+  { v: '99', t: '🌏 친구까지' },
 ];
-const VIS_SIDE = [['', '👪 양쪽 (아빠·엄마쪽)'], ['P', '👨 아빠쪽만'], ['M', '👩 엄마쪽만']];
+const VIS_SIDE = [['', '👪 양쪽 모두'], ['P', '👨 아빠쪽만'], ['M', '👩 엄마쪽만']];
 const VIS_ENV = { range: VIS_RANGE, side: VIS_SIDE };   // React VisPicker용
 /* 친구(99촌)가 올릴 때는 공개 범위가 항상 '친구까지' (자기보다 좁은 범위로는 올릴 수 없음) */
 const FRIEND_VIS = { max_chon: 99, vis_side: null };

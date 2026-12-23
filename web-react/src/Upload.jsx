@@ -2,7 +2,7 @@ import { captureTimes } from './data/mediaTime.js';
 import { useState, useRef, useEffect } from 'react';
 import { useActions } from './actions.js';
 import { Avatar } from './Feed.jsx';
-import { VisPicker, TagEditor } from './Forms.jsx';
+import { VisPicker, TagEditor, Foot, Fold, visTag, withVis } from './Forms.jsx';
 import { BabyFields } from './Settings.jsx';
 
 // 올리기 쪽 시트: 새 게시물, 게시물 수정, 사진 길게 누르기 메뉴, 채팅 첨부·보낼 사진 줄, 온보딩 아기 추가
@@ -80,7 +80,6 @@ function useVis(m) {
   const [sel, setSel] = useState(m.allow || []);
   return { vis, setVis, sel, setSel };
 }
-const pickedNames = (m, sel) => m.people.filter(p => sel.includes(p.phone)).map(p => p.name);
 
 /* ===== 새 게시물 ===== */
 // 게시물 날짜: 평소엔 한 줄로만 보이고(사진 정보에서 자동), 눌러야 바꿀 수 있음.
@@ -130,31 +129,23 @@ export function NewPost({ m }) {
     const e = await act.submit({ files, caption: cap, date: files.length ? date : m.today, manualDate: dsrc === 'edit', poll: readPoll(poll), vis, allow: m.people.filter(p => sel.includes(p.phone)).map(p => p.phone), ...tags }, t => setBtn(t));
     if (e) { setErr(e); setBtn(null); setFailed(true); }
   };
-  const who = vis.people
-    ? <>선택한 <b>{sel.length}명</b>만 볼 수 있어요: {pickedNames(m, sel).join(', ') || '아직 없음'}</>
-    : (() => { const w = act.who(vis.max_chon, vis.vis_side), s = act.visShort(vis.max_chon);
-        const note = vis.max_chon === 99 && !vis.vis_side ? '초대된 모든 가족이 볼 수 있어요.'
-          : vis.vis_side ? <>{vis.vis_side === 'P' ? '아빠쪽' : '엄마쪽'} <b>{s}</b>에게만 보여요. 반대쪽 가족에게는 <b>보이지 않아요</b>. 엄마·아빠는 항상 모두 봐요.</>
-          : <><b>{s}</b>까지만 보여요. 더 먼 사이에는 <b>보이지 않아요</b>. 엄마·아빠는 항상 모두 봐요.</>;
-        return <>지금 볼 수 있는 가족 {w.length}명: {w.join(', ')}<br /><small>※ {note}</small></>; })();
+  const names = vis.people ? [] : act.who(vis.max_chon, vis.vis_side), tag = visTag(m.visEnv, vis, sel.length);
   return (
     <>
       <div className="sheet-h"><h3>새 게시물</h3><Close /></div>
-      <label className="drop">📷 🎬 사진·영상 선택 (선택 · 여러 개 가능)<input id="upFiles" type="file" accept={m.accept || 'image/*,video/*'} multiple hidden onChange={pick} /></label>
-      <p className="muted" style={{ margin: '6px 2px 0' }}>사진·영상 없이 <b>글만</b> 올려도 돼요 ✍️</p>
+      <label className="drop">📷 🎬 {files.length ? '다시 고르기' : '사진·영상 고르기'}{files.length ? null : <small>글만 올려도 돼요</small>}<input id="upFiles" type="file" accept={m.accept || 'image/*,video/*'} multiple hidden onChange={pick} /></label>
       <FilePrev id="upPrev" files={files} attr="data-ei" onEdit={editFile} onX={dropFile} />
-      <p className="muted" style={{ margin: '6px 2px 0' }}>영상 크기 제한 없어요. 큰 영상은 올라가는 데 시간이 걸리니 <b>와이파이</b>에서 올려주세요. 중간에 끊기면 같은 영상을 다시 고르면 이어서 올라가요.</p>
+      {files.some(isVideo) ? <p className="muted" id="upVid" style={{ margin: '6px 2px 0' }}>큰 영상은 <b>와이파이</b>에서 올려 주세요. 끊겨도 같은 영상을 다시 고르면 이어져요.</p> : null}
       <label>해시태그</label>
       <TagEditor ref={tagRef} id="upTags" env={m.tagEnv} />
       {files.length ? <DateLine id="upDate" date={date} setDate={setDate} max={m.today} src={dsrc} onPick={() => setDsrc('edit')} /> : <input id="upDate" type="hidden" value={m.today} readOnly />}
-      <label>누가 볼 수 있나요? (공개 범위)</label>
+      <label>누가 볼 수 있나요?</label>
       <VisPicker id="up" env={m.visEnv} max={m.vis.max} side={m.vis.side} opt={{ people: m.people.length > 0 }} onChange={setVis} />
       <PeoplePick id="upPeople" people={m.people} sel={sel} setSel={setSel} show={!!vis.people} />
-      <p className="muted" id="upWho" style={{ margin: '6px 2px 0' }}>{who}</p>
+      <Fold id="upWho" text={vis.people ? (sel.length ? `선택한 ${sel.length}명만 볼 수 있어요` : '볼 사람을 골라 주세요') : `볼 수 있는 가족: ${names.join(', ')}`} note={vis.people || vis.max_chon === 0 ? null : vis.vis_side ? '반대쪽 가족에게는 안 보여요. 엄마·아빠는 항상 봐요.' : null} />
       <label>한마디</label><textarea id="upCap" maxLength={1000} placeholder={m.capPh} value={cap} onChange={e => setCap(e.target.value)} />
       <PollEdit pre="up" v={poll} set={setPoll} />
-      <div className="err" id="upErr">{err}</div>
-      <button className="primary" id="upGo" disabled={!ready || btn !== null} onClick={go}>{btn !== null ? (btn || '올리기') : failed ? '다시 시도' : '올리기'}</button>
+      <Foot errId="upErr" err={err}><button className="primary" id="upGo" disabled={!ready || btn !== null} onClick={go}>{btn !== null ? (btn || '올리기') : !ready ? '사진이나 글을 넣어 주세요' : failed ? '다시 시도' : withVis('올리기', tag)}</button></Foot>
     </>
   );
 }
@@ -182,11 +173,11 @@ export function BulkAdd({ m }) {
   const what = [up.length - nV ? `사진 ${up.length - nV}장` : '', nV ? `영상 ${nV}개` : ''].filter(Boolean).join(' · ');
   const go = async () => { if (vis.people && !sel.length) return setErr('볼 사람을 한 명 이상 선택해주세요');
     const e = await act.go(up, vis, m.people.filter(p => sel.includes(p.phone)).map(p => p.phone), day || m.today); if (e) setErr(e); };
-  const who = vis.people ? `선택한 ${sel.length}명만 볼 수 있어요` : `볼 수 있는 가족: ${act.who(vis.max_chon, vis.vis_side).join(', ')}`;
+  const who = vis.people ? (sel.length ? `선택한 ${sel.length}명만 볼 수 있어요` : '볼 사람을 골라 주세요') : `볼 수 있는 가족: ${act.who(vis.max_chon, vis.vis_side).join(', ')}`;
   return (
     <>
       <div className="sheet-h"><h3>앨범에 사진 추가</h3><Close /></div>
-      <p className="muted" style={{ margin: '0 2px 10px' }}>글 없이 앨범에만 들어가요. 피드에는 안 보이고, 찍은 날짜대로 자동으로 정리돼요.</p>
+      <p className="muted" style={{ margin: '0 2px 10px' }}>피드에는 안 보이고, 앨범에 찍은 날짜대로 들어가요.</p>
       <label className="drop">🖼 {list ? '다시 고르기' : `사진·영상 여러 장 고르기 (한 번에 ${m.max}장까지)`}<input id="bkFiles" type="file" accept={m.accept || 'image/*,video/*'} multiple hidden onChange={pick} /></label>
       {step ? <p className="muted" id="bkStep" style={{ textAlign: 'center', margin: '14px 0' }}>사진 살펴보는 중 {step[0]}/{step[1]}</p> : null}
       {list ? <>
@@ -196,13 +187,12 @@ export function BulkAdd({ m }) {
           {over > 0 ? <p className="muted">{m.max}장이 넘어서 뒤의 {over}장은 빠졌어요. 다 올린 뒤에 이어서 추가해 주세요.</p> : null}
         </div>
         {noDay ? <><label>찍은 날짜를 모르는 사진 {noDay}장을 넣을 날</label><input id="bkDay" type="date" value={day} max={m.today} onChange={e => setDay(e.target.value)} /></> : null}
-        <label>누가 볼 수 있나요? (공개 범위)</label>
+        <label>누가 볼 수 있나요?</label>
         <VisPicker id="bk" env={m.visEnv} max={m.vis.max} side={m.vis.side} opt={{ people: m.people.length > 0 }} onChange={setVis} />
         <PeoplePick id="bkPeople" people={m.people} sel={sel} setSel={setSel} show={!!vis.people} />
-        <p className="muted" style={{ margin: '6px 2px 0' }}>{who}</p>
+        <Fold text={who} />
       </> : null}
-      <div className="err" id="bkErr">{err}</div>
-      <button className="primary" id="bkGo" disabled={!up.length} onClick={go}>{up.length ? `${up.length}장 앨범에 추가` : '앨범에 추가'}</button>
+      <Foot errId="bkErr" err={err}><button className="primary" id="bkGo" disabled={!up.length} onClick={go}>{up.length ? withVis(`${up.length}장 앨범에 추가`, visTag(m.visEnv, vis, sel.length)) : step ? '사진 살펴보는 중…' : list ? '새로 올릴 사진이 없어요' : '사진을 골라 주세요'}</button></Foot>
     </>
   );
 }
@@ -246,8 +236,8 @@ export function PostEdit({ m }) {
     const e = await act.save({ caption, taken_on: date || m.date, manualDate: dsrc === 'edit' && (date || m.date) !== m.date, poll: pv, removed: [...removed], addFiles: add, vis, allow, ...tagRef.current.get(caption || '') }, t => setBtn(t));
     if (e) { setErr(e); setBtn(null); }
   };
-  const who = vis.people ? `선택한 ${sel.length}명만 볼 수 있어요: ${pickedNames(m, sel).join(', ') || '아직 없음'}`
-    : (w => `지금 볼 수 있는 가족 ${w.length}명: ${w.join(', ')}`)(act.who(vis.max_chon, vis.vis_side));
+  const who = vis.people ? `선택한 ${sel.length}명만 볼 수 있어요`
+    : (w => `볼 수 있는 가족: ${w.join(', ')}`)(act.who(vis.max_chon, vis.vis_side));
   return (
     <>
       <div className="sheet-h"><h3>게시물 수정</h3><Close /></div>
@@ -257,22 +247,20 @@ export function PostEdit({ m }) {
             {ph.vid ? <i>▶</i> : null}<button type="button" className="pe-edit" title="꾸미기">{ph.vid ? '✂️' : '✏️'}</button>
             <button type="button" className="pe-x" title="이 사진 빼기" onClick={e => { e.stopPropagation(); toggleX(ph.id); }}>✕</button>
           </div>))}</div>
-        <p className="muted" style={{ margin: '6px 2px 0' }}>✕를 누르면 그 사진·영상만 게시물에서 빠져요.</p>
       </> : null}
-      <label className="drop" style={{ marginTop: 10 }}>➕ 사진·영상 추가 (여러 개 가능)<input id="peAdd" type="file" accept={m.accept || 'image/*,video/*'} multiple hidden onChange={pick} /></label>
+      <label className="drop" style={{ marginTop: 10 }}>➕ 사진·영상 추가<input id="peAdd" type="file" accept={m.accept || 'image/*,video/*'} multiple hidden onChange={pick} /></label>
       <FilePrev id="peAddPrev" files={add} attr="data-ai" onEdit={editAdd} onX={i => setAdd(a => a.filter((_, j) => j !== i))} />
       {(m.photos || []).length - removed.size + add.length > 0
         ? <DateLine id="peDate" date={date} setDate={setDate} max={m.today} src={dsrc} onPick={() => setDsrc('edit')} />
         : <input id="peDate" type="hidden" value={date} readOnly />}
       <label>한마디</label><textarea id="peCap" maxLength={1000} value={cap} onChange={e => setCap(e.target.value)} />
       <label>해시태그</label><TagEditor ref={tagRef} id="peTags" env={m.tagEnv} baby={m.baby} tags={m.tags} />
-      <label>누가 볼 수 있나요? (공개 범위)</label>
+      <label>누가 볼 수 있나요?</label>
       <VisPicker id="pe" env={m.visEnv} max={m.vis.max} side={m.vis.side} opt={{ people: m.people.length > 0, peopleSel: m.vis.peopleSel }} onChange={setVis} />
       <PeoplePick id="pePeople" people={m.people} sel={sel} setSel={setSel} show={!!vis.people} />
-      <p className="muted" id="peWho" style={{ margin: '6px 2px 0' }}>{who}</p>
+      <Fold id="peWho" text={who} />
       <PollEdit pre="pe" v={poll} set={setPoll} variant="edit" />
-      <div className="err" id="peErr">{err}</div>
-      <button className="primary" id="peSave" style={{ marginTop: 6 }} disabled={btn !== null} onClick={save}>{btn || '수정 완료'}</button>
+      <Foot errId="peErr" err={err}><button className="primary" id="peSave" disabled={btn !== null} onClick={save}>{btn || withVis('수정 완료', visTag(m.visEnv, vis, sel.length))}</button></Foot>
     </>
   );
 }
@@ -326,7 +314,7 @@ export function OnbBaby({ m }) {
   return (
     <>
       <div className="sheet-h"><h3 style={{ flex: 1 }}>👶 아기 추가</h3><Close /></div>
-      <div className="sec"><BabyFields m={m} footer={v => <button className="primary" id="obbSave" style={{ marginTop: 12 }} onClick={() => act.save(v)}>추가</button>} /></div>
+      <div className="sec"><BabyFields m={m} footer={v => <Foot><button className="primary" id="obbSave" onClick={() => act.save(v)}>추가</button></Foot>} /></div>
     </>
   );
 }

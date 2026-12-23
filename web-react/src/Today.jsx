@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, Fragment } from 'react';
 import { useActions } from './actions.js';
-import { VisPicker } from './Forms.jsx';
+import { VisPicker, Foot, Fold, visTag, withVis } from './Forms.jsx';
 import { babyName } from './babyName.js';
 import { looksDone, joinFollowUp } from './voicelog.js';
 import { speechKind, listen, speechErrorText } from './speech.js';
@@ -133,8 +133,8 @@ export function GrowthForm({ m }) {
     <label>측정일</label><input type="date" id="gDate" value={d} onChange={e => setD(e.target.value)} />
     <label>키 (cm)</label><input type="number" id="gH" step="0.1" inputMode="decimal" placeholder="예: 52" value={h} onChange={e => setH(e.target.value)} />
     <label>몸무게 (kg)</label><input type="number" id="gW" step="0.01" inputMode="decimal" placeholder="예: 3.5" value={w} onChange={e => setW(e.target.value)} />
-    <button className="primary" id="gSave" style={{ marginTop: 14 }} onClick={() => act.save({ date: d, h, w })}>{m.edit ? '수정' : '저장'}</button>
-    {m.edit ? <button className="danger" id="gDel" style={{ width: '100%', marginTop: 10, padding: 10 }} onClick={() => act.del()}>이 기록 삭제</button> : null}
+    {m.edit ? <button className="danger" id="gDel" style={{ width: '100%', marginTop: 14, padding: 10 }} onClick={() => act.del()}>이 기록 삭제</button> : null}
+    <Foot><button className="primary" id="gSave" onClick={() => act.save({ date: d, h, w })}>{m.edit ? '수정' : '저장'}</button></Foot>
   </>;
 }
 
@@ -232,12 +232,11 @@ export function LogForm({ m }) {
     {k === 'med' ? <><label>약 이름</label>{inp('lDet', 'det', { placeholder: '예: 비타민D 1방울' })}</> : null}
     <label>{k === 'note' ? `오늘 ${m.babyName}는...` : '메모'}</label>
     <textarea id="lMemo" maxLength={2000} placeholder={k === 'note' ? '처음으로 눈 맞춤을 했어요 🥹' : k === 'solid' ? '예: 처음 먹어봤는데 잘 먹었어요, 알레르기 반응 없음' : '특이사항 (선택)'} value={f.memo} onChange={e => set({ memo: e.target.value })} />
-    {m.feedAll ? <p className="muted" style={{ margin: '4px 2px 0' }}>👪 수유 기록과 ml은 <b>가족 모두</b>에게 보여요. 모유 좌·우 시간 등 <b>상세는 엄마·아빠만</b> 볼 수 있어요.</p>
-      : <><label>누가 볼 수 있나요? (공개 범위)</label><VisPicker id="l" env={m.visEnv} max={m.vis.max} side={m.vis.side} opt={{ self: true }} onChange={setVis} />
-        <p className="muted" id="lWho" style={{ margin: '6px 2px 0' }}>{act.who(vis.max_chon, vis.vis_side)}</p></>}
-    <div className="err" id="lErr">{err}</div>
-    <button className="primary" id="lSave" style={{ marginTop: 6 }} onClick={async () => { const e = await act.save({ ...f, vis }); if (e) setErr(e); }}>{m.edit ? '수정 완료' : '저장'}</button>
-    {m.edit ? <button className="danger" id="lDel" style={{ width: '100%', marginTop: 12, padding: 10 }} onClick={() => act.del()}>이 기록 삭제</button> : null}
+    {m.feedAll ? <p className="muted" style={{ margin: '4px 2px 0' }}>👪 가족 모두에게 보여요. 모유 좌·우 시간은 엄마·아빠만 봐요.</p>
+      : <><label>누가 볼 수 있나요?</label><VisPicker id="l" env={m.visEnv} max={m.vis.max} side={m.vis.side} opt={{ self: true }} onChange={setVis} />
+        <Fold id="lWho" text={act.who(vis.max_chon, vis.vis_side)} /></>}
+    {m.edit ? <button className="danger" id="lDel" style={{ width: '100%', marginTop: 14, padding: 10 }} onClick={() => act.del()}>이 기록 삭제</button> : null}
+    <Foot errId="lErr" err={err}><button className="primary" id="lSave" onClick={async () => { const e = await act.save({ ...f, vis }); if (e) setErr(e); }}>{withVis(m.edit ? '수정 완료' : '저장', m.feedAll ? '' : visTag(m.visEnv, vis))}</button></Foot>
   </>;
 }
 

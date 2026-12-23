@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { useActions } from './actions.js';
-import { VisPicker, TagEditor } from './Forms.jsx';
+import { VisPicker, TagEditor, Foot, Fold, visTag, withVis } from './Forms.jsx';
 
 // 스토리 올리기 시트 + 스토리를 게시물로 남기기 시트
 
@@ -55,16 +55,15 @@ export function StoryCompose({ m }) {
           <div className="row" style={{ marginTop: 10 }}><button className="ghost" id="txstBg" onClick={() => setBg((bg + 1) % m.bgs.length)}>🎨 배경</button>{pickBtn}</div>
         </>
       )}
-      <label style={{ marginTop: 10 }}>누가 볼 수 있나요? (공개 범위)</label>
+      <label style={{ marginTop: 10 }}>누가 볼 수 있나요?</label>
       <VisPicker id="st" env={m.visEnv} max={vis.max_chon} side={vis.vis_side} onChange={setVis} />
-      <p className="muted" id="stWho" style={{ fontSize: 'calc(12px*var(--fz,1))', margin: '6px 2px 0' }}>{whoText(act, vis)}</p>
+      <Fold id="stWho" text={whoText(act, vis)} />
       <label className="st-keeptog" style={{ display: 'flex', alignItems: 'center', gap: 9, marginTop: 12, fontSize: 'calc(13.5px*var(--fz,1))', cursor: 'pointer' }}>
         <input type="checkbox" id="stKeepPost" checked={keep} onChange={e => setKeep(e.target.checked)} style={{ width: 20, height: 20, accentColor: 'var(--accent)', flex: 'none' }} />{' '}
-        <span>24시간 뒤 <b>게시물로 남기기</b> (그 날짜 앨범에 자동 저장)</span>
+        <span><b>게시물로도 남기기</b> <small className="muted">끄면 24시간 뒤 사라져요</small></span>
       </label>
       <div id="stTagWrap" className={keep ? '' : 'hidden'} style={{ marginTop: 8 }}><label>해시태그</label><TagEditor ref={tagRef} id="stTags" env={m.tagEnv} /></div>
-      <div className="row" style={{ marginTop: 12 }}><button className="primary" id="stGo" onClick={go} disabled={busy || undefined}>스토리 올리기</button></div>
-      <p className="muted" style={{ fontSize: 'calc(12px*var(--fz,1))', textAlign: 'center', marginTop: 8 }}>24시간 뒤 사라져요 · <b>게시물로 남기기</b>를 켜면 그 날짜 앨범에 자동 저장돼요</p>
+      <Foot><button className="primary" id="stGo" onClick={go} disabled={busy || undefined}>{withVis('스토리 올리기', visTag(m.visEnv, vis))}</button></Foot>
     </>
   );
 }
@@ -89,11 +88,10 @@ export function StoryToPost({ m }) {
       <div className="st-prev">{s.kind === 'video' ? <video src={m.src} muted autoPlay loop playsInline /> : <img src={m.src} alt="" />}</div>
       <input id="spCap" placeholder="문구 (선택)" maxLength={300} style={{ marginTop: 10 }} value={cap} onChange={e => setCap(e.target.value)} />
       <label style={{ marginTop: 10 }}>해시태그</label><TagEditor ref={tagRef} id="spTags" env={m.tagEnv} />
-      <label style={{ marginTop: 4 }}>누가 볼 수 있나요? (공개 범위)</label>
+      <label style={{ marginTop: 4 }}>누가 볼 수 있나요?</label>
       <VisPicker id="sp" env={m.visEnv} max={vis.max_chon} side={vis.vis_side} onChange={setVis} />
-      <p className="muted" id="spWho" style={{ fontSize: 'calc(12px*var(--fz,1))', margin: '6px 2px 0' }}>{whoText(act, vis)}</p>
-      <div className="row" style={{ marginTop: 12 }}><button className="primary" id="spGo" onClick={go} disabled={busy || undefined}>게시물로 저장</button></div>
-      <p className="muted" style={{ fontSize: 'calc(12px*var(--fz,1))', textAlign: 'center', marginTop: 8 }}>스토리는 24시간 뒤 사라지지만, 게시물은 앨범에 계속 남아요</p>
+      <Fold id="spWho" text={whoText(act, vis)} />
+      <Foot><button className="primary" id="spGo" onClick={go} disabled={busy || undefined}>{withVis('게시물로 저장', visTag(m.visEnv, vis))}</button></Foot>
     </>
   );
 }

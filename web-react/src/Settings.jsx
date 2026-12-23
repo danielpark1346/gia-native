@@ -1,3 +1,4 @@
+import { Foot } from './Forms.jsx';
 import { useState, useEffect, useRef } from 'react';
 import { useActions } from './actions.js';
 
@@ -123,8 +124,8 @@ function Baby({ m }) {
       <BackHead title={m.isNew ? '👶 아기 추가' : '👶 ' + (b.first || '아기')} />
       <div className="sec">
         <BabyFields m={m} footer={v => <>
-          <button className="primary" id="fSave" style={{ marginTop: 12 }} onClick={() => act.saveBaby(v)}>{m.isNew ? '추가' : '저장'}</button>
           {!m.isNew && m.canDelete ? <button className="danger" id="bDel" style={{ width: '100%', marginTop: 8, padding: 8 }} onClick={() => act.deleteBaby(b.id, b.first)}>이 아기 삭제</button> : null}
+          <Foot><button className="primary" id="fSave" onClick={() => act.saveBaby(v)}>{m.isNew ? '추가' : '저장'}</button></Foot>
         </>} />
       </div>
     </>
@@ -167,7 +168,7 @@ function Invite({ m }) {
     <>
       <BackHead title="💌 가족 초대" />
       <div className="sec">
-        <p className="muted">전화번호를 등록한 사람만 들어올 수 있어요. 초대받은 가족은 본인 번호 인증으로 입장해요.</p>
+        <p className="muted">등록한 번호로 인증하면 들어와요.</p>
         <div className="row"><input id="iPhone" type="tel" inputMode="numeric" placeholder="010-0000-0000" value={phone} onChange={e => setPhone(e.target.value)} />
           {m.canPick ? <button type="button" className="ghost" id="iPick" title="연락처에서 불러오기" style={{ flex: '0 0 auto', padding: '0 14px', fontSize: 'calc(20px*var(--fz,1))' }}
             onClick={async () => { const r = await act.pickContact(); if (r) { if (r.phone) setPhone(r.phone); if (r.name) setLabel(r.name); } }}>📇</button> : null}</div>
@@ -178,7 +179,7 @@ function Invite({ m }) {
         <div id="iSideBox" style={isPar ? { display: 'none' } : undefined}>
           <label>아빠쪽 / 엄마쪽</label>
           <select id="iSide" value={side} onChange={e => setSide(e.target.value)}>{m.sideOpts.map(o => <Opt key={o.v} v={o.v} t={o.t} />)}</select>
-          <p className="muted" style={{ margin: '6px 2px 0', fontSize: 'calc(12px*var(--fz,1))' }}>아빠쪽·엄마쪽으로 나누면, 공개 범위에서 "아빠쪽만/엄마쪽만"을 고를 수 있고 친가·외가 대화방도 자동으로 생겨요.</p>
+          <p className="muted" style={{ margin: '6px 2px 0', fontSize: 'calc(12px*var(--fz,1))' }}>나누면 친가·외가 대화방이 자동으로 생겨요.</p>
         </div>
         <details style={{ marginTop: 8 }}><summary className="muted" style={{ cursor: 'pointer' }}>공개 단계 설명 보기</summary>
           <div style={{ fontSize: 'calc(13px*var(--fz,1))', lineHeight: 1.6, marginTop: 6 }}>

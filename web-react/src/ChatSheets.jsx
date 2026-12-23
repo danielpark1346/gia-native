@@ -1,3 +1,4 @@
+import { Foot } from './Forms.jsx';
 import { useState, useRef } from 'react';
 import { useActions } from './actions.js';
 import { Avatar } from './Feed.jsx';
@@ -39,11 +40,11 @@ export function NewChat({ m }) {
   return (
     <>
       <div className="sheet-h"><h3>{m.pre.length ? '단체방 만들기' : '새 메시지'}</h3><Close /></div>
-      {m.pre.length ? <p className="muted" style={{ margin: '0 0 6px' }}>1:1 대화는 그대로 두고, 같이 대화할 사람을 더 골라 새 단체방을 만들어요.</p> : null}
+      {m.pre.length ? <p className="muted" style={{ margin: '0 0 6px' }}>지금 1:1 대화는 그대로 남아요.</p> : null}
       <input id="ncSearch" placeholder="이름 검색" style={{ margin: '6px 0 10px' }} value={q} onChange={e => setQ(e.target.value)} />
       {m.people.length ? <PickList id="ncList" people={m.people} sel={sel} setSel={setSel} q={q.trim()} /> : <div className="picks" id="ncList">{EMPTY_PICK}</div>}
       <div id="ncNameBox" className={n < 2 && !hasOut ? 'hidden' : ''}><label>{hasOut ? '대화방 이름' : '단체방 이름 (선택)'}</label><input id="ncName" maxLength={30} placeholder={hasOut ? '예: 조리원 동기' : '예: 외가 식구들'} value={name} onChange={e => setName(e.target.value)} /></div>
-      <button className="primary" id="ncGo" disabled={!n || busy || needName} style={{ marginTop: 14 }} onClick={go}>{!n ? '대화 상대를 골라주세요' : needName ? '대화방 이름을 적어주세요' : n === 1 && !hasOut ? '채팅하기' : `단체방 만들기 (나 포함 ${n + 1}명)`}</button>
+      <Foot><button className="primary" id="ncGo" disabled={!n || busy || needName} onClick={go}>{!n ? '대화 상대를 골라주세요' : needName ? '대화방 이름을 적어주세요' : n === 1 && !hasOut ? '채팅하기' : `단체방 만들기 (나 포함 ${n + 1}명)`}</button></Foot>
     </>
   );
 }
@@ -58,18 +59,17 @@ export function RoomInvite({ m }) {
     <>
       <div className="sheet-h"><h3>{m.title || '가족 대화방 초대'}</h3><Close /></div>
       {m.people.length ? <>
-        <p className="muted" style={{ margin: '0 0 8px' }}>나갔거나 내보낸 가족을 다시 초대해요. 새로 가입한 가족은 자동으로 들어와요.</p>
+        <p className="muted" style={{ margin: '0 0 8px' }}>나간 가족을 다시 초대해요.</p>
         <PickList id="raList" people={m.people} sel={sel} setSel={setSel} />
-        <button className="primary" id="raGo" style={{ marginTop: 14 }} onClick={go}>초대하기</button>
+        <Foot><button className="primary" id="raGo" disabled={!sel.length || busy} onClick={go}>{sel.length ? `${sel.length}명 초대하기` : '초대할 사람을 골라주세요'}</button></Foot>
       </> : <p className="muted">모두 이미 대화방에 있어요. 새 가족은 설정 → 가족 초대에서 초대하면 자동으로 들어와요.</p>}
     </>
   );
   return (
     <>
       <div className="sheet-h"><h3>대화상대 초대</h3><Close /></div>
-      <p className="muted" style={{ margin: '0 0 8px' }}>{m.roomName}에 초대할 가족을 골라주세요.</p>
       {m.people.length ? <PickList id="raList" people={m.people} sel={sel} setSel={setSel} /> : <div className="picks" id="raList">{EMPTY_PICK}</div>}
-      <button className="primary" id="raGo" disabled={!sel.length || busy} style={{ marginTop: 14 }} onClick={go}>{sel.length ? `${sel.length}명 초대하기` : '초대할 사람을 골라주세요'}</button>
+      <Foot><button className="primary" id="raGo" disabled={!sel.length || busy} onClick={go}>{sel.length ? `${sel.length}명 초대하기` : '초대할 사람을 골라주세요'}</button></Foot>
     </>
   );
 }
@@ -138,14 +138,13 @@ export function StickerPack({ m }) {
   };
   return <>
     <div className="sheet-h"><h3>{m.edit ? '스티커 고치기' : '스티커 추가'}</h3><button data-close="" onClick={() => act.close()}>✕</button></div>
-    <p className="muted" style={{ margin: '0 2px 10px' }}>{m.space ? `${m.space}네 가족만 쓸 수 있는 스티커예요. ` : ''}배경이 투명한 정사각형 그림(PNG·WebP)이 가장 예뻐요. 크기는 알아서 맞춰드려요.</p>
+    <p className="muted" style={{ margin: '0 2px 10px' }}>배경이 투명한 그림(PNG)이 가장 예뻐요.</p>
     <label>묶음 이름</label><input id="spName" value={name} maxLength={20} placeholder="예: 우리 아기 스티커" onChange={e => setName(e.target.value)} />
     <div className="stkpick" id="spList">
       {items.map(x => <div key={x.id}><img src={x.src} alt="" /><button type="button" aria-label="빼기" onClick={() => setItems(a => a.filter(y => y.id !== x.id))}>✕</button></div>)}
       {items.length < m.max ? <label className="stkpick-add">＋<input id="spFiles" type="file" accept="image/*" multiple hidden onChange={pick} /></label> : null}
     </div>
-    <div className="err" id="spErr">{err}</div>
-    <button className="primary" id="spSave" disabled={!!busy || !items.length} onClick={save}>{busy || (items.length ? `스티커 ${items.length}개 저장` : '저장')}</button>
     {m.edit ? <button className="ghost" id="spHide" style={{ width: '100%', marginTop: 8 }} disabled={!!busy} onClick={() => act.hide()}>이 묶음 없애기</button> : null}
+    <Foot errId="spErr" err={err}><button className="primary" id="spSave" disabled={!!busy || !items.length} onClick={save}>{busy || (items.length ? `스티커 ${items.length}개 저장` : '그림을 골라 주세요')}</button></Foot>
   </>;
 }

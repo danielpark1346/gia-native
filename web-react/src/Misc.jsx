@@ -120,7 +120,7 @@ export function Rename({ m }) {
       <input ref={ref} id="renIn" maxLength={20} value={v} onChange={e => setV(e.target.value)} />
       {m.parent ? <><label style={{ marginTop: 12 }}>나는</label>
         <div className="seg" id="renKind">{[['mom', '👩 엄마'], ['dad', '👨 아빠']].map(([k, t]) => <button key={k} type="button" className={kind === k ? 'on' : undefined} onClick={() => setKind(k)}>{t}</button>)}</div>
-        <p className="muted" style={{ fontSize: 'calc(12px*var(--fz,1))', margin: '6px 2px 0' }}>엄마는 엄마쪽(외가), 아빠는 아빠쪽(친가) 가족에게 요청 없이 바로 메시지를 보낼 수 있어요.</p></> : null}
+        <p className="muted" style={{ fontSize: 'calc(12px*var(--fz,1))', margin: '6px 2px 0' }}>내 쪽 가족에게는 요청 없이 바로 메시지를 보낼 수 있어요.</p></> : null}
       <div className="err" id="renErr">{err}</div>
       <button className="primary" id="renOk" style={{ marginTop: 8 }} onClick={save}>저장</button>
     </>
@@ -148,7 +148,7 @@ export function CommentVis({ m }) {
   return (
     <>
       <H>{m.isReply ? '답글' : '댓글'} 공개 범위</H>
-      <p className="muted" style={{ margin: '0 2px 8px' }}>{m.isReply ? '답글은 원댓글보다 넓게는 공개할 수 없어요. 더 좁게만 정할 수 있어요.' : '이 댓글(과 답글)을 누가 볼 수 있을지 정해요. 게시물보다 넓게는 공개할 수 없어요.'}</p>
+      <p className="muted" style={{ margin: '0 2px 8px' }}>{m.isReply ? '원댓글보다 넓게는 공개할 수 없어요.' : '게시물보다 넓게는 공개할 수 없어요.'}</p>
       <VisPicker id="cv" env={m.visEnv} max={m.max} side={m.side} onChange={setV} />
       <p className="muted" id="cvWho" style={{ margin: '8px 2px 0' }}>볼 수 있는 가족: {act.who(v.max_chon, v.vis_side).join(', ')}</p>
       <button className="primary" id="cvOk" style={{ marginTop: 10 }} onClick={() => act.ok(v)}>확인</button>

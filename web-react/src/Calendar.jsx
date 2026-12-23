@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, Fragment } from 'react';
 import { useActions } from './actions.js';
-import { VisPicker } from './Forms.jsx';
+import { VisPicker, Foot, Fold, visTag, withVis } from './Forms.jsx';
 import { Avatar } from './Feed.jsx';
 
 // 캘린더 탭 전체: 캘린더 / 할일 / 건강기록 화면 + 일정·할일·건강기록 바텀시트들.
@@ -220,12 +220,10 @@ export function TodoForm({ m }) {
     <label>할 일</label><input id="tdT" maxLength={60} value={title} onChange={e => setTitle(e.target.value)} placeholder="예: 예방접종 예약, 기저귀 주문" />
     <label>메모 (선택)</label><textarea id="tdM" maxLength={500} placeholder="자세한 내용" value={memo} onChange={e => setMemo(e.target.value)} />
     <label>공개 범위</label><VisPicker id="td" env={m.visEnv} max={m.vis.max} side={m.vis.side} opt={{ self: true }} onChange={setVis} />
-    <p className="muted" id="tdWho" style={{ margin: '6px 2px 0' }}>{act.who(vis.max_chon, vis.vis_side)}</p>
-    <p className="muted" style={{ fontSize: 'calc(12px*var(--fz,1))', margin: '8px 2px 0' }}>체크하기 전까지 캘린더에 계속 남아 있어요.</p>
-    <div className="err" id="tdErr">{err}</div>
-    <button className="primary" id="tdSave" onClick={async () => { const t = title.trim(); if (!t) { setErr('할 일을 입력해주세요'); return; }
-      const e = await act.save({ title: t, memo: memo.trim() || null, vis_chon: vis.max_chon, vis_side: vis.vis_side }); if (e) setErr(e); }}>{m.editing ? '수정 완료' : '추가'}</button>
-    {m.editing ? <button className="ghost danger" id="tdDel" style={{ width: '100%', marginTop: 10 }} onClick={() => act.del()}>삭제</button> : null}
+    <Fold id="tdWho" text={act.who(vis.max_chon, vis.vis_side)} />
+    {m.editing ? <button className="ghost danger" id="tdDel" style={{ width: '100%', marginTop: 14 }} onClick={() => act.del()}>삭제</button> : null}
+    <Foot errId="tdErr" err={err}>    <button className="primary" id="tdSave" onClick={async () => { const t = title.trim(); if (!t) { setErr('할 일을 입력해주세요'); return; }
+      const e = await act.save({ title: t, memo: memo.trim() || null, vis_chon: vis.max_chon, vis_side: vis.vis_side }); if (e) setErr(e); }}>{withVis(m.editing ? '수정 완료' : '추가', visTag(m.visEnv, vis))}</button></Foot>
   </>;
 }
 
@@ -297,25 +295,25 @@ function EventFormEdit({ m }) {
     <div className="row" style={{ marginTop: 4 }}><div><label>날짜</label><input id="evD" type="date" value={f.day} onChange={e => set({ day: e.target.value })} /></div>
       <div id="evTimeBox" className={f.allDay ? 'hidden' : undefined}><label>시간</label><input id="evTm" type="time" value={f.time} onChange={e => set({ time: e.target.value })} /></div></div>
     <label className="nrow" style={{ padding: '10px 0 0' }}><span className="ntx"><b style={{ fontSize: 'calc(14px*var(--fz,1))' }}>종일</b></span><input type="checkbox" className="sw" id="evAll" checked={f.allDay} onChange={e => set({ allDay: e.target.checked })} /></label>
-    <label>공개 범위 (누가 볼 수 있나요?)</label><VisPicker id="ev" env={m.visEnv} max={m.vis.max} side={m.vis.side} opt={{ self: true }} onChange={setVis} />
-    <p className="muted" id="evVisWho" style={{ margin: '6px 2px 0' }}>{act.visWho(vis.max_chon, vis.vis_side)}</p>
+    <label>누가 볼 수 있나요?</label><VisPicker id="ev" env={m.visEnv} max={m.vis.max} side={m.vis.side} opt={{ self: true }} onChange={setVis} />
+    <Fold id="evVisWho" text={act.visWho(vis.max_chon, vis.vis_side)} />
     <label>알림</label><select id="evR" value={f.remind} onChange={e => set({ remind: e.target.value })}>{m.reminds.map(([mm, t]) => <option key={String(mm)} value={mm ?? ''}>{t}</option>)}</select>
-    <p className="muted" id="evRHint" style={{ margin: '6px 2px 0' }}>{act.hint(f.remind, f.allDay, sc)}</p>
-    <label>알림 받을 사람</label><select id="evS" value={f.scope} onChange={e => set({ scope: e.target.value })}>{m.scopes.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
+    <Fold id="evRHint" text={act.hint(f.remind, f.allDay, sc)} />
+    <div className={f.remind === '' || f.remind == null ? 'hidden' : undefined}><label>알림 받을 사람</label><select id="evS" value={f.scope} onChange={e => set({ scope: e.target.value })}>{m.scopes.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
     <div id="evPeople" className={'picks' + (f.scope === 'people' ? '' : ' hidden')} style={{ marginTop: 8, maxHeight: '30dvh' }}>
       {m.people.map(p => <label key={p.phone} className="pick"><input type="checkbox" value={p.phone} checked={f.picked.includes(p.phone)}
         onChange={e => set({ picked: e.target.checked ? [...f.picked, p.phone] : f.picked.filter(x => x !== p.phone) })} />
         <Avatar uid={p.uid} url={p.url} name={p.avName} cls="av-m" /><span><b>{p.name}{p.me ? ' (나)' : ''}</b><small>{p.chon}</small></span><i className="ck" /></label>)}
     </div>
+    </div>
     <label>메모</label><textarea id="evM" maxLength={500} placeholder="병원 이름, 준비물 등" value={f.memo} onChange={e => set({ memo: e.target.value })} />
     {m.editing ? <label className="nrow" style={{ padding: '10px 0 0' }}><span className="ntx"><b style={{ fontSize: 'calc(14px*var(--fz,1))' }}>완료</b><small>접종·진료를 마쳤으면 켜주세요</small></span><input type="checkbox" className="sw" id="evDone" checked={f.done} onChange={e => set({ done: e.target.checked })} /></label> : null}
-    <div className="err" id="evErr">{err}</div>
-    <button className="primary" id="evSave" onClick={async () => {
+    {m.editing ? <button className="ghost danger" id="evDel" style={{ width: '100%', marginTop: 14 }} onClick={() => act.del()}>일정 삭제</button> : null}
+    <Foot errId="evErr" err={err}>    <button className="primary" id="evSave" onClick={async () => {
       const title = f.title.trim(); if (!title) { setErr('제목을 입력해주세요'); return; }
       if (sc.notify_scope === 'people' && !sc.notify_phones.length) { setErr('알림 받을 사람을 한 명 이상 골라주세요'); return; }
       const e = await act.save({ title, kind: f.kind, day: f.day, time: f.time, allDay: f.allDay, remind: f.remind, scope: sc, vis_chon: vis.max_chon, vis_side: vis.vis_side, memo: f.memo.trim() || null, done: f.done });
-      if (e) setErr(e); }}>{m.editing ? '수정 완료' : '저장'}</button>
-    {m.editing ? <button className="ghost danger" id="evDel" style={{ width: '100%', marginTop: 10 }} onClick={() => act.del()}>일정 삭제</button> : null}
+      if (e) setErr(e); }}>{withVis(m.editing ? '수정 완료' : '저장', visTag(m.visEnv, vis))}</button></Foot>
   </>;
 }
 
@@ -342,12 +340,12 @@ export function HealthAdd({ m }) {
       onChange={e => { const fs = [...e.target.files].map(f => ({ file: f, type: f.type === 'application/pdf' ? 'pdf' : 'image', name: f.name })); e.target.value = ''; setPend(a => [...a, ...fs]); }} />
     <label>메모</label><textarea id="hrM" maxLength={500} placeholder="병원·접종명·결과 등" value={memo} onChange={e => setMemo(e.target.value)} />
     <label>공개 범위</label><VisPicker id="hr" env={m.visEnv} max={m.vis.max} side={m.vis.side} opt={{ self: true }} onChange={setVis} />
-    <button className="primary" id="hrSave" style={{ marginTop: 12 }} disabled={!!busy} onClick={async () => {
+    <Foot><button className="primary" id="hrSave" disabled={!!busy} onClick={async () => {
       const t = title.trim(); if (!t) return act.toast('제목을 입력해주세요');
       setBusy('저장 중…');
       const ok = await act.save({ title: t, kind, date: date || null, memo: memo.trim() || null, vis_chon: vis.max_chon, vis_side: vis.vis_side, existing, pend },
         (i, n) => setBusy(i ? `서류 올리는 중… (${i}/${n})` : '저장 중…'));
-      if (!ok) setBusy(null); }}>{busy || (m.editing ? '저장' : '등록')}</button>
+      if (!ok) setBusy(null); }}>{busy || withVis(m.editing ? '저장' : '등록', visTag(m.visEnv, vis))}</button></Foot>
   </>;
 }
 

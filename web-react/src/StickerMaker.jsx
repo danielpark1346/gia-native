@@ -1,3 +1,4 @@
+import { Foot } from './Forms.jsx';
 import { useState, useEffect, useRef } from 'react';
 import { useActions } from './actions.js';
 import { STYLES, SUGGEST, MAX_PHRASES, MAX_LEN, addPhrases, phraseKey } from './stickerai.js';
@@ -41,6 +42,7 @@ function Setup({ m, busy, mk }) {
     if (needPay) { setLoad(true); const r = await act.pay(); setLoad(false); if (!r.ok) return r.cancel ? undefined : setErr(r.err); }
     const e = await act.begin({ subject: sub, who: who.trim(), photos: ph.map(p => p.url), style, phrases: l }); if (e) setErr(e);
   };
+  const payLine = mk.free ? null : <p className="mk-fine" id="mkPay">{needPay ? `28개 한 묶음 · 다시 그리기 ${mk.regen}번 포함. 캐릭터가 나온 뒤에는 취소해도 환불되지 않아요. 못 그리면 이용권을 돌려드려요.` : `${mk.gift ? '가입 선물 ' : ''}이용권 ${mk.credits}회가 있어요. 캐릭터가 나온 뒤에 그만두면 돌아오지 않아요.`}</p>;
   if (busy) return <div className="mk-wait"><b>🎨</b><p>사진을 보고 캐릭터 4개를 그리고 있어요</p><small>1~2분쯤 걸려요. 이 창은 닫아도 되지만 앱은 켜 두세요.</small></div>;
   return <>
     <h4 className="mk-h">1. 이름이나 호칭 <small>안 적어도 돼요</small></h4>
@@ -59,9 +61,9 @@ function Setup({ m, busy, mk }) {
     {list.length ? <div className="chips" id="mkList">{list.map(t => <button key={t} type="button" className="on" onClick={() => setList(a => a.filter(x => x !== t))}>{t} ✕</button>)}</div> : null}
     <div className="chips" id="mkSug">{SUGGEST[sub].filter(t => !list.some(x => phraseKey(x) === phraseKey(t))).map(t => <button key={t} type="button" onClick={() => add(t)}>＋ {t}</button>)}</div>
     <p className="muted" id="mkCnt">직접 고른 말 {list.length}개 · AI가 골라 주는 말 {MAX_PHRASES - list.length}개</p>
-    <div className="err" id="mkErr">{err}</div>
-    <button className="primary" id="mkGo" disabled={load || m.left < 1 || (needPay && mk.full)} onClick={go}>{m.left < 1 ? '오늘은 다 만들었어요 · 내일 다시' : needPay && mk.full ? '오늘은 마감됐어요 · 내일 다시' : needPay ? `${act.price()} 결제하고 28개 만들기` : '이모티콘 28개 만들기'}</button>
-    {mk.free ? null : <p className="mk-fine" id="mkPay">{needPay ? `한 번 결제하면 캐릭터를 골라 28개 한 묶음을 만들어요. 다시 그리기 ${mk.regen}번이 들어 있고, 캐릭터를 못 그리면 이용권을 돌려드려요. 캐릭터가 나온 뒤에는 취소해도 환불되지 않아요.` : `${mk.gift ? '가입 선물 ' : ''}이용권 ${mk.credits}회가 있어요. 결제 없이 만들 수 있어요. 캐릭터가 나온 뒤에 그만두면 이용권은 돌아오지 않아요.`}</p>}
+    {needPay ? null : payLine}
+    <Foot errId="mkErr" err={err} pin={!needPay}><button className="primary" id="mkGo" disabled={load || m.left < 1 || (needPay && mk.full)} onClick={go}>{m.left < 1 ? '오늘은 다 만들었어요 · 내일 다시' : needPay && mk.full ? '오늘은 마감됐어요 · 내일 다시' : needPay ? `${act.price()} 결제하고 28개 만들기` : '이모티콘 28개 만들기'}</button></Foot>
+    {needPay ? payLine : null}
   </>;
 }
 /* 캐릭터 고르기: 후보 4개(다시 보면 8개) 중 하나 → 그걸로 28개 */
@@ -74,10 +76,9 @@ function Pick({ mk }) {
     <h4 className="mk-h">마음에 드는 캐릭터를 골라 주세요</h4>
     <p className="muted" style={{ margin: '0 2px 10px' }}>고른 캐릭터로 이모티콘 28개를 그려요.</p>
     <div className="mk-cand" id="mkCand">{mk.cands.map((u, i) => <button key={i} type="button" data-c={i} aria-pressed={sel === i} className={sel === i ? 'on' : ''} disabled={wait} onClick={() => { setSel(i); setErr(''); }}><img src={u} alt={`캐릭터 ${i + 1}`} /></button>)}</div>
-    <div className="err" id="mkErr">{err}</div>
-    <button className="primary" id="mkPick" disabled={wait || sel < 0} onClick={async () => { setErr(''); const e = await act.pick(mk.cands[sel]); if (e) setErr(e); }}>{mk.wait === 'pick' ? '시작하는 중…' : sel < 0 ? '캐릭터를 골라 주세요' : '이 캐릭터로 28개 만들기'}</button>
     {more ? <button className="ghost" id="mkMore" style={{ width: '100%', marginTop: 8 }} disabled={wait} onClick={async () => { setErr(''); const e = await act.again(); if (e) setErr(e); }}>{mk.wait === 'again' ? '4개 더 그리는 중… 1~2분쯤 걸려요' : '4개 더 보기 (한 번만)'}</button> : null}
     <button className="ghost" id="mkDrop" style={{ width: '100%', marginTop: 8 }} disabled={wait} onClick={() => act.discard()}>그만두기</button>
+    <Foot errId="mkErr" err={err}><button className="primary" id="mkPick" disabled={wait || sel < 0} onClick={async () => { setErr(''); const e = await act.pick(mk.cands[sel]); if (e) setErr(e); }}>{mk.wait === 'pick' ? '시작하는 중…' : sel < 0 ? '캐릭터를 골라 주세요' : '이 캐릭터로 28개 만들기'}</button></Foot>
   </>;
 }
 function Result({ mk, homes }) {
@@ -100,8 +101,7 @@ function Result({ mk, homes }) {
     {fail && !left ? <button className="ghost" id="mkRetry" style={{ width: '100%', marginTop: 8 }} onClick={() => act.retry()}>못 그린 {fail}개 다시 그리기</button> : null}
     <label>묶음 이름</label><input id="mkName" value={name} maxLength={20} onChange={e => setName(e.target.value)} />
     {homes.length ? <><label>어느 가족 묶음으로 할까요?</label><div className="chips" id="mkHome">{homes.map(h => <button key={h.id} type="button" data-h={h.id} className={home === h.id ? 'on' : ''} onClick={() => { setHome(h.id); setErr(''); }}>{h.name}</button>)}</div></> : null}
-    <div className="err" id="mkErr">{err || mk.err}</div>
-    <button className="primary" id="mkSave" disabled={!!busy || !use || !!left} onClick={save}>{busy || (left ? '다 그려지면 저장할 수 있어요' : `이모티콘 ${use}개 저장하고 가족과 쓰기`)}</button>
     {left ? null : <button className="ghost" id="mkDrop" style={{ width: '100%', marginTop: 8 }} disabled={!!busy} onClick={() => act.discard()}>저장하지 않고 그만두기</button>}
+    <Foot errId="mkErr" err={err || mk.err}><button className="primary" id="mkSave" disabled={!!busy || !use || !!left} onClick={save}>{busy || (left ? '다 그려지면 저장할 수 있어요' : `이모티콘 ${use}개 저장하고 가족과 쓰기`)}</button></Foot>
   </>;
 }
