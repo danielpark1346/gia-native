@@ -15,7 +15,7 @@ export function StickerMaker({ m }) {
 function Setup({ m, busy }) {
   const act = useActions();
   const [sub, setSub] = useState('adult'), [who, setWho] = useState(''), [ph, setPh] = useState([]), [style, setStyle] = useState('cute'), [list, setList] = useState([]), [inp, setInp] = useState('');
-  const [ok, setOk] = useState(false), [err, setErr] = useState(''), [load, setLoad] = useState(false);
+  const [err, setErr] = useState(''), [load, setLoad] = useState(false);
   const child = sub === 'child', styles = STYLES.filter(s => !(child && s[0] === 'real'));
   const pick = async e => { const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return; setErr(''); setLoad(true);
     const r = await act.photos(fs.slice(0, 5 - ph.length)); setLoad(false); if (r.bad) setErr(`열 수 없는 사진 ${r.bad}장은 뺐어요.`); else if (fs.length > 5 - ph.length) setErr('사진은 5장까지 넣을 수 있어요.'); setPh(x => [...x, ...r.list].slice(0, 5)); };
@@ -23,15 +23,14 @@ function Setup({ m, busy }) {
   const go = async () => {
     let l = list; if (inp.trim()) { const r = addPhrases(list, inp); if (r.err) return setErr(r.err); l = r.list; setList(l); setInp(''); }
     if (ph.length < 3) return setErr('같은 사람 사진을 3장 이상 골라 주세요.');
-    if (!ok) return setErr('아래 동의에 체크해 주세요.');
     setErr(''); const e = await act.begin({ subject: sub, who: who.trim(), photos: ph.map(p => p.url), style, phrases: l }); if (e) setErr(e);
   };
   if (busy) return <div className="mk-wait"><b>🎨</b><p>사진을 보고 캐릭터를 그리고 있어요</p><small>1~2분쯤 걸려요. 이 창은 닫아도 되지만 앱은 켜 두세요.</small></div>;
   return <>
-    <h4 className="mk-h">1. 누구 이모티콘이에요?</h4>
-    <div className="chips mk-seg"><button type="button" id="mkAdult" className={child ? '' : 'on'} onClick={() => setSub('adult')}>어른 (14세 이상)</button>
-      <button type="button" id="mkChild" disabled={!m.allowChild} className={child ? 'on' : ''} onClick={() => { setSub('child'); if (style === 'real') setStyle('cute'); }}>아이{m.allowChild ? '' : ' · 준비 중'}</button></div>
-    <input id="mkWho" value={who} maxLength={14} placeholder="이름이나 호칭 (예: 할머니)" onChange={e => setWho(e.target.value)} />
+    <h4 className="mk-h">1. 이름이나 호칭 <small>안 적어도 돼요</small></h4>
+    {m.allowChild ? <div className="chips mk-seg"><button type="button" id="mkAdult" className={child ? '' : 'on'} onClick={() => setSub('adult')}>어른 (14세 이상)</button>
+      <button type="button" id="mkChild" className={child ? 'on' : ''} onClick={() => { setSub('child'); if (style === 'real') setStyle('cute'); }}>아이</button></div> : null}
+    <input id="mkWho" value={who} maxLength={14} placeholder="예: 할머니" onChange={e => setWho(e.target.value)} />
     <h4 className="mk-h">2. 같은 사람 사진 3~5장 <small>{ph.length}/5</small></h4>
     <div className="mk-ph" id="mkPh">{ph.map((p, i) => <div key={p.id}><img src={p.url} alt="" /><button type="button" aria-label="빼기" onClick={() => setPh(a => a.filter((_, j) => j !== i))}>✕</button></div>)}
       {ph.length < 5 ? <label className="mk-add">{load ? '…' : '＋'}<input id="mkFiles" type="file" accept="image/*" multiple hidden onChange={pick} /></label> : null}</div>
@@ -44,10 +43,9 @@ function Setup({ m, busy }) {
     {list.length ? <div className="chips" id="mkList">{list.map(t => <button key={t} type="button" className="on" onClick={() => setList(a => a.filter(x => x !== t))}>{t} ✕</button>)}</div> : null}
     <div className="chips" id="mkSug">{SUGGEST[sub].filter(t => !list.some(x => phraseKey(x) === phraseKey(t))).map(t => <button key={t} type="button" onClick={() => add(t)}>＋ {t}</button>)}</div>
     <p className="muted" id="mkCnt">직접 고른 말 {list.length}개 · AI가 골라 주는 말 {MAX_PHRASES - list.length}개</p>
-    <label className="mk-ok"><input type="checkbox" id="mkOk" checked={ok} onChange={e => setOk(e.target.checked)} />
-      <span>{child ? '제가 이 아이의 보호자이고, 사진 사용에 동의해요.' : '사진 속 사람은 14세 이상이고, 본인의 허락을 받았어요.'} 사진은 그림을 그리는 데만 쓰려고 OpenAI(미국)로 보내요. Gia에는 저장하지 않아요.{child ? '' : ' OpenAI에는 안전 점검용으로 최대 30일 남을 수 있어요.'}</span></label>
     <div className="err" id="mkErr">{err}</div>
     <button className="primary" id="mkGo" disabled={load || m.left < 1} onClick={go}>{m.left < 1 ? '오늘은 다 만들었어요 · 내일 다시' : '이모티콘 28개 만들기'}</button>
+    <p className="mk-fine" id="mkFine">{child ? '보호자 동의 사진만' : '허락받은 14세 이상 사진만'} · 사진은 OpenAI(미국)로 보내요 · <a href="https://giafamilysns.com/privacy.html" target="_blank" rel="noopener">자세히</a></p>
   </>;
 }
 function Result({ mk }) {
