@@ -2,6 +2,11 @@
 import { Avatar } from './Feed.jsx';
 
 /* ----- 방 아바타 ----- */
+// 다른 가족 대화방의 그림 (사진 하나 또는 글자)
+export function RoomBadge({ b }) {
+  return b.img ? <img className="xsp-badge" style={{ objectFit: 'cover' }} src={b.img} alt="" />
+    : <span className={'xsp-badge' + (b.grp ? ' grp' : '')} style={b.grp ? { fontSize: 'calc(22px*var(--fz,1))' } : undefined}>{b.text}</span>;
+}
 export function RoomAvatar({ a }) {
   if (a.dm) return (
     <span className="av-w">{a.dm.uid ? <Avatar uid={a.dm.uid} url={a.dm.url} name={a.dm.name} cls={a.dm.cls || 'av-m'} /> : null}{a.dm.online ? <i className="ondot" /> : null}</span>

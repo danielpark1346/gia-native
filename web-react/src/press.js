@@ -6,11 +6,19 @@ export function usePress(onLong, onTap) {
   const clear = () => clearTimeout(st.current.t);
   return {
     onPointerDown: e => { const s = st.current, el = e.currentTarget; s.fired = false; s.sx = e.clientX; s.sy = e.clientY;
-      clear(); s.t = setTimeout(() => { s.fired = true; navigator.vibrate?.(15); onLong(el, e); }, 520); },
+      clear(); s.t = setTimeout(() => { s.fired = true; navigator.vibrate?.(15); noSelect(); onLong(el, e); }, 520); },
     onPointerMove: e => { const s = st.current; if (Math.abs(e.clientX - s.sx) + Math.abs(e.clientY - s.sy) > 10) clear(); },
     onPointerUp: clear, onPointerCancel: clear, onPointerLeave: clear,
     onClickCapture: e => { const s = st.current; if (s.fired) { e.preventDefault(); e.stopPropagation(); s.fired = false; return; } onTap && onTap(e.currentTarget, e); },
   };
+}
+
+// 길게 눌러 창이 뜬 순간부터 손을 뗄 때까지는 글자가 선택되지 않게 (손가락 밑에 새로 뜬 창의 글자가 파랗게 잡히던 문제)
+function noSelect() {
+  const b = document.body, evs = ['pointerup', 'pointercancel', 'touchend', 'touchcancel']; let tm = 0;
+  const off = () => { clearTimeout(tm); evs.forEach(x => window.removeEventListener(x, end, true)); setTimeout(() => b.classList.remove('nosel'), 350); }, end = e => { if (e.type === 'pointercancel') return; off(); };
+  b.classList.add('nosel'); try { getSelection().removeAllRanges(); } catch (_) {}
+  evs.forEach(x => window.addEventListener(x, end, true)); tm = setTimeout(off, 4000);
 }
 
 // 말풍선 줄을 옆으로 밀어서 답장 (46px 이상 밀면 답장, 최대 72px까지 따라옴)

@@ -68,26 +68,25 @@ function presetRoomLeave(fam, room) {
   const q = room === 'family' ? sb.rpc('family_room_leave') : sb.rpc('side_room_set', { p_room: room, p_out: true });
   return q.setHeader('x-family-id', fam);
 }
-/* 다른 스페이스의 대화방을 길게 누름: 1:1은 내 목록에서 지우기, 단체방은 나가기 (그 스페이스로 옮겨 가지 않고 바로) */
-async function xRoomMenu(fam, room, space, name) {
-  const nm = name || '대화방', sp = space ? `${space}네 ` : '';
-  if (room.startsWith('dm:')) {
-    if (!confirm(`${sp}'${nm}' 대화를 삭제할까요?\n내 목록에서 사라지고, 상대방에게는 그대로 남아요.`)) return;
-    const { error } = await sb.rpc('clear_chat', { p_room: room }).setHeader('x-family-id', fam); if (error) return toast(error.message);
-    toast('대화를 삭제했어요');
-  } else if (room.startsWith('r:')) {
-    if (!confirm(`${sp}'${nm}' 단체방에서 나갈까요?`)) return;
-    const { error } = await DB.rpc.leaveRoom({ p_room: room }); if (error) return toast(error.message);
-    toast('단체방에서 나왔어요');
-  } else {
-    if (!confirm(`${sp}'${nm}'에서 나갈까요?\n메시지와 알림을 받지 않게 돼요. 다시 들어오려면 방에 있는 가족이 초대해줘야 해요.`)) return;
-    const { error } = await presetRoomLeave(fam, room); if (error) return toast(error.message);
-    toast('대화방에서 나왔어요');
-  }
-  if (fam === homeFam() && HOMEB) { if (room.startsWith('dm:')) HOMEB.cleared[room] = new Date().toISOString(); else delete HOMEB.rooms[room]; }
-  S.overview = (S.overview || []).filter(o => !(o.family_id === fam && o.room === room));
-  const ib = $('#inbox'); if (ib) ib._sig = null; renderInbox();
-  try { await loadOverview(); if (!VFAM) loadHomeBundle(); renderInbox(); } catch (_) {}
+/* 다른 스페이스의 대화방을 길게 누름: 우리 가족 방과 똑같이 '대화방 정보' 창이 뜨고, 거기서 지우기·삭제·나가기 (그 스페이스로 옮겨 가지 않음) */
+function xRoomMenu(r) {
+  const { fam, room, space } = r, dm = room.startsWith('dm:'), grp = room.startsWith('r:'), preset = !dm && !grp, sp = space ? `${space}네` : '', nm = r.name || '대화방', me = S.me;
+  const gone = async msg => {   // 목록에서 빼고 새로 받기
+    if (fam === homeFam() && HOMEB) { if (dm) HOMEB.cleared[room] = new Date().toISOString(); else delete HOMEB.rooms[room]; }
+    S.overview = (S.overview || []).filter(o => !(o.family_id === fam && o.room === room)); closeModal(); toast(msg);
+    const ib = $('#inbox'); if (ib) ib._sig = null; renderInbox();
+    try { await loadOverview(); if (!VFAM) loadHomeBundle(); renderInbox(); } catch (_) {} };
+  const clear = async msg => { const { error } = await sb.rpc('clear_chat', { p_room: room }).setHeader('x-family-id', fam); if (error) return toast(error.message);
+    if (dm) return gone(msg); if (fam === homeFam() && HOMEB) HOMEB.cleared[room] = new Date().toISOString(); closeModal(); toast(msg); try { await loadOverview(); renderInbox(); } catch (_) {} };
+  const av = r.avatar && r.avatar.dm;
+  return openReactSheet('roomInfo', { key: fam + room + Date.now(), avatar: r.avatar || null, badge: r.badge || { text: nm.slice(0, 1) }, title: nm, sub: [dm ? '1:1 메시지' : grp ? '단체방' : '가족 대화방', sp].filter(Boolean).join(' · '),
+    canName: false, preset, roomName: '', defName: nm, members: dm && me ? [{ uid: (av && av.uid) || 'x', name: nm, url: (av && av.url) || (r.badge && r.badge.img) || '' }, { ...personM(MY_UID || me.user_id), uid: MY_UID || me.user_id, me: true }] : [],
+    canAdd: false, canDelete: dm, canLeave: !dm, notes: { leaveRejoin: preset } }, {
+    profile: null,
+    clear: () => { if (confirm('이 대화방의 지금까지 기록을 내 화면에서 지울까요?\n다른 사람에게는 그대로 보여요.')) clear('대화 기록을 지웠어요'); },
+    del: () => { if (confirm('이 대화를 삭제할까요?\n내 목록에서 사라지고, 상대방에게는 그대로 남아요.')) clear('대화를 삭제했어요'); },
+    leave: async () => { if (!confirm(preset ? `'${nm}'에서 나갈까요?\n메시지와 알림을 받지 않게 돼요. 다시 들어오려면 방에 있는 가족이 초대해줘야 해요.` : '이 단체방에서 나갈까요?')) return;
+      const { error } = grp ? await DB.rpc.leaveRoom({ p_room: room }) : await presetRoomLeave(fam, room); if (error) return toast(error.message); gone('대화방에서 나왔어요'); } });
 }
 async function openXRoom(fam, room, space) {
   const inv = (S.roomInv || []).find(x => x.family_id === fam && x.room === room); if (inv) return answerRoomInvite(inv);   /* 아직 수락 안 한 초대 */
@@ -626,7 +625,7 @@ const chatActions = { loadOlder: () => loadOlderChat(), jumpLoad: id => jumpLoad
   openRoom: room => openRoom(room),
   openXRoom: (fam, room, space) => openXRoom(fam, room, space),
   roomInfo: room => openRoomInfo(room),
-  xRoomMenu: (fam, room, space, name) => xRoomMenu(fam, room, space, name) };
+  xRoomMenu: r => xRoomMenu(r) };
 // (← 02-ui.js)
 function renderChatInput() {   // 채팅 입력창 (Shell.jsx ChatInput)
   let pend = 0; try { pend = pendImgs.length + pendStk.length; } catch (_) { return; }

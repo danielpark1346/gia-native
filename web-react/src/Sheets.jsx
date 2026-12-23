@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useActions } from './actions.js';
 import { Avatar } from './Feed.jsx';
 import { RoomAvatar } from './chatShared.jsx';
+import { RoomBadge } from './chatShared.jsx';
 
 // 자주 쓰는 바텀시트: 게시물 메뉴, 좋아요 목록, 메시지 메뉴·수정, 대화방 정보
 const Close = ({ label = '✕' }) => { const act = useActions(); return <button data-close="" onClick={() => act.close()}>{label}</button>; };
@@ -93,15 +94,15 @@ export function RoomInfo({ m }) {
   return (
     <>
       <div className="sheet-h"><h3>대화방 정보</h3><Close /></div>
-      <div className="rinfo"><RoomAvatar a={m.avatar} /><div><b>{m.title}</b><small>{m.sub}</small></div></div>
+      <div className="rinfo">{m.avatar ? <RoomAvatar a={m.avatar} /> : <RoomBadge b={m.badge} />}<div><b>{m.title}</b><small>{m.sub}</small></div></div>
       {m.canName ? <>
         <label>방 이름</label>
         <div className="row"><input id="riName" maxLength={30} value={name} placeholder={m.defName} onChange={e => setName(e.target.value)} /><button className="ghost" id="riNameOk" style={{ flex: '0 0 auto' }} onClick={() => act.rename(name)}>변경</button></div>
         {m.preset ? <p className="muted" style={{ fontSize: 'calc(12px*var(--fz,1))', margin: '4px 2px 0' }}>엄마·아빠만 바꿀 수 있고, 가족 모두에게 적용돼요. 비우면 기본 이름으로 돌아가요.</p> : null}
       </> : null}
-      <div className="slab">참여자 {m.members.length}</div>
+      {m.members.length ? <div className="slab">참여자 {m.members.length}</div> : null}
       {m.members.map(p => (
-        <PersonRow key={p.uid} p={p} onClick={e => { if (e.target.closest('[data-kick]')) return; act.profile(p.uid); }}>
+        <PersonRow key={p.uid} p={p} onClick={e => { if (e.target.closest('[data-kick]')) return; if (act.profile) act.profile(p.uid); }}>
           {p.me ? '나' : p.online ? <span className="onl" style={{ fontSize: 'calc(12px*var(--fz,1))' }}>● </span> : null}
           {p.kick ? <button className="ghost sm danger" data-kick={p.phone} onClick={e => { e.stopPropagation(); act.kick(p.phone); }}>내보내기</button> : null}
         </PersonRow>))}

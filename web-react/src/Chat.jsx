@@ -9,7 +9,7 @@ import { usePress, useSwipeReply } from './press.js';
 // 채팅 화면(대화방 목록 + 대화방 안). 탭·두 번 탭·길게 누르기·밀어서 답장까지 React에서 처리하고,
 // 실제 동작(메뉴 열기·반응·사진 보기 등)은 기존 앱 함수를 actions로 받아 호출함.
 
-import { RoomAvatar, chatBottom } from './chatShared.jsx';
+import { RoomAvatar, RoomBadge, chatBottom } from './chatShared.jsx';
 export { RoomAvatar, chatBottom };
 
 /* ----- 링크가 섞인 글 ----- */
@@ -201,12 +201,10 @@ export function ChatRoom({ model }) {
 /* ----- 대화방 목록 ----- */
 function InboxRowView({ r }) {
   const act = useActions();
-  const press = usePress(() => { if (r.req) return; if (r.fam) act.xRoomMenu(r.fam, r.room, r.space, r.name); else act.roomInfo(r.room); }, () => { if (r.fam) act.openXRoom(r.fam, r.room, r.space); else act.openRoom(r.room); });
+  const press = usePress(() => { if (r.req) return; if (r.fam) act.xRoomMenu(r); else act.roomInfo(r.room); }, () => { if (r.fam) act.openXRoom(r.fam, r.room, r.space); else act.openRoom(r.room); });
   return (
     <button className={'irow ' + (r.xspace ? 'xspace ' : '') + (r.unread ? 'unread' : '')} data-room={r.room} {...(r.fam ? { 'data-fam': r.fam, 'data-space': r.space } : {})} {...press}>
-      {r.avatar ? <RoomAvatar a={r.avatar} /> : r.badge.img
-        ? <img className="xsp-badge" style={{ objectFit: 'cover' }} src={r.badge.img} alt="" />
-        : <span className={'xsp-badge' + (r.badge.grp ? ' grp' : '')} style={r.badge.grp ? { fontSize: 'calc(22px*var(--fz,1))' } : undefined}>{r.badge.text}</span>}
+      {r.avatar ? <RoomAvatar a={r.avatar} /> : <RoomBadge b={r.badge} />}
       <span className="itx">
         <b>{r.name}{r.cnt ? <> <i className="cnt-s">{r.cnt}</i></> : null}{r.tag ? <> <i className={'xsp-tag ' + r.tag.gc}>{r.tag.text}</i></> : null}</b>
         <small>{r.preview}{r.ago ? ` · ${r.ago}` : ''}</small>
