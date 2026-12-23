@@ -646,7 +646,7 @@ function renderChatBars() {
       text: '허용하면 대화하고 사진·영상을 볼 수 있어요. 거절해도 상대에게 알리지 않아요.' };
     else if (wait.length) req = { mode: 'sent', text: grp ? `${wait.map(ph => personByPhone(ph)?.nickname || '가족').slice(0, 3).join(', ')}${wait.length > 3 ? ` 외 ${wait.length - 3}명` : ''}님이 허용하면 들어와요` : '상대가 허용하면 대화가 시작돼요' };
   } } catch (_) {}
-  GiaReact.live($('#chatBarsSlot'), 'chatBars', { get: () => ({ key: 'cb', req, typing, reply, pend, stk: { open: RF.stkOpen, cur: S.stkPack || LS.get('gia_stk_pack', ''), canAdd: !isFriendMe() && !isGod(), packs: RF.stkReady ? stkPacks() : null } }) }, {
+  GiaReact.live($('#chatBarsSlot'), 'chatBars', { get: () => ({ key: 'cb', req, typing, reply, pend, stk: { open: RF.stkOpen, cur: S.stkPack || LS.get('gia_stk_pack', ''), canAdd: !isGod() && (!isFriendMe() || (S.spaces || []).some(x => x.is_parent || (x.chon ?? 99) < 99)), packs: RF.stkReady ? stkPacks() : null } }) }, {
     stkTab: id => { S.stkPack = id; LS.set('gia_stk_pack', id); renderChatBars(); }, stkAdd: () => openStickerMaker(), stkEdit: id => openStickerPack(id),
     cancel: () => clearReply(), reqAnswer: ok => answerRequest(S.room, ok),
     remove: i => { const f = pendImgs[i]; if (f && f._u) URL.revokeObjectURL(f._u); pendImgs.splice(i, 1); renderPendBar(); },
