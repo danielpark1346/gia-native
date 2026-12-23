@@ -215,7 +215,7 @@ function logModalR(l, edit, k, K, defStart) {
 // 이 집이 최근에 쓴 수유 기록으로 "120 먹었어"(무엇을?) 같은 말을 읽음: 최근 12번이 모두 분유면 분유, 섞여 있으면 되물음
 function voiceOpts() {
   const fs = (S.feeds || []).slice(0, 12), bot = [...new Set(fs.filter(l => l.kind === 'formula' || l.kind === 'pumped').map(l => l.kind))], all = [...new Set(fs.map(l => l.kind))];
-  return { now: Date.now(), foods: [...SOLID_FOODS, ...LS.get('gia_solid_recent', [])], bottle: bot.length === 1 ? bot[0] : null, bottleMixed: bot.length > 1, feed: all.length === 1 ? all[0] : null, solidUnit: LS.get('gia_solid_unit', 'ml'),
+  return { now: Date.now(), foods: [...SOLID_FOODS, ...LS.get('gia_solid_recent', [])], bottle: bot.length === 1 ? bot[0] : null, bottleMixed: bot.length > 1, feed: all.length === 1 ? all[0] : null, solidUnit: LS.get('gia_solid_unit', 'ml'), sleeping: !!SL.start,
     babies: (S.babies || []).map(b => ({ id: b.id, names: [b.baby_name, b.baby_first] })).concat(S.babies && S.babies.length ? [] : [{ id: null, names: [S.fam.baby_name, S.fam.baby_first] }]) };
 }
 function voiceParse(text) { return GiaReact.voice.parseVoice(text, voiceOpts()); }
@@ -243,7 +243,7 @@ async function voiceSave(text) {
   const rows = []; let growth = null, slStart = null, slEnd = null;
   for (const it of r.items) {
     if (it.type === 'growth') { growth = it; continue; }
-    if (it.type === 'sleepStart') { if (SL.start) return '수면 타이머가 이미 켜져 있어요. 깼으면 "방금 깼어"라고 말해 주세요.'; slStart = it; continue; }
+    if (it.type === 'sleepStart') { if (SL.start && !slEnd) return '수면 타이머가 이미 켜져 있어요. 깼으면 "방금 깼어"라고 말해 주세요.'; slStart = it; continue; }   // "깨서 … 다시 잤어": 끝내고 새로 시작
     if (it.type === 'sleepEnd') {
       if (!SL.start) return '수면 타이머가 꺼져 있어요. "2시간 잤어"처럼 얼마나 잤는지 말해 주세요.';
       if (SL.fam && SL.fam !== ACTIVE_FAM) return '이 수면 타이머는 다른 스페이스에서 시작했어요.';

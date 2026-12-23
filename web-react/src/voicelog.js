@@ -52,6 +52,8 @@ const F = {
   sleepHow: '얼마나 잤는지 같이 말해 주세요. 예: 2시간 잤어, 1시부터 3시까지 잤어, 지금 잠들었어',
   sleepFrom: '언제부터 잤는지 같이 말해 주세요. 예: 1시부터 3시까지 잤어',
   sleepLen: '수면 시간을 다시 확인해 주세요.',
+  noTimer: '수면 타이머가 꺼져 있어요. "2시간 잤어"처럼 얼마나 잤는지 말해 주세요.',
+  timerOn: '수면 타이머가 이미 켜져 있어요. 깼으면 "방금 깼어"라고 말해 주세요.',
   wakeCount: '몇 번 깼는지는 메모로 남겨 주세요. 예: 메모 밤에 두 번 깼어',
   temp: '체온을 다시 확인해 주세요. 예: 체온 37.5도',
   tempNum: '체온 숫자를 같이 말해 주세요. 예: 체온 37.5도',
@@ -325,7 +327,7 @@ const KIND_RX = [
   ['solid', /이유식|유아식|미음|퓨레|간식|떡뻥|과자|반찬|(?:아침|점심|저녁)밥|(?:^|[^가-힣])죽(?=\s|을|도|이|$)|밥\s*(?:을\s*)?(?:먹|줬)/],
   ['breast', /모유(?!\s*(?:저장|팩))|직수|젖(?=\s|을|이\s|도|만|먹|물|$)|쭈쭈|찌찌|왼쪽|오른쪽|양쪽|한쪽|좌우/],
   ['feed', /수유(?!등|쿠션|복|실|텀|브라|패드|시트|의자|\s*(?:간격|텀))|맘마|젖병(?!\s*(?:소독|세척|솔|꼭지|건조))/],
-  ['sleep', /낮잠|밤잠|통잠|잠(?!깐|시|자리|옷|바|투정|꼬대|버릇|결|귀)|잤|재웠|재움|재우|수면(?!\s*교육)|취침|기상(?!청|예보|캐스터)|깼|깸|깨웠|깨어났|일어났|일어남|잔다|꿈나라|눈\s*떴|(?:^|[^가-힣])(?:자고|자서|자요|자네|자는|자다가|잘\s*자)|(?:지금|이제|막|방금|아직|벌써|코)\s*자(?=\s|$)/],
+  ['sleep', /낮잠|밤잠|통잠|잠(?!깐|시|자리|옷|바|투정|꼬대|버릇|결|귀)|잤|재웠|재움|재우|수면(?!\s*교육)|취침|기상(?!청|예보|캐스터)|깼|깸|깨웠|깨어났|일어났|일어남|일어나서|일어나자마자|깨어나서|깨자마자|잔다|꿈나라|눈\s*떴|(?:^|[^가-힣])깨서|(?:^|[^가-힣])(?:자고|자서|자요|자네|자는|자다가|잘\s*자)|(?:지금|이제|막|방금|아직|벌써|코)\s*자(?=\s|$)/],
   ['bath', /목욕(?!물|탕|통|용품|의자|가운|타월|장난감)|씻겼|씻었|씻김|씻기|샤워/],
 ];
 const ONE_CHAR_FOOD = x => new RegExp(`(?:^|[^가-힣])${x}(?=\\s|을|를|도|이|가|은|는|랑|하고|과|와|만|$)`);
@@ -475,20 +477,24 @@ function parseOne(kind, s, T, C) {
       const wake = WAKE_RX.test(s2), again = s2.search(/잠들|재웠|다시\s*(?:잤|자|잠|재)|또\s*(?:잤|자|잠|재)/);
       if (wake && again >= 0 && s2.search(WAKE_RX) < again) return fail(F.one);   // "3시에 깼다가 4시에 다시 잠들었어"는 두 가지 일
       const going = /자고\s*있|자는\s*중|자는중|째\s*자|자요|자네|잔다|아직\s*자|코\s*자|새근/.test(s2);
-      const fell = going || /잠들|자기\s*시작|재웠|재움|꿈나라|잠\s*시작|취침|잠에\s*(?:들|빠)|곯아|뻗었|(?:^|[^가-힣])자(?=\s|$)/.test(s2), slept = /잤|자서|자고|자다가|낮잠|밤잠|통잠|잠/.test(s2);
+      const fell = going || /잠들|자기\s*시작|재웠|재움|꿈나라|잠\s*시작|취침|잠에\s*(?:들|빠)|곯아|뻗었|(?:다시|또)\s*(?:잤|자(?=\s|요|$)|잠)|(?:^|[^가-힣])자(?=\s|$)/.test(s2), slept = /잤|자서|자고|자다가|낮잠|밤잠|통잠|잠/.test(s2);
       const d = takeDur(s2); if (d.many) return fail(F.one);
+      if (C.sleeping === true) {   // 수면 타이머가 켜져 있으면: 깼다는 말은 타이머를 끝내고(시작 시각은 타이머가 앎), 따로 잰 수면 기록은 겹치므로 되물음
+        if (wake) return { type: 'sleepEnd', kind: 'sleep', icon: ICON.sleep, start: T.since ? now : T.t != null && T.t2 != null ? T.t2 : T.until ? T.t2 : T.t ?? now, label: '수면 끝' };
+        if (d.dur != null || T.t2 != null) return fail(F.timerOn);
+      }
       const len = (a, b) => (b - a > 16 * HOUR ? fail(F.sleepLen) : mk({ start: a, end: b }, `수면 ${hm((b - a) / MIN)}`));
       if (T.t != null && T.t2 != null) return len(T.t, T.t2);
       if (d.dur != null && d.dur > 16 * 60) return fail(F.sleepLen);
       if (T.until && T.t2 != null) return d.dur != null ? len(T.t2 - d.dur * MIN, T.t2) : fail(F.sleepFrom);
       if (d.dur != null) {
-        if ((d.ongoing || going) && !wake) return { type: 'sleepStart', kind: 'sleep', icon: ICON.sleep, start: (T.t ?? now) - (T.t != null ? 0 : d.dur * MIN), label: '수면 타이머 시작' };
+        if ((d.ongoing || going) && !wake) return C.sleeping === true ? fail(F.timerOn) : { type: 'sleepStart', kind: 'sleep', icon: ICON.sleep, start: (T.t ?? now) - (T.t != null ? 0 : d.dur * MIN), label: '수면 타이머 시작' };
         if (wake && T.t != null) return len(T.t - d.dur * MIN, T.t);
         if (T.t != null) return len(T.t, T.t + d.dur * MIN);
         return len(now - d.dur * MIN, now);
       }
-      if (wake) { if (T.since && T.t != null) return len(T.t, now); return { type: 'sleepEnd', kind: 'sleep', icon: ICON.sleep, start: T.t ?? now, label: '수면 끝' }; }
-      if (fell || ((T.t != null || T.nowWord) && slept)) { const st = T.t ?? now; if (st > lim) return fail(F.notYet); return { type: 'sleepStart', kind: 'sleep', icon: ICON.sleep, start: st, label: '수면 타이머 시작' }; }
+      if (wake) { if (T.since && T.t != null) return len(T.t, now); if (C.sleeping === false) return fail(F.noTimer); return { type: 'sleepEnd', kind: 'sleep', icon: ICON.sleep, start: T.t ?? now, label: '수면 끝' }; }
+      if (fell || ((T.t != null || T.nowWord) && slept)) { const st = T.t ?? now; if (st > lim) return fail(F.notYet); if (C.sleeping === true) return fail(F.timerOn); return { type: 'sleepStart', kind: 'sleep', icon: ICON.sleep, start: st, label: '수면 타이머 시작' }; }
     }
     return fail(F.sleepHow);
   }
@@ -507,7 +513,10 @@ function parseOne(kind, s, T, C) {
   if (/\d\s*(?:온스|oz)/.test(s)) return fail(F.ml);
   if (kind !== 'solid' && TOTAL_RX.test(s)) return fail(F.total);
   const d = takeDur(s); if (d.many) return fail(F.one);
-  const am = eaten(d.rest); if (am.ask) return fail(am.ask);
+  let am = eaten(d.rest);
+  if (kind === 'pump') { const sd = [...d.rest.matchAll(/(왼쪽|오른쪽)\s*(?:에서|은|는|이)?\s*(\d+(?:\.\d+)?)(?:\s*ml)?/g)];   // "유축 왼쪽 60 오른쪽 80" → 140
+    if (sd.length === 2 && sd[0][1] !== sd[1][1] && amounts(d.rest).length === 2) am = { n: +sd[0][2] + +sd[1][2], unit: '', calc: `${sd[0][1]} ${sd[0][2]} + ${sd[1][1]} ${sd[1][2]}` }; }
+  if (am.ask) return fail(am.ask);
   const hasEat = amounts(d.rest).some(x => ['eat', 'add', 'left'].includes(x.role));
   const vomit = /토했|토함|토를|게웠|게워|분수토/.test(s) ? '토함' : null;
   if (kind === 'solid') {
@@ -547,7 +556,7 @@ const HORT_RX = /(?:^|[^가-힣])(?:먹|하|자|가|갈|씻|재우|먹이|주)�
 const STOP_RX = /샀|사\s*왔|사왔|사\s*놨|주문|구매|결제|배송|도착했|떨어졌|다\s*썼|소독|세척|씻어\s*놨|받아\s*왔|받았|타\s*왔|처방|만들었|만들어|끓였|데웠|녹였|얼렸|해동|보관|쏟았|엎질|흘렸|챙겼|골랐|검색|알아봤|추천|광고|리뷰|후기|필요|사야/;
 const EVT_RX = /먹(?:었|였|임|음)|마셨|줬(?!는데)|쌌|쌈|갈았|갈아\s*줬|눴|잤|깼|발랐|넣었|쟀|재웠|물렸|씻겼|목욕|응가했|쉬했/;
 const TIME_TAIL = new RegExp(`(?:(?:그저께|그제|엊그제|어젯밤|어제|어저께|오늘|${MER}|아까|방금|지금|조금\\s*전에?|좀\\s*전에?|\\d+\\s*시간(?:\\s*\\d+\\s*분|\\s*반)?\\s*(?:쯤|정도)?\\s*전(?:에|쯤)?|\\d+\\s*분\\s*(?:쯤|정도)?\\s*전(?:에|쯤)?|\\d{1,2}\\s*시(?!간)(?:\\s*\\d{1,2}\\s*분|\\s*반)?(?:쯤|경)?(?:에)?|\\d{1,2}:\\d{2}(?:에)?)\\s*)+$`);
-const WAKE_RX = /깼|깸|깨웠|깨어났|일어났|일어남|기상|눈\s*떴/;
+const WAKE_RX = /깼|깸|깨웠|깨어났|일어났|일어남|일어나서|일어나자마자|(?:^|[^가-힣])깨서|깨어나서|깨자마자|기상(?!청|예보|캐스터)|눈\s*떴/;
 const MERGE = ['growth', 'breast', 'diaper', 'sleep', 'formula', 'pumped', 'pump', 'solid'];
 
 // 말한 문장 → { items: [기록거리], fails: [이유], babyId, text, noteOffer(메모로 남길 수 있는 글) }
@@ -562,7 +571,15 @@ export function parseVoice(text, opts = {}) {
   const esc = n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), allNames = [];
   for (const b of opts.babies || []) for (const n of [...new Set((b.names || []).filter(Boolean))]) allNames.push({ id: b.id, n });
   allNames.sort((x, y) => y.n.length - x.n.length);
-  const SUF = '(?:아|야|이는|이가|이도|이한테|이에게|이랑|이|는|가|도|한테|에게|랑|하고|와|과|,)?', seen = new Set();
+  const SUF = '(?:아|야|이는|이가|이도|이한테|이에게|이랑|이|는|가|도|한테|에게|랑|하고|와|과|,)?';
+  // "서준이 메모 …"처럼 메모 앞에 붙은 이름만 먼저 뗌
+  for (const { id, n } of allNames) { const m = body.match(new RegExp(`^\\s*(?:우리\\s*)?${esc(n)}${SUF}\\s+(?=메모|일기)`)); if (m && !out.babyId) { out.babyId = id; body = body.slice(m[0].length); } }
+  // 메모·일기: "메모 …", "… 라고 메모해 줘"
+  let note = body.match(/^\s*(?:메모|일기)(?:해\s*줘|해줘|해|로|는|장에?)?(?:\s*[:：,]\s*|\s+)([\s\S]+)$/);
+  if (!note) { note = body.match(/^([\s\S]+?)\s*(?:메모|일기)(?:로|에|장에)?\s*(?:해\s*줘|해줘|해\s*주세요|남겨\s*줘|적어\s*줘|써\s*줘|저장해\s*줘|기록해\s*줘|해|남겨)[\s.!]*$/);
+    if (note) note[1] = note[1].replace(/\s*이?라고$/, '').replace(/([다요야어음함])고$/, '$1'); }
+  if (note && note[1].trim()) { out.items.push({ type: 'log', kind: 'note', icon: ICON.note, start: now, end: null, memo: note[1].trim().slice(0, 2000), label: '메모·일기', when: '지금' }); return out; }
+  const seen = new Set(out.babyId ? [out.babyId] : []);
   for (const { id, n } of allNames) {
     const rx = new RegExp(`(^|[^가-힣])(?:우리\\s*)?${esc(n)}${SUF}(?=\\s|,|$)\\s*,?\\s*`), m = body.match(rx);
     if (m) { seen.add(id); body = body.replace(rx, '$1 '); }
@@ -571,11 +588,6 @@ export function parseVoice(text, opts = {}) {
   if (seen.size === 1) out.babyId = [...seen][0];
   if ((opts.babies || []).length > 1 && !out.babyId && /(?:^|[^가-힣])(?:첫째|둘째|셋째|막내|큰\s*애|작은\s*애|쌍둥이|둘\s*다\s*(?=분유|모유|수유))/.test(body)) return stop(F.babyName);
   body = body.replace(/^\s*(?:우리\s*)?(?:아기|애기|아가|애|얘)(?:가|는|도)?(?=\s|,)\s*,?\s*/, '').replace(/^\s*(?:엄마|아빠|외?할머니|외?할아버지|친할머니|친할아버지|이모님?|고모|삼촌|선생님)(?:가|이|께서)\s+/, '');
-  // 메모·일기: "메모 …", "… 라고 메모해 줘"
-  let note = body.match(/^\s*(?:메모|일기)(?:해\s*줘|해줘|해|로|는|장에?)?(?:\s*[:：,]\s*|\s+)([\s\S]+)$/);
-  if (!note) { note = body.match(/^([\s\S]+?)\s*(?:메모|일기)(?:로|에|장에)?\s*(?:해\s*줘|해줘|해\s*주세요|남겨\s*줘|적어\s*줘|써\s*줘|저장해\s*줘|기록해\s*줘|해|남겨)[\s.!]*$/);
-    if (note) note[1] = note[1].replace(/\s*이?라고$/, '').replace(/([다요야어음함])고$/, '$1'); }
-  if (note && note[1].trim()) { out.items.push({ type: 'log', kind: 'note', icon: ICON.note, start: now, end: null, memo: note[1].trim().slice(0, 2000), label: '메모·일기', when: '지금' }); return out; }
   let s = normalize(body);
   if (!s) return stop(F.what);
   s = s.replace(/(?:^|\s)(?:기록|저장|입력|추가|등록)\s*(?:해\s*줘요?|해\s*주세요|해줘|해|좀)?\s*$/, ' ').replace(/^\s*(?:기록|저장|입력|추가)\s*(?:해\s*줘|해줘|해)\s+/, ' ').replace(/\s+(?:해\s*줘|해\s*주세요|해줘)\s*$/, ' ').trim();
@@ -589,9 +601,9 @@ export function parseVoice(text, opts = {}) {
   if (COND_RX.test(s)) return stop(F.unsure);
   if (HORT_RX.test(s)) return stop(F.future);
   s = s.replace(/자고\s+(일어났|일어남|깼|깸|있)/g, '자고$1').replace(/자다가\s+(깼|일어났)/g, '자다가$1');
-  const C = { now, foods, bottle: opts.bottle || null, bottleMixed: !!opts.bottleMixed, feed: opts.feed || null, solidUnit: opts.solidUnit || 'ml' };
+  const C = { now, foods, bottle: opts.bottle || null, bottleMixed: !!opts.bottleMixed, feed: opts.feed || null, solidUnit: opts.solidUnit || 'ml', sleeping: opts.sleeping };   // sleeping: 수면 타이머가 켜져 있는지 (모르면 undefined)
   // 문장 나누기: "…먹고 …했어", "…, …", "그리고", "…이랑 …"
-  const clauses = s.replace(/([가-힣]고)\s+(?=\S)/g, '$1\u0001')
+  const clauses = s.replace(/([가-힣]고)\s+(?=\S)/g, '$1\u0001').replace(/(일어나서|일어나자마자|깨어나서|깨자마자|(?:^|[^가-힣])깨서)\s+(?=\S)/g, '$1\u0001')
     .split(/\s*(?:,|그리고\s*나서|그리고|그\s*다음에|그다음에|그\s*다음|그러고\s*나서|그러고|다음에|하고\s*나서|고\s*나서|한\s*다음에?|한\s*뒤에?|한\s*후에?)\s*|이랑\s+|\u0001/).map(x => x.trim()).filter(Boolean);
   let parts = [];
   for (const c of clauses) {
@@ -617,24 +629,36 @@ export function parseVoice(text, opts = {}) {
     else if (a.kind !== 'growth' && timed(b)) continue;
     a.text += ' ' + b.text; a.T = takeTime(a.text, now); parts.splice(i, 1); i--;
   }
-  parts.forEach((p, i) => { if (p.kind === 'sleep' && i < parts.length - 1 && /(?:고|서|다가|자마자|면서)$/.test(p.text.trim()) && !/\d+\s*(?:시간|분)/.test(p.T.rest)) p.conn = true; });
-  parts = parts.filter(p => !(p.conn && p.T.t == null && p.T.t2 == null));
+  // 지나가는 말로 나온 잠: "자고 일어나서 …", "7시에 일어나서 …". 깼다는 말은 타이머가 켜져 있을 때만 '수면 끝', 아니면 시간만 뒤 기록에 넘김
+  parts.forEach((p, i) => {
+    if (p.kind !== 'sleep' || i === parts.length - 1 || !/(?:고|서|다가|자마자|면서)$/.test(p.text.trim()) || /\d+\s*(?:시간|분)/.test(p.T.rest)) return;
+    const timed = p.T.t != null || p.T.t2 != null;
+    if (WAKE_RX.test(p.text)) { if (timed && /잤|자서|자고|자다가|잠들|재웠/.test(p.text)) p.conn = true;   // "3시에 자고 일어나서 …": 3시가 잠든 시각인지 깬 시각인지 모름
+      else if (!C.sleeping) p.skip = true; }
+    else if (!timed) p.skip = true; else p.conn = true;
+  });
   // 아직 안 한 일
   for (const p of parts) if (FUT_RX.test(p.text) && !/려고\s*(?:했|하다|해서)/.test(p.text)) p.fut = true;
-  // 시간 물려받기: 앞에서 한 번만 말했으면 뒤 기록도 같은 시간. 뒤에만 말했으면 앞 기록 시간은 알 수 없음 → 되물음
+  // 시간 물려받기(차례대로): 앞에서 시간을 말했으면 뒤 기록은 앞 기록이 끝난 시각. 뒤에만 말했으면 앞 기록 시간은 알 수 없음 → 되물음
+  let base = null, seenT = false;
+  const laterTimed = i => parts.slice(i + 1).find(q => q.kind !== 'growth' && (q.T.t != null || q.T.t2 != null));
   parts.forEach((p, i) => {
-    if (p.T.has || p.kind === 'growth') return;
-    const later = parts.slice(i + 1).some(q => q.kind !== 'growth' && (q.T.t != null || q.T.t2 != null)), prev = parts.slice(0, i).reverse().find(q => q.T.t != null || q.T.t2 != null || q.T.nowWord);
-    if (prev && !prev.T.nowWord) { const base = prev.T.t2 != null && prev.kind === 'sleep' ? prev.T.t2 : prev.T.t ?? prev.T.t2; p.T = { ...p.T, t: base, has: true }; }
-    else if (!prev && later) { const nx = parts.slice(i + 1).find(q => q.kind !== 'growth' && (q.T.t != null || q.T.t2 != null));
-      if (p.kind === 'sleep' && /\d+\s*(?:시간|분)/.test(p.T.rest) && nx.T.t != null) p.T = { ...p.T, t2: nx.T.t, until: true, has: true }; else p.earlier = true; }
+    let T = p.T;
+    if (p.skip) { if (T.t != null) { base = T.t; seenT = true; } else if (T.nowWord) { base = null; seenT = true; } return; }
+    if (!T.has && p.kind !== 'growth') {
+      if (base != null) T = { ...T, t: base, has: true };
+      else if (!seenT) { const nx = laterTimed(i);
+        if (nx) { if (p.kind === 'sleep' && /\d+\s*(?:시간|분)/.test(T.rest) && nx.T.t != null) T = { ...T, t2: nx.T.t, until: true, has: true }; else p.earlier = true; } }
+    }
+    const r = p.fut ? { fail: F.future } : p.conn ? { fail: F.sleepHow } : p.earlier ? { fail: F.earlier } : parseOne(p.kind, T.rest, T, C);
+    if (p.kind !== 'growth') { if (T.t != null || T.t2 != null) { base = r.fail ? T.t ?? T.t2 : r.end ?? r.start; seenT = true; } else if (T.nowWord) { base = null; seenT = true; } }
+    if (r.fail) { if (!out.fails.includes(r.fail)) out.fails.push(r.fail); return; }
+    if (r.type === 'sleepEnd') C.sleeping = C.sleeping === undefined ? undefined : false; else if (r.type === 'sleepStart') C.sleeping = C.sleeping === undefined ? undefined : true;
+    out.items.push({ ...r, when: r.type === 'growth' ? dayLabel(r.start, now) : whenLabel(r.start, now) });
   });
-  for (const p of parts) {
-    const r = p.fut ? { fail: F.future } : p.conn ? { fail: F.sleepHow } : p.earlier ? { fail: F.earlier } : parseOne(p.kind, p.T.rest, p.T, C);
-    if (r.fail) { if (!out.fails.includes(r.fail)) out.fails.push(r.fail); }
-    else out.items.push({ ...r, when: r.type === 'growth' ? dayLabel(r.start, now) : whenLabel(r.start, now) });
-  }
-  if (out.items.filter(i => i.kind === 'sleep').length > 1) return stop(F.one);
+  // 잠은 한 번에 하나. 단 "깨서 … 다시 잤어"(끝 → 시작), "2시간 자고 … 다시 잤어"(기록 → 시작)는 됨
+  const sl = out.items.filter(i => i.kind === 'sleep');
+  if (sl.length > 2 || (sl.length === 2 && !(sl[0].type !== 'sleepStart' && sl[1].type === 'sleepStart' && sl[1].start >= (sl[0].end ?? sl[0].start)))) return stop(F.one);
   if (!out.items.length && out.fails.includes(F.what) && !out.noteOffer && raw.length >= 2) out.noteOffer = raw.slice(0, 2000);
   return out;
 }

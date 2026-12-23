@@ -248,7 +248,7 @@ const VL_STATE = { ask: '마이크를 준비하고 있어요…', listening: '�
 export function VoiceLog({ m }) {
   const act = useActions();
   const [kind] = useState(() => speechKind());                       // 'native' | 'web' | null
-  const [mode, setMode] = useState(() => kind && vlPref() !== 'type' ? 'mic' : 'type');   // 지난번에 '글로 쓰기'를 골랐으면 글 입력 칸부터
+  const [mode, setMode] = useState(() => { const pf = vlPref(); return kind && pf !== 'type' && (kind === 'native' || m.touch || pf === 'mic') ? 'mic' : 'type'; });   // 지난번에 고른 쪽부터. 처음이면 휴대폰은 마이크, PC 브라우저는 글 입력 칸
   const [t, setT] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [hold, setHold] = useState(false);   // hold: 예문을 눌렀거나 고치는 중이면 자동 기록 안 함
   const [st, setSt] = useState('idle'), [live, setLive] = useState(''), [micMsg, setMicMsg] = useState(''), [fromMic, setFromMic] = useState(false);
   const ref = useRef(null), timer = useRef(0), alive = useRef(true), ctl = useRef(null), cur = useRef({});
@@ -293,7 +293,7 @@ export function VoiceLog({ m }) {
         <textarea id="vlText" ref={ref} rows={2} autoFocus={!kind} maxLength={300} enterKeyHint="done" placeholder={`예: 분유 120 먹었어`} value={t}
           onChange={e => { setT(e.target.value); setErr(''); setHold(false); setFromMic(false); }}
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); save(); } }} /></>}
-    {on ? null : <p className="muted" id="vlHint" style={{ margin: '6px 2px 0' }}>{mode === 'mic' ? '' : kind ? '' : m.touch ? '키보드의 마이크(🎤)를 누르고 말하거나 글로 써 주세요. ' : '문장으로 쓰고 Enter를 누르세요. '}시간을 말하지 않으면 지금 시간으로 기록해요.</p>}
+    {on ? null : <p className="muted" id="vlHint" style={{ margin: '6px 2px 0' }}>{mode === 'mic' ? '' : !m.touch ? '문장으로 쓰고 Enter를 누르세요. ' : kind ? '' : '키보드의 마이크(🎤)를 누르고 말하거나 글로 써 주세요. '}시간을 말하지 않으면 지금 시간으로 기록해요.</p>}
     {on ? null : r ? <div className="vl-list" id="vlList">
       {r.items.map((it, i) => <div key={i} className="vl-it"><span>{it.icon}</span><b>{it.label}</b><small>{it.when}</small></div>)}
       {r.fails.map((f, i) => <div key={'f' + i} className="vl-it bad"><span>🤔</span><b>{f}</b></div>)}</div>

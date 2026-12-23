@@ -130,6 +130,7 @@ test('유축: 짠 것과 먹인 것 구분', () => {
   assert.equal(one('유축했어').ml, null); assert.equal(one('유축 150 15분 동안 했어').start, now - 15 * MIN);
   for (const t of ['유축한 거 80 먹였어', '유축 모유 80', '유축해 둔 모유 80 먹였어', '유축 80 먹였어', '유축한 모유 80 줬어']) assert.deepEqual([one(t).kind, one(t).ml], ['pumped', 80], t);
   ask('유축 1500', '다시 확인');
+  const lr = one('유축 왼쪽 60 오른쪽 80 했어'); assert.deepEqual([lr.kind, lr.ml], ['pump', 140]); assert.equal(one('유축 양쪽 합쳐서 140 했어').ml, 140);
 });
 
 test('집에서 쓰던 기록으로 종류 정하기 (분유만 / 유축만 / 섞임)', () => {
@@ -155,6 +156,31 @@ test('수면: 길이 · 범위 · 타이머 시작/끝', () => {
   const en = (t, ms) => { const i = one(t); assert.equal(i.type, 'sleepEnd', t); assert.equal(i.start, ms, t); };
   for (const t of ['방금 깼어', '깼어', '일어났어', '지금 일어났어요', '잠 깼어', '눈 떴어', '깨웠어']) en(t, now);
   en('오전 6시에 일어났어', at(23, 6)); en('7시 기상', at(23, 7)); en('10분 전에 깼어', now - 10 * MIN);
+});
+
+test('수면 타이머 상태에 맞춰 읽기 · "깨서 … 다시 잤어"', () => {
+  const on = { sleeping: true }, off = { sleeping: false }, types = (t, o) => { const r = P(t, o); assert.deepEqual(r.fails, [], t); return r.items.map(i => i.type === 'log' ? i.kind : i.type); };
+  // 타이머가 켜져 있으면: 깼다는 말은 타이머를 끝냄(따로 수면 기록을 만들지 않음), 새로 재웠다·몇 시간 잤다는 말은 되물음
+  for (const t of ['방금 깼어', '2시간 자고 방금 깼어', '3시부터 자다가 방금 깼어']) { const i = one(t, on); assert.equal(i.type, 'sleepEnd', t); assert.equal(i.start, now, t); }
+  assert.equal(one('3시에 자서 5시에 깼어', on).start, at(23, 17)); assert.equal(one('5시에 깼어 2시간 잤어', on).start, at(23, 17)); assert.equal(one('오전 6시에 일어났어', on).start, at(23, 6));
+  for (const t of ['지금 잠들었어', '2시간 잤어', '1시부터 3시까지 잤어', '아직 자고 있어', '재웠어']) ask(t, '이미 켜져', on);
+  // 꺼져 있으면: 깼다는 말만으로는 언제부터 잤는지 몰라 되물음
+  ask('방금 깼어', '꺼져 있어요', off); ask('오전 6시에 일어났어', '꺼져 있어요', off); assert.equal(one('지금 잠들었어', off).type, 'sleepStart'); assert.equal(one('2시간 자고 방금 깼어', off).type, 'log');
+  // 지나가는 말 "…일어나서 / …깨서": 켜져 있으면 수면 끝 + 뒤 기록, 꺼져 있으면(모르면) 뒤 기록만 — 시간은 뒤 기록이 물려받음
+  assert.deepEqual(types('3시에 일어나서 분유 120 먹었어', on), ['sleepEnd', 'formula']); assert.deepEqual(P('3시에 일어나서 분유 120 먹었어', on).items.map(i => i.start), [at(23, 15), at(23, 15)]);
+  assert.deepEqual(types('3시에 일어나서 분유 120 먹었어', off), ['formula']); assert.equal(one('3시에 일어나서 분유 120 먹었어').start, at(23, 15));
+  assert.deepEqual(P('오늘 아침 7시에 일어나서 7시 반에 분유 160 먹었어', on).items.map(i => [i.type, i.start]), [['sleepEnd', at(23, 7)], ['log', at(23, 7, 30)]]);
+  assert.equal(one('오늘 아침 7시에 일어나서 7시 반에 분유 160 먹었어').start, at(23, 7, 30));
+  assert.deepEqual(types('자고 일어나서 분유 120 먹었어', on), ['sleepEnd', 'formula']); assert.deepEqual(types('자고 일어나서 분유 120 먹었어', off), ['formula']); assert.deepEqual(types('깨자마자 분유 100 먹였어'), ['formula']);
+  assert.equal(P('3시에 자고 일어나서 분유 먹었어').fails.length, 1);   // 3시가 잠든 시각인지 깬 시각인지 모름
+  // 밤중 수유: 깨서 먹이고 다시 재움 → (수면 끝) + 수유 + 수면 시작(수유가 끝난 시각부터)
+  let r = P('새벽 4시에 깨서 왼쪽 10분 오른쪽 5분 먹고 다시 잤어', on); assert.deepEqual(r.fails, []);
+  assert.deepEqual(r.items.map(i => [i.type === 'log' ? i.kind : i.type, i.start]), [['sleepEnd', at(23, 4)], ['breast', at(23, 4)], ['sleepStart', at(23, 4, 15)]]);
+  r = P('새벽 4시에 깨서 왼쪽 10분 오른쪽 5분 먹고 다시 잤어'); assert.deepEqual(r.items.map(i => [i.type === 'log' ? i.kind : i.type, i.start]), [['breast', at(23, 4)], ['sleepStart', at(23, 4, 15)]]);
+  assert.deepEqual(types('2시간 자고 일어나서 분유 먹고 다시 잤어', off), ['sleep', 'formula', 'sleepStart']); assert.deepEqual(types('깨서 분유 120 먹고 다시 잤어', on), ['sleepEnd', 'formula', 'sleepStart']);
+  r = P('3시에 분유 120을 20분 동안 먹고 응가했어'); assert.deepEqual(r.items.map(i => [i.kind, i.start, i.end]), [['formula', at(23, 15), at(23, 15, 20)], ['diaper', at(23, 15, 20), null]]);
+  r = P('3시에 분유 120 20분 동안 먹였고 응가도 했어'); assert.deepEqual(r.items.map(i => i.start), [at(23, 15), at(23, 15, 20)]);   // 뒤 기록은 앞 기록이 끝난 시각
+  ask('2시간 잤고 3시간 잤어', '한 번에 하나씩'); ask('방금 깼어 그리고 2시간 잤어', '한 번에 하나씩');
 });
 
 test('기저귀: 소변·대변·둘 다 · 하지 않은 쪽은 빼기 · 상태 메모', () => {
@@ -190,7 +216,7 @@ test('이유식 · 성장 · 메모', () => {
   g('키 62.5 몸무게 6800그램', 62.5, 6.8); g('몸무게 6.2킬로', null, 6.2); g('몸무게 6.2', null, 6.2); g('체중 6200그램', null, 6.2); g('몸무게 6키로 800', null, 6.8); g('6.8kg', null, 6.8); g('62cm', 62, null); g('키 62센티 몸무게 6.3키로', 62, 6.3);
   g('몸무게 육 점 팔 킬로', null, 6.8); g('어제 몸무게 6.1', null, 6.1, '2026-12-22'); g('12월 20일 몸무게 6.0', null, 6, '2026-12-20'); g('병원 갔다 왔는데 체중이 6.2킬로 나왔고 키는 62센티래', 62, 6.2); g('키 62 머리둘레 40', 62, null);
   for (const [t, memo] of [['메모 오늘 처음 뒤집었어', '오늘 처음 뒤집었어'], ['메모: 오늘 처음 뒤집었어', '오늘 처음 뒤집었어'], ['일기 오늘은 많이 웃었다', '오늘은 많이 웃었다'], ['오늘 처음 뒤집었다고 메모해 줘', '오늘 처음 뒤집었다'],
-    ['오늘 처음 뒤집었어 메모해 줘', '오늘 처음 뒤집었어'], ['엄마라고 처음 말했어라고 메모해 줘', '엄마라고 처음 말했어'], ['메모 분유 바꿨더니 잘 먹어', '분유 바꿨더니 잘 먹어']]) { const i = one(t); assert.equal(i.kind, 'note', t); assert.equal(i.memo, memo, t); }
+    ['오늘 처음 뒤집었어 메모해 줘', '오늘 처음 뒤집었어'], ['엄마라고 처음 말했어라고 메모해 줘', '엄마라고 처음 말했어'], ['메모 분유 바꿨더니 잘 먹어', '분유 바꿨더니 잘 먹어'], ['메모 지아가 오늘 처음 뒤집었어', '지아가 오늘 처음 뒤집었어'], ['메모 서준이랑 지아랑 같이 놀았어', '서준이랑 지아랑 같이 놀았어'], ['지아가 처음 엄마라고 했다고 메모해 줘', '지아가 처음 엄마라고 했다']]) { const i = one(t); assert.equal(i.kind, 'note', t); assert.equal(i.memo, memo, t); }
 });
 
 test('한 번에 여러 개 · 시간 물려받기 · 다른 아기', () => {
@@ -212,6 +238,7 @@ test('한 번에 여러 개 · 시간 물려받기 · 다른 아기', () => {
   r = P('분유 120 먹고 이따 목욕할 거야'); assert.equal(r.items.length, 1); assert.equal(r.fails.length, 1);
   for (const [t, id] of [['서준이 분유 160 먹었어', 'b2'], ['지아야 분유 120', 'b1'], ['분유 120', null], ['방금 서준이 분유 160 먹었어', 'b2'], ['분유 120 먹었어 서준이', 'b2'], ['서준이한테 분유 100 먹였어', 'b2'], ['서준이는 방금 잠들었어', 'b2'], ['박서준 응가했어', 'b2']])
     { const x = P(t); assert.equal(x.babyId, id, t); assert.equal(x.items.length, 1, t); }
+  assert.equal(P('서준이 메모 오늘 처음 뒤집었어').babyId, 'b2'); assert.equal(P('서준이 메모 오늘 처음 뒤집었어').items[0].memo, '오늘 처음 뒤집었어');
   ask('지아랑 서준이 분유 120 먹었어', '한 명씩'); ask('지아 분유 120 먹고 서준이는 100 먹었어', '한 명씩'); ask('둘째 분유 120 먹었어', '이름으로');
   assert.equal(parseVoice('둘째 분유 120 먹었어', { now, babies: [babies[0]] }).items.length, 1);   // 아기가 한 명이면 그대로
 });
