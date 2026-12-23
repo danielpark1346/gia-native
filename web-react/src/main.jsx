@@ -76,7 +76,7 @@ const SHEETS = { profile: Profile, settings: L('settings', 'Settings'), postMenu
   tabs: Shell.Tabs, topRight: Shell.TopRight, albumBar: Shell.AlbumBar, fab: Shell.Fab, panes: Shell.Panes, chatInput: Shell.ChatInput,
   modalFrame: Frame.ModalFrame, viewerFrame: Frame.ViewerFrame, chatBars: Frame.ChatBars, toasts: Frame.Toasts, appEnv: Frame.AppEnv,
   screens: Screens, legal: Legal, consent: ConsentSheet, install: Install,
-  todayTab: L('today', 'TodayTab'), todayCal: L('today', 'TodayCal'), growthHistory: L('today', 'GrowthHistory'), growthForm: L('today', 'GrowthForm'), weekPattern: L('today', 'WeekPattern'), logForm: L('today', 'LogForm'), logPicker: L('today', 'LogPicker'),
+  todayTab: L('today', 'TodayTab'), todayCal: L('today', 'TodayCal'), growthHistory: L('today', 'GrowthHistory'), growthForm: L('today', 'GrowthForm'), weekPattern: L('today', 'WeekPattern'), logForm: L('today', 'LogForm'), logPicker: L('today', 'LogPicker'), voiceLog: L('today', 'VoiceLog'),
   feedTab: L('feedTab', 'FeedTab'), feedPicker: L('feedTab', 'FeedPicker'), feedAlarm: L('feedTab', 'FeedAlarm'), bottle: L('feedTab', 'Bottle'), calTab: L('calendar', 'CalTab'), calTodo: L('calendar', 'TodoForm'), calDetail: L('calendar', 'EventDetail'), calEvent: L('calendar', 'EventForm'), healthAdd: L('calendar', 'HealthAdd'), healthDetail: L('calendar', 'HealthDetail') };
 // 화면 위에 뜨는 층들: 개발자 바 · 올리기 진행 바 · 스토리 보기 · 댓글 시트 · 사진/영상 편집기.
 // 앱은 무엇이 떠 있는지(목록)만 넘기고, 그릇(바깥 div)과 안쪽은 여기서 그림.
@@ -141,7 +141,7 @@ export { setProfileOpener } from './profile.js';
 export { parseHash } from './Frame.jsx';
 export { runBack } from './backstack.js';
 export { chatBottom } from './chatShared.jsx';
-export const version = 'react-122';
+export const version = 'react-123';
 export * as chatData from './data/chatSync.js';   // 채팅 데이터 계층 (host.js에서 GiaReact.chatData로 씀)
 export * as feedData from './data/feedData.js';   // 피드 데이터 계층
 export * as familyData from './data/familyData.js';   // 가족 데이터 계층
@@ -150,5 +150,6 @@ export * as storyData from './data/storyData.js';   // 스토리 데이터 계�
 export * as notiData from './data/notiData.js';   // 알림함 데이터 계층
 export * as db from './data/db/index.js';   // 서버 요청 모듈 (host.js에서 GiaReact.db.createDB로 씀)
 export * as models from './models/index.js';
+export * as voice from './voicelog.js';   // 말로 기록 (규칙으로 읽기)
 export { setFrameHook } from './frames.js';   // 썸네일 없는 영상 고치기
 export * as mediaTime from './data/mediaTime.js';   // 사진·영상 찍은 시각 읽기   // 화면 계산 모듈

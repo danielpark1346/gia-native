@@ -49,7 +49,7 @@ export function ChatBars({ m }) {
 
 /* ----- 화면 아래 잠깐 뜨는 알림 문구 ----- */
 export function Toasts({ m }) {
-  return <>{m.list.map(t => <div key={t.id} className="toast">{t.msg}</div>)}</>;
+  return <>{m.list.map(t => <div key={t.id} className={'toast' + (t.act ? ' has-act' : '')}>{t.msg}{t.act ? <button type="button" onClick={t.act.fn}>{t.act.label}</button> : null}</div>)}</>;
 }
 
 /* ----- 앱 높이: 실제 보이는 영역 높이를 --app-h로 (콜드스타트·OTA 직후 100dvh 오측정, 키보드 열림 대비) ----- */

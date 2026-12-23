@@ -211,6 +211,81 @@ function logModalR(l, edit, k, K, defStart) {
     del: async () => { if (!confirm('이 기록을 삭제할까요?')) return; const { error } = await DB.babyLogs.deleteById(l.id); if (error) return toast('삭제 실패: ' + error.message); closeModal(); loadDay(); loadFeeds(); } });
 }
 
+// ===== 말로 기록: 문장을 규칙으로 읽어(src/voicelog.js) 바로 저장. 저장 직후 토스트의 '취소'로 되돌릴 수 있음 =====
+function voiceParse(text) {
+  return GiaReact.voice.parseVoice(text, { now: Date.now(), foods: [...SOLID_FOODS, ...LS.get('gia_solid_recent', [])],
+    babies: (S.babies || []).map(b => ({ id: b.id, names: [b.baby_name, b.baby_first] })).concat(S.babies && S.babies.length ? [] : [{ id: null, names: [S.fam.baby_name, S.fam.baby_first] }]) });
+}
+function uuid4() {
+  try { return crypto.randomUUID(); } catch (_) {}
+  const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128;
+  const h = [...b].map(x => x.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+function openVoiceLog() {
+  if (!(isParent() || isGod())) return;
+  return openReactSheet('voiceLog', { key: 'vl' + Date.now(), autoMs: 1600, touch: !(window.matchMedia && matchMedia('(hover:hover) and (pointer:fine)').matches),
+    examples: ['분유 120 먹었어', '방금 응가했어', '30분 전에 쉬했어', '왼쪽 10분 오른쪽 15분 먹였어', '2시간 자고 일어났어', '체온 37.5도'] },
+    { parse: t => voiceParse(t), save: t => voiceSave(t) });
+}
+async function voiceSave(text) {
+  if (voiceSave.busy) return '저장하고 있어요.';
+  const r = voiceParse(text);
+  if (r.fails.length) return r.fails[0];
+  if (!r.items.length) return '무엇을 기록할지 말해 주세요.';
+  const other = r.babyId && r.babyId !== S.babyId && S.babies.some(b => b.id === r.babyId) ? S.babies.find(b => b.id === r.babyId) : null;
+  const bid = other ? other.id : (S.babyId || null), iso = ms => new Date(ms).toISOString();
+  const vis = k => { if (FEED_ALL.includes(k)) return { max_chon: 99, vis_side: null };
+    const vKey = logVisKey(k), mx = LS.get(vKey, PARENT_ONLY_KINDS.includes(k) ? 0 : 99); return { max_chon: mx, vis_side: (mx === 0 || mx === -1) ? null : (LS.get(vKey + '_side', null) || null) }; };
+  const rows = []; let growth = null, slStart = null, slEnd = null;
+  for (const it of r.items) {
+    if (it.type === 'growth') { growth = it; continue; }
+    if (it.type === 'sleepStart') { if (SL.start) return '수면 타이머가 이미 켜져 있어요. 깼으면 "방금 깼어"라고 말해 주세요.'; slStart = it; continue; }
+    if (it.type === 'sleepEnd') {
+      if (!SL.start) return '수면 타이머가 꺼져 있어요. "2시간 잤어"처럼 얼마나 잤는지 말해 주세요.';
+      if (SL.fam && SL.fam !== ACTIVE_FAM) return '이 수면 타이머는 다른 스페이스에서 시작했어요.';
+      if (it.start <= SL.start) return '깬 시간이 잠든 시간보다 빨라요.';
+      slEnd = it; continue; }
+    const k = it.kind, row = { id: uuid4(), kind: k, started_at: iso(it.start), ended_at: it.end ? iso(it.end) : null, memo: it.memo || null, ...vis(k) };
+    if (bid) row.baby_id = bid;
+    if (k === 'breast') { row.left_sec = it.L * 60; row.right_sec = it.R * 60; row.detail = it.last || null; }
+    if (['formula', 'pumped', 'pump'].includes(k)) row.amount_ml = it.ml ?? null;
+    if (k === 'diaper') row.detail = it.dia;
+    if (k === 'temp') row.value = it.val;
+    if (k === 'med') row.detail = it.det || null;
+    if (k === 'solid') { row.detail = JSON.stringify({ f: it.foods, u: it.unit, ...(it.react ? { r: it.react } : {}) }); row.amount_ml = it.ml ?? null;
+      if (it.foods.length) LS.set('gia_solid_recent', [...new Set([...it.foods, ...LS.get('gia_solid_recent', [])])].slice(0, 10)); }
+    rows.push(row);
+  }
+  const undo = [], prevSL = SL; let gErr = null;
+  voiceSave.busy = true;
+  try {
+    if (slEnd) rows.push({ id: uuid4(), kind: 'sleep', max_chon: LS.get('jia_log_vis', 99), started_at: iso(SL.start), ended_at: iso(slEnd.start), ...(timerBaby(SL) ? { baby_id: timerBaby(SL) } : {}) });
+    if (rows.length) { const { error } = await DB.babyLogs.insert(rows); if (error) return '저장 실패: ' + error.message;
+      undo.push(async () => { for (const x of rows) await DB.babyLogs.deleteById(x.id); }); }
+    if (slEnd) { SL = { start: null }; LS.set('jia_sleep', SL); undo.push(() => { SL = prevSL; LS.set('jia_sleep', SL); }); }
+    if (slStart) { SL = { start: slStart.start, baby: bid, fam: ACTIVE_FAM }; LS.set('jia_sleep', SL); undo.push(() => { SL = { start: null }; LS.set('jia_sleep', SL); }); }
+    if (growth) {
+      const old = other ? null : (S.growth || []).find(x => String(x.measured_on).slice(0, 10) === growth.day), patch = {};
+      if (growth.w != null) patch.weight_kg = growth.w; if (growth.h != null) patch.height_cm = growth.h;
+      if (old) { const { error } = await DB.babyGrowth.updateById(patch, old.id); gErr = error;
+        if (!error) undo.push(() => DB.babyGrowth.updateById({ weight_kg: old.weight_kg, height_cm: old.height_cm }, old.id)); }
+      else { const g = { id: uuid4(), measured_on: growth.day, weight_kg: growth.w, height_cm: growth.h, ...(bid ? { baby_id: bid } : {}) };
+        const { error } = await DB.babyGrowth.insert(g); gErr = error; if (!error) undo.push(() => DB.babyGrowth.deleteById(g.id)); }
+      if (gErr && !undo.length) return '저장 실패: ' + gErr.message;
+    }
+  } catch (e) { return '저장 실패: ' + ((e && e.message) || e); } finally { voiceSave.busy = false; }
+  closeModal(); renderTimers();
+  const done = r.items.filter(it => !(it.type === 'growth' && gErr)), whens = [...new Set(done.map(it => it.when))];
+  toast(`${other ? (other.baby_first || other.baby_name) + ' · ' : ''}${done.map(it => `${it.icon} ${it.label}`).join(', ')}${whens.length === 1 ? ' · ' + whens[0] : ''} 기록했어요`, 7000,
+    { label: '취소', fn: async () => { try { for (const u of undo.reverse()) await u(); toast('기록을 취소했어요'); } catch (e) { toast('취소하지 못했어요: ' + ((e && e.message) || e)); }
+      renderTimers(); loadDay(); loadFeeds(); if (growth) loadGrowth(); } });
+  if (gErr) toast('키·몸무게 저장 실패: ' + gErr.message, 4000);
+  if (rows.length && !other) S.logDate = dkey(rows[0].started_at);
+  loadDay(); loadFeeds(); if (growth) loadGrowth();
+  return null;
+}
+
 function shiftFwWeek(delta) {
   const d = parseKey(fwEnd); d.setDate(d.getDate() + delta); let nk = dkey(d); const today = dkey(new Date());
   if (nk > today) nk = today; fwEnd = nk; loadFwWeek();
@@ -361,6 +436,7 @@ const TODAY_ACT = {
   prev: () => { S.logDate = addDays(S.logDate, -1); loadDay(); }, next: () => { S.logDate = addDays(S.logDate, 1); loadDay(); }, today: () => { S.logDate = dkey(new Date()); loadDay(); },
   cal: () => openTodayCal(), pattern: () => openWeekPattern(), growthLog: () => openGrowthHistory(),
   growthTap: () => { const day = S.logDate, g = (S.growth || []).find(x => String(x.measured_on).slice(0, 10) === day); (isParent() || isGod()) ? openGrowthModal(g || { measured_on: day }) : openGrowthHistory(); },
+  voice: () => openVoiceLog(),
   shortcut: k => { if (k === 'breast' && S.logDate === dkey(new Date()) && confirm('모유수유 타이머로 기록할까요?\n(취소를 누르면 직접 입력)')) return setTab('feed'); logModal({ kind: k }); },
   tlTap: id => { if (!isParent()) return; const lg = S.logs.find(l => l.id === id);
     if (lg?.kind === 'note' && !isMyUid(lg.created_by) && !isGod()) return toast(`메모·일기는 쓴 사람(${nameOf(lg.created_by)})만 고칠 수 있어요`); logModal(lg); },

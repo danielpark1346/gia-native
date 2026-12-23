@@ -18,8 +18,9 @@ function $(s, el = document) {
 }
 
 
-function toast(msg, ms = 2400) {
-  { const id = ++RF.tid; RF.toasts.push({ id, msg: String(msg) }); renderToasts(); setTimeout(() => { RF.toasts = RF.toasts.filter(t => t.id !== id); renderToasts(); }, ms); return; }
+function toast(msg, ms = 2400, act) {   // act: { label, fn } — 토스트 안 단추 (예: 취소)
+  { const id = ++RF.tid, off = () => { RF.toasts = RF.toasts.filter(t => t.id !== id); renderToasts(); };
+    RF.toasts.push({ id, msg: String(msg), act: act ? { label: act.label, fn: () => { off(); act.fn(); } } : null }); renderToasts(); setTimeout(off, ms); return; }
 }
 
 function setBoy(on) {

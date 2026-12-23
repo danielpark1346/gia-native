@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, Fragment } from 'react';
 import { useActions } from './actions.js';
 import { VisPicker } from './Forms.jsx';
 import { babyName } from './babyName.js';
+import { looksDone } from './voicelog.js';
 
 // 오늘(아기의 하루) 탭 + 바텀시트들: 날짜별 달력, 성장 곡선, 키·몸무게 기록, 주간 생활 패턴, 기록 입력, 기록 고르기.
 // 계산은 앱이 모델로 넘기고(날짜·요약·타임라인), 그리기·누르기·차트는 여기서.
@@ -50,6 +51,7 @@ export function TodayTab({ m }) {
     <div className="strip" id="dayStrip">{(m.strip || []).map((x, i) => <i key={i} title={x.title} style={{ left: x.left + '%', width: x.width + '%', background: x.bg }} />)}</div>
     <div className="strip-l"><span>0시</span><span>6시</span><span>12시</span><span>18시</span><span>24시</span></div>
     <div className={'shortcuts parent-only' + (m.parent === false ? ' hidden' : '')} id="todayShort">
+      {m.day ? <button className="mic" data-k="voice" onClick={() => act.voice()}><span>🎤</span>말로 기록</button> : null}
       {m.day ? m.kinds.map(k => <button key={k.k} data-k={k.k} onClick={() => act.shortcut(k.k)}><span>{k.icon}</span>{k.short}</button>) : null}</div>
     <div className={'tl' + (m.tl && m.tl.length ? ' has' : '')} id="dayTl">{m.tl ? (m.tl.length ? m.tl.map(l => (
       <div key={l.id} className={'it' + (l.editable ? ' click' : '') + (l.note ? ' note-card' : '')} data-id={l.id} style={hlStyle(l.id)} onClick={() => act.tlTap(l.id)}>
@@ -235,6 +237,33 @@ export function LogForm({ m }) {
     <div className="err" id="lErr">{err}</div>
     <button className="primary" id="lSave" style={{ marginTop: 6 }} onClick={async () => { const e = await act.save({ ...f, vis }); if (e) setErr(e); }}>{m.edit ? '수정 완료' : '저장'}</button>
     {m.edit ? <button className="danger" id="lDel" style={{ width: '100%', marginTop: 12, padding: 10 }} onClick={() => act.del()}>이 기록 삭제</button> : null}
+  </>;
+}
+
+/* ===== 말로 기록: 말하거나 쓴 문장을 규칙으로 읽어 바로 기록 (voicelog.js) ===== */
+export function VoiceLog({ m }) {
+  const act = useActions();
+  const [t, setT] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [hold, setHold] = useState(false);   // hold: 예문을 눌러 채운 글은 자동 기록 안 함
+  const ref = useRef(null), timer = useRef(0), live = useRef(true);
+  const r = t.trim() ? act.parse(t) : null;
+  const ok = !!(r && r.items.length && !r.fails.length);
+  const auto = ok && !busy && !err && !hold && looksDone(t);
+  const save = async () => { if (busy || !ok) return; clearTimeout(timer.current); setBusy(true); const e = await act.save(t); if (!live.current) return; setBusy(false); if (e) setErr(e); };
+  useEffect(() => { clearTimeout(timer.current); if (auto) timer.current = setTimeout(save, m.autoMs); return () => clearTimeout(timer.current); }, [t, auto]);
+  useEffect(() => { const id = setTimeout(() => { try { ref.current && ref.current.focus(); } catch (_) {} }, 150); return () => { live.current = false; clearTimeout(id); }; }, []);
+  return <>
+    <Head>🎤 말로 기록</Head>
+    <textarea id="vlText" ref={ref} rows={2} autoFocus maxLength={300} enterKeyHint="done" placeholder={`예: 분유 120 먹었어`} value={t}
+      onChange={e => { setT(e.target.value); setErr(''); setHold(false); }}
+      onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); save(); } }} />
+    <p className="muted" id="vlHint" style={{ margin: '6px 2px 0' }}>{m.touch ? '키보드의 마이크(🎤)를 누르고 말해 보세요. 글로 써도 돼요.' : '문장으로 쓰고 Enter를 누르세요.'} 시간을 말하지 않으면 지금 시간으로 기록해요.</p>
+    {r ? <div className="vl-list" id="vlList">
+      {r.items.map((it, i) => <div key={i} className="vl-it"><span>{it.icon}</span><b>{it.label}</b><small>{it.when}</small></div>)}
+      {r.fails.map((f, i) => <div key={'f' + i} className="vl-it bad"><span>🤔</span><b>{f}</b></div>)}</div>
+      : <div className="chips" id="vlEx">{m.examples.map(x => <button key={x} type="button" onClick={() => { setT(x); setErr(''); setHold(true); try { ref.current.focus(); } catch (_) {} }}>{x}</button>)}</div>}
+    {auto ? <div className="vl-auto" id="vlAuto"><i key={t} style={{ animationDuration: m.autoMs + 'ms' }} /></div> : null}
+    <div className="err" id="vlErr">{err}</div>
+    <button className="primary" id="vlSave" disabled={!ok || busy} style={{ marginTop: 6 }} onClick={save}>{busy ? '기록 중…' : auto ? '곧 자동으로 기록돼요 · 지금 기록' : '기록하기'}</button>
   </>;
 }
 
