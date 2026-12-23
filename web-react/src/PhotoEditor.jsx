@@ -105,6 +105,8 @@ export function PhotoEditor({ m }) {
   if (!st.current) st.current = { base: m.base, overlays: [], pen: [], color: m.colors[0], mode: null, sel: null, filter: 'none', undo: [], restoring: false, nid: 1,
     pal: null, palOpen: false, sw: null, swOpen: false, curPath: null, fr: null };
   const S = st.current;
+  const [packs, setPacks] = useState(m.packs || []), [pk, setPk] = useState(m.pack || ''), stkBusy = useRef(false);   // 스티커 묶음(우리 가족 것 + 기본)
+  useEffect(() => { let on = true; if (act.packs) act.packs().then(p => { if (on && Array.isArray(p) && p.length) setPacks(p); }, () => {}); return () => { on = false; }; }, []);
   const stageRef = useRef(null), wrapRef = useRef(null), penRef = useRef(null), taRef = useRef(null);
   const imgRefs = useRef(new Map()).current;
   const [size, setSize] = useState(null);        // { w, h, url }
@@ -245,6 +247,11 @@ export function PhotoEditor({ m }) {
     catch (err) { setSaving(false); act.toast('저장 실패: ' + (err.message || err)); }
   };
 
+  const curPack = packs.find(p => p.id === pk) || packs[0];
+  const pickStk = async x => { if (stkBusy.current) return; stkBusy.current = true; let u = x.src;
+    try { if (x.own) u = await act.stkUrl(x.src); } finally { stkBusy.current = false; }
+    if (!u) return act.toast('스티커를 불러오지 못했어요. 연결을 확인해 주세요');
+    ed.pushUndo(); ed.add('sticker', u); hidePanels(); bumpR(); };
   const toolOn = t => S.mode === t || (S.mode === 'frect' && t === 'shape');
   const TOOLS = [['filter', '🎨', '필터'], ['crop', '✂️', '자르기'], ['rotate', '🔄', '회전'], ['emoji', '😊', '이모지'], ['sticker', '🧷', '스티커'], ['shape', '⬜', '도형'], ['pen', '✏️', '펜'], ['text', '🔤', '글자']];
   const SHAPES = [['draw', '⬚ 그리기'], ['rect', '⬜'], ['rectf', '⬛'], ['circle', '⭕'], ['circlef', '⚫']];
@@ -252,7 +259,6 @@ export function PhotoEditor({ m }) {
       <button key={fv} data-f={fv} style={{ fontSize: 'calc(12px*var(--fz,1))', width: 'auto', padding: '0 14px', outline: fv === S.filter ? '2px solid var(--accent2)' : undefined }}
         onClick={() => { if (S.filter !== fv) ed.pushUndo(); S.filter = fv; bumpR(); }}>{nm}</button>))
     : S.pal === 'emoji' ? m.emoji.map(e => <button key={e} data-e={e} onClick={() => { ed.pushUndo(); ed.add('emoji', e); hidePanels(); bumpR(); }}>{e}</button>)
-    : S.pal === 'sticker' ? m.stickers.map(u => <button key={u} data-s={u} onClick={() => { ed.pushUndo(); ed.add('sticker', u); hidePanels(); bumpR(); }}><img src={u} /></button>)
     : S.pal === 'shape' ? SHAPES.map(([k, e]) => <button key={k} data-sh={k} style={k === 'draw' ? { width: 'auto', padding: '0 12px', fontSize: 'calc(13px*var(--fz,1))' } : undefined}
         onClick={() => { if (k === 'draw') { S.mode = 'frect'; hidePanels(); showSw('frect'); bumpR(); act.toast('이미지 위에 드래그해서 사각형을 그리세요'); } else { ed.pushUndo(); ed.add('shape', k, S.color); } }}>{e}</button>)
     : null;
@@ -271,7 +277,11 @@ export function PhotoEditor({ m }) {
           {crop ? <CropBox crop={crop} setCrop={setCrop} /> : null}
         </div>
       </div>
-      <div className={'ped-pal' + (S.palOpen ? '' : ' hidden')} id="pedPal">{pal}</div>
+      {S.pal === 'sticker' ? <div className={'ped-stk' + (S.palOpen ? '' : ' hidden')} id="pedPal">
+        <div className="ped-stk-tabs" id="pedStkTabs">{packs.map(p => <button key={p.id} type="button" data-pack={p.id} className={curPack && p.id === curPack.id ? 'on' : undefined} onClick={() => setPk(p.id)}><img src={p.items[0].src} alt="" /><span>{p.name}</span></button>)}</div>
+        <div className="ped-stk-grid" id="pedStkGrid" key={curPack ? curPack.id : 'x'}>{curPack ? curPack.items.map(x => <button key={x.id} type="button" data-s={x.id} onClick={() => pickStk(x)}><img src={x.src} alt="" loading="lazy" /></button>) : null}</div>
+      </div>
+        : <div className={'ped-pal' + (S.palOpen ? '' : ' hidden')} id="pedPal">{pal}</div>}
       <div className={'ped-sw' + (S.swOpen ? '' : ' hidden')} id="pedSw">
         {S.sw ? m.colors.map(c => <button key={c} className={'c ' + (c === S.color ? 'on' : '')} style={{ background: c }} data-c={c} onClick={() => pickColor(c)} />) : null}
       </div>

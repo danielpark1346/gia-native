@@ -12,6 +12,22 @@ function openViewer(src, opt = {}) {
   renderViewerFrame();
   return;
 }
+// 사진 꾸미기에서 쓰는 스티커 묶음: 우리 가족이 만든 묶음(이모티콘 만들기 포함) + 기본. 채팅 스티커 창과 같은 차례
+function pedPackList() {
+  const mk = (id, name, ids) => ({ id, name, items: ids.map(x => ({ id: x, src: `stickers/${x}.webp` })) }), jia = stkJia();
+  return [...(jia.length ? [mk('jia', '지아', jia)] : []), ...(S.stkPacks || []).map(p => ({ id: p.id, name: p.name, items: p.paths.map(x => ({ id: x, src: urlOf(x), own: true })).filter(x => x.src) })).filter(p => p.items.length), mk('base', '기본', stkCommon())];
+}
+async function pedPacksLoad() {
+  if (S.me && !isGod()) { try { const { data, error } = await DB.rpc.myStickerPacks(); if (!error) { const list = (Array.isArray(data) ? data : []).filter(p => p && Array.isArray(p.paths) && p.paths.length); await signUrls(list.flatMap(p => p.paths)); S.stkPacks = list; } } catch (e) { console.warn('ped packs', e); } }
+  return pedPackList();
+}
+// 우리 가족 스티커는 다른 서버에 있어서, 사진에 붙이기 전에 이 휴대폰으로 받아 둠(그래야 저장할 때 같이 그려짐)
+const _pedStk = new Map();
+async function pedStkUrl(src) {
+  if (!src || src.startsWith('blob:') || !/^https?:/.test(src)) return src || null;
+  if (_pedStk.has(src)) return _pedStk.get(src);
+  try { const r = await fetch(src); if (!r.ok) throw new Error('stk ' + r.status); const u = URL.createObjectURL(await r.blob()); _pedStk.set(src, u); return u; } catch (e) { console.warn('ped stk', e); return null; }
+}
 // (← 05-feed.js)
 function openPhotoEditor(src, onSave) {
   const img = new Image(); img.crossOrigin = 'anonymous';
@@ -24,9 +40,8 @@ function openPhotoEditor(src, onSave) {
   function buildReact() {
     const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img, 0, 0);
     if (objUrl) URL.revokeObjectURL(objUrl);
-    const stickers = [...stkCommon(), ...stkJia()].map(id => `stickers/${id}.webp`);
-    const it = { key: 'p' + (++_lyN), kind: 'photoEditor', m: { key: 'pe', base: c, emoji: PED_EMOJI, colors: PED_COLORS, filters: PED_FILTERS, stickers },
-      act: { toast, save: onSave, close: () => { LY.ped = LY.ped.filter(x => x !== it); renderLayers(); } } };
+    const it = { key: 'p' + (++_lyN), kind: 'photoEditor', m: { key: 'pe', base: c, emoji: PED_EMOJI, colors: PED_COLORS, filters: PED_FILTERS, packs: pedPackList(), pack: LS.get('gia_stk_pack', '') },
+      act: { toast, save: onSave, packs: () => pedPacksLoad(), stkUrl: u => pedStkUrl(u), close: () => { LY.ped = LY.ped.filter(x => x !== it); renderLayers(); } } };
     LY.ped.push(it); renderLayers();   // 그릇(.ped)은 main.jsx Layers
   }
 }
