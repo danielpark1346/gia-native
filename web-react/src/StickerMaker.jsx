@@ -37,7 +37,7 @@ function Setup({ m, busy, mk }) {
     <h4 className="mk-h">2. 같은 사람 사진 3~5장 <small>{ph.length}/5</small></h4>
     <div className="mk-ph" id="mkPh">{ph.map((p, i) => <div key={p.id}><img src={p.url} alt="" /><button type="button" aria-label="빼기" onClick={() => setPh(a => a.filter((_, j) => j !== i))}>✕</button></div>)}
       {ph.length < 5 ? <label className="mk-add">{load ? '…' : '＋'}<input id="mkFiles" type="file" accept="image/*" multiple hidden onChange={pick} /></label> : null}</div>
-    <p className="muted">얼굴이 크고 밝게 나온 사진이 좋아요. 한 사람만 나온 사진으로 골라 주세요.</p>
+    <p className="muted">한 사람만 크고 밝게 나온 {m.allowChild ? '' : '어른 '}사진이 좋아요.{m.allowChild ? '' : ' 아이 사진은 곧 열려요.'}</p>
     <h4 className="mk-h">3. 스타일</h4>
     <div className="mk-st">{styles.map(s => <button key={s[0]} type="button" data-st={s[0]} className={style === s[0] ? 'on' : ''} onClick={() => setStyle(s[0])}><b>{s[1]}</b>{s[2]}</button>)}</div>
     <h4 className="mk-h">4. 꼭 넣고 싶은 말 <small>안 적어도 돼요</small></h4>
@@ -49,7 +49,7 @@ function Setup({ m, busy, mk }) {
     <div className="err" id="mkErr">{err}</div>
     <button className="primary" id="mkGo" disabled={load || m.left < 1 || (needPay && mk.full)} onClick={go}>{m.left < 1 ? '오늘은 다 만들었어요 · 내일 다시' : needPay && mk.full ? '오늘은 마감됐어요 · 내일 다시' : needPay ? `${act.price()} 결제하고 28개 만들기` : '이모티콘 28개 만들기'}</button>
     {mk.free ? null : <p className="mk-fine" id="mkPay">{needPay ? `한 번 결제하면 28개 한 묶음을 만들어요. 다시 그리기 ${mk.regen}번이 들어 있고, 캐릭터를 못 그리면 이용권을 돌려드려요.` : `이용권 ${mk.credits}회가 있어요. 결제 없이 만들 수 있어요.`}</p>}
-    <p className="mk-fine" id="mkFine">{child ? '보호자 동의 사진만' : '허락받은 14세 이상 사진만'} · 사진은 OpenAI(미국)로 보내요 · <a href="https://giafamilysns.com/privacy.html" target="_blank" rel="noopener">자세히</a></p>
+    <p className="mk-fine" id="mkFine">사진은 OpenAI(미국)로 보내요 · <a href="https://giafamilysns.com/privacy.html" target="_blank" rel="noopener">자세히</a></p>
   </>;
 }
 function Result({ mk }) {
