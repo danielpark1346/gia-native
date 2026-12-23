@@ -1,6 +1,8 @@
+ask pauses True
+ask no -> resumes False open True
 cmts DIFF
   orig : div></div><button class="sc-del" data-cd="c2">🗑</button></div></div><div class="sc-foot"><div class="sc-visrow"><span class="muted" style="font-size: 12px;">공개 범위</span><div class="vispick"><select id="scVis"><option>🔒 엄마·아빠만</option><option>👨‍👩‍👧 가족까지</option><option>👪 친척까지</option><option selected="">🌏 친구까지 (모두 공개)</option></select><select id="sc
-  react: div></div><button class="sc-del" data-cd="c2">🗑</button></div></div><div class="sc-foot"><div class="sc-visrow"><span class="muted" style="font-size: calc(12px*var(--fz,1));">공개 범위</span><div class="vispick"><select id="scVis"><option>🔒 엄마·아빠만</option><option>👨‍👩‍👧 가족까지</option><option>👪 친척까지</option><option>🌏 친구까지 (모두 공개)</option></select><select 
+  react: div></div><button class="sc-del" data-cd="c2">🗑</button></div></div><div class="sc-foot"><div class="sc-visrow"><span class="muted" style="font-size: calc(12px*var(--fz,1));">공개 범위</span><div class="vispick"><select id="scVis"><option>🔒 엄마·아빠만</option><option>👨‍👩‍👧 가족까지</option><option>👪 친척까지</option><option>🌏 친구까지</option></select><select id="scSi
 closedPanel SAME
 mine SAME
 afterDel SAME

@@ -25,7 +25,7 @@ CAL = r"""() => {
       return (...a) => { window._log.push(path.concat(k).join('.') + '(' + JSON.stringify(a).slice(0, 160) + ')'); return mk(path.length ? path.concat(k) : [a[0], k]); }; } });
   sb = { from: t => { window._log.push('from:' + t); return mk([t]); }, rpc: async () => ({ data: null, error: null }),
          storage: { from: () => ({ remove: async p => { window._log.push('rm:' + JSON.stringify(p)); return { error: null }; }, upload: async () => ({ error: null }), createSignedUrl: async p => ({ data: { signedUrl: 'https://x/s/' + p } }) }) } };
-  window.confirm = () => true; toast = (m) => window._log.push('toast:' + m); pushActive = async () => true;
+  ask = async m => window.confirm(m); window.confirm = () => true; toast = (m) => window._log.push('toast:' + m); pushActive = async () => true;
   loadEvents = async () => { window._log.push('loadEvents'); renderCalTab(); }; loadHealth = async () => { window._log.push('loadHealth'); if (S.calView === 'health') renderHealth(); };
   signPhoto = async p => 'https://x/s/' + p; uploadHealthFiles = async (p, st) => { p.forEach((x, i) => st && st(i + 1, p.length)); return p.map((x, i) => ({ path: 'up/' + i, name: x.name, type: x.type })); };
   openViewer = (items, o) => window._log.push('viewer:' + JSON.stringify(items.map(x => x.src)) + ':' + JSON.stringify(o || {}));

@@ -18,6 +18,8 @@ function $(s, el = document) {
 }
 
 
+// 확인 창: 제목은 첫 줄, 나머지는 설명 → true(확인)·false(취소)·null(그냥 닫음)
+function ask(msg, o) { return GiaReact.ask(msg, o); }
 function toast(msg, ms = 2400, act) {   // act: { label, fn } — 토스트 안 단추 (예: 취소)
   { const id = ++RF.tid, off = () => { RF.toasts = RF.toasts.filter(t => t.id !== id); renderToasts(); };
     RF.toasts.push({ id, msg: String(msg), act: act ? { label: act.label, fn: () => { off(); act.fn(); } } : null }); renderToasts(); setTimeout(off, ms); return; }
@@ -179,9 +181,9 @@ async function openNewChat(pre = []) {
     go: async (ps, name) => {
       const xs = ps.filter(ph => outSet.has(ph)); ps = ps.slice();
       if (ps.length === 1 && !xs.length) { closeModal(); openRoom(dmRoom(ps[0])); return true; }
-      if (xs.length && !confirm(`${xs.slice(0, 3).map(outName).join(', ')}${xs.length > 3 ? ` 외 ${xs.length - 3}명` : ''}님은 다른 스페이스 사람이에요.\n초대하면 ${shortName()}네 스페이스에 '친구'로 들어오고(친구 공개 게시물이 보여요), 수락하면 이 대화방에 들어와요.\n초대할까요?`)) return false;
-      const ask = ps.filter(ph => !outSet.has(ph) && !directOK(ph)).map(ph => personByPhone(ph)?.nickname || '가족');
-      if (ask.length && !confirm(`${ask.slice(0, 3).join(', ')}${ask.length > 3 ? ` 외 ${ask.length - 3}명` : ''}님에게 초대 요청을 보낼까요?\n각자 허용해야 단체방에 들어와요.`)) return false;
+      if (xs.length && !await ask(`${xs.slice(0, 3).map(outName).join(', ')}${xs.length > 3 ? ` 외 ${xs.length - 3}명` : ''}님은 다른 스페이스 사람이에요.\n초대하면 ${shortName()}네 스페이스에 '친구'로 들어오고(친구 공개 게시물이 보여요), 수락하면 이 대화방에 들어와요.\n초대할까요?`, { ok: '초대' })) return false;
+      const req = ps.filter(ph => !outSet.has(ph) && !directOK(ph)).map(ph => personByPhone(ph)?.nickname || '가족');
+      if (req.length && !await ask(`${req.slice(0, 3).join(', ')}${req.length > 3 ? ` 외 ${req.length - 3}명` : ''}님에게 초대 요청을 보낼까요?\n각자 허용해야 단체방에 들어와요.`, { ok: '요청 보내기' })) return false;
       const { data, error } = await DB.rpc.createRoom({ p_name: name, p_phones: ps });
       if (error || typeof data !== 'string' || !data) { toast('만들기 실패: ' + ((error && error.message) || '다시 시도해 주세요')); return false; }
       await loadRooms(); closeModal(); openRoom(data); toast(xs.length ? '단체방을 만들고 초대를 보냈어요' : '단체방을 만들었어요'); return true; } });

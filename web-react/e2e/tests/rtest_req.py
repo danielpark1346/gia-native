@@ -9,7 +9,7 @@ with sync_playwright() as p:
     pg.goto('http://localhost:8766/react.html'); pg.wait_for_timeout(1500)
     pg.evaluate(SETUP); pg.evaluate(CHAT); pg.evaluate(PREP)
     info = pg.evaluate("""() => { window._rows = []; window._conf = []; window._ans = []; let n = 9000;
-      window.confirm = m => { window._conf.push(m.split('\\n')[0]); return window._yes !== false; };
+      ask = async m => window.confirm(m); window.confirm = m => { window._conf.push(m.split('\\n')[0]); return window._yes !== false; };
       DB.messages.insertSingle = async row => { window._rows.push(row); return { data: { ...row, id: ++n, created_by: S.me.user_id, created_at: new Date().toISOString() }, error: null }; };
       DB.rpc.chatAnswer = async a => { window._ans.push(a); if (window._srv) { const c = window._srv.find(x => x.room === a.p_room && x.phone === S.me.phone); if (c) c.status = a.p_ok ? 'accepted' : 'declined'; } return { error: null }; };
       DB.rpc.myChatConsents = async () => ({ data: window._srv || [], error: null });

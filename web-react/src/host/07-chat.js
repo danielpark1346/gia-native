@@ -83,9 +83,9 @@ function xRoomMenu(r) {
     canName: false, preset, roomName: '', defName: nm, members: dm && me ? [{ uid: (av && av.uid) || 'x', name: nm, url: (av && av.url) || (r.badge && r.badge.img) || '' }, { ...personM(MY_UID || me.user_id), uid: MY_UID || me.user_id, me: true }] : [],
     canAdd: false, canDelete: dm, canLeave: !dm, notes: { leaveRejoin: preset } }, {
     profile: null,
-    clear: () => { if (confirm('이 대화방의 지금까지 기록을 내 화면에서 지울까요?\n다른 사람에게는 그대로 보여요.')) clear('대화 기록을 지웠어요'); },
-    del: () => { if (confirm('이 대화를 삭제할까요?\n내 목록에서 사라지고, 상대방에게는 그대로 남아요.')) clear('대화를 삭제했어요'); },
-    leave: async () => { if (!confirm(preset ? `'${nm}'에서 나갈까요?\n메시지와 알림을 받지 않게 돼요. 다시 들어오려면 방에 있는 가족이 초대해줘야 해요.` : '이 단체방에서 나갈까요?')) return;
+    clear: async () => { if (await ask('이 대화방의 지금까지 기록을 내 화면에서 지울까요?\n다른 사람에게는 그대로 보여요.', { ok: '지우기', bad: true })) clear('대화 기록을 지웠어요'); },
+    del: async () => { if (await ask('이 대화를 삭제할까요?\n내 목록에서 사라지고, 상대방에게는 그대로 남아요.', { ok: '삭제', bad: true })) clear('대화를 삭제했어요'); },
+    leave: async () => { if (!await ask(preset ? `'${nm}'에서 나갈까요?\n메시지와 알림을 받지 않게 돼요. 다시 들어오려면 방에 있는 가족이 초대해줘야 해요.` : '이 단체방에서 나갈까요?', { ok: '나가기', bad: true })) return;
       const { error } = grp ? await DB.rpc.leaveRoom({ p_room: room }) : await presetRoomLeave(fam, room); if (error) return toast(error.message); gone('대화방에서 나왔어요'); } });
 }
 async function openXRoom(fam, room, space) {
@@ -163,14 +163,14 @@ function openRoomInfo(room) {
       canAdd: grp || dm || (fam ? isParent() : preset), canDelete: dm, canLeave: grp || preset,
       notes: { famOnlyParents: fam && !isParent(), kickRule: grp && !canKick(room), leaveRejoin: preset, parentManage: fam && realParent() } }, {
       profile: u => openProfile(u),
-      kick: async ph => { const nm = personByPhone(ph)?.nickname || '가족'; if (!confirm(`${nm}님을 이 대화방에서 내보낼까요?`)) return;
+      kick: async ph => { const nm = personByPhone(ph)?.nickname || '가족'; if (!await ask(`${nm}님을 이 대화방에서 내보낼까요?`, { ok: '내보내기', bad: true })) return;
         const { error } = fam ? await DB.rpc.familyRoomRemove({ p_phone: ph }) : await DB.rpc.removeRoomMember({ p_room: room, p_phone: ph }); if (error) return toast(error.message);
         await loadRooms(); renderChatAll(); toast(`${nm}님을 내보냈어요`); openRoomInfo(room); },
       rename: async name => { const { error } = await DB.rpc.renameRoom({ p_room: room, p_name: name }); if (error) return toast(error.message); await loadRooms(); renderChatAll(); closeModal(); toast('방 이름을 바꿨어요'); },
       add: () => inviteToRoom(room),
-      clear: () => { if (confirm('이 대화방의 지금까지 기록을 내 화면에서 지울까요?\n다른 사람에게는 그대로 보여요.')) clear('대화 기록을 지웠어요'); },
-      del: () => { if (confirm('이 대화를 삭제할까요?\n내 목록에서 사라지고, 상대방에게는 그대로 남아요.')) clear('대화를 삭제했어요'); },
-      leave: async () => { if (!confirm(preset ? `'${roomName(room)}'에서 나갈까요?\n메시지와 알림을 받지 않게 돼요. ${canReinvite ? '다시 들어오려면 방에 있는 가족이 초대해줘야 해요.' : '⚠️ 지금 나가면 다시 초대해 줄 사람이 없어요.'}` : '이 단체방에서 나갈까요?')) return;
+      clear: async () => { if (await ask('이 대화방의 지금까지 기록을 내 화면에서 지울까요?\n다른 사람에게는 그대로 보여요.', { ok: '지우기', bad: true })) clear('대화 기록을 지웠어요'); },
+      del: async () => { if (await ask('이 대화를 삭제할까요?\n내 목록에서 사라지고, 상대방에게는 그대로 남아요.', { ok: '삭제', bad: true })) clear('대화를 삭제했어요'); },
+      leave: async () => { if (!await ask(preset ? `'${roomName(room)}'에서 나갈까요?\n메시지와 알림을 받지 않게 돼요. ${canReinvite ? '다시 들어오려면 방에 있는 가족이 초대해줘야 해요.' : '⚠️ 지금 나가면 다시 초대해 줄 사람이 없어요.'}` : '이 단체방에서 나갈까요?', { ok: '나가기', bad: true })) return;
         const { error } = fam ? await DB.rpc.familyRoomLeave() : preset ? await DB.rpc.sideRoomSet({ p_room: room, p_out: true }) : await DB.rpc.leaveRoom({ p_room: room }); if (error) return toast(error.message);
         if (preset) { S.allMsgs = S.allMsgs.filter(mm => (mm.room || 'family') !== room); if (VFAM) restoreVFAM(); await loadRooms(); await loadOverview(); msgStoreSave(); }
         delete S.rooms[room]; S.room = 'family'; S.chatView = 'inbox'; renderChatAll(); closeModal(); toast('대화방에서 나왔어요'); },
@@ -223,7 +223,7 @@ function openMsgSheet(mid, focus) {
       edit: () => openReactSheet('msgEdit', { key: mid, body: m.body }, { save: async body => { const edited_at = new Date().toISOString();
         const { error } = await DB.messages.updateById({ body, edited_at }, mid); if (error) return toast('수정 실패: ' + error.message);
         Object.assign(m, { body, edited_at }); renderChat(); closeModal(); toast('수정했어요'); } }),
-      del: async () => { if (!confirm('이 메시지를 삭제할까요?\n모든 사람의 대화방에서 사라져요.')) return;
+      del: async () => { if (!await ask('이 메시지를 삭제할까요?\n모든 사람의 대화방에서 사라져요.', { ok: '삭제', bad: true })) return;
         const { error } = await DB.messages.deleteById(mid); if (error) return toast('삭제 실패: ' + error.message);
         removeUnshared([m.media_path, m.media_poster]);
         S.allMsgs = S.allMsgs.filter(x => x.id !== mid); pickRoomMsgs(); renderChat(); closeModal(); toast('삭제했어요'); },
@@ -526,7 +526,7 @@ async function openStickerMaker() {
     if (MK.fam && MK.fam !== ACTIVE_FAM) mkReset(); MK.fam = ACTIVE_FAM; MK.regen = st.regen || 0;
     if (!MK.job && !MK.busy && st.job && (st.job.base_path || (st.job.cand_paths || []).length)) { try { await mkResume(st.job); } catch (e) { mkReset(); console.warn('stk resume', e); return toast('만들던 이모티콘을 불러오지 못했어요. 연결을 확인하고 다시 눌러 주세요', 4000); } }
     openReactSheet('stickerMaker', { key: 'mk' + Date.now(), allowChild: !!st.allow_child, left: st.left, homes: stkHomes() }, {
-      payOk: () => confirm('결제하기 전에 꼭 확인해 주세요.\n\n• 캐릭터가 나온 뒤에는 마음에 안 들어 취소해도 환불되지 않아요.\n• 캐릭터를 그리지 못하면 이용권을 돌려드려요.\n• 만들기 전이면 결제 후 7일 안에 환불받을 수 있어요.\n\n결제할까요?'),
+      payOk: () => ask('결제하기 전에 꼭 확인해 주세요.\n\n• 캐릭터가 나온 뒤에는 마음에 안 들어 취소해도 환불되지 않아요.\n• 캐릭터를 그리지 못하면 이용권을 돌려드려요.\n• 만들기 전이면 결제 후 7일 안에 환불받을 수 있어요.', { ok: '결제하기' }),
       state: () => MK, sub: f => { MK.subs.add(f); return () => MK.subs.delete(f); },
       photos: async fs => { const list = []; let bad = 0; for (const f of fs) { const u = URL.createObjectURL(f); try { const im = await mkImg(u), r = Math.min(1, 1024 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * r); c.height = Math.round(im.naturalHeight * r);
         c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); list.push({ id: crypto.randomUUID(), url: c.toDataURL('image/jpeg', 0.88) }); } catch (_) { bad++; } finally { URL.revokeObjectURL(u); } } return { list, bad }; },
@@ -536,12 +536,12 @@ async function openStickerMaker() {
         MK.nCand = 1; mkKeep(-2, d.cands); const n = await mkCands(d.cands); if (run !== MK.run) return null; MK.wait = ''; if (!n) await mkAgain(); mkEmit(); if (!MK.subs.size) toast('캐릭터가 나왔어요! 이모티콘 창의 ＋를 눌러 골라 주세요', 6000); return null; },
       pick: url => mkPick(url), again: () => mkAgain(),
       candBad: async () => { let back = false; try { const r = await DB.rpc.stickerAiCandBad({ p_job: MK.job }); back = !!r.data; } catch (_) {} mkReset(); closeModal(); toast(back ? '이용권을 돌려드렸어요. 다른 사진으로 다시 해 주세요' : '다른 사진으로 다시 해 주세요', 5000); },
-      agree: () => { const k = 'gia_mk_ok_' + S.me.user_id; if (LS.get(k, false)) return true; if (!confirm('고른 사진을 OpenAI(미국)로 보내 그림을 그려요.\nGia에는 사진을 저장하지 않아요. OpenAI에는 안전 점검용으로 최대 30일 남을 수 있어요.\n\n사진 속 본인의 허락을 받았고, 이렇게 하는 데 동의하시나요?')) return false; LS.set(k, true); return true; },
+      agree: async () => { const k = 'gia_mk_ok_' + S.me.user_id; if (LS.get(k, false)) return true; if (!await ask('고른 사진을 OpenAI(미국)로 보내 그림을 그려요.\nGia에는 사진을 저장하지 않아요. OpenAI에는 안전 점검용으로 최대 30일 남을 수 있어요.\n\n사진 속 본인의 허락을 받았고, 이렇게 하는 데 동의하시나요?', { ok: '동의하고 만들기' })) return false; LS.set(k, true); return true; },
       pay: () => payBuy(), price: () => PAY.price || (MK.krw ? MK.krw.toLocaleString('ko-KR') + '원' : ''),
       redraw: i => mkOne(MK.items.find(x => x.i === i)), retry: () => { MK.items.forEach(x => { if (x.st === 'fail') x.st = 'todo'; }); mkEmit(); mkRun(); },
       text: (i, t) => { const it = MK.items.find(x => x.i === i); it.text = t; if (it.art) mkView(it); clearTimeout(it.tm); const job = MK.job; it.tm = setTimeout(() => { DB.rpc.stickerAiText({ p_job: job, p_i: i, p_text: t }).then(() => {}, () => {}); }, 900); },
       toggle: i => { const it = MK.items.find(x => x.i === i); it.out = !it.out; mkEmit(); },
-      discard: async () => { if (!confirm(MK.base ? '그린 이모티콘을 저장하지 않고 그만둘까요?' + (MK.free ? '' : '\n\n지금 취소해도 환불되지 않고, 쓴 이용권도 돌아오지 않아요.') : MK.free ? '캐릭터를 고르지 않고 그만둘까요?' : '캐릭터를 고르지 않고 그만둘까요?\n\n이미 캐릭터를 봤기 때문에 지금 취소해도 환불되지 않고, 쓴 이용권도 돌아오지 않아요.')) return; try { await DB.rpc.stickerAiFinish({ p_job: MK.job, p_pack: null, p_discard: true }); } catch (_) {} mkReset(); closeModal(); },
+      discard: async () => { if (!await ask(MK.base ? '그린 이모티콘을 저장하지 않고 그만둘까요?' + (MK.free ? '' : '\n\n지금 취소해도 환불되지 않고, 쓴 이용권도 돌아오지 않아요.') : MK.free ? '캐릭터를 고르지 않고 그만둘까요?' : '캐릭터를 고르지 않고 그만둘까요?\n\n이미 캐릭터를 봤기 때문에 지금 취소해도 환불되지 않고, 쓴 이용권도 돌아오지 않아요.', { ok: '그만두기', no: '계속하기', bad: true })) return; try { await DB.rpc.stickerAiFinish({ p_job: MK.job, p_pack: null, p_discard: true }); } catch (_) {} mkReset(); closeModal(); },
       save: async (name, step, fam) => { try {
         const list = MK.items.filter(x => x.blob && !x.out);
         await stkUpload(list.filter(x => x.upBlob !== x.blob).map(x => { const b = x.blob; return { blob: b, ext: b.type === 'image/webp' ? 'webp' : 'png', done: p => { x.upBlob = b; x.up = p; } }; }), (n, t) => step(`저장하는 중… ${n}/${t}`));
@@ -567,7 +567,7 @@ function openStickerPack(id) {
         S.stkPack = data; LS.set('gia_stk_pack', data); await loadStickerPacks(true); closeModal(); stkSet(true); toast(p ? '스티커를 고쳤어요' : `스티커 ${items.length}개를 추가했어요`); return null;
       } catch (e) { return '저장 실패: ' + (e.message || e); }
     },
-    hide: async () => { if (!confirm(`'${p.name}' 묶음을 없앨까요?\n이미 보낸 스티커는 대화방에 그대로 남아요.`)) return;
+    hide: async () => { if (!await ask(`'${p.name}' 묶음을 없앨까요?\n이미 보낸 스티커는 대화방에 그대로 남아요.`, { ok: '없애기', bad: true })) return;
       const { error } = await DB.rpc.stickerPackHide({ p_id: p.id }); if (error) return toast('실패: ' + error.message);
       S.stkPack = ''; LS.set('gia_stk_pack', ''); await loadStickerPacks(true); closeModal(); toast('묶음을 없앴어요'); } });
 }
@@ -721,7 +721,7 @@ async function openChatCam() {
   } catch (e) {
     const n = e && e.name;
     if (n === 'NotAllowedError' || n === 'SecurityError') {
-      if (confirm('카메라 권한이 꺼져 있어요.\n설정 > 앱 > Gia > 카메라를 켜주세요.\n\n지금 설정을 열까요?')) { try { location.href = 'app-settings:'; } catch (_) {} }
+      if (await ask('카메라 권한이 꺼져 있어요.\n설정 > 앱 > Gia > 카메라를 켜주세요.', { ok: '설정 열기' })) { try { location.href = 'app-settings:'; } catch (_) {} }
       return;
     }
     if (n === 'NotReadableError' || n === 'AbortError') { toast('다른 앱(통화 등)이 카메라를 쓰고 있어서 열 수 없어요', 4000); return; }

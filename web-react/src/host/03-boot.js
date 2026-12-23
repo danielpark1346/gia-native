@@ -363,8 +363,9 @@ async function loadOverview() {   // 내가 속한 모든 스페이스의 대화
 // 다른 스페이스 단체방 초대에 답하기: 허용하면 그 스페이스에 들어가고 바로 방을 엶
 async function answerRoomInvite(inv) {
   const sp = String(inv.space_name || '가족'), by = inv.by_name || '가족';
-  let ok = confirm(`${by}님이 '${inv.room_name || '단체 대화방'}'에 초대했어요.\n\n허용하면 ${sp}네 스페이스에 들어가고(나에게 공개된 게시물이 보여요) 이 대화방에서 이야기할 수 있어요.\n\n허용할까요?`);
-  if (!ok && !confirm('이 초대를 거절할까요?\n(취소를 누르면 그대로 둬요. 거절해도 상대에게 알리지 않아요.)')) return;
+  const ok = await ask(`${by}님이 '${inv.room_name || '단체 대화방'}'에 초대했어요.\n\n허용하면 ${sp}네 스페이스에 들어가고(나에게 공개된 게시물이 보여요) 이 대화방에서 이야기할 수 있어요.`, { ok: '허용', no: '거절' });
+  if (ok === null) return;   // 그냥 닫으면 초대는 그대로
+  if (!ok && !await ask('이 초대를 거절할까요?\n거절해도 상대에게 알리지 않아요.', { ok: '거절', bad: true })) return;
   const { error } = await DB.rpc.roomInviteAnswer({ p_family: inv.family_id, p_room: inv.room, p_ok: ok });
   if (error) return toast('처리하지 못했어요: ' + error.message);
   S.roomInv = (S.roomInv || []).filter(x => !(x.family_id === inv.family_id && x.room === inv.room));

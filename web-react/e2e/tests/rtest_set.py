@@ -17,7 +17,7 @@ PREP = r"""() => {
               { id: 'b2', baby_first: '하윤', baby_surname: '박', baby_gender: 'M', baby_birth: '', baby_photo: '', feed_interval_min: 240 }];
   S.babyId = 'b1'; S.spaces = [{ is_parent: false }]; S.blocked = new Set(['01077778888']);
   S.me.nickname = '아빠'; S.me.chon = 0; S.me.role = 'parent';
-  getSwVersion = async () => 'gia-v350'; loadBlocks = async () => {}; window.confirm = () => true; window.prompt = () => '탈퇴';
+  getSwVersion = async () => 'gia-v350'; loadBlocks = async () => {}; ask = async m => window.confirm(m); window.confirm = () => true; window.prompt = () => '탈퇴';
   const spy = n => (...a) => window._log.push(n + ':' + a.filter(x => typeof x !== 'object').join(','));
   openNotiSettings = spy('noti'); startNewSpace = spy('newSpace'); shareInvite = spy('shareInvite'); loadMembers = async () => {}; renderPeople = () => {};
   loadBabies = async () => {}; loadAllBabies = () => {}; selectBaby = spy('selectBaby'); scheduleNotify = () => {}; renderGuide = () => {}; renderDay = () => {}; renderFeedStatus = () => {};

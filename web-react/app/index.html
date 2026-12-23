@@ -115,6 +115,19 @@ html.light .xr-top{background:rgba(250,247,242,.96)}
 @media (max-width:900px){ html.light .tabs{background:rgba(250,247,242,.96)} }
 html.light .filt button.on{color:#fff}html.light .filt button.on small{color:#d8d0c8}
 html.light .hl,html.light .mention{color:#2F6FD6}
+/* 확인 창 */
+.ask{position:fixed;inset:0;z-index:99998;display:flex;align-items:center;justify-content:center;padding:24px 24px calc(24px + var(--safe-b) + var(--kb));background:rgba(0,0,0,.6);animation:askin .14s ease-out;touch-action:none}
+.ask-card{width:100%;max-width:340px;max-height:100%;overflow-y:auto;background:var(--s2);border:1px solid var(--line);border-radius:20px;padding:22px 18px 16px;outline:none;box-shadow:0 16px 48px rgba(0,0,0,.35);touch-action:pan-y;-webkit-user-select:none;user-select:none}
+html.light .ask-card{background:var(--s1)}
+.ask-card b{display:block;font-size:calc(17px*var(--fz,1));line-height:1.45;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
+.ask-card p{margin:8px 0 0;font-size:calc(14px*var(--fz,1));line-height:1.6;color:var(--sub);text-align:center;white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}
+.ask-card p.l{text-align:left}
+.ask-card input{margin-top:14px;text-align:center}
+.ask-btns{display:flex;gap:8px;margin-top:20px}
+.ask-btns button{flex:1 1 0;width:auto;min-height:48px;padding:10px 8px;border-radius:12px;font-size:calc(15px*var(--fz,1));font-weight:700;word-break:keep-all}
+.ask-btns .bad{background:var(--danger)}
+@keyframes askin{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.ask{animation:none}}
 html.light .toast{background:#2A2521;color:#fff}
 /* 라이트 테마: 폰 맨 아래 시스템 버튼 줄(뒤로·홈) 자리는 검게 → 흰 버튼이 잘 보이게 */
 html.light body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:var(--safe-b);background:#000;z-index:9999;pointer-events:none}

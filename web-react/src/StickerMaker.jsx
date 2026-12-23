@@ -36,9 +36,9 @@ function Setup({ m, busy, mk }) {
   const go = async () => {
     let l = list; if (inp.trim()) { const r = addPhrases(list, inp); if (r.err) return setErr(r.err); l = r.list; setList(l); setInp(''); }
     if (ph.length < 3) return setErr('같은 사람 사진을 3장 이상 골라 주세요.');
-    if (!act.agree()) return;   // 처음 한 번만: 사진을 외부 AI로 보내는 데 동의
+    if (!await act.agree()) return;   // 처음 한 번만: 사진을 외부 AI로 보내는 데 동의
     setErr('');
-    if (needPay && !act.payOk()) return;
+    if (needPay && !await act.payOk()) return;
     if (needPay) { setLoad(true); const r = await act.pay(); setLoad(false); if (!r.ok) return r.cancel ? undefined : setErr(r.err); }
     const e = await act.begin({ subject: sub, who: who.trim(), photos: ph.map(p => p.url), style, phrases: l }); if (e) setErr(e);
   };

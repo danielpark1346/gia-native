@@ -181,7 +181,7 @@ function openEventFormR({ e, editing, day, time, allDay, kind, rmin, vx }) {
       toast(editing ? '일정을 수정했어요' : '일정을 추가했어요');
       if (row.remind_min != null && !(await pushActive())) setTimeout(() => toast('🔔 알림을 받으려면 위쪽 종 아이콘에서 알림을 켜주세요', 4000), 1200);
       return null; },
-    del: async () => { if (!confirm('이 일정을 삭제할까요?')) return;
+    del: async () => { if (!await ask('이 일정을 삭제할까요?', { ok: '삭제', bad: true })) return;
       const { error } = await DB.babyEvents.deleteById(e.id);
       if (error) return toast('삭제 실패: ' + error.message);
       closeModal(); await loadEvents(); toast('일정을 삭제했어요'); } });
@@ -208,7 +208,7 @@ function openTodoForm(todo) {
       const { error } = await (editing ? DB.babyEvents.updateById(row, t.id) : DB.babyEvents.insert(row));
       if (error) return '저장 실패: ' + error.message;
       closeModal(); await loadEvents(); toast(editing ? '수정했어요' : '할 일을 추가했어요'); return null; },
-    del: async () => { if (!confirm('이 할 일을 삭제할까요?')) return; const { error } = await DB.babyEvents.deleteById(t.id); if (error) return toast('삭제 실패: ' + error.message); closeModal(); await loadEvents(); } });
+    del: async () => { if (!await ask('이 할 일을 삭제할까요?', { ok: '삭제', bad: true })) return; const { error } = await DB.babyEvents.deleteById(t.id); if (error) return toast('삭제 실패: ' + error.message); closeModal(); await loadEvents(); } });
 }
 function openEventDetail(ev) {
   if (!ev) return;
@@ -237,10 +237,10 @@ function openEventDetail(ev) {
       toggleDone: async () => { const nd = !ev.done; const { error } = await DB.babyEvents.updateById({ done: nd, done_at: nd ? new Date().toISOString() : null }, ev.id);
         if (error) return toast('처리 실패: ' + error.message); closeModal(); toast(nd ? (isTodo ? '할 일 완료! 👏' : '완료로 표시했어요') : '다시 예정으로 바꿨어요'); await loadEvents(); },
       edit: () => { closeModal(); isTodo ? openTodoForm(ev) : openEventForm({ ev }); },
-      del: async () => { if (!confirm('정말 삭제할까요?')) return; const { error } = await DB.babyEvents.deleteById(ev.id); if (error) return toast('삭제 실패: ' + error.message); closeModal(); toast('삭제했어요'); await loadEvents(); },
+      del: async () => { if (!await ask('이 일정을 삭제할까요?', { ok: '삭제', bad: true })) return; const { error } = await DB.babyEvents.deleteById(ev.id); if (error) return toast('삭제 실패: ' + error.message); closeModal(); toast('삭제했어요'); await loadEvents(); },
       loadDocs: async () => { try { const { data } = await DB.healthRecords.selectByEventId(ev.id); docs = data || [];
           return docs.flatMap(d => (Array.isArray(d.files) ? d.files : []).map(f => ({ ...f, _d: d, canDel: !isGod() && (isParent() || isMyUid(d.created_by)) }))); } catch (_) { return null; } },
-      delDoc: async r => { if (!r || !r.canDel || !confirm('이 서류를 삭제할까요?')) return false;
+      delDoc: async r => { if (!r || !r.canDel || !await ask('이 서류를 삭제할까요?', { ok: '삭제', bad: true })) return false;
         const d = r._d, next = (d.files || []).filter(f => f.path !== r.path);
         const { error } = await DB.healthRecords.updateById({ files: next }, d.id);
         if (error) { toast('삭제 실패: ' + error.message); return false; }
@@ -318,7 +318,7 @@ const CAL_ACT = {
     id
   );
     if (error) { toast('처리 실패: ' + error.message); return false; } toast(v ? '할 일 완료! 👏' : '다시 할 일로 옮겼어요'); await loadEvents(); return true; },
-  todoDel: async id => { if (!confirm('이 완료 항목을 삭제할까요?')) return; const { error } = await DB.babyEvents.deleteById(id); if (error) return toast('삭제 실패: ' + error.message); await loadEvents(); },
+  todoDel: async id => { if (!await ask('이 완료 항목을 삭제할까요?', { ok: '삭제', bad: true })) return; const { error } = await DB.babyEvents.deleteById(id); if (error) return toast('삭제 실패: ' + error.message); await loadEvents(); },
   healthAdd: () => openHealthAdd(),
   healthOpen: (t, id) => { const recs = S.health || [];
     if (t === 'ev') { const ev = evById(id); if (!ev) return; const docs = recs.filter(r => r.event_id === ev.id), d = docs.find(x => (x.files || []).length) || docs[0], k = EVK[ev.kind] || EVK.etc;

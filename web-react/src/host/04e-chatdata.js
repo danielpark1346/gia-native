@@ -77,10 +77,10 @@ async function reqGate(room) {
   if (mine === 'declined') { const { error } = await DB.rpc.chatAnswer({ p_room: room, p_ok: true }); if (error) { toast('실패: ' + error.message); return false; } await loadConsents(); return true; }   // 거절했던 상대에게 내가 먼저 보내면 다시 열림
   if (!needsRequest(room)) return true;
   const nm = roomPeer(room)?.nickname || '상대';
-  return confirm(`${nm}님에게 메시지 요청을 보낼까요?\n상대가 허용하면 대화가 시작돼요.`);
+  return ask(`${nm}님에게 메시지 요청을 보낼까요?\n상대가 허용하면 대화가 시작돼요.`, { ok: '요청 보내기' });
 }
 async function answerRequest(room, ok) {
-  if (!ok && !confirm('이 메시지 요청을 거절할까요?\n상대에게는 알리지 않아요.')) return;
+  if (!ok && !await ask('이 메시지 요청을 거절할까요?\n상대에게는 알리지 않아요.', { ok: '거절', bad: true })) return;
   const { error } = await DB.rpc.chatAnswer({ p_room: room, p_ok: !!ok }); if (error) return toast('실패: ' + error.message);
   await loadConsents();
   if (ok) { S.allMsgs = []; S.msgCursor = null; S.roomMore = {}; await loadMessages(); renderChatAll(true); toast('대화를 시작했어요'); }   // 가려져 있던 메시지까지 다시 받음

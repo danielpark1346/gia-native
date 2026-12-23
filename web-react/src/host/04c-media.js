@@ -250,7 +250,7 @@ function renderBulkBar() {
   let el = document.getElementById('bulkBar'); if (!el) { el = document.createElement('div'); el.id = 'bulkBar'; document.body.appendChild(el); }
   GiaReact.live(el, 'bulkBar', { get: () => ({ key: 'bb', b: BULK().state() }) }, {
     retry: () => BULK().retry(), again: async () => { await BULK().dismiss(); openBulkAdd(); },
-    close: () => { const b = BULK().state(); if (b && b.running && !confirm('사진 올리기를 그만할까요?\n이미 올라간 사진은 앨범에 남아요.')) return; BULK().dismiss().then(() => loadPosts()); } });
+    close: async () => { const b = BULK().state(); if (b && b.running && !await ask('사진 올리기를 그만할까요?\n이미 올라간 사진은 앨범에 남아요.', { ok: '그만하기', no: '계속 올리기', bad: true })) return; BULK().dismiss().then(() => loadPosts()); } });
 }
 // 앱이 꺼졌다 켜졌을 때 남은 사진 이어 올리기 (창을 두 개 열어도 한쪽에서만)
 async function bulkResume() {

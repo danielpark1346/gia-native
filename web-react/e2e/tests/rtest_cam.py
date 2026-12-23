@@ -8,7 +8,7 @@ with sync_playwright() as p:
     pg.evaluate(SETUP); pg.evaluate(CHAT); pg.evaluate(PREP)
     pg.evaluate("""() => { setTab('chat'); openRoom('family');
       window._ev = []; const cam = document.getElementById('chatCam'); cam.click = () => window._ev.push('camera-open');
-      toast = (m) => window._ev.push('toast:' + m); window.confirm = (m) => { window._ev.push('confirm'); return window._yes; };
+      toast = (m) => window._ev.push('toast:' + m); ask = async m => window.confirm(m); window.confirm = (m) => { window._ev.push('confirm'); return window._yes; };
       window._plat = 'ios'; window.Capacitor = { isNativePlatform: () => true, getPlatform: () => window._plat };
       window._gum = 'ok'; window._gumCalls = 0;
       Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia: async () => { window._gumCalls++; if (window._gum === 'ok') return { getTracks: () => [{ stop() { window._ev.push('track-stop'); } }] };

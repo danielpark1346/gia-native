@@ -7,7 +7,7 @@ EXTRA = r"""() => {
       if (k === 'then') return res => res({ data: t === 'story_comments' && st[0] === 'select' ? rows : null, error: null });
       return (...a) => { st.push(k); window._log.push(t + '.' + k + '(' + JSON.stringify(a).slice(0, 90) + ')'); return q; }; } }); return q; };
   sb.storage = { from: () => ({ remove: async a => window._log.push('rm:' + a.join(',')) }) };
-  window.confirm = () => true;
+  ask = async m => window.confirm(m); window.confirm = () => true;
   S.stories.push({ id: 's4', created_by: S.me.user_id, kind: 'image', media_path: 'u/mine.jpg', created_at: new Date(Date.now() - 100e3).toISOString(), expires_at: new Date(Date.now() + 9e7).toISOString() });
   window._log = [];
 }"""
@@ -29,7 +29,11 @@ with sync_playwright() as p:
         pg.evaluate("() => document.querySelector('.sv-x').click()"); pg.wait_for_timeout(200)
         pg.evaluate("() => openStoryViewer(S.me.phone)"); pg.wait_for_timeout(300)
         out['mine'] = outer(pg, '.sv-foot')
-        pg.evaluate("() => document.querySelector('.sv-del').click()"); pg.wait_for_timeout(500)
+        if name == 'react':   # 앱 확인 창: 취소하면 그대로 이어 보고, 묻는 동안엔 다음 스토리로 안 넘어감
+            pg.evaluate("() => document.querySelector('.sv-del').click()"); pg.wait_for_timeout(300); w = lambda: pg.evaluate("() => [...document.querySelectorAll('.sv-bar i')].map(i => i.style.width).join()")
+            w0 = w(); pg.wait_for_timeout(500); print('ask pauses', w0 == w()); pg.evaluate("() => document.querySelector('#askNo').click()"); pg.wait_for_timeout(300); w1 = w(); pg.wait_for_timeout(500)
+            print('ask no -> resumes', w1 != w(), 'open', pg.evaluate("() => !!document.querySelector('.sv-ov') && !document.querySelector('.ask')"))
+        pg.evaluate("() => document.querySelector('.sv-del').click()"); pg.wait_for_timeout(300); pg.evaluate("() => document.querySelector('#askOk')?.click()"); pg.wait_for_timeout(500)
         out['afterDel'] = pg.evaluate("() => !document.querySelector('.sv-ov')")
         out['log'] = [x for x in pg.evaluate("() => window._log") if not x.startswith('seen')]; out['errs'] = errs[:3]; res[name] = out; pg.close()
     b.close()

@@ -1,3 +1,4 @@
+import { ask } from './ask.jsx';
 import { useVideoThumb } from './frames.js';
 import { useState, useRef, useEffect } from 'react';
 import { useActions } from './actions.js';
@@ -94,7 +95,8 @@ export function StoryViewer({ m }) {
   const react = e => { const id = Date.now() + Math.random(); setFx(f => [...f, { id, e }]); setTimeout(() => setFx(f => f.filter(x => x.id !== id)), 1100); act.react(s.id, e); };
   const sendReply = async () => { const inp = replyRef.current, t = inp.value.trim(); if (!t) return; inp.value = ''; inp.blur(); await act.reply(s.id, t); };
   const del = async () => {
-    if (!confirm('이 스토리를 삭제할까요?')) return; stop();
+    stop();   // 묻는 동안 다음 스토리로 넘어가지 않게
+    if (!await ask('이 스토리를 삭제할까요?', { ok: '삭제', bad: true })) return setPos(p => ({ ...p, run: p.run + 1 }));
     const ng = await act.del(s.id);   // 새 묶음 (이 사람 스토리가 없으면 null)
     const still = ng && ng.find(x => x.phone === g.phone);
     if (!still) return act.close();

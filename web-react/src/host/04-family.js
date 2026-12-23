@@ -45,7 +45,7 @@ async function checkPendingInvites() {   // 내 번호로 온, 아직 수락 안
       accept: async () => { const { error } = await DB.rpc.acceptInvite({ p_family_id: inv.family_id });
         if (error) return toast(error.message.includes('not_invited') ? '초대가 만료됐어요' : error.message);
         closeModal(); try { localStorage.removeItem('jia_babyId'); } catch (_) {} setActiveFam(inv.family_id); toast(`${fname}네 가족에 들어왔어요 ✨`); setTimeout(() => location.reload(), 600); },
-      decline: async () => { if (!confirm(`${fname}네 가족 초대를 거절할까요?`)) return;
+      decline: async () => { if (!await ask(`${fname}네 가족 초대를 거절할까요?`, { ok: '거절', bad: true })) return;
         await DB.rpc.declineInvite({ p_family_id: inv.family_id }); closeModal(); toast('초대를 거절했어요'); setTimeout(checkPendingInvites, 500); } });
   } catch (_) {}
 }
@@ -136,11 +136,11 @@ async function toggleBlock(phone, nick) {
   if (!phone) return;
   const blocked = isBlockedPhone(phone);
   if (blocked) {
-    if (!confirm(`${nick} 차단을 해제할까요?`)) return;
+    if (!await ask(`${nick} 차단을 해제할까요?`, { ok: '해제' })) return;
     try { const { error } = await DB.rpc.unblockUser({ p_phone: phone }); if (error) throw error; } catch (e) { return toast('실패: ' + (e.message || e)); }
     S.blocked.delete(phone); toast('차단을 해제했어요');
   } else {
-    if (!confirm(`${nick}님을 차단할까요?\n서로의 게시물·댓글·메시지가 보이지 않게 돼요.`)) return;
+    if (!await ask(`${nick}님을 차단할까요?\n서로의 게시물·댓글·메시지가 보이지 않게 돼요.`, { ok: '차단', bad: true })) return;
     try { const { error } = await DB.rpc.blockUser({ p_phone: phone }); if (error) throw error; } catch (e) { return toast('실패: ' + (e.message || e)); }
     (S.blocked ||= new Set()).add(phone); toast(`${nick}님을 차단했어요`);
   }
@@ -222,7 +222,7 @@ function openAvatarChooser() {
         const { error: e2 } = await DB.rpc.setProfile({ p_avatar_path: path, p_bio: null }); if (e2) throw e2;
         await loadMembers(); refreshPeopleUI(); renderHeader(); openProfile(S.me.user_id); toast('프로필 사진을 바꿨어요');
       } catch (err) { toast('실패: ' + (err.message || err)); } },
-    reset: async () => { if (!confirm('프로필 사진을 기본 이미지로 바꿀까요?')) return;
+    reset: async () => { if (!await ask('프로필 사진을 기본 이미지로 바꿀까요?', { ok: '바꾸기' })) return;
       const { error } = await DB.rpc.setProfile2(); if (error) return toast(error.message);
       await loadMembers(); refreshPeopleUI(); renderHeader(); openProfile(S.me.user_id); toast('기본 이미지로 바꿨어요'); } });
 }
@@ -394,7 +394,7 @@ async function reactSettings(page, arg) {
         const { error: e2 } = await DB.rpc.updateBaby({ p_id: id, p_photo: path }); if (e2) throw e2;
         await loadBabies(); renderHeader(); nav('baby', id); toast('사진을 바꿨어요');
       } catch (err) { toast('실패: ' + (err.message || err)); } };
-    A.resetBabyPhoto = async id => { if (!confirm('기본 이미지로 바꿀까요?')) return; const { error } = await DB.rpc.updateBaby({ p_id: id, p_photo: '' }); if (error) return toast(error.message); await loadBabies(); renderHeader(); nav('baby', id); toast('기본 이미지로 바꿨어요'); };
+    A.resetBabyPhoto = async id => { if (!await ask('기본 이미지로 바꿀까요?', { ok: '바꾸기' })) return; const { error } = await DB.rpc.updateBaby({ p_id: id, p_photo: '' }); if (error) return toast(error.message); await loadBabies(); renderHeader(); nav('baby', id); toast('기본 이미지로 바꿨어요'); };
     A.saveBaby = async o => {
       if (!o.first) return toast('아기 이름을 입력해주세요');
       const a = { p_first: o.first, p_surname: o.surname, p_gender: o.gender, p_birth: o.birth || null, p_feed_interval_min: o.interval };
@@ -405,7 +405,7 @@ async function reactSettings(page, arg) {
       else { const { error } = await DB.rpc.updateBaby({ p_id: o.id, ...a }); if (error) return toast(error.message); await loadBabies(); loadAllBabies(); applyBabyTheme(); renderHeader(); renderAlbum(); renderDay(); renderFeedStatus(); renderGuide(); scheduleNotify(); toast('저장했어요'); nav('babies'); }
     };
     A.deleteBaby = async (id, first) => {
-      if (!confirm(`${first} 아기를 삭제할까요? 되돌릴 수 없어요.`)) return;
+      if (!await ask(`${first} 아기를 삭제할까요?\n되돌릴 수 없어요.`, { ok: '삭제', bad: true })) return;
       const { error } = await DB.rpc.deleteBaby({ p_id: id });
       if (error) return toast(error.message.includes('last_baby') ? '마지막 아기는 삭제할 수 없어요' : error.message);
       if (S.babyId === id) S.babyId = null; await loadBabies(); loadAllBabies(); applyBabyTheme(); renderHeader(); renderAlbum(); toast('삭제했어요'); nav('babies');
@@ -436,7 +436,7 @@ async function reactSettings(page, arg) {
       const { chon, kind } = chonParse(chonV); if (chon === 0) side = 'B';
       if (phone === S.me.phone) { toast('내 번호예요. 이미 들어와 있어요'); return false; }
       const had = personByPhone(phone);   // 이미 들어와 있는 사람을 다시 넣으면 관계가 바뀜 → 먼저 물어봄
-      if (had && !confirm(`${had.nickname || '이 번호'}님은 이미 들어와 있어요.\n관계를 '${chon === 0 ? '부모' : CHON[chon].n}'(으)로 바꿀까요?`)) return false;
+      if (had && !await ask(`${had.nickname || '이 번호'}님은 이미 들어와 있어요.\n관계를 '${chon === 0 ? '부모' : CHON[chon].n}'(으)로 바꿀까요?`, { ok: '바꾸기' })) return false;
       const { error } = await DB.invites.upsert({ phone, label, chon, side, role: chon === 0 ? 'parent' : 'family', parent_kind: chon === 0 ? kind : null });
       if (error) { toast(error.message); return false; }
       setTimeout(() => shareInvite(phone), 0); return true;
@@ -456,7 +456,7 @@ async function reactSettings(page, arg) {
     A.shareInvite = phone => shareInvite(phone);
     A.deleteInvite = async phone => {
       const mem = Object.values(S.members).find(mm => mm.phone === phone), nm = (mem && mem.nickname) || '이 사람';
-      if (!confirm(mem ? `${nm}님을 가족 앨범에서 내보낼까요?\n더 이상 이 가족의 사진·기록·대화에 접근할 수 없어요.\n(이미 올린 콘텐츠는 남아요)` : '이 초대를 삭제할까요?')) return false;
+      if (!await ask(mem ? `${nm}님을 가족 앨범에서 내보낼까요?\n더 이상 이 가족의 사진·기록·대화에 접근할 수 없어요.\n(이미 올린 콘텐츠는 남아요)` : '이 초대를 삭제할까요?', { ok: mem ? '내보내기' : '삭제', bad: true })) return false;
       const { error } = await DB.invites.deleteByPhone(phone); if (error) { toast('실패: ' + error.message); return false; }
       await loadMembers(); renderPeople(); toast(mem ? `${nm}님을 내보냈어요` : '초대를 삭제했어요'); return true;
     };
@@ -473,10 +473,10 @@ async function reactSettings(page, arg) {
     };
     A.copyCode = async code => { try { await navigator.clipboard.writeText(code); toast('코드를 복사했어요'); } catch (_) { toast(code); } };
     A.shareCode = async code => { try { if (navigator.share || isNative()) await nativeShare({ text: msg(code) }); else { await navigator.clipboard.writeText(msg(code)); toast('초대 문구를 복사했어요'); } } catch (_) {} };
-    A.revokeCode = async code => { if (!confirm('이 코드를 삭제할까요? 이 코드로는 더 못 들어와요.')) return false; const { error } = await DB.rpc.revokeInviteCode({ p_code: code }); if (error) { toast('실패: ' + error.message); return false; } return true; };
+    A.revokeCode = async code => { if (!await ask('이 코드를 삭제할까요?\n이 코드로는 더 못 들어와요.', { ok: '삭제', bad: true })) return false; const { error } = await DB.rpc.revokeInviteCode({ p_code: code }); if (error) { toast('실패: ' + error.message); return false; } return true; };
   } else if (m.page === 'broadcast') {
     A.sendBroadcast = async (title, body, url) => {
-      if (!confirm(`전체 사용자에게 공지를 보낼까요?\n\n[${title}]\n${body}`)) return null;
+      if (!await ask(`전체 사용자에게 공지를 보낼까요?\n\n[${title}]\n${body}`, { ok: '보내기' })) return null;
       try { const { error } = await DB.rpc.sendBroadcast({ p_title: title, p_body: body || null, p_url: url || './' }); if (error) throw error;
         toast('공지를 보냈어요 📢', 3000); nav('menu'); return {};
       } catch (err) { const msg = String(err.message || err); return { error: msg.includes('not_admin') ? '관리자만 보낼 수 있어요.' : '발송 실패: ' + msg }; }
@@ -502,10 +502,10 @@ async function reactSettings(page, arg) {
           else toast('업데이트 확인 실패' + (res && res.reason ? ` (${res.reason})` : '') + ' · 잠시 후 다시 시도해주세요', 5000); return; }
         try { const reg = await navigator.serviceWorker?.getRegistration(); if (reg) await reg.update(); } catch (_) {}
         toast('업데이트를 확인했어요. 새 버전이 있으면 잠시 후 자동 적용돼요. 안 되면 앱을 완전히 닫았다 다시 열어주세요.', 4000); },
-      logout: async () => { if (!confirm('이 기기에서 나갈까요? 다시 들어오려면 번호 인증이 필요해요.')) return; await msgStoreClear(); clearActiveFam(); localStorage.setItem('jia_relog', '1'); setTimeout(() => location.reload(), 120); },
+      logout: async () => { if (!await ask('이 기기에서 나갈까요?\n다시 들어오려면 번호 인증이 필요해요.', { ok: '나가기', bad: true })) return; await msgStoreClear(); clearActiveFam(); localStorage.setItem('jia_relog', '1'); setTimeout(() => location.reload(), 120); },
       deleteAccount: async () => {
-        if (!confirm('정말 회원탈퇴 하시겠어요?\n\n내가 만든 가족 공간의 사진·기록·스토리·대화가 모두 영구 삭제되고 되돌릴 수 없어요.')) return;
-        const t = prompt('확인을 위해 "탈퇴" 라고 입력해주세요.'); if ((t || '').trim() !== '탈퇴') { toast('입력이 일치하지 않아 취소했어요'); return; }
+        if (!await ask('정말 회원탈퇴 하시겠어요?\n\n내가 만든 가족 공간의 사진·기록·스토리·대화가 모두 영구 삭제되고 되돌릴 수 없어요.', { ok: '계속', bad: true })) return;
+        if (!await ask('확인을 위해 "탈퇴"라고 써 주세요', { ok: '회원탈퇴', bad: true, type: '탈퇴' })) return;
         try { toast('계정을 삭제하는 중…'); const { error } = await DB.rpc.deleteAccount(); if (error) throw error;
           try { ['jia_familyId', 'jia_fam_uid', 'jia_babyId', 'jia_openRoom'].forEach(k => localStorage.removeItem(k)); } catch (_) {}
           await msgStoreClear(); await DB.auth.signOut(); toast('회원탈퇴가 완료됐어요', 3000); setTimeout(() => location.reload(), 800);

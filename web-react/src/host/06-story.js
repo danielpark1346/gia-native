@@ -114,7 +114,7 @@ function openStoryViewer(startPhone) {
           badge: (c.max_chon ?? 99) !== 99 || c.vis_side ? (c.max_chon === -1 ? { cls: 'vb-all', text: '🔐 나만' } : { cls: vbClass(c.vis_side), text: '🔒 ' + visShort(c.max_chon) }) : null })); },
       addComment: async (id, t, r) => { try { const { error } = await DB.storyComments.insert({ story_id: id, body: t, max_chon: r.max_chon, vis_side: r.vis_side }); if (error) throw error; saveCmtVisDefault(r.max_chon, r.vis_side); return true; }
         catch (err) { toast('댓글 실패: ' + (err.message || err)); return false; } },
-      delComment: async cid => { if (!confirm('댓글을 삭제할까요?')) return false; const { error } = await DB.storyComments.deleteById(cid); if (error) { toast('삭제 실패: ' + error.message); return false; } return true; } };
+      delComment: async cid => { if (!await ask('댓글을 삭제할까요?', { ok: '삭제', bad: true })) return false; const { error } = await DB.storyComments.deleteById(cid); if (error) { toast('삭제 실패: ' + error.message); return false; } return true; } };
     LY.sv = [{ key: 's' + (++_lyN), kind: 'storyViewer', m: svModel, act: svAct }]; renderLayers();
     return;
   }

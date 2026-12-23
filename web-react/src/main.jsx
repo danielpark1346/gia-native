@@ -131,6 +131,7 @@ export function live(container, kind, o, actions) {
 // 화면을 한꺼번에 다시 그리기(본체 상태를 크게 바꾼 뒤): 모든 살아 있는 화면에 신호
 export function bumpAll() { for (let i = 1; i <= liveSeq; i++) bump('live' + i); }
 export { bump };
+export { ask } from './ask.jsx';   // 앱 모양 확인 창
 export { setBabyName, withIga } from './babyName.js';
 export function unmountSheet(container) {
   const root = roots.get(container); if (!root) return;
@@ -141,7 +142,7 @@ export { setProfileOpener } from './profile.js';
 export { parseHash } from './Frame.jsx';
 export { runBack } from './backstack.js';
 export { chatBottom } from './chatShared.jsx';
-export const version = 'react-147';
+export const version = 'react-148';
 export * as chatData from './data/chatSync.js';   // 채팅 데이터 계층 (host.js에서 GiaReact.chatData로 씀)
 export * as feedData from './data/feedData.js';   // 피드 데이터 계층
 export * as familyData from './data/familyData.js';   // 가족 데이터 계층

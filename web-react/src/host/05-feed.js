@@ -213,7 +213,7 @@ function cmtActions(pid) {
       saveCmtVisDefault(max_chon, vis_side); Object.assign(c, { body, max_chon, vis_side, edited_at }); rerenderCard(pid); toast('댓글을 수정했어요'); return true; },
     del: async cid => { const p = P(), c = p && p.post_comments.find(x => x.id === cid); if (!c) return;
       const n = p.post_comments.filter(x => x.parent_id === c.id).length;
-      if (!confirm(n ? `이 댓글과 답글 ${n}개를 삭제할까요?` : '이 댓글을 삭제할까요?')) return;
+      if (!await ask(n ? `이 댓글과 답글 ${n}개를 삭제할까요?` : '이 댓글을 삭제할까요?', { ok: '삭제', bad: true })) return;
       const { error } = await DB.postComments.deleteById(c.id); if (error) return toast('삭제 실패: ' + error.message);
       p.post_comments = p.post_comments.filter(x => x.id !== c.id && x.parent_id !== c.id); rerenderCard(pid); toast('삭제했어요'); },
   };
@@ -246,7 +246,7 @@ function openPostMenu(id) {
 }
 async function deletePost(id) {
   const p0 = S.posts.find(x => x.id === id); if (!p0) return;
-  if (!confirm(`이 게시물을 삭제할까요?\n사진·영상 ${p0.post_photos.length}개와 댓글·하트도 함께 삭제되고 되돌릴 수 없어요.`)) return;
+  if (!await ask(`이 게시물을 삭제할까요?\n사진·영상 ${p0.post_photos.length}개와 댓글·하트도 함께 삭제되고 되돌릴 수 없어요.`, { ok: '삭제', bad: true })) return;
   const { error } = await DB.posts.deleteById(id);
   if (error) return toast('삭제 실패: ' + error.message);
   removeUnshared(p0.post_photos.flatMap(ph => [ph.path, ph.poster]));
@@ -393,7 +393,7 @@ function openBulkAdd() {
       closeModal(); return null; } });
 }
 async function deleteAlbumPhoto(d) {   // 앨범에만 넣은 사진 한 장 지우기 (그 날 마지막 사진이면 빈 묶음도 같이)
-  if (!confirm('이 사진을 앨범에서 삭제할까요?\n되돌릴 수 없어요.')) return;
+  if (!await ask('이 사진을 앨범에서 삭제할까요?\n되돌릴 수 없어요.', { ok: '삭제', bad: true })) return;
   const p = S.posts.find(x => x.id === d.post), left = p ? p.post_photos.filter(x => x.id !== d.id).length : 1;
   const { error } = left ? await DB.postPhotos.deleteByIdIn([d.id]) : await DB.posts.deleteById(d.post);
   if (error) return toast('삭제 실패: ' + error.message);
