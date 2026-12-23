@@ -250,11 +250,28 @@ function vxMemSet(key, v) {
   LS.set('gia_vl_ai', c);
 }
 function voiceTick(src, tpl) { try { DB.rpc.voiceTick({ p_src: src, p_tpl: tpl || null }).then(() => {}, () => {}); } catch (_) {} }
+// 수상한 값은 바로 저장하지 않고 확인받음(confirm): 양 없는 분유 · 평소와 크게 다른 양 · 드문 체온 · 오전/오후를 추측한 시간. 아기가 둘 이상이면 누구 기록인지(who)도 알려줌
+function voiceCheck(r) {
+  if (!r || !r.items || !r.items.length || r.fails.length) return r;
+  const bid = r.babyId || S.babyId || null, why = [], bs = S.babies || [];
+  if (bs.length > 1) { const b = bs.find(x => x.id === bid); if (b) r.who = b.baby_first || b.baby_name || null; }
+  for (const it of r.items) {
+    if (it.type === 'log' && (it.kind === 'formula' || it.kind === 'pumped')) {
+      if (it.ml == null) why.push('먹은 양 없이 기록해요.');
+      else { const xs = (S.feeds || []).filter(l => (l.kind === 'formula' || l.kind === 'pumped') && l.amount_ml > 0 && (!bid || !l.baby_id || l.baby_id === bid)).sort((a, b) => (a.started_at < b.started_at ? 1 : -1)).slice(0, 9).map(l => +l.amount_ml).sort((a, b) => a - b), med = xs.length >= 3 ? xs[xs.length >> 1] : null;
+        if (med ? (it.ml < med * 0.5 || it.ml > med * 2) : (it.ml < 10 || it.ml > 350)) why.push(med ? `평소(${med}ml쯤)와 많이 달라요.` : `${it.ml}ml가 맞는지 봐 주세요.`); }
+    }
+    if (it.type === 'log' && it.kind === 'temp' && (it.val < 35.5 || it.val >= 40)) why.push(`체온 ${it.val}도가 맞는지 봐 주세요.`);
+  }
+  if (r.guess) why.push(`읽은 시간: ${r.items[0].when}.`);
+  if (why.length && !r.confirm) { r.confirm = true; r.why = why[0]; }
+  return r;
+}
 function voiceParse(text) {
   const V = GiaReact.voice, o = voiceOpts(), r = V.parseVoice(text, o), raw = String(text || '').trim(); r.src = 'rule';
-  if (!raw || (r.items.length && !r.fails.length) || !V.maskText) return r;
+  if (!raw || (r.items.length && !r.fails.length) || !V.maskText) return voiceCheck(r);
   const masked = V.maskText(raw, voiceNames()), T = V.tplOf(masked);
-  const via = (sentences, src, more) => { const x = V.parseMany(sentences, o); return x.items.length && !x.fails.length ? { ...x, text: r.text, babyId: r.babyId || x.babyId, src, tpl: T.key, ...more } : null; };
+  const via = (sentences, src, more) => { const x = V.parseMany(sentences, o); return x.items.length && !x.fails.length ? voiceCheck({ ...x, text: r.text, babyId: r.babyId || x.babyId, src, tpl: T.key, ...more }) : null; };
   const stay = (src, more) => ({ ...r, src, tpl: T.key, noAi: true, ...more });
   // ① 배운 규칙
   const rule = VX.rules && VX.rules.get(T.key);
@@ -306,7 +323,7 @@ function uuid4() {
 }
 function openVoiceLog() {
   if (!(isParent() || isGod())) return;
-  VX.res = new Map(); VX.ticked = new Set(); VX.last = null; voiceRulesLoad();
+  VX.res = new Map(); VX.ticked = new Set(); VX.last = null; VX.dupAsk = null; voiceRulesLoad();
   return openReactSheet('voiceLog', { key: 'vl' + Date.now(), autoMs: 1600, touch: !(window.matchMedia && matchMedia('(hover:hover) and (pointer:fine)').matches),
     examples: ['분유 120 먹었어', '방금 응가했어', '30분 전에 쉬했어', '왼쪽 10분 오른쪽 15분 먹였어', '2시간 잤어', '체온 37.5도', '응가했어 변이 좀 묽어'] },
     { parse: t => voiceParse(t), parseAlts: a => GiaReact.voice.parseBest(a, voiceOpts()), save: t => voiceSave(t), final: t => voiceFinal(t), update: () => voiceUpdate(), goUpdate: () => voiceGoUpdate() });
@@ -340,6 +357,9 @@ async function voiceSave(text) {
       if (it.foods.length) LS.set('gia_solid_recent', [...new Set([...it.foods, ...LS.get('gia_solid_recent', [])])].slice(0, 10)); }
     rows.push(row);
   }
+  // 방금(2분 안) 똑같은 기록을 했으면 한 번 물어봄 (저장됐는지 몰라 다시 말한 경우)
+  const sig = JSON.stringify([bid, r.items.map(it => [it.type, it.kind, it.ml ?? null, it.val ?? null, it.dia ?? null, it.L ?? null, it.R ?? null, it.w ?? null, it.h ?? null, it.memo ?? null])]);
+  if (VX.dup && VX.dup.sig === sig && Date.now() - VX.dup.at < 120e3 && VX.dupAsk !== sig) { VX.dupAsk = sig; return '방금 같은 기록을 했어요. 한 번 더 기록하려면 ‘기록하기’를 눌러 주세요.'; }
   const undo = [], prevSL = SL; let gErr = null;
   voiceSave.busy = true;
   try {
@@ -358,6 +378,7 @@ async function voiceSave(text) {
       if (gErr && !undo.length) return '저장 실패: ' + gErr.message;
     }
   } catch (e) { return '저장 실패: ' + ((e && e.message) || e); } finally { voiceSave.busy = false; }
+  VX.dup = { sig, at: Date.now() }; VX.dupAsk = null;
   closeModal(); renderTimers();
   const done = r.items.filter(it => !(it.type === 'growth' && gErr)), whens = [...new Set(done.map(it => it.when))];
   // 어느 단계에서 읽었는지 셈 + AI가 읽은 문장이면 결과(그대로/확인 후/고쳐서 저장)와 무엇으로 기록됐는지 남김
@@ -367,7 +388,7 @@ async function voiceSave(text) {
   else if (was && was.text !== raw) { voiceFeedback(was.id, 'edited', recd); vxMemSet(was.tpl, null); }   // AI가 읽은 걸 고쳐서 저장 → 그 답은 잊음
   VX.last = null;
   toast(`${other ? (other.baby_first || other.baby_name) + ' · ' : ''}${done.map(it => `${it.icon} ${it.label}`).join(', ')}${whens.length === 1 ? ' · ' + whens[0] : ''} 기록했어요`, 7000,
-    { label: '취소', fn: async () => { try { for (const u of undo.reverse()) await u(); toast('기록을 취소했어요'); } catch (e) { toast('취소하지 못했어요: ' + ((e && e.message) || e)); }
+    { label: '취소', fn: async () => { VX.dup = null; try { for (const u of undo.reverse()) await u(); toast('기록을 취소했어요'); } catch (e) { toast('취소하지 못했어요: ' + ((e && e.message) || e)); }
       if (aiCase) { voiceFeedback(aiCase, 'undone'); const m0 = vxMem()[r.tpl]; if (m0 && m0.c) vxMemSet(r.tpl, { ...m0, sure: false }); } else if (r.src === 'cache') { const m0 = vxMem()[r.tpl]; if (m0 && m0.c) vxMemSet(r.tpl, { ...m0, sure: false }); }   // 취소했으면 다음엔 바로 저장하지 않고 확인받음
       renderTimers(); loadDay(); loadFeeds(); if (growth) loadGrowth(); } });
   if (gErr) toast('키·몸무게 저장 실패: ' + gErr.message, 4000);

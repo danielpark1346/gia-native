@@ -105,7 +105,7 @@ test('하지 않은 일 · 아직 안 한 일 · 질문 · 확실하지 않은 �
 });
 
 test('기록이 아닌 이야기(산 것·만든 것·내 이야기·다른 뜻)는 기록하지 않음', () => {
-  for (const t of ['안녕', '고마워', '지아 사랑해', '오늘 날씨 좋다', '예방접종 맞았어', '병원 다녀왔어', '뒤집기 성공했어', '분유 샀어', '분유 2통 샀어', '기저귀 샀어', '기저귀 주문했어', '기저귀 3팩 주문했어', '분유 떨어졌어', '분유 바꿨어', '젖병 소독했어', '유축기 샀어',
+  for (const t of ['안녕', '고마워', '지아 사랑해', '오늘 날씨 좋다', '분유 샀어', '분유 2통 샀어', '기저귀 샀어', '기저귀 주문했어', '기저귀 3팩 주문했어', '분유 떨어졌어', '분유 바꿨어', '젖병 소독했어', '유축기 샀어',
     '약 받아 왔어', '이유식 만들었어', '체온계 샀어', '수유등 켰어', '기저귀 떼기 연습', '잠투정 심했어', '옷이 젖었어', '컵 깼어', '나 밥 먹었어', '나 약 먹었어', '나 일어났어', '아빠 키 180', '목욕물 38도로 맞췄어',
     '물 온도 37도', '방 온도 24도', '태어난 지 5일 됐어', '분유 광고 봤어', '쉬었어', '쉬는 시간', '배고파', '예약했어', '치약 샀어', '약속 있어', '손 씻었어', '열 없어', '키 재봤어', '메모리 부족', 'BUNYU 120', '피자 2조각 먹었어', '잠깐만', '자, 이제 가자'])
     { const r = P(t); assert.equal(r.items.length, 0, `기록되면 안 됨: ${t} → ${JSON.stringify(r.items.map(i => i.label))}`); assert.ok(r.fails.length >= 1, t); }
@@ -406,4 +406,14 @@ test('아픈 증상·보챔: 묻지 않고 메모·일기로. 안 한 일·질�
     { const r = P(t); assert.equal(r.items.length, 0, t); assert.ok(r.fails.length, t); }
   assert.equal(P('열이 좀 있어').noteOffer, '열이 좀 있어');
   const i = one('분유 120 먹고 토했어'); assert.deepEqual([i.kind, i.ml, i.note], ['formula', 120, '토했어']);   // 기록과 같이 말하면 그 기록의 특이사항으로
+});
+
+test('놓치기 쉬운 말: 37 5 · 밖에 안 잤어 · 병원/접종/처음 한 일 · 오전오후 추측 표시', () => {
+  assert.equal(one('체온 37 5').val, 37.5); assert.equal(one('체온 37도 5').val, 37.5); assert.equal(one('체온 37.5도').val, 37.5); assert.equal(one('체온 38도').val, 38); assert.equal(one('30분 전에 체온 37도').val, 37);
+  let i = one('30분밖에 안 잤어'); assert.deepEqual([i.kind, i.end - i.start], ['sleep', 30 * MIN]); assert.equal(P('한숨도 안 잤어').items.length, 0); assert.equal(P('안 잤어').items.length, 0);
+  for (const t of ['예방접종 맞았어', '병원 다녀왔어', '뒤집기 성공했어', '처음으로 앉았어', '산책했어', '손톱 깎았어']) { const r = P(t); assert.deepEqual([r.items.length, r.items[0] && r.items[0].kind, r.fails.length], [1, 'note', 0], t); }
+  for (const t of ['병원 예약했어', '안 뒤집었어', '엄마가 병원 다녀왔어', '산책할까?']) assert.equal(P(t).items.length, 0, t);
+  const at = (hm, t) => parseVoice(t, { now: Date.UTC(2026, 11, 24, +hm.slice(0, 2) - 9, +hm.slice(3)), babies });
+  assert.equal(at('14:20', '3시에 분유 120').guess, true); assert.equal(at('14:20', '1시부터 3시까지 잤어').guess, true);
+  for (const t of ['새벽 3시에 분유 120', '오전 3시에 분유 120', '1시에 분유 120', '분유 120 먹었어', '10시간 잤어', '어제 저녁 8시에 목욕했어', '30분 전에 응가했어']) assert.ok(!at('14:20', t).guess, t);
 });

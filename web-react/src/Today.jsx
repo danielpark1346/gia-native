@@ -252,14 +252,14 @@ export function VoiceLog({ m }) {
   const [mode, setMode] = useState(() => { const pf = vlPref(); return kind && pf !== 'type' && (kind === 'native' || m.touch || pf === 'mic') ? 'mic' : 'type'; });   // 지난번에 고른 쪽부터. 처음이면 휴대폰은 마이크, PC 브라우저는 글 입력 칸
   const [t, setT] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [hold, setHold] = useState(false);   // hold: 예문을 눌렀거나 고치는 중이면 자동 기록 안 함
   const [st, setSt] = useState('idle'), [live, setLive] = useState(''), [micMsg, setMicMsg] = useState(''), [fromMic, setFromMic] = useState(false);
-  const [look, setLook] = useState(false), [, setAiN] = useState(0);   // look: 2단계(AI)가 살펴보는 중
+  const [look, setLook] = useState(false), [, setAiN] = useState(0), [alt, setAlt] = useState(false);   // alt: 음성 인식의 첫 번째 후보가 아닌 문장을 골랐음 → 바로 저장하지 않고 확인받음   // look: 2단계(AI)가 살펴보는 중
   const [upd, setUpd] = useState(() => (!kind && act.update ? act.update() : null));   // 예전 앱 빌드인데 스토어에 새 버전이 있으면 { url }
   const ref = useRef(null), timer = useRef(0), alive = useRef(true), ctl = useRef(null), cur = useRef({});
   const r = t.trim() ? act.parse(t) : null;
   const ok = !!(r && r.items.length && !r.fails.length);
   cur.current = { t, r };
   const more = !!(r && !ok && r.aiOk);   // 규칙이 못 읽었지만 2단계가 살펴볼 만한 말
-  const auto = ok && !r.confirm && !busy && !err && !hold && !look && st === 'idle' && (fromMic || looksDone(t));
+  const auto = ok && !r.confirm && !alt && !busy && !err && !hold && !look && st === 'idle' && (fromMic || looksDone(t));
   const final = async text => { if (!act.final || !String(text || '').trim()) return; setLook(true); let again = false; try { again = await act.final(text); } catch (_) {} if (!alive.current) return; setLook(false); if (again) setAiN(n => n + 1); };
   const save = async text => { const x = typeof text === 'string' ? text : t; if (busy || look) return; if (!ok && typeof text !== 'string') { if (r) final(t); return; }
     clearTimeout(timer.current); setBusy(true); const e = await act.save(x); if (!alive.current) return; setBusy(false); if (e) setErr(e); };
@@ -267,7 +267,7 @@ export function VoiceLog({ m }) {
     const solo = act.parseAlts(alts), good = x => !!(x && x.items.length && !x.fails.length), { t: pt, r: pr } = cur.current;
     let text = solo.text || alts[0];
     if (!good(solo) && pt.trim() && pr && pr.fails.length) { const both = joinFollowUp(pt, alts[0]); if (good(act.parse(both)) || pr.asked) text = both; }   // 되물음에 이어서 답한 말 (AI가 되물은 것이면 붙여서 다시 살펴봄)
-    setT(text); setHold(false); setFromMic(true); setErr(''); final(text);
+    setT(text); setAlt(good(solo) && text === solo.text && String(alts[0] || '').trim() !== text); setHold(false); setFromMic(true); setErr(''); final(text);
   };
   const start = () => {
     if (ctl.current || busy) return; clearTimeout(timer.current); setMicMsg(''); setLive(''); setErr(''); setSt('ask');
@@ -300,16 +300,17 @@ export function VoiceLog({ m }) {
     </div>
       : <>{micMsg ? <p className="vl-msg" id="vlMsg">{micMsg}</p> : null}
         <textarea id="vlText" ref={ref} rows={2} autoFocus={!kind} maxLength={300} enterKeyHint="done" placeholder={`예: 분유 120 먹었어`} value={t}
-          onChange={e => { setT(e.target.value); setErr(''); setHold(false); setFromMic(false); }}
+          onChange={e => { setT(e.target.value); setErr(''); setHold(false); setFromMic(false); setAlt(false); }}
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); save(); } }} /></>}
     {on ? null : <p className="muted" id="vlHint" style={{ margin: '6px 2px 0' }}>{mode === 'mic' ? '' : !m.touch ? '문장으로 쓰고 Enter를 누르세요. ' : kind ? '' : '키보드의 마이크(🎤)를 누르고 말하거나 글로 써 주세요. '}시간을 말하지 않으면 지금 시간으로 기록해요.{r && r.items.some(it => it.note || it.kind === 'note') ? null : <><br />뒤에 덧붙인 말(“변이 좀 묽어”)은 특이사항에 같이 적혀요.</>}</p>}
     {on ? null : r ? <div className="vl-list" id="vlList">
+      {r.who && r.items.length ? <div className="vl-it soft" id="vlWho"><span>👶</span><b>{r.who} 기록이에요.</b></div> : null}
       {r.items.map((it, i) => <div key={i} className="vl-it"><span>{it.icon}</span><b>{it.label}{it.note || (it.kind === 'note' && it.memo) ? <i>{it.kind === 'note' ? '' : '특이사항 · '}{it.note || it.memo}</i> : null}</b><small>{it.when}</small></div>)}
       {(r.skipped || []).length && ok ? <div className="vl-it soft" id="vlSkip"><span>↩︎</span><b>하지 않은 일·아직 안 한 일은 빼고 기록해요.</b></div> : null}
       {look ? <div className="vl-it soft" id="vlLook"><span>🔎</span><b>조금 더 살펴보고 있어요…</b></div> : r.fails.map((f, i) => <div key={'f' + i} className="vl-it bad"><span>🤔</span><b>{f}</b></div>)}
-      {ok && r.src === 'ai' ? <div className="vl-it soft" id="vlAi"><span>✨</span><b>{r.confirm ? 'AI가 이렇게 읽었어요. 맞으면 ‘기록하기’를 눌러 주세요.' : 'AI가 읽었어요.'}</b></div>
-        : ok && r.confirm ? <div className="vl-it soft" id="vlAi"><span>✨</span><b>이렇게 읽었어요. 맞으면 ‘기록하기’를 눌러 주세요.</b></div> : null}</div>
-      : <div className="chips" id="vlEx">{m.examples.map(x => <button key={x} type="button" onClick={() => { setT(x); setErr(''); setHold(true); setFromMic(false); setMicMsg(''); if (mode === 'type') { try { ref.current.focus(); } catch (_) {} } }}>{x}</button>)}</div>}
+      {ok && r.src === 'ai' ? <div className="vl-it soft" id="vlAi"><span>✨</span><b>{r.confirm ? (r.why ? r.why + ' ' : '') + 'AI가 이렇게 읽었어요. 맞으면 ‘기록하기’를 눌러 주세요.' : 'AI가 읽었어요.'}</b></div>
+        : ok && (r.confirm || alt) ? <div className="vl-it soft" id="vlAi"><span>✨</span><b>{r.why || (alt ? '다르게 들렸을 수도 있어요.' : '이렇게 읽었어요.')} 맞으면 ‘기록하기’를 눌러 주세요.</b></div> : null}</div>
+      : <div className="chips" id="vlEx">{m.examples.map(x => <button key={x} type="button" onClick={() => { setT(x); setErr(''); setHold(true); setFromMic(false); setAlt(false); setMicMsg(''); if (mode === 'type') { try { ref.current.focus(); } catch (_) {} } }}>{x}</button>)}</div>}
     {!on && !look && r && r.noteOffer && !r.items.length ? <button type="button" className="ghost" id="vlNote" disabled={busy} style={{ marginTop: 8 }} onClick={() => save('메모 ' + r.noteOffer)}>📝 메모로 남기기</button> : null}
     {auto ? <div className="vl-auto" id="vlAuto"><i key={t} style={{ animationDuration: m.autoMs + 'ms' }} /></div> : null}
     <div className="err" id="vlErr">{err}</div>

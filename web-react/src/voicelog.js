@@ -465,6 +465,7 @@ function parseOne(kind, s, T, C) {
     // 체온·열이라는 말 없이 숫자만 있으면, 다른 이야기(목욕물 38도, 방 온도)가 섞이지 않았을 때만 체온으로 봄
     if (!/체온|열|이마|귀|겨드랑이/.test(s) && !TEMPBARE.test(s) && s.replace(TEMPVAL, ' ').replace(/[^가-힣]/g, '').replace(/나왔어요?|나왔다|나와요?|이에요|예요|이야|였어요?|쟀어요?|쟀더니|재니까?|재보니|재봤더니|정도|쯤|까지|올랐어요?|올라갔어요?|내렸어요?|떨어졌어요?|됐어요?|이네요?|네요?|더라|래요?|입니다|야|도/g, '').length >= 2) return fail(F.temp);
     let v = m ? +m[2] : m2 ? +m2[1] : NaN;
+    const sp = s.match(/(?:^|[^\d.])(3[4-9]|4[0-2])\s*도?\s+([0-9])(?![\d.]|\s*(?:분|시|번|ml|개|일|월|회))/); if (sp && v === +sp[1]) v = +`${sp[1]}.${sp[2]}`;   // "37 5", "37도 5" → 37.5
     if (!m && m2 && /^\d{3}$/.test(m2[1]) && v >= 340 && v <= 430) v = v / 10;   // "체온 375" → 37.5
     if (Number.isNaN(v)) return fail(F.tempNum);
     if (!(v >= 34 && v <= 43)) return fail(F.temp);
@@ -636,19 +637,24 @@ function fixNumber(s) {
 export function parseVoice(text, opts = {}) {
   const ctx = {}, out = parseCore(text, opts, ctx);
   if (!out.items.length && out.fails.length && out.fails.every(f => f === F.what) && ctx.body) symptom(out, ctx.body, opts.now ?? Date.now());
-  else if (!out.items.length && out.fails.includes(F.tempNum) && !out.noteOffer) out.noteOffer = out.text.slice(0, 2000);   // "열이 좀 있어": 온도를 묻되, 체온계가 없으면 메모로 남길 수 있게
+  if (out.items.length && !out.fails.length) {   // 오전·오후를 말하지 않아 한참 전 시간으로 읽은 것 → 화면이 바로 저장하지 않고 확인받음
+    const now = opts.now ?? Date.now(), n = fixNumber(normalize(String(text || '')));
+    if (/\d{1,2}\s*시(?!간)/.test(n) && !/오전|오후|새벽|아침|점심|저녁|밤|낮|어제|어저께|그저께|그제|자정|정오|\d\s*일|요일/.test(n) && out.items.some(i => i.type !== 'growth' && i.start < now - 8 * HOUR)) out.guess = true;
+  }
+  if (!out.items.length && out.fails.includes(F.tempNum) && !out.noteOffer) out.noteOffer = out.text.slice(0, 2000);   // "열이 좀 있어": 온도를 묻되, 체온계가 없으면 메모로 남길 수 있게
   return out;
 }
 /* 아픈 증상·보챔처럼 급할 때 하는 말 → 묻지 않고 메모·일기로 ("토했어", "30분 전에 게워냈어", "콧물 나"). 다른 사람 이야기·안 한 일·질문·확실하지 않은 말은 아님 */
 const SYM_RX = new RegExp('(?:^|[^가-힣])(?:' + ['토(?:\\s*했|함|하[고네는더]|해(?:서|요|\\s|$)|를)', '게(?:워|웠|움|우고)', '구토', '역류', '분수토', '사레', '콧물', '코피', '코(?:가|를)?\\s*(?:꽉\\s*|좀\\s*|많이\\s*)?(?:막|훌쩍|골[았아])', '재채기', '기침', '콜록', '가래(?!떡)', '쌕쌕', '그렁그렁',
   '발진', '두드러기', '땀띠', '아토피', '습진', '태열', '열꽃', '진물', '물집', '뾰루지', '좁쌀', '눈곱', '충혈', '상처', '딸꾹질', '방[귀구]', '배앓이', '변비', '경련', '경기(?:를|\\s*했|\\s*일으)', '오한', '식은땀', '보채', '보챘', '보챔', '칭얼', '찡찡', '울(?:어(?:요|서|\\s|$)|었|고\\s|음|기만|다가)', '자지러', '짜증', '축\\s*(?:처|늘어)', '늘어져', '기운\\s*(?:이\\s*)?없', '힘\\s*(?:이\\s*)?없',
   '빨(?:갛|개|갰|간\\s*(?:점|반점|게))', '붉', '부었', '부어(?:올|서)', '긁', '멍(?:이)?\\s*(?:들|생)', '아프(?!리)', '아파(?!트)', '아픈', '넘어[졌져지]', '부딪', '부딛', '다쳤', '다침', '데였', '떨어졌', '굴러', '이앓이', '이가?\\s*나[려느]'].join('|') + ')');
+const EVT_NOTE = /예방\s*접종|접종\s*(?:했|하고|맞)|주사\s*(?:를\s*)?맞|병원\s*(?:에\s*)?(?:다녀|갔다|가서|갔어|진료)|소아과|영유아\s*검진|검진\s*(?:받|했|다녀)|진료\s*(?:받|봤)|뒤집(?:었|기\s*(?:성공|했))|되집|배밀이|(?:혼자\s*)?앉았|기었|기어\s*(?:다녔|갔)|잡고\s*(?:섰|일어)|혼자\s*섰|걸음마|걸었|옹알이|첫\s*(?:니|이|걸음|뒤집|말)|산책|외출\s*(?:했|하고|다녀)|터미\s*타임|손톱|발톱|머리\s*(?:를\s*)?(?:잘랐|깎|밀었)|처음으로|처음\s*(?:했|봤|먹|웃|앉|섰)/;
 const SYM_NEG = /(?:^|\s)(?:안|못)\s|(?:지|질|진)\s*(?:는|도)?\s*(?:않|안|못)|없어(?:졌|요?$|요?\s)|없음|없네/, SYM_KEEP = /(?:기운|힘)\s*(?:이\s*)?없/;
 const SYM_WHO = /^\s*(?:우리\s*)?(?:나|난|내가|제가|저|전|엄마|아빠|외?할머니|외?할아버지|할미|할비|이모님?|고모|삼촌|남편|아내|와이프|언니|오빠|형|누나|동생|선생님|강아지|고양이|친구)(?:가|이|는|은|도|한테|께서)?\s/;
 const SYM_SHOP = /분유|기저귀\s*(?:가|도|는)?\s*(?:다\s*)?떨어|물티슈|샀|주문|예약|배달|성적|주가|가격|온도|날씨/;
 function symptom(out, body, now) {
   const s = normalize(body).trim();
-  if (!SYM_RX.test(s) || SYM_WHO.test(out.text) || SYM_SHOP.test(s)) return;
+  if (!(SYM_RX.test(s) || EVT_NOTE.test(s)) || SYM_WHO.test(out.text) || SYM_SHOP.test(s)) return;
   const stop = f => { out.fails = [f]; };
   if (Q_RX.test(s) || /\?\s*$/.test(out.text)) return stop(F.question); if (UNSURE_RX.test(s) || WANT_RX.test(s)) return;
   if (SYM_NEG.test(s.replace(SYM_KEEP, ' '))) return stop(F.neg); if (FUT_RX.test(s) || /(?:하|나|지|프)면(?=\s|$)/.test(s)) return;
@@ -708,6 +714,7 @@ function parseCore(text, opts, ctx) {
   if ((opts.babies || []).length > 1 && !out.babyId && /(?:^|[^가-힣])(?:첫째|둘째|셋째|막내|큰\s*애|작은\s*애|쌍둥이|둘\s*다\s*(?=분유|모유|수유))/.test(body)) return stop(F.babyName);
   body = body.replace(/^\s*(?:우리\s*)?(?:아기|애기|아가|애|얘)(?:가|는|도)?(?=\s|,)\s*,?\s*/, '').replace(/^\s*(?:엄마|아빠|외?할머니|외?할아버지|친할머니|친할아버지|이모님?|고모|삼촌|선생님)(?:가|이|께서)\s+/, '');
   ctx.body = body; let s = fixNumber(normalize(body));
+  s = s.replace(/(\d\s*(?:분|시간))\s*(?:밖에|도)\s*(?:안|못)\s+(?=잤|자고|잠)/g, '$1 ');   // "30분밖에 안 잤어"는 잔 것
   if (!s) return stop(F.what);
   s = s.replace(/(?:^|\s)(?:기록|저장|입력|추가|등록)\s*(?:해\s*줘요?|해\s*주세요|해줘|해|좀)?\s*$/, ' ').replace(/^\s*(?:기록|저장|입력|추가)\s*(?:해\s*줘|해줘|해)\s+/, ' ').replace(/\s+(?:해\s*줘|해\s*주세요|해줘)\s*$/, ' ').trim();
   if (!s) return stop(F.what);
