@@ -47,7 +47,10 @@ workflows:
           grep -q "permission.AD_ID" "$M" || perl -0pi -e 's/<application/<uses-permission android:name="com.google.android.gms.permission.AD_ID"\/>\n    <application/' "$M"
           # 갤러리 저장(@capacitor-community/media)이 런타임에 READ_MEDIA/STORAGE 권한을 요구 → 전부 선언 (Play 사진/동영상 권한 선언 필요)
           grep -q "READ_MEDIA_IMAGES" "$M" || perl -0pi -e 's/<application/<uses-permission android:name="android.permission.READ_MEDIA_IMAGES"\/>\n    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO"\/>\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"\/>\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"\/>\n    <application/' "$M"
-          echo "--- manifest perms ---"; grep -E "uses-permission|<application" "$M"
+          # 말로 기록(@capacitor-community/speech-recognition): 마이크 권한 + 기기 음성 인식 서비스 조회. 플러그인 설정이 합쳐지지만 빠지면 마이크가 안 켜지므로 여기서도 확인
+          grep -q "RECORD_AUDIO" "$M" || perl -0pi -e 's/<application/<uses-permission android:name="android.permission.RECORD_AUDIO"\/>\n    <application/' "$M"
+          grep -q "android.speech.RecognitionService" "$M" || perl -0pi -e 's/<application/<queries>\n        <intent>\n            <action android:name="android.speech.RecognitionService"\/>\n        <\/intent>\n    <\/queries>\n    <application/' "$M"
+          echo "--- manifest perms ---"; grep -E "uses-permission|RecognitionService|<application" "$M"
       - name: Firebase config (google-services.json)
         script: cp native-config/google-services.json android/app/google-services.json
       - name: Generate app icon / splash
@@ -171,7 +174,9 @@ workflows:
           setdesc NSCameraUsageDescription "아기 사진·영상을 촬영해 가족과 공유하기 위해 카메라를 사용해요."
           setdesc NSPhotoLibraryUsageDescription "앨범에서 아기 사진·영상을 선택해 가족과 공유하기 위해 사용해요."
           setdesc NSPhotoLibraryAddUsageDescription "가족이 올린 사진·영상을 내 사진 앱에 저장하기 위해 사용해요."
-          setdesc NSMicrophoneUsageDescription "동영상을 촬영할 때 소리를 함께 녹음하기 위해 사용해요."
+          setdesc NSMicrophoneUsageDescription "동영상을 촬영할 때 소리를 녹음하거나, 말로 기록할 때 목소리를 듣기 위해 마이크를 사용해요."
+          # 말로 기록: 말한 내용을 글자로 바꿈 (이 문구가 없으면 음성 인식을 켜는 순간 앱이 꺼짐)
+          setdesc NSSpeechRecognitionUsageDescription "말로 기록할 때, 말한 내용을 글자로 바꾸기 위해 음성 인식을 사용해요. 목소리는 저장하지 않아요."
           # 수출 규정: 표준 HTTPS만 사용 → 면제. 제출 때마다 묻는 암호화 질문 자동 스킵
           /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$PLIST" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :ITSAppUsesNonExemptEncryption false" "$PLIST"
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" "$PLIST" 2>/dev/null || true
@@ -180,7 +185,7 @@ workflows:
           /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations~ipad array" "$PLIST"
           for o in UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight; do
             /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations~ipad: string $o" "$PLIST"; done
-          echo "--- 확인 ---"; for k in NSContactsUsageDescription NSCameraUsageDescription NSPhotoLibraryUsageDescription NSPhotoLibraryAddUsageDescription NSMicrophoneUsageDescription CFBundleVersion; do /usr/libexec/PlistBuddy -c "Print :$k" "$PLIST"; done
+          echo "--- 확인 ---"; for k in NSContactsUsageDescription NSCameraUsageDescription NSPhotoLibraryUsageDescription NSPhotoLibraryAddUsageDescription NSMicrophoneUsageDescription NSSpeechRecognitionUsageDescription CFBundleVersion; do /usr/libexec/PlistBuddy -c "Print :$k" "$PLIST"; done
       - name: "Push Notifications entitlement 주입 (APNs aps-environment)"
         script: |
           ENT="ios/App/App/App.entitlements"
