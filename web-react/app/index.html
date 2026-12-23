@@ -1460,6 +1460,22 @@ body.boy .home-tab.on .home-ic{box-shadow:0 0 0 2px var(--accent),0 3px 10px rgb
 .vl-it.bad{border-color:var(--danger)}.vl-it.bad b{font-weight:600;color:var(--danger)}
 .vl-auto{height:4px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:10px}.vl-auto i{display:block;height:100%;width:100%;background:var(--accent);transform-origin:left;animation:vlauto linear both}
 @keyframes vlauto{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.vl-mic{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 0 2px}
+.vl-btn{width:84px;height:84px;border-radius:50%;border:0;background:var(--accent);color:#fff;display:grid;place-items:center;position:relative;box-shadow:0 6px 18px rgba(0,0,0,.14);-webkit-tap-highlight-color:transparent;transition:transform .15s}
+.vl-btn span{font-size:36px;line-height:1}
+.vl-btn:disabled{opacity:.5}
+.vl-btn.listening::after,.vl-btn.speaking::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:3px solid var(--accent);animation:vlpulse 1.2s ease-out infinite;pointer-events:none}
+.vl-btn.speaking{transform:scale(1.06)}
+.vl-btn.ask,.vl-btn.thinking{background:var(--soft);color:var(--accent)}
+@keyframes vlpulse{from{transform:scale(.92);opacity:.6}to{transform:scale(1.25);opacity:0}}
+.vl-mic p{margin:0;min-height:1.4em;font-size:calc(14px*var(--fz,1));color:var(--sub);text-align:center;word-break:keep-all}
+.vl-mic p.on{color:var(--accent);font-weight:700}
+.vl-heard{background:var(--s2);border:1px solid var(--line);border-radius:14px;padding:10px 14px;max-width:100%;display:flex;align-items:center;gap:8px;text-align:left;color:var(--ink)}
+.vl-heard b{font-weight:700;font-size:calc(15.5px*var(--fz,1));word-break:keep-all;flex:1;min-width:0}
+.vl-heard small{flex:none;color:var(--accent);font-weight:700;font-size:calc(12.5px*var(--fz,1))}
+.vl-msg{margin:0 2px 8px;font-size:calc(13.5px*var(--fz,1));color:var(--danger);font-weight:600;word-break:keep-all}
+.vl-swap{display:block;margin:10px auto 0;background:none;border:0;color:var(--sub);font-size:calc(13.5px*var(--fz,1));font-weight:600;padding:6px 10px;text-decoration:underline;text-underline-offset:3px}
+@media (prefers-reduced-motion:reduce){.vl-btn::after{animation:none!important}}
 .toast.has-act{display:flex;align-items:center;gap:12px;text-align:left;padding-right:8px;width:max-content}
 .toast.has-act button{flex:none;border:0;border-radius:9px;padding:8px 12px;font-weight:800;font-size:inherit;background:var(--accent);color:#fff;cursor:pointer}
 .tl .it .tcol{text-align:right;padding-right:0;min-width:0}

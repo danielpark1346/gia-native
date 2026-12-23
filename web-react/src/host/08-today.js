@@ -212,10 +212,13 @@ function logModalR(l, edit, k, K, defStart) {
 }
 
 // ===== 말로 기록: 문장을 규칙으로 읽어(src/voicelog.js) 바로 저장. 저장 직후 토스트의 '취소'로 되돌릴 수 있음 =====
-function voiceParse(text) {
-  return GiaReact.voice.parseVoice(text, { now: Date.now(), foods: [...SOLID_FOODS, ...LS.get('gia_solid_recent', [])],
-    babies: (S.babies || []).map(b => ({ id: b.id, names: [b.baby_name, b.baby_first] })).concat(S.babies && S.babies.length ? [] : [{ id: null, names: [S.fam.baby_name, S.fam.baby_first] }]) });
+// 이 집이 최근에 쓴 수유 기록으로 "120 먹었어"(무엇을?) 같은 말을 읽음: 최근 12번이 모두 분유면 분유, 섞여 있으면 되물음
+function voiceOpts() {
+  const fs = (S.feeds || []).slice(0, 12), bot = [...new Set(fs.filter(l => l.kind === 'formula' || l.kind === 'pumped').map(l => l.kind))], all = [...new Set(fs.map(l => l.kind))];
+  return { now: Date.now(), foods: [...SOLID_FOODS, ...LS.get('gia_solid_recent', [])], bottle: bot.length === 1 ? bot[0] : null, bottleMixed: bot.length > 1, feed: all.length === 1 ? all[0] : null, solidUnit: LS.get('gia_solid_unit', 'ml'),
+    babies: (S.babies || []).map(b => ({ id: b.id, names: [b.baby_name, b.baby_first] })).concat(S.babies && S.babies.length ? [] : [{ id: null, names: [S.fam.baby_name, S.fam.baby_first] }]) };
 }
+function voiceParse(text) { return GiaReact.voice.parseVoice(text, voiceOpts()); }
 function uuid4() {
   try { return crypto.randomUUID(); } catch (_) {}
   const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128;
@@ -226,7 +229,7 @@ function openVoiceLog() {
   if (!(isParent() || isGod())) return;
   return openReactSheet('voiceLog', { key: 'vl' + Date.now(), autoMs: 1600, touch: !(window.matchMedia && matchMedia('(hover:hover) and (pointer:fine)').matches),
     examples: ['분유 120 먹었어', '방금 응가했어', '30분 전에 쉬했어', '왼쪽 10분 오른쪽 15분 먹였어', '2시간 자고 일어났어', '체온 37.5도'] },
-    { parse: t => voiceParse(t), save: t => voiceSave(t) });
+    { parse: t => voiceParse(t), parseAlts: a => GiaReact.voice.parseBest(a, voiceOpts()), save: t => voiceSave(t) });
 }
 async function voiceSave(text) {
   if (voiceSave.busy) return '저장하고 있어요.';
