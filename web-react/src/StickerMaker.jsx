@@ -49,7 +49,7 @@ function Setup({ m, busy, mk }) {
     <h4 className="mk-h">2. 같은 사람 사진 3~5장 <small>{ph.length}/5</small></h4>
     <div className="mk-ph" id="mkPh">{ph.map((p, i) => <div key={p.id}><img src={p.url} alt="" /><button type="button" aria-label="빼기" onClick={() => setPh(a => a.filter((_, j) => j !== i))}>✕</button></div>)}
       {ph.length < 5 ? <label className="mk-add">{load ? '…' : '＋'}<input id="mkFiles" type="file" accept="image/*" multiple hidden onChange={pick} /></label> : null}</div>
-    <p className="muted">한 사람만 크고 밝게 나온 {m.allowChild ? '' : '어른 '}사진이 좋아요.{m.allowChild ? '' : ' 아이 사진은 곧 열려요.'}</p>
+    <p className="muted" id="mkTip"><b style={{ color: 'var(--ink)' }}>꼭 한 사람만 나온 사진</b>으로 넣어 주세요. 여러 명이 같이 나오면 얼굴이 섞여요.{m.allowChild ? '' : ' 지금은 어른 사진만 돼요.'}</p>
     <h4 className="mk-h">3. 스타일</h4>
     <div className="mk-st">{styles.map(s => <button key={s[0]} type="button" data-st={s[0]} className={style === s[0] ? 'on' : ''} onClick={() => setStyle(s[0])}><b>{s[1]}</b>{s[2]}</button>)}</div>
     <h4 className="mk-h">4. 꼭 넣고 싶은 말 <small>안 적어도 돼요</small></h4>
