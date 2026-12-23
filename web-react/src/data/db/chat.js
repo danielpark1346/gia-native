@@ -60,6 +60,7 @@ export function createChat(sb) {
       sideRoomSet: (a0) => sb().rpc('side_room_set', a0),
       sideRoomAdd: (a0) => sb().rpc('side_room_add', a0),
       myStickerPacks: () => sb().rpc('my_sticker_packs'),
+      stickerPackSaveTo: (a0) => sb().rpc('sticker_pack_save_to', a0),   // 여러 집의 친척: 고른 가족 것으로
       stickerPackSave: (a0) => sb().rpc('sticker_pack_save', a0),
       stickerPackHide: (a0) => sb().rpc('sticker_pack_hide', a0),
       // 우리 가족 이모티콘 만들기(AI): 상태 · 그림 자리 · 문구 · 끝내기 · 그리기(sticker-ai 함수)

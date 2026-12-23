@@ -334,12 +334,10 @@ async function sendChatFiles(files, rfOverride) {
 }
 
 /* ----- 스티커 묶음: 기본 + 가족이 올린 것 (서버 sticker_packs). 고른 스티커는 기본이면 번호, 가족 것이면 파일 경로 ----- */
-const isOwnStk = id => String(id).includes('/');
-function stkSrc(id) { return isOwnStk(id) ? urlOf(id) : `stickers/${id}.webp`; }
 function stkPacks() {
-  const mk = (id, name, ids) => ({ id, name, items: ids.map(x => ({ id: x, src: stkSrc(x) })) }), jia = stkJia();
+  const mk = (id, name, ids) => ({ id, name, items: ids.map(x => ({ id: x, src: stkSrc(x) })) });
   const base = mk('base', '기본', stkCommon());
-  return [...(jia.length ? [mk('jia', '지아', jia)] : []), ...(S.stkPacks || []).map(p => ({ id: p.id, name: p.name, canEdit: p.can_edit, items: p.paths.map(x => ({ id: x, src: urlOf(x) })) })), base];   // 우리 가족 스티커가 앞, 공용이 맨 뒤
+  return [...(S.stkPacks || []).map(p => ({ ...mk(p.id, p.name, p.paths), canEdit: p.can_edit })), base];   // 우리 가족 스티커가 앞, 공용이 맨 뒤
 }
 let _stkAt = 0;
 // 스티커 여러 장 올리기: 5장씩 동시에. 올린 그림은 이 휴대폰에 있는 것을 바로 보여줌(다시 받지 않음)
@@ -360,7 +358,7 @@ async function loadStickerPacks(force) {   // 스티커 창을 열 때 받음 (1
   try {
     const { data, error } = await DB.rpc.myStickerPacks(); if (error) throw error;
     const list = Array.isArray(data) ? data.filter(p => p && Array.isArray(p.paths) && p.paths.length) : [];
-    await signUrls(list.flatMap(p => p.paths)); S.stkPacks = list; renderChatBars();
+    await signUrls(list.flatMap(p => p.paths).filter(isOwnStk)); S.stkPacks = list; renderChatBars();
   } catch (e) { _stkAt = 0; console.warn('stickers', e); }
 }
 // 올릴 그림 → 384 정사각형 안에 맞춤(투명 배경 유지). 움직이는 그림은 원본 그대로
@@ -515,6 +513,8 @@ async function stickerGift() {
   if (fam !== ACTIVE_FAM || LS.get(k, false)) return; LS.set(k, true);
   openReactSheet('stickerGift', { key: 'sg' }, { make: () => { closeModal(); setTimeout(openStickerMaker, 50); } });
 }
+// 새 묶음을 어느 가족 것으로 할지 물어볼 집들: 부모인 가족이 있으면 언제나 내 가족이라 묻지 않음. 가족·친척으로 두 집 넘게 들어가 있을 때만
+function stkHomes() { const a = S.spaces || []; if (a.some(x => x.is_parent)) return []; const l = a.filter(x => (x.chon ?? 99) < 99); return l.length > 1 ? l.map(x => ({ id: x.family_id, name: (x.baby_name || '우리') + '네' })) : []; }
 async function openStickerMaker() {
   if (roGuard()) return; if (openStickerMaker.busy) return; openStickerMaker.busy = true;
   try {
@@ -526,7 +526,8 @@ async function openStickerMaker() {
       else if (!MK.credits && !hasJob) return toast(!pf ? '이모티콘 만들기는 휴대폰 앱에서 할 수 있어요' : on ? '앱을 최신 버전으로 업데이트하면 만들 수 있어요' : '준비 중인 기능이에요', 4000); }
     if (MK.fam && MK.fam !== ACTIVE_FAM) mkReset(); MK.fam = ACTIVE_FAM; MK.regen = st.regen || 0;
     if (!MK.job && !MK.busy && st.job && (st.job.base_path || (st.job.cand_paths || []).length)) { try { await mkResume(st.job); } catch (e) { mkReset(); console.warn('stk resume', e); return toast('만들던 이모티콘을 불러오지 못했어요. 연결을 확인하고 다시 눌러 주세요', 4000); } }
-    openReactSheet('stickerMaker', { key: 'mk' + Date.now(), allowChild: !!st.allow_child, left: st.left }, {
+    openReactSheet('stickerMaker', { key: 'mk' + Date.now(), allowChild: !!st.allow_child, left: st.left, homes: stkHomes() }, {
+      payOk: () => confirm('결제하기 전에 꼭 확인해 주세요.\n\n• 캐릭터가 나온 뒤에는 마음에 안 들어 취소해도 환불되지 않아요.\n• 캐릭터를 그리지 못하면 이용권을 돌려드려요.\n• 만들기 전이면 결제 후 7일 안에 환불받을 수 있어요.\n\n결제할까요?'),
       state: () => MK, sub: f => { MK.subs.add(f); return () => MK.subs.delete(f); },
       photos: async fs => { const list = []; let bad = 0; for (const f of fs) { const u = URL.createObjectURL(f); try { const im = await mkImg(u), r = Math.min(1, 1024 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * r); c.height = Math.round(im.naturalHeight * r);
         c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); list.push({ id: crypto.randomUUID(), url: c.toDataURL('image/jpeg', 0.88) }); } catch (_) { bad++; } finally { URL.revokeObjectURL(u); } } return { list, bad }; },
@@ -541,12 +542,12 @@ async function openStickerMaker() {
       redraw: i => mkOne(MK.items.find(x => x.i === i)), retry: () => { MK.items.forEach(x => { if (x.st === 'fail') x.st = 'todo'; }); mkEmit(); mkRun(); },
       text: (i, t) => { const it = MK.items.find(x => x.i === i); it.text = t; if (it.art) mkView(it); clearTimeout(it.tm); const job = MK.job; it.tm = setTimeout(() => { DB.rpc.stickerAiText({ p_job: job, p_i: i, p_text: t }).then(() => {}, () => {}); }, 900); },
       toggle: i => { const it = MK.items.find(x => x.i === i); it.out = !it.out; mkEmit(); },
-      discard: async () => { if (!confirm(MK.base ? '그린 이모티콘을 저장하지 않고 그만둘까요?' : MK.free ? '캐릭터를 고르지 않고 그만둘까요?' : '캐릭터를 고르지 않고 그만둘까요?\n쓴 이용권은 돌아오지 않아요.')) return; try { await DB.rpc.stickerAiFinish({ p_job: MK.job, p_pack: null, p_discard: true }); } catch (_) {} mkReset(); closeModal(); },
-      save: async (name, step) => { try {
+      discard: async () => { if (!confirm(MK.base ? '그린 이모티콘을 저장하지 않고 그만둘까요?' + (MK.free ? '' : '\n\n지금 취소해도 환불되지 않고, 쓴 이용권도 돌아오지 않아요.') : MK.free ? '캐릭터를 고르지 않고 그만둘까요?' : '캐릭터를 고르지 않고 그만둘까요?\n\n이미 캐릭터를 봤기 때문에 지금 취소해도 환불되지 않고, 쓴 이용권도 돌아오지 않아요.')) return; try { await DB.rpc.stickerAiFinish({ p_job: MK.job, p_pack: null, p_discard: true }); } catch (_) {} mkReset(); closeModal(); },
+      save: async (name, step, fam) => { try {
         const list = MK.items.filter(x => x.blob && !x.out);
         await stkUpload(list.filter(x => x.upBlob !== x.blob).map(x => { const b = x.blob; return { blob: b, ext: b.type === 'image/webp' ? 'webp' : 'png', done: p => { x.upBlob = b; x.up = p; } }; }), (n, t) => step(`저장하는 중… ${n}/${t}`));
         const paths = list.map(x => x.up);
-        const { data, error } = await DB.rpc.stickerPackSave({ p_id: null, p_name: name, p_paths: paths }); if (error) throw error;
+        const { data, error } = fam ? await DB.rpc.stickerPackSaveTo({ p_family: fam, p_name: name, p_paths: paths }) : await DB.rpc.stickerPackSave({ p_id: null, p_name: name, p_paths: paths }); if (error) throw error;
         try { await DB.rpc.stickerAiFinish({ p_job: MK.job, p_pack: data }); } catch (_) {}
         S.stkPack = data; LS.set('gia_stk_pack', data); mkReset(); await loadStickerPacks(true); closeModal(); stkSet(true); toast(`이모티콘 ${list.length}개를 저장했어요. 가족 모두 쓸 수 있어요`); return null;
       } catch (e) { return '저장 실패: ' + (e.message || e); } } }, true);
@@ -555,7 +556,7 @@ async function openStickerMaker() {
 function openStickerPack(id) {
   if (roGuard()) return;
   const p = id ? (S.stkPacks || []).find(x => x.id === id) : null; if (id && !p) return;
-  openReactSheet('stickerPack', { key: 'sp' + Date.now(), edit: !!p, name: p ? p.name : '', max: 60, space: p ? '' : shortName(), items: p ? p.paths.map(x => ({ id: x, src: urlOf(x) })) : [] }, {
+  openReactSheet('stickerPack', { key: 'sp' + Date.now(), edit: !!p, name: p ? p.name : '', max: 60, space: p ? '' : shortName(), items: p ? p.paths.map(x => ({ id: x, src: stkSrc(x) })) : [] }, {
     prep: async fs => { const list = []; let bad = 0;
       for (const f of fs) { try { const b = await stickerBlob(f); list.push({ id: 'n' + crypto.randomUUID(), src: URL.createObjectURL(b.blob), ...b }); } catch (_) { bad++; } }
       return { list, bad }; },

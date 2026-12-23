@@ -14,11 +14,11 @@ function openViewer(src, opt = {}) {
 }
 // 사진 꾸미기에서 쓰는 스티커 묶음: 우리 가족이 만든 묶음(이모티콘 만들기 포함) + 기본. 채팅 스티커 창과 같은 차례
 function pedPackList() {
-  const mk = (id, name, ids) => ({ id, name, items: ids.map(x => ({ id: x, src: `stickers/${x}.webp` })) }), jia = stkJia();
-  return [...(jia.length ? [mk('jia', '지아', jia)] : []), ...(S.stkPacks || []).map(p => ({ id: p.id, name: p.name, items: p.paths.map(x => ({ id: x, src: urlOf(x), own: true })).filter(x => x.src) })).filter(p => p.items.length), mk('base', '기본', stkCommon())];
+  const mk = (id, name, ids) => ({ id, name, items: ids.map(x => ({ id: x, src: stkSrc(x), own: isOwnStk(x) })).filter(x => x.src) });
+  return [...(S.stkPacks || []).map(p => mk(p.id, p.name, p.paths)).filter(p => p.items.length), mk('base', '기본', stkCommon())];
 }
 async function pedPacksLoad() {
-  if (S.me && !isGod()) { try { const { data, error } = await DB.rpc.myStickerPacks(); if (!error) { const list = (Array.isArray(data) ? data : []).filter(p => p && Array.isArray(p.paths) && p.paths.length); await signUrls(list.flatMap(p => p.paths)); S.stkPacks = list; } } catch (e) { console.warn('ped packs', e); } }
+  if (S.me && !isGod()) { try { const { data, error } = await DB.rpc.myStickerPacks(); if (!error) { const list = (Array.isArray(data) ? data : []).filter(p => p && Array.isArray(p.paths) && p.paths.length); await signUrls(list.flatMap(p => p.paths).filter(isOwnStk)); S.stkPacks = list; } } catch (e) { console.warn('ped packs', e); } }
   return pedPackList();
 }
 // 우리 가족 스티커는 다른 서버에 있어서, 사진에 붙이기 전에 이 휴대폰으로 받아 둠(그래야 저장할 때 같이 그려짐)

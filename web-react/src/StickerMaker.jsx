@@ -20,7 +20,7 @@ export function StickerMaker({ m }) {
   const mk = act.state();
   return <>
     <div className="sheet-h"><h3>우리 가족 이모티콘 만들기</h3><button data-close="" onClick={() => act.close()}>✕</button></div>
-    {mk.job && !mk.base ? <Pick mk={mk} /> : mk.job ? <Result mk={mk} /> : <Setup m={m} busy={mk.busy} mk={mk} />}
+    {mk.job && !mk.base ? <Pick mk={mk} /> : mk.job ? <Result mk={mk} homes={m.homes || []} /> : <Setup m={m} busy={mk.busy} mk={mk} />}
   </>;
 }
 function Setup({ m, busy, mk }) {
@@ -37,6 +37,7 @@ function Setup({ m, busy, mk }) {
     if (ph.length < 3) return setErr('같은 사람 사진을 3장 이상 골라 주세요.');
     if (!act.agree()) return;   // 처음 한 번만: 사진을 외부 AI로 보내는 데 동의
     setErr('');
+    if (needPay && !act.payOk()) return;
     if (needPay) { setLoad(true); const r = await act.pay(); setLoad(false); if (!r.ok) return r.cancel ? undefined : setErr(r.err); }
     const e = await act.begin({ subject: sub, who: who.trim(), photos: ph.map(p => p.url), style, phrases: l }); if (e) setErr(e);
   };
@@ -60,7 +61,7 @@ function Setup({ m, busy, mk }) {
     <p className="muted" id="mkCnt">직접 고른 말 {list.length}개 · AI가 골라 주는 말 {MAX_PHRASES - list.length}개</p>
     <div className="err" id="mkErr">{err}</div>
     <button className="primary" id="mkGo" disabled={load || m.left < 1 || (needPay && mk.full)} onClick={go}>{m.left < 1 ? '오늘은 다 만들었어요 · 내일 다시' : needPay && mk.full ? '오늘은 마감됐어요 · 내일 다시' : needPay ? `${act.price()} 결제하고 28개 만들기` : '이모티콘 28개 만들기'}</button>
-    {mk.free ? null : <p className="mk-fine" id="mkPay">{needPay ? `한 번 결제하면 캐릭터를 골라 28개 한 묶음을 만들어요. 다시 그리기 ${mk.regen}번이 들어 있고, 캐릭터를 못 그리면 이용권을 돌려드려요.` : `${mk.gift ? '가입 선물 ' : ''}이용권 ${mk.credits}회가 있어요. 결제 없이 만들 수 있어요.`}</p>}
+    {mk.free ? null : <p className="mk-fine" id="mkPay">{needPay ? `한 번 결제하면 캐릭터를 골라 28개 한 묶음을 만들어요. 다시 그리기 ${mk.regen}번이 들어 있고, 캐릭터를 못 그리면 이용권을 돌려드려요. 캐릭터가 나온 뒤에는 취소해도 환불되지 않아요.` : `${mk.gift ? '가입 선물 ' : ''}이용권 ${mk.credits}회가 있어요. 결제 없이 만들 수 있어요. 캐릭터가 나온 뒤에 그만두면 이용권은 돌아오지 않아요.`}</p>}
   </>;
 }
 /* 캐릭터 고르기: 후보 4개(다시 보면 8개) 중 하나 → 그걸로 28개 */
@@ -79,12 +80,12 @@ function Pick({ mk }) {
     <button className="ghost" id="mkDrop" style={{ width: '100%', marginTop: 8 }} disabled={wait} onClick={() => act.discard()}>그만두기</button>
   </>;
 }
-function Result({ mk }) {
-  const act = useActions(), [sel, setSel] = useState(null), [txt, setTxt] = useState(''), [name, setName] = useState(mk.who ? `${mk.who}티콘`.slice(0, 20) : '우리 가족 이모티콘'), [busy, setBusy] = useState(''), [err, setErr] = useState('');
+function Result({ mk, homes }) {
+  const act = useActions(), [sel, setSel] = useState(null), [txt, setTxt] = useState(''), [name, setName] = useState(mk.who ? `${mk.who}티콘`.slice(0, 20) : '우리 가족 이모티콘'), [busy, setBusy] = useState(''), [err, setErr] = useState(''), [home, setHome] = useState('');
   const box = useRef(null), done = mk.items.filter(x => x.st === 'ok').length, fail = mk.items.filter(x => x.st === 'fail').length, use = mk.items.filter(x => x.view && !x.out).length, left = mk.items.length - done - fail;
   const cur = sel == null ? null : mk.items.find(x => x.i === sel);
   const open = x => { setSel(x.i); setTxt(x.text); setErr(''); setTimeout(() => { try { box.current && box.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (_) {} }, 60); };
-  const save = async () => { setErr(''); setBusy('저장하는 중…'); const e = await act.save(name.trim() || '우리 가족 이모티콘', t => setBusy(t)); setBusy(''); if (e) setErr(e); };
+  const save = async () => { if (homes.length && !home) return setErr('어느 가족 묶음으로 할지 골라 주세요.'); setErr(''); setBusy('저장하는 중…'); const e = await act.save(name.trim() || '우리 가족 이모티콘', t => setBusy(t), home || null); setBusy(''); if (e) setErr(e); };
   return <>
     <p className="muted" id="mkProg" style={{ margin: '0 2px 8px' }}>{left ? `그리는 중… ${done}/${mk.items.length}개. 창은 닫아도 이어서 그려요. 앱은 켜 두세요.` : `${done}개를 그렸어요. 눌러서 문구를 고치거나 다시 그릴 수 있어요.`}</p>
     {left ? <div className="mk-bar"><i style={{ width: `${done / mk.items.length * 100}%` }} /></div> : null}
@@ -98,6 +99,7 @@ function Result({ mk }) {
         <button type="button" id="mkOut" disabled={!cur.view} onClick={() => act.toggle(cur.i)}>{cur.out ? '다시 넣기' : '빼기'}</button></div></div> : null}
     {fail && !left ? <button className="ghost" id="mkRetry" style={{ width: '100%', marginTop: 8 }} onClick={() => act.retry()}>못 그린 {fail}개 다시 그리기</button> : null}
     <label>묶음 이름</label><input id="mkName" value={name} maxLength={20} onChange={e => setName(e.target.value)} />
+    {homes.length ? <><label>어느 가족 묶음으로 할까요?</label><div className="chips" id="mkHome">{homes.map(h => <button key={h.id} type="button" data-h={h.id} className={home === h.id ? 'on' : ''} onClick={() => { setHome(h.id); setErr(''); }}>{h.name}</button>)}</div></> : null}
     <div className="err" id="mkErr">{err || mk.err}</div>
     <button className="primary" id="mkSave" disabled={!!busy || !use || !!left} onClick={save}>{busy || (left ? '다 그려지면 저장할 수 있어요' : `이모티콘 ${use}개 저장하고 가족과 쓰기`)}</button>
     {left ? null : <button className="ghost" id="mkDrop" style={{ width: '100%', marginTop: 8 }} disabled={!!busy} onClick={() => act.discard()}>저장하지 않고 그만두기</button>}
