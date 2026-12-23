@@ -367,11 +367,13 @@ async function stickerBlob(f) {
 /* ===== 우리 가족 이모티콘 만들기 (AI) =====
    사진 3~5장 → 기준 캐릭터 → 28개를 3개씩 동시에 그림. 그리기는 여기(MK)서 돌아서 창을 닫아도 이어지고, 앱을 껐다 켜면 ＋를 눌렀을 때 이어서 함.
    사진은 그림 서버로 보내고 버림(저장 안 함). 글자는 앱이 얹으므로 문구 고치기는 무료 */
-const MK = { job: null, items: [], base: null, who: '', regen: 0, nRegen: 0, dropped: [], err: '', busy: false, run: 0, fam: null, subs: new Set() };
+const MK = { job: null, items: [], base: null, who: '', regen: 0, nRegen: 0, dropped: [], err: '', busy: false, run: 0, fam: null, subs: new Set(), slow: false, nextAt: 0, lock: null };
 const mkEmit = () => MK.subs.forEach(f => { try { f(); } catch (_) {} });
-function mkReset() { MK.items.forEach(x => x.view && URL.revokeObjectURL(x.view)); Object.assign(MK, { job: null, items: [], base: null, who: '', nRegen: 0, dropped: [], err: '', busy: false, run: MK.run + 1 }); }
+function mkReset() { MK.items.forEach(x => x.view && URL.revokeObjectURL(x.view)); Object.assign(MK, { job: null, items: [], base: null, who: '', nRegen: 0, dropped: [], err: '', busy: false, run: MK.run + 1, slow: false, nextAt: 0 }); mkAwake(false); }
+// 그리는 동안 화면이 꺼지지 않게 (되는 기기만). 화면이 꺼지면 그리기가 멈췄다가 돌아오면 이어짐
+function mkAwake(on) { try { if (on && !MK.lock && navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { MK.lock = l; l.addEventListener('release', () => { if (MK.lock === l) MK.lock = null; }); }, () => {}); else if (!on && MK.lock) { MK.lock.release().catch(() => {}); MK.lock = null; } } catch (_) {} }
 const mkImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('BAD')); i.src = src; });
-const mkData = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(blob); });
+const mkData = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(new Blob([blob], { type: 'image/webp' })); });   // 저장소가 파일 종류를 다르게 알려 줘도 webp로
 const mkBlob = url => { const [h, b] = url.split(','), bin = atob(b), a = new Uint8Array(bin.length); for (let i = 0; i < a.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type: /image\/\w+/.exec(h)[0] }); };
 let _mkFont = null;
 function mkFont() {   // 이모티콘 글씨체(Jua, 무료 글꼴). 못 받으면 앱 글씨체로
@@ -388,12 +390,16 @@ async function mkCompose(art, text) {
   const b = await new Promise(ok => c.toBlob(ok, 'image/webp', 0.92)); if (!b) throw new Error('BAD'); return b;
 }
 async function mkView(it) { const n = it.vn = (it.vn || 0) + 1; try { const b = await mkCompose(it.art, it.text); if (it.vn !== n) return; if (it.view) URL.revokeObjectURL(it.view); it.blob = b; it.view = URL.createObjectURL(b); mkEmit(); } catch (e) { console.warn('stk view', e); } }
-async function mkCall(body) {   // 잠깐 막히면(요청이 몰림·끊김) 쉬었다가 다시
+// 그림 서버 부르기. 요청이 몰려 막히면(분당 장수 한도 등) 그때부터는 12초에 한 장씩 천천히, 실패한 건 쉬었다가 다시
+const mkWait = ms => new Promise(ok => setTimeout(ok, ms));
+async function mkCall(body) {
+  const item = body.action === 'item', run = MK.run;
   for (let k = 0; ; k++) {
+    if (item) { while (run === MK.run && Date.now() < MK.nextAt) await mkWait(Math.min(1000, MK.nextAt - Date.now() + 30)); if (run !== MK.run) return { err: 'stop' }; if (MK.slow) MK.nextAt = Date.now() + 12500; }
     let d = null; try { const r = await DB.rpc.stickerAiDraw(body, MK.fam); d = r && !r.error ? r.data : null; } catch (_) {}
     d = d || { err: 'error', retry: true };
-    if (!d.err || !d.retry || k >= 2 || body.action === 'begin') return d;
-    await new Promise(ok => setTimeout(ok, 8000 * (k + 1)));
+    if (!d.err || !d.retry || !item || k >= 4) return d;
+    MK.slow = true; MK.nextAt = Math.max(MK.nextAt, Date.now() + 15000 * (k + 1));
   }
 }
 async function mkKeep(i, dataUrl) {   // 그린 원본을 내 저장 공간에 (껐다 켜도 이어서 하려고). 실패해도 진행
@@ -409,7 +415,8 @@ async function mkOne(it) {
 async function mkRun() {
   if (MK.going === MK.run) return; const run = MK.going = MK.run, q = MK.items.filter(x => x.st === 'todo');
   const work = async () => { let it; while (run === MK.run && (it = q.shift())) await mkOne(it); };
-  try { await Promise.all([work(), work(), work()]); } finally { if (MK.going === run) MK.going = null; }
+  mkAwake(true);
+  try { await Promise.all([work(), work(), work()]); } finally { if (MK.going === run) { MK.going = null; mkAwake(false); } }
   if (run !== MK.run) return; mkEmit(); if (!MK.subs.size && MK.items.some(x => x.st === 'ok')) toast('이모티콘을 다 그렸어요! 채팅 이모티콘 창의 ＋를 눌러 확인해 보세요', 6000);
 }
 async function mkResume(j) {   // 만들던 묶음 이어서
