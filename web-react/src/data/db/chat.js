@@ -62,6 +62,12 @@ export function createChat(sb) {
       myStickerPacks: () => sb().rpc('my_sticker_packs'),
       stickerPackSave: (a0) => sb().rpc('sticker_pack_save', a0),
       stickerPackHide: (a0) => sb().rpc('sticker_pack_hide', a0),
+      // 우리 가족 이모티콘 만들기(AI): 상태 · 그림 자리 · 문구 · 끝내기 · 그리기(sticker-ai 함수)
+      stickerAiStatus: () => sb().rpc('sticker_ai_status'),
+      stickerAiPut: (a0) => sb().rpc('sticker_ai_put', a0),
+      stickerAiText: (a0) => sb().rpc('sticker_ai_text', a0),
+      stickerAiFinish: (a0) => sb().rpc('sticker_ai_finish', a0),
+      stickerAiDraw: (a0, fam) => sb().functions.invoke('sticker-ai', { body: a0, headers: fam ? { 'x-family-id': fam } : {} }),
       createRoom: (a0) => sb().rpc('create_room', a0),
       myChatConsents: () => sb().rpc('my_chat_consents'),
       setParentKind: (a0) => sb().rpc('set_parent_kind', a0),

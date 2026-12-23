@@ -364,6 +364,89 @@ async function stickerBlob(f) {
     return { blob, ext: blob.type === 'image/webp' ? 'webp' : 'png' };   // 아이폰은 webp로 못 만들어서 png로 나옴
   } finally { URL.revokeObjectURL(u); }
 }
+/* ===== 우리 가족 이모티콘 만들기 (AI) =====
+   사진 3~5장 → 기준 캐릭터 → 28개를 3개씩 동시에 그림. 그리기는 여기(MK)서 돌아서 창을 닫아도 이어지고, 앱을 껐다 켜면 ＋를 눌렀을 때 이어서 함.
+   사진은 그림 서버로 보내고 버림(저장 안 함). 글자는 앱이 얹으므로 문구 고치기는 무료 */
+const MK = { job: null, items: [], base: null, who: '', regen: 0, nRegen: 0, dropped: [], err: '', busy: false, run: 0, fam: null, subs: new Set() };
+const mkEmit = () => MK.subs.forEach(f => { try { f(); } catch (_) {} });
+function mkReset() { MK.items.forEach(x => x.view && URL.revokeObjectURL(x.view)); Object.assign(MK, { job: null, items: [], base: null, who: '', nRegen: 0, dropped: [], err: '', busy: false, run: MK.run + 1 }); }
+const mkImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('BAD')); i.src = src; });
+const mkData = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(blob); });
+const mkBlob = url => { const [h, b] = url.split(','), bin = atob(b), a = new Uint8Array(bin.length); for (let i = 0; i < a.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type: /image\/\w+/.exec(h)[0] }); };
+let _mkFont = null;
+function mkFont() {   // 이모티콘 글씨체(Jua, 무료 글꼴). 못 받으면 앱 글씨체로
+  return _mkFont || (_mkFont = Promise.race([Promise.all([['ko', 'U+3131-318E,U+AC00-D7A3'], ['la', 'U+20-7E']].map(async ([n, r]) => {
+    const f = new FontFace('GiaStk', `url(https://jia-family-album-me6i.netlify.app/fonts/jua-${n}.woff2)`, { unicodeRange: r }); document.fonts.add(await f.load()); })), new Promise((_, no) => setTimeout(() => no(new Error('font')), 12000))]).catch(() => { _mkFont = null; }));
+}
+// 그림 + 문구 → 512 정사각형 한 장
+async function mkCompose(art, text) {
+  await mkFont(); const im = await mkImg(art), N = 512, t = String(text || '').trim(), c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
+  const top = t ? 92 : 0, s = N - top; x.drawImage(im, (N - s) / 2, top, s, s);
+  if (t) { let px = 96; const font = () => { x.font = `800 ${px}px GiaStk, Pretendard, sans-serif`; }; font(); while (px > 34 && x.measureText(t).width > N - 56) { px -= 3; font(); }
+    x.save(); x.translate(N / 2, 66); x.rotate(-0.035); x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+    x.strokeStyle = '#fff'; x.lineWidth = Math.max(14, px * 0.26); x.strokeText(t, 0, 0); x.strokeStyle = x.fillStyle = '#3a1d0e'; x.lineWidth = 3; x.strokeText(t, 0, 0); x.fillText(t, 0, 0); x.restore(); }
+  const b = await new Promise(ok => c.toBlob(ok, 'image/webp', 0.92)); if (!b) throw new Error('BAD'); return b;
+}
+async function mkView(it) { const n = it.vn = (it.vn || 0) + 1; try { const b = await mkCompose(it.art, it.text); if (it.vn !== n) return; if (it.view) URL.revokeObjectURL(it.view); it.blob = b; it.view = URL.createObjectURL(b); mkEmit(); } catch (e) { console.warn('stk view', e); } }
+async function mkCall(body) {   // 잠깐 막히면(요청이 몰림·끊김) 쉬었다가 다시
+  for (let k = 0; ; k++) {
+    let d = null; try { const r = await DB.rpc.stickerAiDraw(body, MK.fam); d = r && !r.error ? r.data : null; } catch (_) {}
+    d = d || { err: 'error', retry: true };
+    if (!d.err || !d.retry || k >= 2 || body.action === 'begin') return d;
+    await new Promise(ok => setTimeout(ok, 8000 * (k + 1)));
+  }
+}
+async function mkKeep(i, dataUrl) {   // 그린 원본을 내 저장 공간에 (껐다 켜도 이어서 하려고). 실패해도 진행
+  try { const b = mkBlob(dataUrl), path = `${S.me.user_id}/stickers/ai/${crypto.randomUUID()}.webp`; const { error } = await DB.storage.upload2(path, b, { contentType: b.type, cacheControl: '31536000' }); if (!error) await DB.rpc.stickerAiPut({ p_job: MK.job, p_i: i, p_path: path }); } catch (e) { console.warn('stk keep', e); }
+}
+async function mkOne(it) {
+  const run = MK.run, again = it.st === 'ok'; it.busy = true; it.err = ''; mkEmit();
+  const d = await mkCall({ action: 'item', job: MK.job, i: it.i, base: MK.base }); if (run !== MK.run) return null;
+  it.busy = false;
+  if (d.image) { if (again) MK.nRegen++; it.st = 'ok'; it.art = d.image; await mkView(it); mkKeep(it.i, d.image); mkEmit(); return null; }
+  const msg = GiaReact.stickerAi.stickerErr(d.err); if (!again) { it.st = 'fail'; it.err = msg; } mkEmit(); return msg;
+}
+async function mkRun() {
+  if (MK.going === MK.run) return; const run = MK.going = MK.run, q = MK.items.filter(x => x.st === 'todo');
+  const work = async () => { let it; while (run === MK.run && (it = q.shift())) await mkOne(it); };
+  try { await Promise.all([work(), work(), work()]); } finally { if (MK.going === run) MK.going = null; }
+  if (run !== MK.run) return; mkEmit(); if (!MK.subs.size && MK.items.some(x => x.st === 'ok')) toast('이모티콘을 다 그렸어요! 채팅 이모티콘 창의 ＋를 눌러 확인해 보세요', 6000);
+}
+async function mkResume(j) {   // 만들던 묶음 이어서
+  await signUrls([j.base_path, ...j.items.map(x => x.path)].filter(Boolean)); const get = async p => mkData(await (await fetch(urlOf(p))).blob());
+  mkReset(); MK.job = j.id; MK.who = j.who || ''; MK.nRegen = j.n_regen || 0; MK.base = await get(j.base_path);
+  MK.items = j.items.map(x => ({ i: x.i, text: x.text, src: x.src, st: x.st === 'ok' && x.path ? 'ok' : 'todo', path: x.path })); mkEmit();
+  Promise.all(MK.items.filter(x => x.st === 'ok').map(async it => { try { it.art = await get(it.path); await mkView(it); } catch (_) { it.st = 'todo'; } })).then(mkRun);
+}
+async function openStickerMaker() {
+  if (roGuard()) return; if (openStickerMaker.busy) return; openStickerMaker.busy = true;
+  try {
+    const V = GiaReact.stickerAi, { data: st, error } = await DB.rpc.stickerAiStatus(); if (error) return toast('연결을 확인하고 다시 눌러 주세요');
+    if (!st || !st.ok) return toast(st && st.why === 'member' ? V.stickerErr('member') : '준비 중인 기능이에요');
+    if (MK.fam && MK.fam !== ACTIVE_FAM) mkReset(); MK.fam = ACTIVE_FAM; MK.regen = st.regen || 0;
+    if (!MK.job && !MK.busy && st.job && st.job.base_path) { try { await mkResume(st.job); } catch (e) { mkReset(); MK.fam = ACTIVE_FAM; console.warn('stk resume', e); } }
+    openReactSheet('stickerMaker', { key: 'mk' + Date.now(), allowChild: !!st.allow_child, left: st.left }, {
+      state: () => MK, sub: f => { MK.subs.add(f); return () => MK.subs.delete(f); },
+      photos: async fs => { const list = []; let bad = 0; for (const f of fs) { const u = URL.createObjectURL(f); try { const im = await mkImg(u), r = Math.min(1, 1024 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * r); c.height = Math.round(im.naturalHeight * r);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); list.push({ id: crypto.randomUUID(), url: c.toDataURL('image/jpeg', 0.88) }); } catch (_) { bad++; } finally { URL.revokeObjectURL(u); } } return { list, bad }; },
+      begin: async f => { if (MK.busy) return null; const run = MK.run; MK.busy = true; mkEmit(); const d = await mkCall({ action: 'begin', consent: true, ...f }); if (run !== MK.run) return null; MK.busy = false;
+        if (d.err) { mkEmit(); const e = V.stickerErr(d.err); if (!MK.subs.size) toast(e, 5000); return e; }
+        MK.job = d.job; MK.who = f.who; MK.base = d.base; MK.dropped = d.dropped || []; MK.items = d.items; mkEmit(); mkKeep(-1, d.base); mkRun(); return null; },
+      redraw: i => mkOne(MK.items.find(x => x.i === i)), retry: () => { MK.items.forEach(x => { if (x.st === 'fail') x.st = 'todo'; }); mkEmit(); mkRun(); },
+      text: (i, t) => { const it = MK.items.find(x => x.i === i); it.text = t; if (it.art) mkView(it); clearTimeout(it.tm); const job = MK.job; it.tm = setTimeout(() => { DB.rpc.stickerAiText({ p_job: job, p_i: i, p_text: t }).then(() => {}, () => {}); }, 900); },
+      toggle: i => { const it = MK.items.find(x => x.i === i); it.out = !it.out; mkEmit(); },
+      discard: async () => { if (!confirm('그린 이모티콘을 저장하지 않고 그만둘까요?')) return; try { await DB.rpc.stickerAiFinish({ p_job: MK.job, p_pack: null, p_discard: true }); } catch (_) {} mkReset(); closeModal(); },
+      save: async (name, step) => { try {
+        const list = MK.items.filter(x => x.blob && !x.out), paths = []; let n = 0;
+        for (const x of list) { step(`저장하는 중… ${++n}/${list.length}`);
+          if (x.upBlob !== x.blob) { const path = `${S.me.user_id}/stickers/${crypto.randomUUID()}.${x.blob.type === 'image/webp' ? 'webp' : 'png'}`; const { error } = await DB.storage.upload2(path, x.blob, { contentType: x.blob.type, cacheControl: '31536000' }); if (error) throw error; x.upBlob = x.blob; x.up = path; }
+          paths.push(x.up); }
+        const { data, error } = await DB.rpc.stickerPackSave({ p_id: null, p_name: name, p_paths: paths }); if (error) throw error;
+        try { await DB.rpc.stickerAiFinish({ p_job: MK.job, p_pack: data }); } catch (_) {}
+        S.stkPack = data; LS.set('gia_stk_pack', data); mkReset(); await loadStickerPacks(true); closeModal(); stkSet(true); toast(`이모티콘 ${list.length}개를 저장했어요. 가족 모두 쓸 수 있어요`); return null;
+      } catch (e) { return '저장 실패: ' + (e.message || e); } } }, true);
+  } finally { openStickerMaker.busy = false; }
+}
 function openStickerPack(id) {
   if (roGuard()) return;
   const p = id ? (S.stkPacks || []).find(x => x.id === id) : null; if (id && !p) return;
@@ -463,7 +546,7 @@ function renderChatBars() {
     else if (wait.length) req = { mode: 'sent', text: grp ? `${wait.map(ph => personByPhone(ph)?.nickname || '가족').slice(0, 3).join(', ')}${wait.length > 3 ? ` 외 ${wait.length - 3}명` : ''}님이 허용하면 들어와요` : '상대가 허용하면 대화가 시작돼요' };
   } } catch (_) {}
   GiaReact.live($('#chatBarsSlot'), 'chatBars', { get: () => ({ key: 'cb', req, typing, reply, pend, stk: { open: RF.stkOpen, cur: S.stkPack || LS.get('gia_stk_pack', ''), canAdd: !isFriendMe() && !isGod(), packs: RF.stkReady ? stkPacks() : null } }) }, {
-    stkTab: id => { S.stkPack = id; LS.set('gia_stk_pack', id); renderChatBars(); }, stkAdd: () => toast('준비 중인 기능이에요'),   /* 열 때: openStickerPack() */ stkEdit: id => openStickerPack(id),
+    stkTab: id => { S.stkPack = id; LS.set('gia_stk_pack', id); renderChatBars(); }, stkAdd: () => openStickerMaker(), stkEdit: id => openStickerPack(id),
     cancel: () => clearReply(), reqAnswer: ok => answerRequest(S.room, ok),
     remove: i => { const f = pendImgs[i]; if (f && f._u) URL.revokeObjectURL(f._u); pendImgs.splice(i, 1); renderPendBar(); },
     edit: i => { const f = pendImgs[i]; if (!f || !f.type.startsWith('image/')) return; openPhotoEditor(f, blob => { const nf = editedFile(blob); if (f._u) URL.revokeObjectURL(f._u); pendImgs[i] = nf; renderPendBar(); }); },

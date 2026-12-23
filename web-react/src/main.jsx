@@ -24,7 +24,7 @@ const LOADED = Object.create(null);   // 이미 받아 둔 화면 묶음 → 다
 const once = (load, g) => { let p; return () => (p ||= load().then(m => (LOADED[g] = m))); };
 const LAZY = {
   settings: once(() => import('./Settings.jsx'), 'settings'), story: once(() => import('./Story.jsx'), 'story'), storyViewer: once(() => import('./StoryViewer.jsx'), 'storyViewer'),
-  photoEditor: once(() => import('./PhotoEditor.jsx'), 'photoEditor'), videoTrimmer: once(() => import('./VideoTrimmer.jsx'), 'videoTrimmer'), chatSheets: once(() => import('./ChatSheets.jsx'), 'chatSheets'),
+  photoEditor: once(() => import('./PhotoEditor.jsx'), 'photoEditor'), videoTrimmer: once(() => import('./VideoTrimmer.jsx'), 'videoTrimmer'), chatSheets: once(() => import('./ChatSheets.jsx'), 'chatSheets'), stickerMaker: once(() => import('./StickerMaker.jsx'), 'stickerMaker'),
   calendar: once(() => import('./Calendar.jsx'), 'calendar'), upload: once(() => import('./Upload.jsx'), 'upload'),
   chat: once(() => import('./Chat.jsx'), 'chat'),   // 채팅 화면: 처음 열 때 (켜자마자 뒤에서 먼저 받아 둠)
   today: once(() => import('./Today.jsx'), 'today'), feedTab: once(() => import('./FeedTab.jsx'), 'feedTab'),   // 오늘·수유 탭: 처음 열 때
@@ -65,7 +65,7 @@ export const renderFeed = (c, model, actions) => mount(c, <Feed model={model} />
 // 바텀시트: React 시트를 #sheet에 그림. 기존 문자열 시트를 열 때는 unmountSheet로 React를 먼저 내려놓음
 const SHEETS = { profile: Profile, settings: L('settings', 'Settings'), postMenu: PostMenu, likers: Likers, msgSheet: MsgSheet, msgEdit: MsgEdit, roomInfo: RoomInfo, comments: CommentSheet,
   story: L('story', 'StoryCompose'), storyToPost: L('story', 'StoryToPost'), photoEditor: L('photoEditor', 'PhotoEditor'), videoTrimmer: L('videoTrimmer', 'VideoTrimmer'),
-  newChat: L('chatSheets', 'NewChat'), roomInvite: L('chatSheets', 'RoomInvite'), stickerPack: L('chatSheets', 'StickerPack'), pollCompose: L('chatSheets', 'PollCompose'), pollVoters: L('chatSheets', 'PollVoters'),
+  newChat: L('chatSheets', 'NewChat'), roomInvite: L('chatSheets', 'RoomInvite'), stickerPack: L('chatSheets', 'StickerPack'), stickerMaker: L('stickerMaker', 'StickerMaker'), pollCompose: L('chatSheets', 'PollCompose'), pollVoters: L('chatSheets', 'PollVoters'),
   notiSettings: Misc.NotiSettings, notiInbox: Misc.NotiInbox, userActions: Misc.UserActions, report: Misc.Report, rename: Misc.Rename,
   avatarChooser: Misc.AvatarChooser, commentVis: Misc.CommentVis, gonggu: Misc.Gonggu, joinByCode: Misc.JoinByCode, iosGuide: Misc.IosGuide,
   pushAsk: Misc.PushAsk, pendingInvite: Misc.PendingInvite, visitHistory: Misc.VisitHistory, godFamilies: Misc.GodFamilies, devPicker: Misc.DevPicker, radio: Misc.Radio,
@@ -141,7 +141,7 @@ export { setProfileOpener } from './profile.js';
 export { parseHash } from './Frame.jsx';
 export { runBack } from './backstack.js';
 export { chatBottom } from './chatShared.jsx';
-export const version = 'react-127';
+export const version = 'react-128';
 export * as chatData from './data/chatSync.js';   // 채팅 데이터 계층 (host.js에서 GiaReact.chatData로 씀)
 export * as feedData from './data/feedData.js';   // 피드 데이터 계층
 export * as familyData from './data/familyData.js';   // 가족 데이터 계층
@@ -150,6 +150,7 @@ export * as storyData from './data/storyData.js';   // 스토리 데이터 계�
 export * as notiData from './data/notiData.js';   // 알림함 데이터 계층
 export * as db from './data/db/index.js';   // 서버 요청 모듈 (host.js에서 GiaReact.db.createDB로 씀)
 export * as models from './models/index.js';
+export * as stickerAi from './stickerai.js';   // 우리 가족 이모티콘 만들기
 export * as voice from './voicelog.js';   // 말로 기록 (규칙으로 읽기)
 export { setFrameHook } from './frames.js';   // 썸네일 없는 영상 고치기
 export * as mediaTime from './data/mediaTime.js';   // 사진·영상 찍은 시각 읽기   // 화면 계산 모듈

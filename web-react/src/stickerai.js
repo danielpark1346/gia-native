@@ -1,0 +1,29 @@
+/* 우리 가족 이모티콘 만들기: 화면과 본체가 같이 쓰는 것 (표현 목록·중복 확인·안내 글) */
+export const MAX_PHRASES = 28, MAX_LEN = 14;
+export const STYLES = [['cute', '🐻', '귀여운 캐릭터'], ['hand', '🖍️', '손그림'], ['3d', '🧸', '3D 캐릭터'], ['real', '📷', '실사']];
+export const SUGGEST = {
+  adult: ['사랑해', '밥 먹었니?', '보고 싶어', '고마워', '화이팅!', '잘 자', '조심히 와', '전화 줘', '수고했어', '아이고'],
+  child: ['할머니 사랑해', '아빠 언제 와?', '맘마 주세요', '보고 싶어요', '까꿍!', '안아 줘', '놀자!', '졸려요', '고마워요', '뽀뽀 쪽'],
+};
+// 띄어쓰기·문장부호만 다르면 같은 표현
+export const phraseKey = s => String(s || '').toLowerCase().replace(/[^0-9a-z가-힣ㄱ-ㅎㅏ-ㅣ]/g, '');
+// 표현 넣기 → { list, err }. 쉼표·줄바꿈으로 여러 개를 한 번에 넣을 수 있음
+export function addPhrases(list, input) {
+  const out = [...list]; let err = '';
+  for (const raw of String(input || '').split(/[,\n]/)) {
+    const t = raw.replace(/\s+/g, ' ').trim(); if (!t) continue;
+    if (t.length > MAX_LEN) { err = `한 표현은 ${MAX_LEN}글자까지 넣을 수 있어요.`; continue; }
+    const k = phraseKey(t); if (!k) { err = '글자가 들어간 표현을 적어 주세요.'; continue; }
+    if (out.some(x => phraseKey(x) === k)) { err = `'${t}'은(는) 이미 있어요.`; continue; }
+    if (out.length >= MAX_PHRASES) { err = `표현은 ${MAX_PHRASES}개까지 넣을 수 있어요.`; break; }
+    out.push(t);
+  }
+  return { list: out, err };
+}
+const MSG = {
+  nokey: '그림 AI가 아직 연결되지 않았어요.', off: '지금은 이모티콘을 만들 수 없어요.', paid: '준비 중인 기능이에요.', member: '가족만 만들 수 있어요.',
+  child: '아이 사진으로 만들기는 준비 중이에요.', child_real: '아이는 캐릭터 스타일로만 만들 수 있어요.', daily: '오늘 만들 수 있는 횟수를 다 썼어요. 내일 다시 만들어 주세요.',
+  busy: '지금 만드는 사람이 많아요. 내일 다시 해 주세요.', regen: '이 묶음에서 다시 그릴 수 있는 횟수를 다 썼어요.', tries: '여러 번 해도 그려지지 않았어요. 다른 표현으로 만들어 주세요.',
+  photos: '사진을 3장에서 5장 골라 주세요.', consent: '사진 사용 동의가 필요해요.', blocked: '이 사진이나 표현으로는 그릴 수 없어요. 다른 것으로 해 주세요.', draw: '그림을 그리지 못했어요. 다시 해 주세요.',
+};
+export const stickerErr = c => MSG[c] || '잠시 문제가 있었어요. 다시 해 주세요.';
