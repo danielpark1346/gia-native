@@ -24,6 +24,7 @@ function Setup({ m, busy, mk }) {
   const go = async () => {
     let l = list; if (inp.trim()) { const r = addPhrases(list, inp); if (r.err) return setErr(r.err); l = r.list; setList(l); setInp(''); }
     if (ph.length < 3) return setErr('같은 사람 사진을 3장 이상 골라 주세요.');
+    if (!act.agree()) return;   // 처음 한 번만: 사진을 외부 AI로 보내는 데 동의
     setErr('');
     if (needPay) { setLoad(true); const r = await act.pay(); setLoad(false); if (!r.ok) return r.cancel ? undefined : setErr(r.err); }
     const e = await act.begin({ subject: sub, who: who.trim(), photos: ph.map(p => p.url), style, phrases: l }); if (e) setErr(e);
@@ -49,7 +50,6 @@ function Setup({ m, busy, mk }) {
     <div className="err" id="mkErr">{err}</div>
     <button className="primary" id="mkGo" disabled={load || m.left < 1 || (needPay && mk.full)} onClick={go}>{m.left < 1 ? '오늘은 다 만들었어요 · 내일 다시' : needPay && mk.full ? '오늘은 마감됐어요 · 내일 다시' : needPay ? `${act.price()} 결제하고 28개 만들기` : '이모티콘 28개 만들기'}</button>
     {mk.free ? null : <p className="mk-fine" id="mkPay">{needPay ? `한 번 결제하면 28개 한 묶음을 만들어요. 다시 그리기 ${mk.regen}번이 들어 있고, 캐릭터를 못 그리면 이용권을 돌려드려요.` : `이용권 ${mk.credits}회가 있어요. 결제 없이 만들 수 있어요.`}</p>}
-    <p className="mk-fine" id="mkFine">사진은 OpenAI(미국)로 보내요 · <a href="https://giafamilysns.com/privacy.html" target="_blank" rel="noopener">자세히</a></p>
   </>;
 }
 function Result({ mk }) {

@@ -491,6 +491,7 @@ async function openStickerMaker() {
       begin: async f => { if (MK.busy) return null; const run = MK.run; MK.busy = true; mkEmit(); const d = await mkCall({ action: 'begin', consent: true, ...f }); if (run !== MK.run) return null; MK.busy = false;
         if (d.err) { mkEmit(); const e = V.stickerErr(d.err); if (!MK.subs.size) toast(e, 5000); return e; }
         if (!MK.free) MK.credits = Math.max(0, MK.credits - 1); MK.job = d.job; MK.who = f.who; MK.base = d.base; MK.dropped = d.dropped || []; MK.items = d.items; mkEmit(); mkKeep(-1, d.base); mkRun(); return null; },
+      agree: () => { const k = 'gia_mk_ok_' + S.me.user_id; if (LS.get(k, false)) return true; if (!confirm('고른 사진을 OpenAI(미국)로 보내 그림을 그려요.\nGia에는 사진을 저장하지 않아요. OpenAI에는 안전 점검용으로 최대 30일 남을 수 있어요.\n\n사진 속 본인의 허락을 받았고, 이렇게 하는 데 동의하시나요?')) return false; LS.set(k, true); return true; },
       pay: () => payBuy(), price: () => PAY.price || (MK.krw ? MK.krw.toLocaleString('ko-KR') + '원' : ''),
       redraw: i => mkOne(MK.items.find(x => x.i === i)), retry: () => { MK.items.forEach(x => { if (x.st === 'fail') x.st = 'todo'; }); mkEmit(); mkRun(); },
       text: (i, t) => { const it = MK.items.find(x => x.i === i); it.text = t; if (it.art) mkView(it); clearTimeout(it.tm); const job = MK.job; it.tm = setTimeout(() => { DB.rpc.stickerAiText({ p_job: job, p_i: i, p_text: t }).then(() => {}, () => {}); }, 900); },
