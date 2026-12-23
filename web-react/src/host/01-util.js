@@ -37,7 +37,7 @@ function saveCache() {
   const put = (nP, nM, withUrls) => {
     const snap = { ts: Date.now(), uid, famId: (ACTIVE_FAM || ''), fam: S.fam, members: S.members,
       posts: (S.posts || []).slice(-nP), allMsgs: msgsForCache(nM),
-      feeds: (S.feeds || []).slice(-60), urls: withUrls ? S.urls : {},
+      feeds: (S.feeds || []).slice(-60), urls: withUrls ? Object.fromEntries(Object.entries(S.urls).filter(([, v]) => v && !String(v.url || '').startsWith('blob:'))) : {},
       reads: S.readsReady ? S.reads : null, cleared: S.cleared || {},
       rooms: S.rooms || {}, overview: S.overview || [], famOut: S.famOut ? [...S.famOut] : null, famLeftSelf: !!S.famLeftSelf, sideOut: S.sideOut ? [...S.sideOut] : null };
     localStorage.setItem(CKEY, JSON.stringify(snap));

@@ -25,7 +25,7 @@ function hydrateCache() {
     if (Array.isArray(snap.sideOut)) S.sideOut = new Set(snap.sideOut);
     if (Array.isArray(snap.feeds)) S.feeds = snap.feeds;
     // 저장해 둔 주소 복원 — 단, 옛 Supabase 저장소 주소는 버림(사진·영상은 이제 R2에서 받음. 옛 주소는 용량 초과로 막힐 수 있음)
-    if (snap.urls) { const keep = {}; for (const [k, v] of Object.entries(snap.urls)) if (v && !String(v.url || '').includes('/storage/v1/')) keep[k] = v; S.urls = { ...keep, ...S.urls }; }
+    if (snap.urls) { const keep = {}; for (const [k, v] of Object.entries(snap.urls)) if (v && !/\/storage\/v1\/|^blob:/.test(String(v.url || ''))) keep[k] = v; S.urls = { ...keep, ...S.urls }; }
     return true;
   } catch { return false; }
 }

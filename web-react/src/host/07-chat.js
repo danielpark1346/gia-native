@@ -113,7 +113,7 @@ function openRoom(room) {
   if (typeof room !== 'string' || !room) return;
   if ((room === 'family' && S.famOut && !inFamily()) || (S.sideOut && ((room === 'paternal' && !canSeeSideRoom('P')) || (room === 'maternal' && !canSeeSideRoom('M'))))) { toast('참여하고 있지 않은 대화방이에요'); if (VFAM) { restoreVFAM(); S.chatView = 'inbox'; renderChatAll(); } return; }
   if (S.chatView !== 'room' && matchMedia('(max-width:900px)').matches) try { history.pushState({ gia: 'room' }, ''); } catch (e) {}
-  S.room = room;S.chatView = 'room';S.chatLimit = 60;replyTo = null;pendImgs = [];pendStk = [];renderPendBar?.();updateSend?.();stkSet(false);pickRoomMsgs();
+  S.room = room;S.chatView = 'room';S.chatLimit = 60;replyTo = null;pendImgs = [];pendStk = [];renderPendBar?.();updateSend?.();stkSet(false);pickRoomMsgs();stkPreload();
   S._chatPh = room === 'family' ? '가족에게 메시지...' : `${roomName(room)}에게 메시지...`;
   renderChatInput();
   renderChatAll(true);clearSeenNotis();
@@ -342,6 +342,18 @@ function stkPacks() {
   return [...(jia.length ? [mk('jia', '지아', jia)] : []), ...(S.stkPacks || []).map(p => ({ id: p.id, name: p.name, canEdit: p.can_edit, items: p.paths.map(x => ({ id: x, src: urlOf(x) })) })), base];   // 우리 가족 스티커가 앞, 공용이 맨 뒤
 }
 let _stkAt = 0;
+// 스티커 여러 장 올리기: 5장씩 동시에. 올린 그림은 이 휴대폰에 있는 것을 바로 보여줌(다시 받지 않음)
+async function stkUpload(jobs, step) {   // jobs: [{ blob, ext, path, done(path) }]
+  let n = 0, next = 0, bad = null; const total = jobs.length; if (total) step(0, total);
+  await Promise.all(Array.from({ length: Math.min(5, total) }, async () => { while (next < total && !bad) { const j = jobs[next++]; try {
+    const path = `${S.me.user_id}/stickers/${crypto.randomUUID()}.${j.ext}`, { error } = await DB.storage.upload2(path, j.blob, { contentType: j.blob.type, cacheControl: '31536000' }); if (error) throw error;
+    j.done(path); S.urls[path] = { url: URL.createObjectURL(j.blob), exp: Date.now() + URL_REUSE }; step(++n, total); } catch (e) { bad = bad || e; } } }));
+  if (bad) throw bad;
+}
+// 방에 들어오면 지금 쓰는 묶음의 그림을 뒤에서 미리 받아 둠 → 스티커 창이 바로 뜸
+let _stkPre = '';
+function stkPreload() { setTimeout(async () => { try { if (!S.me || S.chatView !== 'room') return; await loadStickerPacks(); const ps = stkPacks(), p = ps.find(x => x.id === S.stkPack) || ps[0], k = ACTIVE_FAM + ':' + (p && p.id); if (!p || _stkPre === k) return; _stkPre = k;
+  p.items.slice(0, 32).forEach(x => { if (x.src && !x.src.startsWith('blob:')) { const im = new Image(); im.decoding = 'async'; im.src = x.src; } }); } catch (_) {} }, 1500); }
 async function loadStickerPacks(force) {   // 스티커 창을 열 때 받음 (1분에 한 번까지)
   if (!S.me || isGod() || (!force && Date.now() - _stkAt < 60000)) return;
   _stkAt = Date.now();
@@ -507,10 +519,9 @@ async function openStickerMaker() {
       toggle: i => { const it = MK.items.find(x => x.i === i); it.out = !it.out; mkEmit(); },
       discard: async () => { if (!confirm('그린 이모티콘을 저장하지 않고 그만둘까요?')) return; try { await DB.rpc.stickerAiFinish({ p_job: MK.job, p_pack: null, p_discard: true }); } catch (_) {} mkReset(); closeModal(); },
       save: async (name, step) => { try {
-        const list = MK.items.filter(x => x.blob && !x.out), paths = []; let n = 0;
-        for (const x of list) { step(`저장하는 중… ${++n}/${list.length}`);
-          if (x.upBlob !== x.blob) { const path = `${S.me.user_id}/stickers/${crypto.randomUUID()}.${x.blob.type === 'image/webp' ? 'webp' : 'png'}`; const { error } = await DB.storage.upload2(path, x.blob, { contentType: x.blob.type, cacheControl: '31536000' }); if (error) throw error; x.upBlob = x.blob; x.up = path; }
-          paths.push(x.up); }
+        const list = MK.items.filter(x => x.blob && !x.out);
+        await stkUpload(list.filter(x => x.upBlob !== x.blob).map(x => { const b = x.blob; return { blob: b, ext: b.type === 'image/webp' ? 'webp' : 'png', done: p => { x.upBlob = b; x.up = p; } }; }), (n, t) => step(`저장하는 중… ${n}/${t}`));
+        const paths = list.map(x => x.up);
         const { data, error } = await DB.rpc.stickerPackSave({ p_id: null, p_name: name, p_paths: paths }); if (error) throw error;
         try { await DB.rpc.stickerAiFinish({ p_job: MK.job, p_pack: data }); } catch (_) {}
         S.stkPack = data; LS.set('gia_stk_pack', data); mkReset(); await loadStickerPacks(true); closeModal(); stkSet(true); toast(`이모티콘 ${list.length}개를 저장했어요. 가족 모두 쓸 수 있어요`); return null;
@@ -526,13 +537,8 @@ function openStickerPack(id) {
       return { list, bad }; },
     save: async (name, items, step) => {
       try {
-        const paths = []; let n = 0; const total = items.filter(x => x.blob).length;
-        for (const x of items) {
-          if (!x.blob) { paths.push(x.id); continue; }
-          step(`올리는 중… ${++n}/${total}`);
-          if (!x.path) { const path = `${S.me.user_id}/stickers/${crypto.randomUUID()}.${x.ext}`; const { error } = await DB.storage.upload2(path, x.blob, { contentType: x.blob.type, cacheControl: '31536000' }); if (error) throw error; x.path = path; }
-          paths.push(x.path);
-        }
+        await stkUpload(items.filter(x => x.blob && !x.path).map(x => ({ blob: x.blob, ext: x.ext, done: p => { x.path = p; } })), (n, t) => step(`올리는 중… ${n}/${t}`));
+        const paths = items.map(x => x.blob ? x.path : x.id);
         const { data, error } = await DB.rpc.stickerPackSave({ p_id: p ? p.id : null, p_name: name, p_paths: paths }); if (error) throw error;
         S.stkPack = data; LS.set('gia_stk_pack', data); await loadStickerPacks(true); closeModal(); stkSet(true); toast(p ? '스티커를 고쳤어요' : `스티커 ${items.length}개를 추가했어요`); return null;
       } catch (e) { return '저장 실패: ' + (e.message || e); }
