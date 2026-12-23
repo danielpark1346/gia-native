@@ -636,7 +636,7 @@ function renderChatInput() {   // 채팅 입력창 (Shell.jsx ChatInput)
 // (← 02-ui.js)
 // 채팅 아래 줄들 (Frame.jsx ChatBars): 입력 중 · 답장 · 보낼 사진 · 스티커 패널
 function renderChatBars() {
-  let pend = null; try { if (pendImgs.length || pendStk.length) pend = { key: 'pb', stk: pendStk.map(stkSrc), files: pendImgs.map(f => { const img = f.type.startsWith('image/'); return { img, name: f.name, url: img ? (f._u || (f._u = URL.createObjectURL(f))) : '' }; }) }; } catch (_) { return; }
+  let pend = null; try { if (S.chatView === 'room' && (pendImgs.length || pendStk.length)) pend = { key: 'pb', stk: pendStk.map(stkSrc), files: pendImgs.map(f => { const img = f.type.startsWith('image/'); return { img, name: f.name, url: img ? (f._u || (f._u = URL.createObjectURL(f))) : '' }; }) }; } catch (_) { return; }
   const reply = replyTo ? { name: nameOf(replyTo.reply_uid), text: replyTo.reply_text } : null;
   const typing = RF.typing.length ? { names: RF.typing } : null;
   let req = null;
@@ -676,6 +676,7 @@ function reactChatHead() {
 // (← 02-ui.js)
 function renderChatAll(forceBottom) {
   const inbox = S.chatView === 'inbox';
+  if (inbox && (pendStk.length || pendImgs.length || replyTo)) { pendStk = []; pendImgs = []; replyTo = null; renderPendBar?.(); updateSend?.(); renderChatBars(); }   // 골라 둔 스티커·사진·답장은 방을 나가면 치움
   if (inbox) stkSet(false);   // 방 밖(목록)에선 스티커 패널 항상 닫기
   RF.inbox = inbox;renderAppEnv();
   renderChatHead();updateAddBtn();
