@@ -218,7 +218,86 @@ function voiceOpts() {
   return { now: Date.now(), foods: [...SOLID_FOODS, ...LS.get('gia_solid_recent', [])], bottle: bot.length === 1 ? bot[0] : null, bottleMixed: bot.length > 1, feed: all.length === 1 ? all[0] : null, solidUnit: LS.get('gia_solid_unit', 'ml'), sleeping: !!SL.start,
     babies: (S.babies || []).map(b => ({ id: b.id, names: [b.baby_name, b.baby_first] })).concat(S.babies && S.babies.length ? [] : [{ id: null, names: [S.fam.baby_name, S.fam.baby_first] }]) };
 }
-function voiceParse(text) { return GiaReact.voice.parseVoice(text, voiceOpts()); }
+/* 2단계: 규칙이 못 읽은 말은 ① 배운 규칙(운영 대시보드에서 '규칙에 추가'한 문장 꼴) → ② 이 폰이 기억해 둔 AI의 답 → ③ AI(voice-ai 함수) 차례로.
+   AI는 문장을 '표준 문장'으로만 바꿔 주고 기록거리는 언제나 규칙(parseMany)이 만듦 → 양·시간 검사가 똑같이 적용됨.
+   AI에는 이름·번호를 지운 글만 보냄. 빠진 정보를 되묻는 말, 일부러 기록하지 않는 말(안 한 일·질문 등)은 AI를 부르지 않음(aiWorth). */
+const VX = { rules: null, ai: null, upd: null, at: 0, res: new Map(), ticked: new Set(), last: null, limit: false };
+function voiceNames() {
+  const out = [S.fam && S.fam.baby_name, S.fam && S.fam.baby_first];
+  for (const b of S.babies || []) out.push(b.baby_name, b.baby_first, b.name);
+  for (const m of Object.values(S.members || {})) out.push(m && m.nickname, m && m.real_name);
+  return out.filter(x => x && String(x).trim().length >= 2 && !/^(?:엄마|아빠|아기|애기|할머니|할아버지|외할머니|외할아버지|이모|고모|삼촌|가족)$/.test(String(x).trim()));   // 호칭은 이름이 아님
+}
+function voiceRulesLoad() {   // 배운 규칙 받아 두기 (시트를 열 때, 10분에 한 번)
+  if (!VX.rules) { const c = LS.get('gia_vl_rules', null); VX.rules = new Map((c && c.r) || []); if (c) { VX.ai = c.ai !== false; VX.upd = c.upd || null; } }
+  if (Date.now() - VX.at < 600e3) return; VX.at = Date.now();
+  try { DB.rpc.voiceRules().then(({ data, error }) => { if (error || !data || !Array.isArray(data.rules)) return;
+    VX.rules = new Map(data.rules.map(x => [x.t, x.c])); VX.ai = data.ai !== false; VX.upd = data.upd || null; LS.set('gia_vl_rules', { r: [...VX.rules], ai: VX.ai, upd: VX.upd }); }, () => {}); } catch (_) {}
+}
+// 예전 앱 빌드(음성 인식이 안 들어 있음)에서 '말로 기록'을 열었고, 스토어에 새 버전이 올라가 있으면(운영 대시보드에서 켬) → "업데이트가 필요해요" + 스토어로
+const VL_STORE = { android: /^https:\/\/play\.google\.com\//, ios: /^https:\/\/apps\.apple\.com\// };
+function voiceUpdate() {
+  try { const C = window.Capacitor; if (!C || !C.isNativePlatform || !C.isNativePlatform() || (C.Plugins && C.Plugins.SpeechRecognition)) return null;   // speech.js 와 같은 기준
+    const pf = C.getPlatform && C.getPlatform(), url = VX.upd && VX.upd[pf];
+    return url && VL_STORE[pf] && VL_STORE[pf].test(url) ? { url, pf } : null; } catch (_) { return null; }
+}
+function voiceGoUpdate() { const u = voiceUpdate(); if (!u) return; try { window.open(u.url, '_blank'); } catch (_) { try { location.href = u.url; } catch (_) {} } }
+const voiceAiOn = () => VX.ai !== false && !VX.limit && navigator.onLine !== false && Date.now() - LS.get('gia_vl_aioff', 0) > 600e3;   // 서버가 'AI 꺼짐·키 없음'이라고 답하면 10분 동안은 부르지 않음
+const vxMem = () => LS.get('gia_vl_ai', {});   // 이 폰이 기억해 둔 AI의 답: 문장 꼴 → { c: 표준 문장(칸), sure, n: 기록 아님, a: 되물을 말, t }
+function vxMemSet(key, v) {
+  const c = vxMem(); if (v) c[key] = { ...v, t: Date.now() }; else delete c[key];
+  const ks = Object.keys(c); if (ks.length > 150) ks.sort((a, b) => (c[a].t || 0) - (c[b].t || 0)).slice(0, ks.length - 150).forEach(k => { delete c[k]; });
+  LS.set('gia_vl_ai', c);
+}
+function voiceTick(src, tpl) { try { DB.rpc.voiceTick({ p_src: src, p_tpl: tpl || null }).then(() => {}, () => {}); } catch (_) {} }
+function voiceParse(text) {
+  const V = GiaReact.voice, o = voiceOpts(), r = V.parseVoice(text, o), raw = String(text || '').trim(); r.src = 'rule';
+  if (!raw || (r.items.length && !r.fails.length) || !V.maskText) return r;
+  const masked = V.maskText(raw, voiceNames()), T = V.tplOf(masked);
+  const via = (sentences, src, more) => { const x = V.parseMany(sentences, o); return x.items.length && !x.fails.length ? { ...x, text: r.text, babyId: r.babyId || x.babyId, src, tpl: T.key, ...more } : null; };
+  const stay = (src, more) => ({ ...r, src, tpl: T.key, noAi: true, ...more });
+  // ① 배운 규칙
+  const rule = VX.rules && VX.rules.get(T.key);
+  if (rule) { if (!rule.length) return stay('learned'); const x = via(V.fillCanon(rule, T.nums), 'learned'); if (x) return x; }
+  // ② 방금 AI가 답한 것
+  const hit = VX.res.get(raw);
+  if (hit) {
+    if (hit.sentences && hit.sentences.length) { const x = via(hit.sentences, 'ai', { caseId: hit.id, confirm: !(hit.sure && V.numbersKept(raw, hit.sentences)) }); return x || stay('ai', { caseId: hit.id }); }
+    return hit.ask ? stay('ai', { fails: [hit.ask], asked: true, caseId: hit.id }) : stay('ai', { caseId: hit.id });
+  }
+  // ③ 이 폰이 기억해 둔 답 (같은 꼴의 말을 전에 AI가 읽었음)
+  const mem = vxMem()[T.key];
+  if (mem) {
+    if (mem.c) { const x = via(V.fillCanon(mem.c, T.nums), 'cache', { confirm: !mem.sure }); if (x) return x; }
+    else if (mem.a) return stay('cache', { fails: [mem.a], asked: true });
+    else if (mem.n) return stay('cache');
+  }
+  r.tpl = T.key; r.masked = masked; r.aiOk = voiceAiOn() && V.aiWorth(r);
+  return r;
+}
+// 다 말한(쓴) 문장 하나를 마무리: 규칙이 못 읽었고 AI가 볼 만하면 AI를 부름(true를 돌려주면 화면을 다시 그림). 아니면 '되물음/못 읽음'으로 셈
+async function voiceFinal(text) {
+  const raw = String(text || '').trim(); if (!raw) return false;
+  const r = voiceParse(raw);
+  if (r.items.length && !r.fails.length) return false;
+  if (!r.aiOk) { if (!VX.ticked.has(raw) && r.src !== 'ai') { VX.ticked.add(raw); voiceTick(r.src !== 'rule' ? r.src : GiaReact.voice.failCode(r.fails[0] || '') === 'what' ? 'none' : 'ask', r.src === 'learned' ? r.tpl : null); } return false; }
+  if (voiceFinal.busy) return false; voiceFinal.busy = true;
+  try {
+    const res = await Promise.race([DB.rpc.voiceAi({ text: r.masked }), new Promise(ok => setTimeout(() => ok({ error: new Error('timeout') }), 15000))]);
+    const d = res && !res.error ? res.data : null;
+    if (!d || d.off || !Array.isArray(d.sentences)) {
+      const why = (d && d.off) || 'error'; VX.res.set(raw, { off: why });
+      if (why === 'nokey' || why === 'disabled') { VX.ai = false; LS.set('gia_vl_aioff', Date.now()); } else if (/limit/.test(why)) VX.limit = true;
+      voiceTick('off'); return true;
+    }
+    VX.res.set(raw, d); voiceTick('ai');
+    if (d.sentences.length) { VX.last = { id: d.id, text: raw, tpl: r.tpl };
+      if (d.canon) vxMemSet(r.tpl, { c: d.canon, sure: !!d.sure && GiaReact.voice.numbersKept(raw, d.sentences) }); }   // 같은 꼴이면 다음엔 AI를 부르지 않음
+    else if (d.ask) vxMemSet(r.tpl, { a: d.ask }); else vxMemSet(r.tpl, { n: 1 });
+    return true;
+  } catch (_) { VX.res.set(raw, { off: 'error' }); return true; } finally { voiceFinal.busy = false; }
+}
+function voiceFeedback(id, outcome, recorded) { if (!id) return; try { DB.rpc.voiceAiFeedback({ p_id: id, p_outcome: outcome, p_recorded: recorded || null }).then(() => {}, () => {}); } catch (_) {} }
 function uuid4() {
   try { return crypto.randomUUID(); } catch (_) {}
   const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128;
@@ -227,9 +306,10 @@ function uuid4() {
 }
 function openVoiceLog() {
   if (!(isParent() || isGod())) return;
+  VX.res = new Map(); VX.ticked = new Set(); VX.last = null; voiceRulesLoad();
   return openReactSheet('voiceLog', { key: 'vl' + Date.now(), autoMs: 1600, touch: !(window.matchMedia && matchMedia('(hover:hover) and (pointer:fine)').matches),
-    examples: ['분유 120 먹었어', '방금 응가했어', '30분 전에 쉬했어', '왼쪽 10분 오른쪽 15분 먹였어', '2시간 자고 일어났어', '체온 37.5도'] },
-    { parse: t => voiceParse(t), parseAlts: a => GiaReact.voice.parseBest(a, voiceOpts()), save: t => voiceSave(t) });
+    examples: ['분유 120 먹었어', '방금 응가했어', '30분 전에 쉬했어', '왼쪽 10분 오른쪽 15분 먹였어', '2시간 잤어', '체온 37.5도', '응가했어 변이 좀 묽어'] },
+    { parse: t => voiceParse(t), parseAlts: a => GiaReact.voice.parseBest(a, voiceOpts()), save: t => voiceSave(t), final: t => voiceFinal(t), update: () => voiceUpdate(), goUpdate: () => voiceGoUpdate() });
 }
 async function voiceSave(text) {
   if (voiceSave.busy) return '저장하고 있어요.';
@@ -263,25 +343,32 @@ async function voiceSave(text) {
   const undo = [], prevSL = SL; let gErr = null;
   voiceSave.busy = true;
   try {
-    if (slEnd) rows.push({ id: uuid4(), kind: 'sleep', max_chon: LS.get('jia_log_vis', 99), started_at: iso(SL.start), ended_at: iso(slEnd.start), ...(timerBaby(SL) ? { baby_id: timerBaby(SL) } : {}) });
+    if (slEnd) rows.push({ id: uuid4(), kind: 'sleep', max_chon: LS.get('jia_log_vis', 99), started_at: iso(SL.start), ended_at: iso(slEnd.start), memo: slEnd.memo || null, ...(timerBaby(SL) ? { baby_id: timerBaby(SL) } : {}) });
     if (rows.length) { const { error } = await DB.babyLogs.insert(rows); if (error) return '저장 실패: ' + error.message;
       undo.push(async () => { for (const x of rows) await DB.babyLogs.deleteById(x.id); }); }
     if (slEnd) { SL = { start: null }; LS.set('jia_sleep', SL); undo.push(() => { SL = prevSL; LS.set('jia_sleep', SL); }); }
     if (slStart) { SL = { start: slStart.start, baby: bid, fam: ACTIVE_FAM }; LS.set('jia_sleep', SL); undo.push(() => { SL = { start: null }; LS.set('jia_sleep', SL); }); }
     if (growth) {
       const old = other ? null : (S.growth || []).find(x => String(x.measured_on).slice(0, 10) === growth.day), patch = {};
-      if (growth.w != null) patch.weight_kg = growth.w; if (growth.h != null) patch.height_cm = growth.h;
+      if (growth.w != null) patch.weight_kg = growth.w; if (growth.h != null) patch.height_cm = growth.h; if (growth.memo) patch.memo = growth.memo;
       if (old) { const { error } = await DB.babyGrowth.updateById(patch, old.id); gErr = error;
-        if (!error) undo.push(() => DB.babyGrowth.updateById({ weight_kg: old.weight_kg, height_cm: old.height_cm }, old.id)); }
-      else { const g = { id: uuid4(), measured_on: growth.day, weight_kg: growth.w, height_cm: growth.h, ...(bid ? { baby_id: bid } : {}) };
+        if (!error) undo.push(() => DB.babyGrowth.updateById({ weight_kg: old.weight_kg, height_cm: old.height_cm, ...(growth.memo ? { memo: old.memo ?? null } : {}) }, old.id)); }
+      else { const g = { id: uuid4(), measured_on: growth.day, weight_kg: growth.w, height_cm: growth.h, ...(growth.memo ? { memo: growth.memo } : {}), ...(bid ? { baby_id: bid } : {}) };
         const { error } = await DB.babyGrowth.insert(g); gErr = error; if (!error) undo.push(() => DB.babyGrowth.deleteById(g.id)); }
       if (gErr && !undo.length) return '저장 실패: ' + gErr.message;
     }
   } catch (e) { return '저장 실패: ' + ((e && e.message) || e); } finally { voiceSave.busy = false; }
   closeModal(); renderTimers();
   const done = r.items.filter(it => !(it.type === 'growth' && gErr)), whens = [...new Set(done.map(it => it.when))];
+  // 어느 단계에서 읽었는지 셈 + AI가 읽은 문장이면 결과(그대로/확인 후/고쳐서 저장)와 무엇으로 기록됐는지 남김
+  const recd = done.map(it => `${it.icon} ${it.label} · ${it.when}`).join(', ').slice(0, 300), raw = String(text || '').trim(), aiCase = r.src === 'ai' ? r.caseId : null, was = VX.last;
+  if (r.src !== 'ai') voiceTick(r.src, r.src === 'learned' ? r.tpl : null);
+  if (aiCase) voiceFeedback(aiCase, r.confirm ? 'confirmed' : 'saved', recd);
+  else if (was && was.text !== raw) { voiceFeedback(was.id, 'edited', recd); vxMemSet(was.tpl, null); }   // AI가 읽은 걸 고쳐서 저장 → 그 답은 잊음
+  VX.last = null;
   toast(`${other ? (other.baby_first || other.baby_name) + ' · ' : ''}${done.map(it => `${it.icon} ${it.label}`).join(', ')}${whens.length === 1 ? ' · ' + whens[0] : ''} 기록했어요`, 7000,
     { label: '취소', fn: async () => { try { for (const u of undo.reverse()) await u(); toast('기록을 취소했어요'); } catch (e) { toast('취소하지 못했어요: ' + ((e && e.message) || e)); }
+      if (aiCase) { voiceFeedback(aiCase, 'undone'); const m0 = vxMem()[r.tpl]; if (m0 && m0.c) vxMemSet(r.tpl, { ...m0, sure: false }); } else if (r.src === 'cache') { const m0 = vxMem()[r.tpl]; if (m0 && m0.c) vxMemSet(r.tpl, { ...m0, sure: false }); }   // 취소했으면 다음엔 바로 저장하지 않고 확인받음
       renderTimers(); loadDay(); loadFeeds(); if (growth) loadGrowth(); } });
   if (gErr) toast('키·몸무게 저장 실패: ' + gErr.message, 4000);
   if (rows.length && !other) S.logDate = dkey(rows[0].started_at);

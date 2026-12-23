@@ -27,6 +27,11 @@ export function createToday(sb) {
       updateBaby: (a0) => sb().rpc('update_baby', a0),
       addBaby: (a0) => sb().rpc('add_baby', a0),
       deleteBaby: (a0) => sb().rpc('delete_baby', a0),
+      // 말로 기록 2단계 (규칙이 못 읽은 말): 배운 규칙 받기 · 처리 횟수 세기 · AI가 읽은 결과가 어떻게 됐는지 · AI 부르기(voice-ai 함수)
+      voiceRules: () => sb().rpc('voice_rules_list'),
+      voiceTick: (a0) => sb().rpc('voice_tick', a0),
+      voiceAiFeedback: (a0) => sb().rpc('voice_ai_feedback', a0),
+      voiceAi: (a0) => sb().functions.invoke('voice-ai', { body: a0 }),
     },
   };
 }

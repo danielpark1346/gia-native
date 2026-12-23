@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { parseVoice, parseBest, normalize, looksDone } from '../src/voicelog.js';
+import { parseVoice, parseBest, joinFollowUp, normalize, looksDone, failCode, aiWorth, maskText, tplOf, fillCanon, numbersKept, parseMany } from '../src/voicelog.js';
 
 const MIN = 6e4, HOUR = 36e5;
 const now = Date.UTC(2026, 11, 23, 8, 39);
@@ -13,6 +13,10 @@ const P = (t, o = {}) => parseVoice(t, { now, babies, ...o });
 const one = (t, o) => { const r = P(t, o); assert.deepEqual(r.fails, [], t); assert.equal(r.items.length, 1, t); return r.items[0]; };
 const none = (t, o) => { const r = P(t, o); assert.equal(r.items.length, 0, `기록되면 안 됨: ${t} → ${JSON.stringify(r.items.map(i => i.label))}`); assert.equal(r.fails.length, 1, t); return r.fails[0]; };
 const ask = (t, part, o) => { const f = none(t, o); assert.ok(f.includes(part), `${t} → "${f}" 에 "${part}" 가 있어야 함`); };
+// AI 안내문에 적은 표준 문장들 (voice-ai 함수의 SYSTEM 과 같이 고쳐야 함)
+const CANON = ['분유 120 먹었어', '분유 160 타서 40 남겼어', '분유 80 먹고 40 더 먹었어', '유축 모유 80 먹었어', '유축 100 했어', '왼쪽 10분 오른쪽 15분 먹였어', '왼쪽 10분 먹였어', '양쪽 10분씩 먹였어',
+  '이유식 소고기 죽 80 먹었어', '이유식 80그램 먹었어', '간식 바나나 반 개 먹었어', '쉬했어', '응가했어', '쉬랑 응가 둘 다 했어', '기저귀 갈았어', '2시간 잤어', '1시부터 3시까지 잤어', '지금 잠들었어', '방금 깼어', '목욕했어', '체온 37.5도',
+  '해열제 4ml 먹였어', '유산균 먹였어', '몸무게 7.4킬로', '키 67센티', '메모 오늘 처음 뒤집었어', '응가했어, 특이사항 변이 묽음', '30분 전에 분유 120 먹었어', '오후 3시에 응가했어', '어제 밤 11시에 분유 160 먹었어', '2시 30분에 응가했어'];
 const kinds = (t, o) => { const r = P(t, o); assert.deepEqual(r.fails, [], t); return r.items.map(i => i.kind); };
 
 test('시간을 말하지 않거나 "지금"이면 지금 시각', () => {
@@ -69,7 +73,7 @@ test('남긴 양·더 먹은 양은 셈해서, 헷갈리면 물어봄', () => {
     ['분유 60 줬는데 반만 먹었어', 30], ['분유 120 반만 먹었어', 60], ['분유 120 다 먹었어', 120], ['분유 120 타서 다 먹였어', 120], ['분유 80 먹고 40 더 먹었어', 120], ['분유 80 먹고 또 40 먹었어', 120], ['분유 120밖에 안 먹었어', 120],
     ['분유 겨우 60 먹었어', 60], ['안 먹으려고 해서 분유 80만 먹었어', 80], ['분유 200 중에 150 먹고 50 남겼어', 150], ['분유 100 먹었는데 20 남겼어', 100], ['분유 80ml도 먹었어', 80], ['분유 120도 먹었어', 120], ['분유 약 120 먹었어', 120]])
     assert.equal(one(t).ml, ml, t);
-  assert.equal(one('분유 120 먹고 토했어').memo, '토함');
+  assert.equal(one('분유 120 먹고 토했어').memo, '토했어');
   for (const [t, part] of [['분유 반만 먹었어', '실제로 먹은 양'], ['분유 120 다 못 먹었어', '실제로 먹은 양'], ['분유 120 타서 조금 남겼어', '실제로 먹은 양'], ['분유 120 탔어', '먹은 양을 말해'], ['분유 80 먹고 분유 40 먹었어', '하나만'],
     ['분유 100 150', '하나만'], ['분유 120씩 두 번 먹었어', '한 번에 하나씩'], ['분유 두 번 먹었어', '한 번에 하나씩'], ['분유 1200', '다시 확인'], ['분유 0', '다시 확인'], ['분유 120g', 'ml로'], ['분유 4온스 먹었어', 'ml로'],
     ['분유 40도 먹었어', '체온인지'], ['40도 물에 분유 120 타서 먹였어', '체온인지'], ['분유 3시에 100 먹었고 5시에 또 먹었어', '한 번에 하나씩'], ['오늘 총 400 먹었어', '무엇을 먹었는지'], ['분유 하루에 800 먹었어', '합계']])
@@ -93,7 +97,7 @@ test('하지 않은 일 · 아직 안 한 일 · 질문 · 확실하지 않은 �
   for (const t of ['분유 얼마나 먹었지', '몇 시에 먹었어', '언제 잤어', '뭐 먹었어', '분유 먹었니', '분유 먹었나', '오늘 응가 몇 번 했어', '마지막 수유 언제야', '분유 얼마 먹었어', '기저귀 갈았는지 알려 줘', '분유 줄까', '지금 재워도 돼'])
     none(t);
   for (const t of ['응가한 것 같아', '분유 120 먹은 것 같아', '잘 모르겠어', '아마 분유 100 먹었을걸', '분유 먹으면 토해']) ask(t, '확실한 내용만');
-  for (const t of ['분유 120 아니 100 먹었어', '분유 말고 유축 80 먹였어', '응가가 아니라 쉬였어']) ask(t, '고쳐 말한');
+  for (const t of ['분유 120 먹었어 아니 이유식 80', '분유 말고 유축 80 먹였어', '응가가 아니라 쉬였어']) ask(t, '고쳐 말한');
   for (const t of ['방금 거 취소해 줘', '아까 기록 지워 줘', '분유 기록 삭제해 줘']) ask(t, '지우거나 고치는');
   for (const t of ['분유 먹는 중이야', '지금 분유 먹고 있어', '목욕하는 중', '지금 왼쪽 먹이고 있어']) ask(t, '다 끝난 뒤에');
   for (const t of ['평소에 120 먹어', '3시간마다 먹어', '원래 분유 160 먹는데']) ask(t, '평소 이야기');
@@ -219,6 +223,29 @@ test('이유식 · 성장 · 메모', () => {
     ['오늘 처음 뒤집었어 메모해 줘', '오늘 처음 뒤집었어'], ['엄마라고 처음 말했어라고 메모해 줘', '엄마라고 처음 말했어'], ['메모 분유 바꿨더니 잘 먹어', '분유 바꿨더니 잘 먹어'], ['메모 지아가 오늘 처음 뒤집었어', '지아가 오늘 처음 뒤집었어'], ['메모 서준이랑 지아랑 같이 놀았어', '서준이랑 지아랑 같이 놀았어'], ['지아가 처음 엄마라고 했다고 메모해 줘', '지아가 처음 엄마라고 했다']]) { const i = one(t); assert.equal(i.kind, 'note', t); assert.equal(i.memo, memo, t); }
 });
 
+test('특이사항: 기록과 같이 말하면 그 기록의 특이사항 칸으로, 혼자 말하면 메모·일기로', () => {
+  const memo = (t, kind, note, full, o) => { const i = one(t, o); assert.equal(i.type === 'log' ? i.kind : i.type, kind, t); assert.equal(i.note, note, t); assert.equal(i.memo, full ?? note, t); return i; };
+  for (const t of ['분유 120 먹었어, 특이사항 조금 토했어', '분유 120 먹었어 특이사항 조금 토했어', '분유 120 먹었어 특이사항은 조금 토했어', '분유 120 먹었어 특이 사항 조금 토했어', '분유 120 먹었어 특이사항: 조금 토했어',
+    '분유 120 먹었어 조금 토했어 특이사항에 적어 줘', '분유 120 먹었어 특이사항 조금 토했어 적어 줘', '분유 120 먹었어 메모는 조금 토했어', '분유 120 먹었어 비고 조금 토했어']) { const i = memo(t, 'formula', '조금 토했어'); assert.equal(i.ml, 120, t); assert.equal(i.start, now, t); }
+  for (const t of ['분유 120 먹었어 특이사항에 조금 토했다고 적어 줘', '분유 120 먹었어 조금 토했다고 특이사항에 적어 줘', '분유 120 먹었어 조금 토했다고 특이사항으로 남겨줘']) assert.equal(memo(t, 'formula', '조금 토했다').ml, 120, t);
+  memo('응가했어 색이 초록색이라고 특이사항에 적어줘', 'diaper', '색이 초록색'); assert.equal(memo('30분 전에 응가했어 특이사항 묽고 양이 많았음', 'diaper', '묽고 양이 많았음').start, now - 30 * MIN);
+  memo('설사했어 특이사항 기저귀 발진 있음', 'diaper', '기저귀 발진 있음', '설사, 기저귀 발진 있음');   // 자동으로 붙는 상태 메모와 함께
+  memo('체온 38.2도 특이사항 해열제 먹이기 전', 'temp', '해열제 먹이기 전'); memo('해열제 4ml 먹였어 특이사항 먹고 30분 뒤에 열 내림', 'med', '먹고 30분 뒤에 열 내림'); memo('2시간 잤어 특이사항 자다가 두 번 깼음', 'sleep', '자다가 두 번 깼음');
+  memo('몸무게 7.4킬로 특이사항 병원에서 잼', 'growth', '병원에서 잼'); memo('이유식 소고기 죽 80 먹었어 특이사항 처음 먹어봄 알레르기 없음', 'solid', '처음 먹어봄 알레르기 없음'); memo('목욕했어 특이사항 물을 무서워함', 'bath', '물을 무서워함');
+  memo('왼쪽 10분 오른쪽 10분 먹였어 특이사항 오른쪽은 잘 안 빨았어', 'breast', '오른쪽은 잘 안 빨았어'); memo('방금 깼어 특이사항 울면서 깸', 'sleepEnd', '울면서 깸', undefined, { sleeping: true });
+  let r = P('분유 120 먹고 응가했어 특이사항 변이 묽었어'); assert.deepEqual(r.items.map(i => [i.kind, i.note ?? null]), [['formula', null], ['diaper', '변이 묽었어']]);   // 마지막 기록에 붙음
+  r = P('지금 잠들었어 특이사항 많이 울다 잠듦'); assert.deepEqual(r.items.map(i => [i.type === 'log' ? i.kind : i.type, i.memo ?? null]), [['sleepStart', null], ['note', '많이 울다 잠듦']]);   // 칸이 없는 기록이면 메모·일기로 따로
+  for (const [t, m] of [['특이사항 오늘 많이 보챘어', '오늘 많이 보챘어'], ['특이사항 적어줘 오늘 많이 보챘어', '오늘 많이 보챘어'], ['특이사항: 오후에 콧물 조금', '오후에 콧물 조금'], ['오늘 많이 보챘다고 특이사항에 적어줘', '오늘 많이 보챘다'],
+    ['특이사항 지아가 서준이랑 잘 놀았어', '지아가 서준이랑 잘 놀았어'], ['특이사항 분유 얼마나 먹는지 물어보기', '분유 얼마나 먹는지 물어보기']]) { const i = one(t); assert.equal(i.kind, 'note', t); assert.equal(i.memo, m, t); }
+  assert.equal(P('서준이 특이사항 오늘 처음 뒤집었어').babyId, 'b2'); assert.equal(P('서준이 분유 100 먹었어 특이사항 지아 것도 먹으려고 함').babyId, 'b2');
+  assert.equal(one('분유 120 먹었어 특이사항 없어').memo, null); assert.equal(one('분유 120 먹었어 특이사항 없음').note, undefined); none('특이사항 없음');
+  ask('특이사항 적어줘', '남길 내용'); ask('특이사항', '남길 내용'); ask('분유 120 특이사항에 적어줘', '"특이사항" 뒤에'); none('아까 응가했어 특이사항 묽었어');
+  assert.equal(one('메모 특이사항 없음').memo, '특이사항 없음'); assert.equal(one('분유 준비고 뭐고 120 먹였어').note, undefined);
+  // 되물음에 이어서 답하면 특이사항 앞에 끼워 넣음
+  assert.equal(joinFollowUp('아까 응가했어 특이사항 묽었어', '30분 전에'), '아까 응가했어 30분 전에 특이사항 묽었어'); assert.equal(joinFollowUp('모유 20분 먹였어', '왼쪽'), '모유 20분 먹였어 왼쪽'); assert.equal(joinFollowUp('', '응가'), '응가');
+  const j = one(joinFollowUp('아까 응가했어, 특이사항 묽었어', '30분 전에')); assert.deepEqual([j.kind, j.start, j.note], ['diaper', now - 30 * MIN, '묽었어']);
+});
+
 test('한 번에 여러 개 · 시간 물려받기 · 다른 아기', () => {
   let r = P('분유 120 먹고 응가했어'); assert.deepEqual(r.items.map(i => i.kind), ['formula', 'diaper']); assert.deepEqual(r.fails, []);
   r = P('세 시에 분유 120 먹고 응가했어'); assert.deepEqual(r.items.map(i => i.start), [at(23, 15), at(23, 15)]);
@@ -235,7 +262,10 @@ test('한 번에 여러 개 · 시간 물려받기 · 다른 아기', () => {
   assert.deepEqual(kinds('분유 120 응가'), ['formula', 'diaper']); assert.deepEqual(kinds('응가, 분유 120'), ['diaper', 'formula']); assert.deepEqual(kinds('분유 120 먹었어 응가도 했어'), ['formula', 'diaper']);
   assert.deepEqual(kinds('목욕한 뒤에 분유 120 먹였어'), ['bath', 'formula']); assert.deepEqual(kinds('왼쪽 10분 먹이고 쉬했어'), ['breast', 'diaper']); assert.deepEqual(kinds('몸무게 6.2킬로 나왔고 분유 120 먹었어'), ['growth', 'formula']);
   assert.equal(one('3시에 일어나서 분유 120 먹었어').start, at(23, 15));
-  r = P('분유 120 먹고 이따 목욕할 거야'); assert.equal(r.items.length, 1); assert.equal(r.fails.length, 1);
+  // 하지 않은 일·아직 안 한 일이 섞여 있으면 그 부분만 빼고 기록 (그것만 말하면 기록하지 않음)
+  for (const [t, k] of [['분유 120 먹고 이따 목욕할 거야', 'formula'], ['분유는 안 먹었고 이유식만 80 먹었어', 'solid'], ['분유 120 먹었고 낮잠은 안 잤어', 'formula'], ['목욕은 안 했고 분유 120 먹었어', 'formula'], ['이유식 80 먹고 이따 분유 줄 거야', 'solid'],
+    ['3시에 목욕할 거고 분유 120 먹었어', 'formula'], ['분유 120 먹었고 3시에 목욕할 거야', 'formula'], ['응가했고 아직 기저귀는 안 갈았어', 'diaper']]) { r = P(t); assert.deepEqual(r.fails, [], t); assert.deepEqual(r.items.map(i => [i.kind, i.start]), [[k, now]], t); if (k !== 'diaper') assert.equal(r.skipped.length, 1, t); }
+  none('분유 안 먹었어'); none('분유 줄 거야'); none('이따 목욕할 거야'); assert.equal(one('응가는 안 했고 쉬만 했어').dia, 'pee'); assert.deepEqual([one('왼쪽 10분 먹였고 오른쪽은 안 먹었어').L, one('왼쪽 10분 먹였고 오른쪽은 안 먹었어').R], [10, 0]);
   for (const [t, id] of [['서준이 분유 160 먹었어', 'b2'], ['지아야 분유 120', 'b1'], ['분유 120', null], ['방금 서준이 분유 160 먹었어', 'b2'], ['분유 120 먹었어 서준이', 'b2'], ['서준이한테 분유 100 먹였어', 'b2'], ['서준이는 방금 잠들었어', 'b2'], ['박서준 응가했어', 'b2']])
     { const x = P(t); assert.equal(x.babyId, id, t); assert.equal(x.items.length, 1, t); }
   assert.equal(P('서준이 메모 오늘 처음 뒤집었어').babyId, 'b2'); assert.equal(P('서준이 메모 오늘 처음 뒤집었어').items[0].memo, '오늘 처음 뒤집었어');
@@ -252,11 +282,86 @@ test('음성 인식 후보 고르기 · 숫자 바꾸기 · 말 끝', () => {
   assert.ok(looksDone('분유 120 먹었어')); assert.ok(looksDone('응가했어요.')); assert.ok(!looksDone('분유 120')); assert.ok(!looksDone('응가'));
 });
 
+test('덧붙인 말: "특이사항"이라고 하지 않아도 기록 뒤에 붙인 말은 특이사항으로', () => {
+  const tail = (t, kind, note, o) => { const r = P(t, o); assert.deepEqual(r.fails, [], t); const i = r.items[r.items.length - 1]; assert.equal(i.type === 'log' ? i.kind : i.type, kind, t); assert.equal(i.note, note, t); assert.ok(String(i.memo).includes(note), t); return i; };
+  assert.equal(tail('방금 똥쌋고 변이 좀 묽어', 'diaper', '변이 좀 묽어').dia, 'poo'); tail('방금 똥 쌌고 변이 좀 묽어', 'diaper', '변이 좀 묽어'); tail('응가했는데 검은색이야', 'diaper', '검은색이야'); tail('응가했어 냄새가 심해', 'diaper', '냄새가 심해');
+  { const i = tail('좌20 우10 가슴좀아프네', 'breast', '가슴좀아프네'); assert.deepEqual([i.L, i.R], [20, 10]); } tail('왼쪽 20분 오른쪽 10분 먹였어 가슴이 좀 아프네', 'breast', '가슴이 좀 아프네');
+  assert.equal(tail('분유 120 먹었어 조금 토했어', 'formula', '조금 토했어').ml, 120); tail('분유 120 조금 토했어', 'formula', '조금 토했어'); tail('분유 120 먹었어 트림은 안 했어', 'formula', '트림은 안 했어'); tail('분유 160ml 먹였고요 트림도 했어요', 'formula', '트림도 했어요');
+  tail('쉬했어 색이 진해', 'diaper', '색이 진해'); tail('기저귀 갈았어 발진이 좀 있어', 'diaper', '발진이 좀 있어'); tail('2시간 잤어 자다가 많이 뒤척였어', 'sleep', '자다가 많이 뒤척였어'); tail('체온 38.2도 손발이 차가워', 'temp', '손발이 차가워');
+  tail('해열제 4ml 먹였어 싫어해서 겨우', 'med', '싫어해서 겨우'); tail('목욕했어 물을 무서워해', 'bath', '물을 무서워해'); tail('이유식 80 먹었어 처음엔 싫어했어', 'solid', '처음엔 싫어했어'); tail('응가했어 변이 좀 묽은 것 같아', 'diaper', '변이 좀 묽은 것 같아');
+  tail('30분 전에 응가했어 좀 묽어', 'diaper', '좀 묽어'); assert.equal(P('30분 전에 응가했어 좀 묽어').items[0].start, now - 30 * MIN);
+  // 여러 기록이면 저마다 제 뒷말을 가짐
+  let r = P('응가했는데 좀 묽었고 분유 120 먹었어'); assert.deepEqual(r.items.map(i => [i.kind, i.note ?? null]), [['diaper', '좀 묽었어'], ['formula', null]]);
+  r = P('분유 100 먹고 응가했어 좀 묽어'); assert.deepEqual(r.items.map(i => [i.kind, i.note ?? null]), [['formula', null], ['diaper', '좀 묽어']]);
+  r = P('분유 먹이고 트림시키고 기저귀 갈았어'); assert.deepEqual(r.items.map(i => [i.kind, i.note ?? null]), [['formula', '트림시킴'], ['diaper', null]]);
+  // 뒷말처럼 보여도 떼면 안 되는 말: 기록을 흔드는 말은 지금처럼 되묻거나 기록하지 않음
+  for (const t of ['분유 120 먹은 것 같아', '응가한 것 같아', '분유 120 먹었어 잘 모르겠어', '분유 120 먹었어 아니 이유식 80', '3시에 분유 120 먹었어 아니 4시', '아니 100', '분유 120 먹었어 취소', '분유 줄까', '분유 120 줬는데 안 먹었어', '분유 먹는 중이야', '지금 분유 먹고 있어', '지금 왼쪽 먹이고 있어', '원래 분유 160 먹는데',
+    '기저귀 갈았는지 알려 줘', '응가했어 아니 안 했어', '분유 120 먹었어 이따 병원 갈 예정', '분유 120 먹었어 왜 이럴까 걱정이네']) none(t);
+  for (const t of ['분유 120 먹었어 고마워', '분유 120 먹었어 맞아?', '분유 120 먹었어 맞지', '분유 120 먹었어 요', '분유 120 원샷', '분유 120 해치웠어', '분유 160 뚝딱', '분유 120 다 비웠어', '기저귀 갈았는데 쉬만 했어', '몸무게 7.4킬로 키 67센티였어', '분유 120 했어', '쉬도 했어']) assert.equal(one(t).note, undefined, t);
+  assert.equal(one('열이 38.5도라서 걱정이야').note, '걱정이야'); assert.deepEqual(P('열이 38.5도라서 해열제 5ml 먹였어').items.map(i => [i.kind, i.note ?? null]), [['temp', null], ['med', null]]);
+  assert.equal(one('2시간째 자는 중').type, 'sleepStart'); assert.equal(one('1시간째 자고 있어').type, 'sleepStart'); assert.equal(one('두 시간 자고 일어났어').note, undefined);
+  assert.equal(one('응가 변이 좀 묽어').memo, '묽은 변');   // 동사 없이 이어 말하면 상태 메모로
+});
+
+test('같은 뜻 다른 말(동의어): 좌·우, 큰 거·작은 거, 줄임말, 아기말도 같은 기록으로', () => {
+  const br = (t, L, R) => { const i = one(t); assert.equal(i.kind, 'breast', t); assert.deepEqual([i.L, i.R], [L, R], t); };
+  br('좌20 우10', 20, 10); br('좌 20 우 10', 20, 10); br('L 10 R 15', 10, 15); br('l10 r15', 10, 15); br('왼 10 오른 15 먹였어', 10, 15); br('좌측 10분 우측 5분', 10, 5); br('모수 양쪽 10분씩', 10, 10); br('왼쪽 가슴 10분 오른쪽 가슴 15분', 10, 15); br('양쪽 가슴 10분씩 먹였어', 10, 10);
+  ask('양가슴 15분 먹였어', '각각인지');
+  for (const t of ['큰 거 쌌어', '방금 큰일 봤어', '큰 거 했어', '똥 지렸어', '푸푸 했어', '응아했어', '끙아 했어', '대변 봤어', '변 봤어', '응가 눴어']) assert.equal(one(t).dia, 'poo', t);
+  for (const t of ['작은 거 봤어', '작은 거 쌌어', '쉬아 했어', '쉬야했어', '쉬 쌌어', '오줌 쌌어', '소변 봤어', '기저귀 젖었어', '기저귀 묵직해서 갈았어', '기저귀 갈았어']) assert.equal(one(t).dia, 'pee', t);
+  for (const [t, ml] of [['분수 120', 120], ['분유 120 해치웠어', 120], ['분유 160 뚝딱', 160], ['맘마 120 먹었어', 120], ['젖병 120', 120], ['분유 120 다 비웠어', 120], ['3시께 분유 100', 100], ['3시 좀 넘어서 분유 120 먹었어', 120]]) { const i = one(t); assert.equal(i.kind, 'formula', t); assert.equal(i.ml, ml, t); }
+  assert.equal(one('3시께 분유 100').start, at(23, 15)); assert.equal(one('2시 반 지나서 응가했어').start, at(23, 14, 30));
+  for (const t of ['곯아떨어졌어', '방금 기절했어', '뻗었어', '방금 잠이 들었어', '지금 잠들었어', '재웠어']) assert.equal(one(t).type, 'sleepStart', t);
+  assert.equal(one('쪽잠 30분 잤어').kind, 'sleep'); assert.equal(one('모유 100 짰어').kind, 'pump'); assert.equal(one('짜놓은 모유 80 먹였어').kind, 'pumped'); assert.equal(one('냉동 모유 100 데워서 먹였어').kind, 'pumped');
+  assert.equal(one('무게 6.5').w, 6.5); for (const [t, v] of [['체온계 37.2', 37.2], ['이마 37.5', 37.5], ['귀로 재니까 38.1', 38.1], ['열 38도', 38]]) assert.equal(one(t).val, v, t);
+  for (const t of ['콜대원 먹였어', '락토핏 줬어', '유산균 먹였어', '비타민 디 줬어']) assert.equal(one(t).kind, 'med', t);
+  for (const [t, v] of [['38.2', 38.2], ['37.5야', 37.5], ['38.2 나왔어', 38.2], ['방금 38.5', 38.5]]) { const i = one(t); assert.equal(i.kind, 'temp', t); assert.equal(i.val, v, t); } none('120'); assert.equal(one('분유 38').kind, 'formula');
+  assert.equal(one('대소변 다 봤어').dia, 'both'); assert.equal(one('이유식 반 먹었어').memo, '반쯤 먹음'); assert.equal(one('이유식 조금 남겼어').memo, '남김'); ask('분유 반만 먹었어', '실제로 먹은 양');
+  for (const t of ['이유식 80 흡입했어', '저녁 먹었어 잘 먹네', '아침을 먹였어 80그램', '밥 먹었어', '간식 먹었어']) assert.equal(one(t).kind, 'solid', t);
+  ask('아까 응가했어', '몇 시쯤'); ask('점심 먹었어', '몇 시쯤');   // 빠진 정보는 짐작하지 않고 되물음
+  // 숫자를 고쳐 말하면 뒤에 말한 숫자로 (단위가 같을 때만)
+  for (const [t, ml] of [['분유 120 먹었어 아니 100', 100], ['분유 120 아니 100 먹었어', 100], ['분유 백이십 아니다 백 먹었어', 100], ['분유 120 말고 100', 100], ['분유 120이 아니라 100 먹었어', 100], ['30분 전에 분유 120 먹었어 아니 100', 100]]) assert.equal(one(t).ml, ml, t);
+  assert.equal(one('체온 37.5도 아니 38.5도').val, 38.5); assert.deepEqual([one('왼쪽 10분 오른쪽 15분 아니 20분').L, one('왼쪽 10분 오른쪽 15분 아니 20분').R], [10, 20]); assert.equal(one('30분 전에 분유 120 먹었어 아니 100').start, now - 30 * MIN);
+  assert.equal(one('배 반 개 먹었어').kind, 'solid'); ask('배 터지게 먹였어 한 200쯤', '무엇을 먹었는지');
+  // 달라고 한 것·하기 싫어한 것은 한 일이 아님 (그 말을 빼고도 한 일이 남으면 기록)
+  for (const t of ['지아가 쭈쭈 달라고 울었어', '지아 약 먹기 싫어해', '분유 먹기 싫어해', '자고 싶어 하네', '목욕하기 싫어해']) ask(t, '못 알아들었어요');
+  assert.equal(one('쭈쭈 달라고 해서 왼쪽 10분 먹였어').L, 10); assert.equal(one('약 먹기 싫어해서 겨우 먹였어').kind, 'med'); assert.equal(one('분유 먹기 싫어해서 80만 먹었어').ml, 80); assert.equal(one('분유 달라고 울어서 120 줬어').ml, 120); assert.equal(one('목욕하기 싫어했는데 했어').kind, 'bath');
+});
+
+test('2단계로 넘기기: AI를 부를 말과 부르지 않을 말 · 이름 지우기 · 문장 꼴 · 표준 문장 읽기', () => {
+  // 빠진 정보를 되묻는 말, 일부러 기록하지 않는 말은 AI를 부르지 않음
+  for (const t of ['아까 응가했어', '어제 분유 100 먹었어', '어제 3시에 분유 100', '모유 20분 먹였어', '양쪽 20분', '잤어 1시간 전에 깼어', '체온 쟀어', '몸무게 쟀어', '분유 반만 먹었어', '분유 120 탔어',
+    '분유 안 먹었어', '분유 먹일 거야', '분유 줄까', '분유 얼마나 먹었어', '분유 120 먹은 것 같아', '원래 분유 160 먹는데', '분유 120 먹었어 취소', '지금 분유 먹고 있어', '안녕', '테스트', 'ㅋㅋㅋ', '오늘 많이 보챘어', '날씨 좋다', '응', '분유'])
+    assert.equal(aiWorth(P(t)), false, t);
+  for (const t of ['분유 120 먹었어', '응가했어', '분유는 안 먹었고 이유식만 80 먹었어']) assert.equal(aiWorth(P(t)), false, t);   // 규칙이 읽은 말
+  // 규칙이 못 알아들었거나, 고쳐 말했거나, 한 문장에 여러 번이면 AI에게
+  for (const t of ['분유 120 먹었어 아니 이유식 80', '2시에 분유 120 4시에 분유 100 먹었어', '분유 120씩 두 번 먹었어', '곤히 주무시네', '분유 120 먹었어 이따 병원 갈 예정', '분유 100 150'])
+    assert.equal(aiWorth(P(t, { bottle: 'formula' })), true, t + ' → ' + JSON.stringify(P(t, { bottle: 'formula' }).fails));
+  assert.equal(failCode(P('아까 응가했어').fails[0]), 'vague'); assert.equal(failCode(P('분유 120 먹었어 아니 4시').fails[0]), 'fix'); assert.equal(failCode(P('분유 1200').fails[0]), 'amountCheck'); assert.equal(failCode('모르는 말'), 'other');
+  // 이름·전화번호·메일은 지우고 보냄
+  assert.equal(maskText('지아가 분유 백이십 타서 사십 남겼어요', ['박지아', '지아']), '아기가 분유 120 타서 40 남겼어요'); assert.equal(maskText('서준이가 방금 응가했어', ['서준']), '아기가 방금 응가했어'); assert.equal(maskText('박지아 분유 120', ['박지아', '지아']), '아기 분유 120');
+  assert.ok(!/010|1234|5678/.test(maskText('분유 120 먹었어 010-1234-5678 로 연락', []))); assert.ok(!/@/.test(maskText('분유 120 abc@test.com', []))); assert.ok(maskText('가'.repeat(500), []).length <= 300);
+  // 문장 꼴: 숫자만 다르면 같은 꼴, 띄어쓰기·끝의 '요'는 무시
+  const a = tplOf(maskText('분유 120 타서 40 남기고 트림 시켰어', [])), b = tplOf(maskText('분유 백육십 타서  이십 남기고 트림시켰어요', []));
+  assert.equal(a.key, '분유{1}ml타서{2}남기고트림시켰어'.replace('ml', '')); assert.equal(a.key, b.key); assert.deepEqual(a.nums, ['120', '40']); assert.deepEqual(b.nums, ['160', '20']);
+  assert.notEqual(tplOf('분유 120 타서 40 남겼어').key, tplOf('분유 120 타서 40 버렸어').key);
+  assert.deepEqual(fillCanon(['분유 {1} 타서 {2} 남겼어, 특이사항 트림 시킴'], b.nums), ['분유 160 타서 20 남겼어, 특이사항 트림 시킴']);
+  // AI가 숫자를 셈했거나 지어냈는지
+  assert.equal(numbersKept('분유 백이십 타서 사십 남겼어', ['분유 120 타서 40 남겼어']), true); assert.equal(numbersKept('분유 160 중에 3분의 1 남겼어', ['분유 107 먹었어']), false); assert.equal(numbersKept('2시에 분유 먹고 30분 뒤에 응가', ['2시에 분유 먹었어', '2시 30분에 응가했어']), true);
+  // 표준 문장은 규칙이 다시 읽음 → 검사가 그대로 적용됨
+  let r = parseMany(['2시에 분유 120 먹었어', '4시에 분유 100 먹었어'], { now }); assert.deepEqual(r.fails, []); assert.deepEqual(r.items.map(i => [i.kind, i.ml, i.start]), [['formula', 120, at(23, 14)], ['formula', 100, at(23, 16)]]);
+  r = parseMany(['분유 160 타서 40 남겼어, 특이사항 트림 시킴'], { now }); assert.deepEqual([r.items[0].ml, r.items[0].note], [120, '트림 시킴']);
+  r = parseMany(['방금 깼어', '분유 120 먹었어', '지금 잠들었어'], { now, sleeping: true }); assert.deepEqual(r.items.map(i => i.type === 'log' ? i.kind : i.type), ['sleepEnd', 'formula', 'sleepStart']);
+  assert.equal(parseMany(['분유 5000 먹었어'], { now }).fails.length, 1); assert.equal(parseMany(['아까 응가했어'], { now }).fails.length, 1); assert.equal(parseMany([], { now }).fails.length, 1); assert.equal(parseMany(['체온 50도'], { now }).items.length, 0);
+  // AI에게 알려 준 표준 문장 꼴은 모두 규칙이 읽을 수 있어야 함 (supabase/functions/voice-ai 의 안내문과 같은 문장)
+  for (const t of CANON) { const x = parseMany([t], { now, sleeping: /깼어/.test(t) }); assert.deepEqual(x.fails, [], t); assert.equal(x.items.length, 1, t); }
+});
+
 test('아무 말이나 넣어도 멈추지 않고, 나온 기록은 항상 말이 됨 (무작위 4만 문장)', () => {
   let seed = 20261223; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296, pick = a => a[Math.floor(rnd() * a.length)];
   const W = ['분유', '모유', '유축', '이유식', '응가', '쉬', '기저귀', '잤어', '깼어', '낮잠', '목욕', '체온', '열', '해열제', '약', '몸무게', '키', '왼쪽', '오른쪽', '양쪽', '먹었어', '먹였어', '했어', '안', '못', '다', '반만', '남겼어', '더', '또', '탔는데', '줬는데',
-    '방금', '지금', '아까', '어제', '오늘', '그저께', '어젯밤', '오전', '오후', '밤', '새벽', '저녁', '전에', '뒤에', '부터', '까지', '동안', '째', '쯤', '정도', '그리고', '먹고', '하고', ',', '지아', '서준이', '메모', '기록해 줘', '?', '~', '.', '세 시', '열두 시 반', '3시', '15:30', '24시', '0시',
-    '30분', '2시간', '한 시간 반', '10분 전', '120', '80ml', '백이십', '37.5도', '38', '6.2킬로', '62센티', '6800그램', '0', '1200', '40도', '3번', '두 번', '씩', '120g', '5일', '12월 20일', '반 개', '세 숟가락', '분', '시', '도', '점', '이', '오', '십'];
+    '방금', '지금', '아까', '어제', '오늘', '그저께', '어젯밤', '오전', '오후', '밤', '새벽', '저녁', '전에', '뒤에', '부터', '까지', '동안', '째', '쯤', '정도', '그리고', '먹고', '하고', ',', '지아', '서준이', '메모', '기록해 줘', '특이사항', '특이사항에', '적어 줘', '라고', '비고', '?', '~', '.', '세 시', '열두 시 반', '3시', '15:30', '24시', '0시',
+    '묽어', '토했어', '좀', '아프네', '색이', '트림은', '좌', '우', '큰 거', '짰어', '뚝딱', '째', '있어', '알려 줘', '30분', '2시간', '한 시간 반', '10분 전', '120', '80ml', '백이십', '37.5도', '38', '6.2킬로', '62센티', '6800그램', '0', '1200', '40도', '3번', '두 번', '씩', '120g', '5일', '12월 20일', '반 개', '세 숟가락', '분', '시', '도', '점', '이', '오', '십'];
   const ns = [now, Date.UTC(2026, 11, 23, -9, 5), Date.UTC(2026, 11, 23, 14, 58), Date.UTC(2027, 0, 1, -9, 1), Date.UTC(2026, 2, 1, 0, 0)];
   let recs = 0;
   for (let k = 0; k < 40000; k++) {
@@ -267,6 +372,7 @@ test('아무 말이나 넣어도 멈추지 않고, 나온 기록은 항상 말�
     for (const i of r.items) { recs++;
       assert.ok(Number.isFinite(i.start), `시작 없음: ${t}`); assert.ok(i.start <= nw + 5 * MIN, `아직 안 온 시간: ${t}`); assert.ok(i.start > nw - 400 * 24 * HOUR, `너무 옛날: ${t}`);
       assert.ok(typeof i.label === 'string' && i.label && typeof i.when === 'string' && i.when, `이름표 없음: ${t}`);
+      if (i.note != null) { assert.ok(typeof i.note === 'string' && i.note.trim() && String(i.memo || '').includes(i.note), `특이사항 이상(${i.note}): ${t}`); assert.ok(i.type !== 'sleepStart', t); }
       if (i.type === 'log') { assert.ok(['breast', 'formula', 'pumped', 'pump', 'solid', 'diaper', 'sleep', 'bath', 'temp', 'med', 'note'].includes(i.kind), t);
         if (i.end != null) { assert.ok(i.end >= i.start && i.end <= nw + 5 * MIN, `끝 시각 이상: ${t}`); assert.ok(i.end - i.start <= 24 * HOUR, `너무 김: ${t}`); }
         if (['formula', 'pumped'].includes(i.kind) && i.ml != null) assert.ok(Number.isInteger(i.ml) && i.ml >= 1 && i.ml <= 500, `양 이상(${i.ml}): ${t}`);

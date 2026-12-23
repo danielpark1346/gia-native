@@ -16,10 +16,10 @@ const UNIT = `(?:${UNIT_A}|${UNIT_B})`;
 const COUNTER = '시간|시(?!작|럽|금|도|원|장|댁)|번|개(?!월|인)|숟가락|숟갈|숟|스푼|방울|알|포|병|통|팩|그릇|입|모금|컵|봉지|봉|끼|장|살|달';
 const MER = '오전|오후|아침|낮|점심|저녁|밤|새벽|한밤중';
 const ICON = { breast: '🤱', formula: '🍼', pumped: '🥛', pump: '💧', solid: '🥣', diaper: '🧷', sleep: '😴', bath: '🛁', temp: '🌡️', med: '💊', note: '📝', growth: '📏' };
-const MEDS = ['해열제', '타이레놀', '챔프', '부루펜', '맥시부펜', '세토펜', '써스펜', '이부프로펜', '덱시부프로펜', '아세트아미노펜', '유산균', '비타민d', '비타민', '영양제', '철분제', '철분', '아연', '항생제', '정장제', '지사제', '소화제', '진통제', '항히스타민제',
+const MEDS = ['해열제', '타이레놀', '콜대원', '락토핏', '비오비타', '듀오락', '프로바이오틱스', '칼슘', '텐텐', '드롭스', '챔프', '부루펜', '맥시부펜', '세토펜', '써스펜', '이부프로펜', '덱시부프로펜', '아세트아미노펜', '유산균', '비타민d', '비타민', '영양제', '철분제', '철분', '아연', '항생제', '정장제', '지사제', '소화제', '진통제', '항히스타민제',
   '감기약', '콧물약', '기침약', '가래약', '변비약', '설사약', '알레르기약', '알러지약', '비염약', '장약', '물약', '가루약', '한약', '코약', '피부약', '멀미약', '구충제', '연고', '안약', '좌약', '시럽', '네뷸라이저', '네블라이저', '호흡기 치료'];
 const FOODS0 = ['쌀미음', '미음', '죽', '퓨레', '소고기', '닭고기', '돼지고기', '흰살생선', '생선', '대구살', '연어', '애호박', '브로콜리', '단호박', '고구마', '감자', '당근', '양배추', '시금치', '비트', '무', '오이', '양파', '버섯', '완두콩', '콩', '옥수수', '토마토',
-  '사과', '배', '바나나', '딸기', '블루베리', '귤', '수박', '포도', '키위', '망고', '복숭아', '자두', '달걀노른자', '달걀', '계란', '노른자', '두부', '오트밀', '청경채', '아보카도', '요거트', '요구르트', '치즈', '떡뻥', '과자', '빵', '국수', '우유', '두유', '주스', '보리차', '물', '김', '국'];
+  '사과', '배', '바나나', '딸기', '블루베리', '귤', '수박', '포도', '키위', '망고', '복숭아', '자두', '달걀노른자', '달걀', '계란', '노른자', '두부', '오트밀', '청경채', '아보카도', '요거트', '요구르트', '요플레', '치즈', '떡뻥', '쌀과자', '과자', '빵', '국수', '파스타', '볶음밥', '주먹밥', '김밥', '만두', '카레', '스프', '수프', '푸딩', '미역국', '된장국', '계란찜', '계란말이', '과일', '고기', '야채', '채소', '우유', '두유', '주스', '보리차', '물', '김', '국'];
 const F = {
   what: '무엇을 기록할지 못 알아들었어요. 예: 분유 120 먹었어, 응가했어, 2시간 잤어',
   whatAte: '무엇을 먹었는지 같이 말해 주세요. 예: 분유 120 먹었어',
@@ -68,6 +68,8 @@ const F = {
   endBefore: '끝난 시간이 시작보다 빨라요.',
   earlier: '앞에 말한 기록이 몇 시였는지도 같이 말해 주세요. 예: 2시에 분유 먹고 3시에 응가했어',
   bathLen: '목욕 시간을 다시 확인해 주세요.',
+  noteWhat: '특이사항으로 남길 내용을 같이 말해 주세요. 예: 분유 120 먹었어, 특이사항 조금 토했어',
+  noteWhere: '특이사항 내용은 "특이사항" 뒤에 말해 주세요. 예: 분유 120 먹었어, 특이사항 조금 토했어',
   durCheck: '걸린 시간을 다시 확인해 주세요.',
 };
 
@@ -93,6 +95,10 @@ const ALIAS = [
   [/해열재|해열\s+제/g, '해열제'], [/채온/g, '체온'], [/이유\s+식/g, '이유식'], [/유아\s+식/g, '유아식'],
   [/(?:왼|왠|웬)\s*쪽/g, '왼쪽'], [/(?:오른|올은)\s*쪽/g, '오른쪽'], [/양\s+쪽/g, '양쪽'], [/왼\s*(?=젖|가슴)/g, '왼쪽 '], [/오른\s*(?=젖|가슴)/g, '오른쪽 '],
   [/먹엿|멕였|맥였|머겼/g, '먹였'], [/먹엇|머겄/g, '먹었'], [/잣(?=어|다|음|네|는데|고|지)/g, '잤'], [/(?:깻|꺴)(?=어|다|음|네|는데|고|지)/g, '깼'], [/쌋(?=어|다|음|네|는데|고|지)/g, '쌌'],
+  [/(^|[^가-힣])모수(?=\s|했|함|\d|$)/g, '$1모유수유'], [/(^|[^가-힣])분수(?=\s|\d|했|함|$)/g, '$1분유'], [/양\s*(?:가슴|젖|측)|양쪽\s*다(?=\s|$)/g, '양쪽'],
+  [/큰\s*(?:거|것|일)(?=\s*(?:을|를)?\s*(?:쌌|싸|봤|보|했|하|눴|누))/g, '대변'], [/작은\s*(?:거|것)(?=\s*(?:을|를)?\s*(?:쌌|싸|봤|보|했|하|눴|누))/g, '소변'], [/((?:똥|응가|대변)(?:을|를)?\s*)지렸/g, '$1쌌'],
+  [/대소변/g, '소변 대변'], [/푸푸/g, '응가'], [/쉬아/g, '쉬야'], [/(^|[^가-힣몸])무게(?=\s|는|가|\d)/g, '$1몸무게'], [/드셨|잡쉈|잡수셨/g, '먹었'], [/쫌(?=\s*전)/g, '좀'],
+  [/곯아\s*떨어졌|골아\s*떨어졌|기절했|뻗었|눈\s*감았|잠이\s*들었|자러\s*갔/g, '잠들었'], [/쪽잠|토막잠/g, '낮잠'],
   [/모유\s+수유/g, '모유수유'], [/낮\s+잠/g, '낮잠'], [/밤\s+잠/g, '밤잠'], [/몸\s+무게/g, '몸무게'], [/쉬\s+야/g, '쉬야'], [/((?:응가|똥|쉬야|쉬|오줌|소변|대변)(?:을|를)?\s*)샀/g, '$1쌌'], [/까까/g, '과자'], [/코코\s*낸내|낸내/g, '잠'], [/비타민\s*(?:디|d)(?![a-z가-힣])/g, '비타민d'],
 ];
 const NAT_RX = new RegExp(`(^|[^가-힣])((?:열|스물|스무|서른|마흔|쉰)\\s*(?:한|두|세|네|다섯|여섯|일곱|여덟|아홉)?|한|두|세|네|다섯|여섯|일곱|여덟|아홉)\\s*(${COUNTER})`, 'g');
@@ -127,6 +133,8 @@ export function normalize(text) {
     .replace(/(^|\s)약\s+(?=\d+(?:\.\d+)?\s*(?:시간|분(?!유)|번|kg|cm|g(?![a-z])|도))/g, '$1')
     .replace(/(^|\s)약\s+(?=(\d+))/g, (m, p, n) => +n > 30 ? p : m)
     .replace(/((?:분유|유축|모유|이유식|수유|젖병|우유)[^,]*?\s)약\s+(?=\d)/g, '$1');
+  s = s.replace(/좌측/g, '왼쪽').replace(/우측/g, '오른쪽').replace(/(^|[^가-힣])좌\s*(?=\d)/g, '$1왼쪽 ').replace(/(^|[^가-힣])우\s*(?=\d)/g, '$1오른쪽 ').replace(/(^|[^가-힣])(왼|오른)\s*(?=\d)/g, '$1$2쪽 ')
+    .replace(/(^|[^a-z가-힣])l\s*(?=\d)/g, '$1왼쪽 ').replace(/(^|[^a-z가-힣\d])r\s*(?=\d)/g, '$1오른쪽 ');   // "좌20 우10", "L 10 R 15"
   return s.replace(/\s+/g, ' ').trim();
 }
 
@@ -205,7 +213,7 @@ function takeTime(src, now) {
   eat(/오늘/g, () => ({ type: 'day', off: 0 }));
   eat(/내일|모레|다음\s*(?:주|달)/g, () => ({ type: 'future' }));
   eat(/지난\s*주|저번\s*주|지난\s*달|저번\s*달|며칠\s*전(?:에)?|몇\s*일\s*전(?:에)?/g, () => ({ type: 'vague' }));
-  const POST = '(부터|에서|까지|쯤|경|즈음)?(?:에는|에|엔)?';
+  const POST = '(?:\\s*(?:조금|좀)?\\s*(?:넘어서?|지나서?))?\\s*(부터|에서|까지|쯤|경|즈음|께)?(?:에는|에|엔)?';
   eat(new RegExp(`(${MER})?\\s*(?:에\\s*)?(\\d{1,2})\\s*시(?!간|작)\\s*(?:(\\d{1,2})\\s*분\\s*전(?!부|혀|체)|(\\d{1,2})\\s*분(?!유)|(반))?\\s*(?:정각)?\\s*${POST}`, 'g'), a => {
     const h = +a[2], minus = a[3] ? +a[3] : 0, mi = a[4] ? +a[4] : a[5] ? 30 : 0;
     if (h > 24 || mi > 59 || minus > 59) return null;
@@ -223,7 +231,7 @@ function takeTime(src, now) {
   eat(/(?:조금|좀|방금)\s*전(?!부|혀|체)(?:에)?|방금|지금\s*막|지금|금방/g, () => ({ type: 'now' }));
   eat(/(^|[^가-힣])(이제\s*막|막|이제)(?=\s)/g, () => ({ type: 'now' }), true);
   eat(/아까|한참\s*전(?:에)?|얼마\s*전(?:에)?/g, () => ({ type: 'vague' }));
-  eat(new RegExp(`(^|[^가-힣])(${MER})(?:에는|에|엔|때|쯤)?(?=\\s|,|$)`, 'g'), (a, after) => ({ type: 'period', w: a[2], meal: /^\s*(?:이유식|유아식|밥|맘마|간식|식사|분유|수유|약|우유)/.test(after) }), true);
+  eat(new RegExp(`(^|[^가-힣])(${MER})(?:에는|에|엔|때|쯤)?(?=\\s|,|$)`, 'g'), (a, after) => ({ type: 'period', w: a[2], meal: /^\s*(?:이유식|유아식|밥|맘마|간식|식사|분유|수유|약|우유|먹|줬)/.test(after) }), true);
 
   toks.sort((x, y) => x.i - y.i);
   const of = t => toks.filter(x => x.type === t), clocks = of('clock'), days = of('day'), rels = of('rel'), periods = of('period');
@@ -279,7 +287,7 @@ function amounts(s) {
     if (/^(?:남겼|남김|남기|남았|남음|남아|남고|남은|버렸|버림)/.test(rest)) role = 'left';
     else if (/(?:더|또|추가로?)\s*$/.test(before) || /^(?:더|또|추가)/.test(rest)) role = 'add';
     else if (/^(?:탔|타서|탄|타고|타\s*줬|타\s*놨|타\s*놓|줬는데|줬더니|줬지만|주니까|중에|중(?=\s|$)|짜리|준비|만들|먹이다|주다가|먹다가|먹였는데|먹이는데|먹이려|주려|줄려|먹일려)/.test(rest)) role = 'prep';
-    else if (/^(?:먹|마셨|마시|줬|주었|원샷|클리어|완분|완밥|비웠|수유|했|함)/.test(rest2) || (/밖에/.test(tail) && /^(?:안|못)\s*(?:먹|마셨|마시)/.test(rest))) role = 'eat';
+    else if (/^(?:먹|마셨|마시|줬|주었|원샷|클리어|완분|완밥|비웠|해치웠|뚝딱|흡입|수유|했|함)/.test(rest2) || (/밖에/.test(tail) && /^(?:안|못)\s*(?:먹|마셨|마시)/.test(rest))) role = 'eat';
     out.push({ n: +m[2], unit: m[3] || '', i, role, each: /씩/.test(tail) });
     rx.lastIndex = m.index + m[0].length;
   }
@@ -291,7 +299,7 @@ function eaten(s) {
   const E = by('eat'), A = by('add'), P = by('prep'), L = by('left'), U = by('');
   const half = /반만|절반|반\s*(?:정도|쯤|밖에)?\s*(?:만\s*)?(?:먹|마셨|마시|남)|반쯤/.test(s);
   const part = /다\s*(?:는\s*)?(?:못|안)\s*(?:먹|마셨|마시)|못\s*다\s*먹|(?:조금|좀|약간|살짝|많이|꽤)\s*남|남겼|남김|남기고|남았|남음|먹다\s*(?:말|남)/.test(s);
-  const all = !part && /다\s*(?:먹|마셨|마시|비웠|비움)|완분|완밥|원샷|클리어|싹\s*(?:비|다)|남김\s*없이|전부\s*(?:다\s*)?먹/.test(s);
+  const all = !part && /다\s*(?:먹|마셨|마시|비웠|비움)|완분|완밥|원샷|클리어|해치웠|뚝딱|흡입|싹\s*(?:비|다)|남김\s*없이|전부\s*(?:다\s*)?먹/.test(s);
   if (nums.some(x => x.each) || /(?:^|[^\d])(?:[2-9]|\d{2,})\s*(?:번(?!째)|회|차례)/.test(s)) return { ask: F.one };
   const unit = (nums.find(x => x.unit) || {}).unit || '';
   if (nums.some(x => x.unit && x.unit !== unit)) return { ask: F.amount1 };
@@ -313,24 +321,72 @@ function eaten(s) {
 // 숫자·단위·조사·먹는 말을 뺀 나머지 글자 (군말이 남는지 볼 때)
 const residue = s => s.replace(/\d+(?:\.\d+)?\s*(?:ml|g|분|시간)?/g, ' ').replace(/먹이려고|먹이다가|먹이다|먹다가|주려고|했는데|하다가|줬는데|줬더니|탔는데|타서|남겼어?|남김|남기고|남았어?|반만|절반|원샷|완분|클리어|중에|전부|해서/g, ' ').replace(/분유|유축|모유|젖병|수유|맘마|먹였|먹었|먹임|먹음|먹고|먹어|먹|마셨|줬|주었|했|함|정도|쯤|가량|동안|겨우|조금|많이|잘|다|더|또|만|밖에|으로|로|을|를|은|는|이|가|도|요|어요|어|습니다|ㅁ/g, ' ').replace(/[^가-힣a-z]/g, '');
 const TOTAL_RX = /(?:^|[^가-힣])(?:총|합계|토탈)(?=\s|\d)|다\s*합쳐|전부\s*합|하루에|하루\s*동안|하루\s*종일|오늘\s*하루/;
+/* ---------- 덧붙인 말 → 특이사항 ----------
+   기록에 쓰인 낱말(숫자·기록 동사)이 끝난 뒤에 덧붙인 말은 그 기록의 특이사항으로. "특이사항"이라고 말하지 않아도 됨.
+   "똥쌌고 변이 좀 묽어" → "변이 좀 묽어" / "왼쪽 20 오른쪽 10 가슴 좀 아프네" → "가슴 좀 아프네"
+   뒷말이 기록 자체를 흔드는 말(먹은 것 같아·안 먹었어·먹일 거야·아니 100)이면 떼지 않음 → 지금처럼 되묻거나 기록하지 않음 */
+const KW_WORDS = '분유|젖병|수유|맘마|모유|직수|쭈쭈|찌찌|유축|이유식|유아식|미음|퓨레|간식|과자|기저귀|소변|오줌|쉬야|대변|응가|똥|설사|낮잠|밤잠|통잠|수면|목욕|샤워|체온|미열|고열|몸무게|체중|신장|왼쪽|오른쪽|양쪽|한쪽|좌우|투약';
+const VERB_FORMS = '먹[었였][가-힣]*|먹(?:임|음|고|여|이고)(?![가-힣])|마셨[가-힣]*|줬[가-힣]*|주었[가-힣]*|쌌[가-힣]*|쌈(?![가-힣])|싸고(?![가-힣])|눴[가-힣]*|봤[가-힣]*|갈았[가-힣]*|갈고(?![가-힣])|갈음(?![가-힣])|했[가-힣]*|함(?![가-힣])|하고(?![가-힣])|해서(?![가-힣])'
+  + '|잤[가-힣]*|자고(?![가-힣])|자서(?![가-힣])|깼[가-힣]*|깸(?![가-힣])|깨서(?![가-힣])|일어났[가-힣]*|일어나서|재웠[가-힣]*|재움(?![가-힣])|잠들었[가-힣]*|잠듦|씻겼[가-힣]*|씻었[가-힣]*|시켰[가-힣]*|시키고(?![가-힣])|발랐[가-힣]*|넣었[가-힣]*|쟀[가-힣]*'
+  + '|탔[가-힣]*|타서(?![가-힣])|남겼[가-힣]*|남김(?![가-힣])|남기고(?![가-힣])|물렸[가-힣]*|짰[가-힣]*|나왔[가-힣]*|비웠[가-힣]*|비움(?![가-힣])|해치웠[가-힣]*|뚝딱(?![가-힣])|흡입(?:했[가-힣]*|함)?(?![가-힣])|잠들고(?![가-힣])|자는\\s*중[가-힣]*';
+const NUM_TOK = '\\d+(?:\\.\\d+)?(?:\\s*(?:ml|mg|kg|cm|g(?![a-z])|분(?!유)|시간|도|번|개(?!월)|숟가락|숟갈|숟|스푼|그릇|입|모금|방울|알|포|병|통|팩|컵|정|조각))?(?:\\s*(?:씩|쯤|정도|가량|이나|만|밖에|째))?';
+const REC_WORDS = '원샷|완분|완밥|클리어|반만|절반|전부|둘\\s*다|각각|동안|부터|까지';
+const ATTACH_VERB = /^(?:을|를|도|만)?(?:했|쌌|하고|해서|함|하는데|한데|였|이었|이야|임|이에요|예요|입니다|봤|눴|갈았|시켰|시키고|쌈|싸고)/;
+const TAIL_STEM = /먹|마시|마셨|줬|쌌|싸(?=[고서요지])|눴|갈았|잤|잔다|자고|자는|자요|잠들|일어나|일어났|깼|재웠|재우|씻기|씻겼|발랐|넣었|쟀|탔|남겼|남기|물렸|짰|뱉|거부|맛있게|싹싹|비웠|비움|해치웠|뚝딱|흡입/;
+const TAIL_AUX = /^(?:있|계시|계셔|중(?=\s|이|인|임|$)|째)/;   // "먹고 있어", "자는 중"처럼 앞말에 붙는 말은 뒷말이 아님
+const WEAK_VERB = /^(?:했|함|하고|해서|봤|나왔)/;   // 어디에나 쓰는 동사. "트림은 안 했어"의 "했어"
+const WEAK_CUT = /(?:^|[^가-힣])(?:했[가-힣]*|함|하고|해서|봤[가-힣]*|나왔[가-힣]*)(?![가-힣])/g;
+const TAIL_BOUND = /^(?:것|거|걸|건|게|듯|줄|지|뻔|수|리|적|터|모양|편|셈|뿐)(?=\s|이|을|를|은|는|도|가|같|한|해|하|였|인|일|임|$)/;
+const TAIL_DROP = /^(?:맞아요?|맞지요?|맞죠|그치|그쵸|그렇지|그래요?|어|음|고마워요?|고맙습니다|감사(?:합니다|해요)?|부탁(?:해요?|합니다)?|알겠어요?|오케이|ㅇㅋ|ok|됐어요?|그만|끝|이상|수고(?:했어요?)?|응|네|예|ㅇㅇ|요|이요|입니다|이에요|예요|이야|야)$/;
+const TAIL_SOFT = /것\s*같[가-힣]*|거\s*같[가-힣]*|모르겠[가-힣]*|인가\s*봐|나\s*봐|듯(?:해|하|싶)[가-힣]*|아마도?|혹시|긴가민가|좀|조금|약간|많이|너무|엄청|진짜|되게|살짝|아주|완전|그냥|계속|잘(?=\s)|또(?=\s)/g;
+let _tokRx = null, _tokKey = '';
+function splitTail(s, foods) {
+  const key = foods.join('|');
+  if (key !== _tokKey) { _tokKey = key; const many = [...MEDS, ...foods.filter(x => x.length > 1)].map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+    // 1 숫자 · 2 종류 낱말(3)+붙은 말(4) · 5 (안 씀) · 6 기록 동사 · 7 그 밖의 기록 낱말
+    _tokRx = new RegExp(`(${NUM_TOK})|((${KW_WORDS}|쉬(?=(?:만|도|를|는)?\\s*(?:했|함|하고|해|쌌|싸))|${many})([가-힣]*))|()((?:^|[^가-힣])(?:${VERB_FORMS}))|(${REC_WORDS})`, 'g'); }
+  const KWS = new RegExp(`^(?:${KW_WORDS})+`);
+  let m, end = -1, clean = false, sEnd = -1, sClean = false; _tokRx.lastIndex = 0;   // sEnd: "했어" 같은 약한 동사를 뺀, 마지막 기록 낱말의 끝
+  while ((m = _tokRx.exec(s))) {
+    if (!m[0]) { _tokRx.lastIndex++; continue; }
+    end = m.index + m[0].length;
+    if (m[1] || m[7]) { const a = /^[가-힣]+/.exec(s.slice(end)); if (a) { end += a[0].length; _tokRx.lastIndex = end; } }   // "38.5도라서", "67센티였어": 숫자에 붙여 말한 건 같은 낱말
+    clean = !!(m[1] || m[6] || m[7]) || (!!m[2] && ATTACH_VERB.test((m[4] || '').replace(KWS, '')));   // 숫자·기록 동사로 끝나거나 "응가했어"처럼 종류 낱말에 동사가 붙음. "응가는 …"은 아직 이어지는 말
+    if (!(m[6] && WEAK_VERB.test(m[6].replace(/^[^가-힣]+/, '')))) { sEnd = end; sClean = clean; }
+  }
+  const pick = e => s.slice(e).replace(/^[\s,]+/, '').replace(/^(?:그리고는?|근데|그런데|그래서|하지만|인데|이고)\s+/, '').replace(/[\s,]+$/, '');
+  let cut = end, t = end >= 0 && clean ? pick(end) : '';
+  if (!t && sEnd >= 0 && sClean && sEnd < end) {   // "분유 120 먹었어 트림은 안 했어": 끝의 "했어"는 뒷말의 동사
+    const t2 = pick(sEnd);
+    if (t2.replace(WEAK_CUT, ' ').replace(/(?:^|\s)(?:안|못)(?=\s|$)/g, ' ').replace(TAIL_SOFT, ' ').replace(/[^가-힣]/g, '').length >= 2) { t = t2; cut = sEnd; }
+  }
+  if (end < 0 || !t) return { rec: s, tail: null };
+  if (TAIL_DROP.test(t)) return { rec: s.slice(0, cut).trim(), tail: null };
+  if (/\d/.test(t) || TAIL_AUX.test(t) || TAIL_STEM.test(t) || TAIL_BOUND.test(t) || Q_RX.test(t) || FUT_RX.test(t) || HORT_RX.test(t) || COND_RX.test(t) || DEL_RX.test(' ' + t) || FIX_RX.test(t) || /다시\s*말|잘못/.test(t)) return { rec: s, tail: null };
+  if (t.replace(TAIL_SOFT, ' ').replace(/[^가-힣]/g, '').length < 2) return { rec: s, tail: null };   // "많이", "잘 모르겠어"처럼 덧붙일 내용이 없는 말
+  return { rec: s.slice(0, cut).trim(), tail: t.replace(/\s*,\s*/g, ', ').replace(/\s+/g, ' ').replace(/([았었였했갔왔났됐썼])고$/, '$1어').replace(/시키고$/, '시킴').replace(/바르고$/, '바름').slice(0, 2000) };
+}
+
 /* ---------- 종류 찾기: [종류, 정규식] — 앞에 있을수록 먼저 봄 ---------- */
 const TEMPVAL = /(^|[^\d.])((?:3[4-9]|4[0-3])(?:\.\d+)?)\s*도/;
-const PEE = '소변(?!\\s*검사)|오줌|쉬야|쉬(?=\\s|를|도|만|랑|했|함|해|쌌|싸|하고|하구|$|는\\s*(?:했|쌌|하고|싸고|안|못))|소피';
+const TEMPBARE = /^[\s,]*(?:(?:방금|지금|막|금방)\s+)?((?:3[5-9]|4[01])\.\d)[\s,]*(?:이?야|이?에요|예요|입니다|임|이?래요?|나왔[가-힣]*|이?네요?|쟀[가-힣]*)?[\s,.]*$/;   // 소수점까지 말한 숫자 하나뿐이면 체온
+const PEE = '소변(?!\\s*검사)|지렸|지림|오줌|쉬야|쉬(?=\\s|를|도|만|랑|했|함|해|쌌|싸|하고|하구|$|는\\s*(?:했|쌌|하고|싸고|안|못))|소피';
 const POO = '대변(?!\\s*검사)|응가|똥(?!강아지|배|꼬|개|파리|손|싸개|고집|폼|차|값)|설사|묽은\\s*변|된\\s*변|황금변|녹변|혈변|배변|(?:^|[^가-힣])변(?=을|\\s*봤|\\s*보|\\s*쌌|\\s*눴)';
 const KIND_RX = [
   ['growth', /몸무게|체중(?!계)|(?:^|\s)키(?:는|가|도)?\s*\d|신장\s*\d|\d+(?:\.\d+)?\s*(?:kg|cm)|머리\s*둘레|두위/],
-  ['temp', new RegExp(`체온(?!계)|미열|고열|열나|(?:^|[^해가-힣])열(?=이|은|도|\\s*\\d|\\s*나|\\s*났|\\s*재|\\s*쟀)|${TEMPVAL.source}`)],
+  ['temp', new RegExp(`체온(?!계)|체온계(?=[^,]*\\d)|(?:이마|귀|겨드랑이)[^,\\d]{0,6}(?=3[4-9]|4[0-3])|미열|고열|열나|(?:^|[^해가-힣])열(?=이|은|도|\\s*\\d|\\s*나|\\s*났|\\s*재|\\s*쟀)|${TEMPVAL.source}|${TEMPBARE.source}`)],
   ['med', new RegExp(`${MEDS.join('|')}|투약|(?:^|[^가-힣])약(?=\\s|을|를|도|은|이|만|$)`)],
   ['diaper', new RegExp(`기저귀(?!\\s*(?:가방|갈이대|발진|함|쓰레기통|사이즈|크림|파우치|케이크|값))|${PEE}|${POO}`)],
   ['pump', /유축(?!기|팩|깔때기)/],
   ['formula', /분유(?!\s*(?:포트|통|값|케이스|제조기|쉐이커|광고))/],
-  ['solid', /이유식|유아식|미음|퓨레|간식|떡뻥|과자|반찬|(?:아침|점심|저녁)밥|(?:^|[^가-힣])죽(?=\s|을|도|이|$)|밥\s*(?:을\s*)?(?:먹|줬)/],
+  ['solid', /이유식|유아식|미음|퓨레|간식|떡뻥|과자|반찬|핑거\s*푸드|(?:아침|점심|저녁)밥|(?:^|[^가-힣])(?:아침|점심|저녁)(?:을|은|도)?\s*(?:먹|줬)|(?:^|[^가-힣])죽(?=\s|을|도|이|$)|밥\s*(?:을\s*)?(?:먹|줬)/],
   ['breast', /모유(?!\s*(?:저장|팩))|직수|젖(?=\s|을|이\s|도|만|먹|물|$)|쭈쭈|찌찌|왼쪽|오른쪽|양쪽|한쪽|좌우/],
   ['feed', /수유(?!등|쿠션|복|실|텀|브라|패드|시트|의자|\s*(?:간격|텀))|맘마|젖병(?!\s*(?:소독|세척|솔|꼭지|건조))/],
   ['sleep', /낮잠|밤잠|통잠|잠(?!깐|시|자리|옷|바|투정|꼬대|버릇|결|귀)|잤|재웠|재움|재우|수면(?!\s*교육)|취침|기상(?!청|예보|캐스터)|깼|깸|깨웠|깨어났|일어났|일어남|일어나서|일어나자마자|깨어나서|깨자마자|잔다|꿈나라|눈\s*떴|(?:^|[^가-힣])깨서|(?:^|[^가-힣])(?:자고|자서|자요|자네|자는|자다가|잘\s*자)|(?:지금|이제|막|방금|아직|벌써|코)\s*자(?=\s|$)/],
   ['bath', /목욕(?!물|탕|통|용품|의자|가운|타월|장난감)|씻겼|씻었|씻김|씻기|샤워/],
 ];
-const ONE_CHAR_FOOD = x => new RegExp(`(?:^|[^가-힣])${x}(?=\\s|을|를|도|이|가|은|는|랑|하고|과|와|만|$)`);
+const BELLY = '(?!\\s*(?:가|는|도|를)?\\s*(?:터지|터질|부르|불러|불렀|부른|고프|고파|고팠|고픈|아프|아파|아팠|아픈|빵빵|볼록|땡땡|나왔|탈|앓|마사지|문질|만져|쓸어))';   // 과일 배가 아니라 몸의 배
+const ONE_CHAR_FOOD = x => new RegExp(`(?:^|[^가-힣])${x}${x === '배' ? BELLY : ''}(?=\\s|을|를|도|이|가|은|는|랑|하고|과|와|만|$)`);
 const hasFood = (s, x) => x.length === 1 ? ONE_CHAR_FOOD(x).test(s) : s.includes(x);
 const EATV = /먹|줬|주었|마셨|마시/;
 
@@ -340,6 +396,7 @@ function findKinds(s, foods) {
   const has = k => hits.some(h => h.k === k), drop = k => { const i = hits.findIndex(h => h.k === k); if (i >= 0) hits.splice(i, 1); };
   const feedish = () => has('formula') || has('pump') || has('breast') || has('solid') || has('feed');
   if (!has('solid') && (EATV.test(s) || /\d\s*(?:g|숟|스푼|그릇|개|입)/.test(s))) { const f = foods.find(x => hasFood(s, x)); if (f && !has('formula') && !has('pump') && !has('med')) hits.push({ k: 'solid', i: Math.max(0, s.indexOf(f)), m: f }); }
+  if (has('breast') && !has('pump') && /짰|짜냈|짜놨|짜\s*뒀|짜\s*놨/.test(s)) { const b0 = hits.find(h => h.k === 'breast'); b0.k = 'pump'; }   // "모유 100 짰어"
   if (has('pump')) drop('breast');
   if (has('pump') || has('formula') || has('breast')) drop('feed');
   if (/(?:컵|그릇|접시|유리|병|젖병|안경)(?:을|를)?\s*깼/.test(s) && !/잠|잤|자다/.test(s)) drop('sleep');
@@ -347,14 +404,14 @@ function findKinds(s, foods) {
   const t = hits.find(h => h.k === 'temp');   // "분유 40도 먹었어"의 40도는 체온이 아닐 수 있음 → 체온 낱말 없이 먹는 말이 바로 뒤따르면 체온으로 보지 않음(그쪽에서 되물음)
   if (t && !/체온|미열|고열|열/.test(t.m) && (feedish() || has('bath'))) drop('temp');
   const br = hits.find(h => h.k === 'breast');   // "왼쪽 다리", "오른쪽으로 누워"는 수유가 아님 → 먹이는 말이나 '왼쪽 10분' 꼴일 때만
-  if (br && /쪽|좌우/.test(br.m) && !/모유|직수|젖(?=\s|을|이\s|도|만|먹|물|$)|쭈쭈|찌찌|수유/.test(s) && !/먹|물렸|물리|물림|빨았|빨렸|빨아/.test(s) && !/(?:왼쪽|오른쪽|양쪽|한쪽|좌우)\s*(?:만|은|는|으로|에서|부터|다|모두|각각|각|합쳐서?|합해서?|총|토탈|다\s*해서)?\s*\d+\s*(?:분(?!유)|$|\s)/.test(s)) drop('breast');
+  if (br && /쪽|좌우/.test(br.m) && !/모유|직수|젖(?=\s|을|이\s|도|만|먹|물|$)|쭈쭈|찌찌|수유/.test(s) && !/먹|물렸|물리|물림|빨았|빨렸|빨아/.test(s) && !/(?:왼쪽|오른쪽|양쪽|한쪽|좌우)(?:\s*(?:젖|가슴))?\s*(?:만|은|는|으로|에서|부터|다|모두|각각|각|합쳐서?|합해서?|총|토탈|다\s*해서)?\s*\d+\s*(?:분(?!유)|$|\s)/.test(s)) drop('breast');
   const b = hits.find(h => h.k === 'bath');   // "엉덩이 씻겼어", "손 씻었어"는 목욕이 아님
   if (b && /씻/.test(b.m) && /엉덩이|똥꼬|손|얼굴|입|발|코|물로|닦/.test(s)) drop('bath');
   const seen = new Set();   // 같은 자리에서 두 종류로 읽히면 먼저 본 것만
   return hits.filter(h => !seen.has(h.i) && seen.add(h.i)).sort((a, b) => a.i - b.i);
 }
 
-const DIAPER_MEMO = [[/설사/, '설사'], [/묽은|묽게|물\s*같/, '묽은 변'], [/된\s*변|된똥|딱딱|단단/, '된 변'], [/토끼\s*똥/, '토끼똥'], [/녹변|녹색|초록/, '녹변'], [/황금변|황금|노란/, '황금변'], [/혈변|피가|피\s*섞|피\s*묻/, '혈변'], [/점액|끈적/, '점액'],
+const DIAPER_MEMO = [[/설사/, '설사'], [/묽|물\s*같/, '묽은 변'], [/검은|까만|검정/, '검은 변'], [/거품/, '거품'], [/냄새/, '냄새'], [/된\s*변|된똥|딱딱|단단/, '된 변'], [/토끼\s*똥/, '토끼똥'], [/녹변|녹색|초록/, '녹변'], [/황금변|황금|노란/, '황금변'], [/혈변|피가|피\s*섞|피\s*묻/, '혈변'], [/점액|끈적/, '점액'],
   [/많이|한가득|왕창|폭탄|대박|엄청/, '많이'], [/조금|찔끔|살짝/, '조금'], [/샜|새서|넘쳤|넘쳐/, '샘']];
 
 function parseOne(kind, s, T, C) {
@@ -404,9 +461,9 @@ function parseOne(kind, s, T, C) {
   }
   if (kind === 'temp') {
     if (/(?:^|[^가-힣])(?:안|못)\s*쟀|재지\s*(?:않|못)/.test(s)) return fail(F.neg);
-    const m = s.match(TEMPVAL), m2 = s.match(/(?:체온|열|미열|고열)[^\d,]{0,8}(\d{2,3}(?:\.\d+)?)/);
+    const m = s.match(TEMPVAL) || (TEMPBARE.test(s) ? [0, 0, s.match(TEMPBARE)[1]] : null), m2 = s.match(/(?:체온계?|열|미열|고열|이마|귀|겨드랑이)[^\d,]{0,8}(\d{2,3}(?:\.\d+)?)/);
     // 체온·열이라는 말 없이 숫자만 있으면, 다른 이야기(목욕물 38도, 방 온도)가 섞이지 않았을 때만 체온으로 봄
-    if (!/체온|열/.test(s) && s.replace(TEMPVAL, ' ').replace(/[^가-힣]/g, '').replace(/나왔어요?|나왔다|나와요?|이에요|예요|이야|였어요?|쟀어요?|쟀더니|재니까?|재보니|재봤더니|정도|쯤|까지|올랐어요?|올라갔어요?|내렸어요?|떨어졌어요?|됐어요?|이네요?|네요?|더라|래요?|입니다|야|도/g, '').length >= 2) return fail(F.temp);
+    if (!/체온|열|이마|귀|겨드랑이/.test(s) && !TEMPBARE.test(s) && s.replace(TEMPVAL, ' ').replace(/[^가-힣]/g, '').replace(/나왔어요?|나왔다|나와요?|이에요|예요|이야|였어요?|쟀어요?|쟀더니|재니까?|재보니|재봤더니|정도|쯤|까지|올랐어요?|올라갔어요?|내렸어요?|떨어졌어요?|됐어요?|이네요?|네요?|더라|래요?|입니다|야|도/g, '').length >= 2) return fail(F.temp);
     let v = m ? +m[2] : m2 ? +m2[1] : NaN;
     if (!m && m2 && /^\d{3}$/.test(m2[1]) && v >= 340 && v <= 430) v = v / 10;   // "체온 375" → 37.5
     if (Number.isNaN(v)) return fail(F.tempNum);
@@ -419,9 +476,10 @@ function parseOne(kind, s, T, C) {
     for (const [type, src] of [['pee', PEE], ['poo', POO]]) { const rx = new RegExp(src, 'g'); while ((m = rx.exec(s))) keys.push({ type, i: m.index, e: m.index + m[0].length }); }
     keys.sort((a, b) => a.i - b.i);
     const NEGD = /(?:^|[^가-힣])(?:안|못)\s*(?:했|쌌|싸|봤|보|눴|누|함|해|하|갈)|없|않|(?:^|[^가-힣])아니|아직(?!도\s*(?:하|싸))/;
-    keys.forEach((k, j) => { k.neg = NEGD.test(s.slice(k.e, keys[j + 1] ? keys[j + 1].i : undefined)); });
+    keys.forEach((k, j) => { const seg = s.slice(k.e, keys[j + 1] ? keys[j + 1].i : undefined);
+      k.neg = NEGD.test(seg) && !/^(?:를|을|도|가)?\s*(?:많이\s*)?(?:했|쌌|봤|눴|함|하고|해서|싸고|쌈)/.test(seg); });   // "응가했고 아직 기저귀는 안 갈았어": 응가는 한 것
     const yes = t => keys.some(k => k.type === t && !k.neg), bothW = /둘\s*다|두\s*개\s*다|전부\s*다/.test(s);
-    if (!keys.length && !bothW && !/갈|간(?=\s|지)|교체|바꿨|바꿔|체인지/.test(s) && s.replace(/기저귀|[^가-힣]/g, '').replace(/[을를은는이가도요]/g, '').length >= 2) return fail(F.what);
+    if (!keys.length && !bothW && !/갈|간(?=\s|지)|교체|바꿨|바꿔|체인지|젖었|젖어|축축|묵직|빵빵|불었/.test(s) && s.replace(/기저귀|[^가-힣]/g, '').replace(/[을를은는이가도요]/g, '').length >= 2) return fail(F.what);
     if (keys.length ? !keys.some(k => !k.neg) : NEGD.test(s)) return fail(F.neg);
     if (/(?:^|[^\d])(?:[2-9]|\d{2,})\s*(?:번(?!째)|개|장|회)/.test(s) || twoTimes) return fail(F.one);
     const dia = bothW || (yes('pee') && yes('poo')) ? 'both' : yes('poo') ? 'poo' : 'pee';
@@ -440,7 +498,7 @@ function parseOne(kind, s, T, C) {
     const sideW = /왼쪽|오른쪽|양쪽|한쪽|좌우/.test(s), hasMin = /\d+\s*(?:분(?!유)|시간)/.test(s), mlm = /\d\s*ml/.test(s);
     if (!sideW && !hasMin) {
       const nums = amounts(s);
-      if (mlm || nums.some(x => x.n > 60)) kind = 'pumped';
+      if (mlm || nums.some(x => x.n > 60) || (nums.length && /젖병|짜\s*놓은|짜놓은|짜\s*둔|냉동|해동|데운|데워/.test(s))) kind = 'pumped';
       else if (nums.length) return fail(F.breastUnit);
     } else if (mlm) return fail(F.breastUnit);
   }
@@ -516,16 +574,17 @@ function parseOne(kind, s, T, C) {
   let am = eaten(d.rest);
   if (kind === 'pump') { const sd = [...d.rest.matchAll(/(왼쪽|오른쪽)\s*(?:에서|은|는|이)?\s*(\d+(?:\.\d+)?)(?:\s*ml)?/g)];   // "유축 왼쪽 60 오른쪽 80" → 140
     if (sd.length === 2 && sd[0][1] !== sd[1][1] && amounts(d.rest).length === 2) am = { n: +sd[0][2] + +sd[1][2], unit: '', calc: `${sd[0][1]} ${sd[0][2]} + ${sd[1][1]} ${sd[1][2]}` }; }
+  if (am.ask === F.actual && kind === 'solid' && !amounts(d.rest).length) am = { n: null, unit: '', part: /반/.test(d.rest) ? '반쯤 먹음' : '남김' };   // 이유식은 양을 안 적어도 되니 되묻지 않고 메모로
   if (am.ask) return fail(am.ask);
   const hasEat = amounts(d.rest).some(x => ['eat', 'add', 'left'].includes(x.role));
   const vomit = /토했|토함|토를|게웠|게워|분수토/.test(s) ? '토함' : null;
   if (kind === 'solid') {
     if (/(?:^|[^가-힣])(?:안|못)\s*(?:줬|먹였|해\s*줬|만들)|건너뛰|스킵|패스|굶/.test(s)) return fail(F.neg);
     const fs = [...new Set(C.foods.filter(x => hasFood(s, x)))].filter((x, _, a) => !a.some(o => o !== x && o.includes(x)));
-    const react = /(?:^|[^가-힣])(?:안|못)\s*먹|거부|뱉|먹지\s*(?:않|못)|입도\s*안/.test(s) && !hasEat ? 'no' : /잘\s*먹|다\s*먹|완밥|싹싹|맛있게|클리어|좋아/.test(s) ? 'like' : /조금|반만|남겼|남김|보통|그럭저럭|몇\s*입/.test(s) ? 'ok' : '';
+    const react = /(?:^|[^가-힣])(?:안|못)\s*먹|거부|뱉|먹지\s*(?:않|못)|입도\s*안/.test(s) && !hasEat ? 'no' : /잘\s*먹|다\s*먹|완밥|싹싹|맛있게|클리어|좋아/.test(s) ? 'like' : /조금|반만|절반|반\s*(?:정도|쯤)?\s*먹|남겼|남김|보통|그럭저럭|몇\s*입/.test(s) ? 'ok' : '';
     if (am.n != null && am.n > 1000) return fail(F.amountCheck);
     const unit = am.unit || C.solidUnit || 'ml', cnt = s.match(/(\d+(?:\.\d+)?|반)\s*(숟가락|숟갈|숟|스푼|그릇|개|입|컵|모금|통|팩|병|봉지|봉)/);
-    const memo = [cnt ? `${cnt[1]}${cnt[1] === '반' ? ' ' : ''}${cnt[2] === '숟' || cnt[2] === '숟갈' ? '숟가락' : cnt[2]}` : '', vomit || ''].filter(Boolean).join(', ') || null;
+    const memo = [cnt ? `${cnt[1]}${cnt[1] === '반' ? ' ' : ''}${cnt[2] === '숟' || cnt[2] === '숟갈' ? '숟가락' : cnt[2]}` : '', am.part || '', vomit || ''].filter(Boolean).join(', ') || null;
     const n = am.n != null ? Math.round(am.n) : null;
     return mk({ ...span(d.dur), foods: fs, unit, react, ml: n, memo },
       `이유식${fs.length ? ' ' + fs.join(', ') : ''}${n != null ? ` ${n}${unit}` : ''}${memo && cnt ? ` ${memo.split(',')[0]}` : ''}${am.calc ? ` (${am.calc})` : ''}${react ? { like: ' · 잘 먹음', ok: ' · 보통', no: ' · 안 먹음' }[react] : ''}`);
@@ -542,24 +601,38 @@ function parseOne(kind, s, T, C) {
 }
 
 /* ---------- 문장 전체 ---------- */
-const Q_RX = /얼마나|얼만큼|얼마(?=\s|를|나|큼|$)|몇(?=\s|시|번|분|개|도|ml|kg|cm|$)|언제|뭐(?=\s|를|야|지|$)|뭘|무슨|어떻게|어땠|왜(?=\s)|누가|어디|(?:었|였|했|갔|왔|쌌|잤|깼|줬)(?:나요|니|냐|을까|는지|던가|습니까|나(?=\s|$))|알려\s*줘|보여\s*줘|말해\s*줘|인가요|일까|(?:돼|되)나요|할까|해도\s*(?:돼|되)/;
+const Q_RX = /얼마나|얼만큼|얼마(?=\s|를|나|큼|$)|몇(?=\s|시|번|분|개|도|ml|kg|cm|$)|언제|뭐(?=\s|를|야|지|$)|뭘|무슨|어떻게|어땠|왜(?=\s)|누가|어디|(?:았|었|였|했|갔|왔|쌌|잤|깼|줬|봤|눴)(?:나요|니|냐|을까|는지|던가|습니까|나(?=\s|$))|알려\s*줘|보여\s*줘|말해\s*줘|인가요|일까|(?:돼|되)나요|할까|해도\s*(?:돼|되)/;
 const UNSURE_RX = /것\s*같|거\s*같|모르겠|인가\s*봐|나\s*봐|(?:ㄴ|은|는|인)\s*듯|듯\s*(?:해|하|싶)|아마(?=\s)|혹시|긴가민가/;
 const DEL_RX = /(?:^|\s)(?:취소|삭제|지워|지우|되돌려|없애|빼\s*줘)/;
 const FIX_RX = /(?:^|[^가-힣])아니(?:야|다|고|요|라)?(?=\s|,|$)|아니라(?=\s)|말고(?=\s)|가\s*아니|잘못\s*말/;
-const FUT_RX = /(?:먹일|먹을|줄|할|재울|잘|갈|씻길|씻을|잴|넣을|바를|맞을|갈아\s*줄|해\s*줄)\s*(?:거(?:야|예|에|임|다|고|니|라)|게|께|건데|예정|시간|차례|까|래|려고)|[가-힣]야\s*(?:해(?!\s*줘)|돼|되(?=\s|$|는|지)|지(?=\s|$)|겠|함(?=\s|$)|한다|할\s)|려고(?:\s|요|$)|예정|이따|나중에|조금\s*있다|좀\s*있다|(?:할|줄|먹일|재울|갈)게|(?:하|먹이|재우)기로/;
+const FUT_RX = /[가-힣]기\s*전(?:에|이야|인데|임|이에요)?(?=\s|$)|(?:먹일|먹을|줄|할|재울|잘|갈|씻길|씻을|잴|넣을|바를|맞을|갈아\s*줄|해\s*줄)\s*(?:거(?:야|예|에|임|다|고|니|라)|게|께|건데|예정|시간|차례|까|래|려고)|[가-힣]야\s*(?:해(?!\s*줘)|돼|되(?=\s|$|는|지)|지(?=\s|$)|겠|함(?=\s|$)|한다|할\s)|려고(?:\s|요|$)|예정|이따|나중에|조금\s*있다|좀\s*있다|(?:할|줄|먹일|재울|갈)게|(?:하|먹이|재우)기로/;
 const SELF_RX = /^(?:나|나는|나도|난|내가|저는|저도|전|제가)\s/, CAUS_RX = /먹였|먹임|먹이|줬|재웠|재움|씻겼|시켰|갈았|갈아|물렸|쟀|발랐|넣었/;
 const OTHERS_RX = /(?:^|[^가-힣])(?:아빠|엄마|내|남편|와이프|아내|나|할머니|할아버지)\s*(?:키|몸무게|체중)/;
 const HABIT_RX = /(?:^|[^가-힣])(?:평소|원래|항상|매일|맨날|요즘)(?:에는|에|는|엔)?(?=\s)|[가-힣\d]마다(?=\s|$)|간격|(?:^|\s)텀(?=\s|이|으로|은|$)/;
 const COND_RX = /(?:먹으|마시|자|하|주|싸|먹이|재우|씻기)면(?=\s|$)/;
 const HORT_RX = /(?:^|[^가-힣])(?:먹|하|자|가|갈|씻|재우|먹이|주)자(?=\s|,|$)/;
 // 산 것·만든 것·떨어진 것 이야기는 기록이 아님 (먹였다·쌌다 같은 말이나 양이 같이 있으면 기록)
+const WANT_SRC = '달라고|달래서|달라는|달라며|(?:먹|하|자|씻|갈)기\\s*싫[가-힣]*|(?:먹|자|하)고\\s*싶[가-힣]*|안\\s*먹으려[가-힣]*|먹으려고?\\s*하지[가-힣]*';
+const WANT_RX = new RegExp(WANT_SRC), WANT_ALL = new RegExp(WANT_SRC, 'g'), DONE_RX = /먹었|먹였|먹임|마셨|줬|주었|쌌|눴|봤|갈았|잤|재웠|씻겼|했|발랐|넣었|쟀|물렸|짰/;
 const STOP_RX = /샀|사\s*왔|사왔|사\s*놨|주문|구매|결제|배송|도착했|떨어졌|다\s*썼|소독|세척|씻어\s*놨|받아\s*왔|받았|타\s*왔|처방|만들었|만들어|끓였|데웠|녹였|얼렸|해동|보관|쏟았|엎질|흘렸|챙겼|골랐|검색|알아봤|추천|광고|리뷰|후기|필요|사야/;
 const EVT_RX = /먹(?:었|였|임|음)|마셨|줬(?!는데)|쌌|쌈|갈았|갈아\s*줬|눴|잤|깼|발랐|넣었|쟀|재웠|물렸|씻겼|목욕|응가했|쉬했/;
+const MARK = '(?:특이\\s*사항|(?:^|[\\s,])(?:특이점|참고\\s*사항|비고)(?=\\s|은|는|:|：|,|$)|(?:^|[\\s,])메모(?=는\\s|로\\s|로는\\s|\\s*[:：]))', NOTE_CMD = '(?:적어|써|남겨|기록해|넣어|추가해|입력해|메모해)\\s*(?:줘요?|주세요|놔|둬|줄래요?)?';
 const TIME_TAIL = new RegExp(`(?:(?:그저께|그제|엊그제|어젯밤|어제|어저께|오늘|${MER}|아까|방금|지금|조금\\s*전에?|좀\\s*전에?|\\d+\\s*시간(?:\\s*\\d+\\s*분|\\s*반)?\\s*(?:쯤|정도)?\\s*전(?:에|쯤)?|\\d+\\s*분\\s*(?:쯤|정도)?\\s*전(?:에|쯤)?|\\d{1,2}\\s*시(?!간)(?:\\s*\\d{1,2}\\s*분|\\s*반)?(?:쯤|경)?(?:에)?|\\d{1,2}:\\d{2}(?:에)?)\\s*)+$`);
 const WAKE_RX = /깼|깸|깨웠|깨어났|일어났|일어남|일어나서|일어나자마자|(?:^|[^가-힣])깨서|깨어나서|깨자마자|기상(?!청|예보|캐스터)|눈\s*떴/;
 const MERGE = ['growth', 'breast', 'diaper', 'sleep', 'formula', 'pumped', 'pump', 'solid'];
 
-// 말한 문장 → { items: [기록거리], fails: [이유], babyId, text, noteOffer(메모로 남길 수 있는 글) }
+// 숫자를 고쳐 말함: "분유 120 먹었어 아니 100", "체온 37.5도 아니 38.5도", "120 말고 100" → 뒤에 말한 숫자로.
+// 단위가 같거나 뒤에 단위를 붙이지 않았을 때만. 그 밖의 고쳐 말하기("아니 이유식 80", "아니 4시")는 지금처럼 되묻거나 2단계로
+const U_FIX = '(?:ml|mg|kg|cm|g(?![a-z])|분(?!유)|시간|도|시)';
+const FIXNUM_RX = new RegExp(`^(.*?)(\\d+(?:\\.\\d+)?)(\\s*${U_FIX})?([^\\d]*?)[\\s,]+(?:아니(?:야|다|고|요|라)?|말고)[\\s,]+(\\d+(?:\\.\\d+)?)(\\s*${U_FIX})?\\s*(?:이?야|이?에요|예요|입니다|(?:먹었|먹였|마셨|줬)[가-힣]*|였어요?|이었어요?)?\\s*$`);
+function fixNumber(s) {
+  if ((s.match(/아니|말고/g) || []).length !== 1) return s;
+  const m = s.match(FIXNUM_RX); if (!m) return s;
+  const u1 = (m[3] || '').trim(), u2 = (m[6] || '').trim();
+  if (u2 && u2 !== u1) return s;
+  return `${m[1]}${m[5]}${m[3] || ''}${m[4].replace(/^(?:이|가|은|는)$/, '')}`.replace(/\s+/g, ' ').trim();
+}
+// 말한 문장 → { items: [기록거리], fails: [이유], babyId, text, noteOffer(메모로 남길 수 있는 글), skipped(빼고 기록한 부분의 이유) }
 export function parseVoice(text, opts = {}) {
   const now = opts.now ?? Date.now(), raw = String(text || '').trim();
   const foods = [...new Set([...(opts.foods || []), ...FOODS0].map(x => String(x).toLowerCase()))].sort((a, b) => b.length - a.length);
@@ -573,12 +646,32 @@ export function parseVoice(text, opts = {}) {
   allNames.sort((x, y) => y.n.length - x.n.length);
   const SUF = '(?:아|야|이는|이가|이도|이한테|이에게|이랑|이|는|가|도|한테|에게|랑|하고|와|과|,)?';
   // "서준이 메모 …"처럼 메모 앞에 붙은 이름만 먼저 뗌
-  for (const { id, n } of allNames) { const m = body.match(new RegExp(`^\\s*(?:우리\\s*)?${esc(n)}${SUF}\\s+(?=메모|일기)`)); if (m && !out.babyId) { out.babyId = id; body = body.slice(m[0].length); } }
+  for (const { id, n } of allNames) { const m = body.match(new RegExp(`^\\s*(?:우리\\s*)?${esc(n)}${SUF}\\s+(?=메모|일기|${MARK})`)); if (m && !out.babyId) { out.babyId = id; body = body.slice(m[0].length); } }
   // 메모·일기: "메모 …", "… 라고 메모해 줘"
   let note = body.match(/^\s*(?:메모|일기)(?:해\s*줘|해줘|해|로|는|장에?)?(?:\s*[:：,]\s*|\s+)([\s\S]+)$/);
   if (!note) { note = body.match(/^([\s\S]+?)\s*(?:메모|일기)(?:로|에|장에)?\s*(?:해\s*줘|해줘|해\s*주세요|남겨\s*줘|적어\s*줘|써\s*줘|저장해\s*줘|기록해\s*줘|해|남겨)[\s.!]*$/);
     if (note) note[1] = note[1].replace(/\s*이?라고$/, '').replace(/([다요야어음함])고$/, '$1'); }
   if (note && note[1].trim()) { out.items.push({ type: 'log', kind: 'note', icon: ICON.note, start: now, end: null, memo: note[1].trim().slice(0, 2000), label: '메모·일기', when: '지금' }); return out; }
+  // 특이사항: "분유 120 먹었어, 특이사항 조금 토했어" → 그 기록의 특이사항 칸. "…라고 특이사항에 적어 줘"도 됨. 붙일 기록이 없으면 메모·일기로
+  let extra = null;
+  const mk = body.match(new RegExp(`^([\\s\\S]*?)${MARK}\\s*(?:으로는?|로는?|에는?|은|는|엔|란에|칸에)?\\s*[:：,]?\\s*([\\s\\S]*)$`));
+  if (mk) {
+    const unq = x => x.replace(/\s*이?라고\s*$/, '').replace(/([다요야어음함])고\s*$/, '$1').trim();
+    let pre = mk[1], post = unq(mk[2].replace(new RegExp(`^\\s*${NOTE_CMD}\\s*[,.:：]?\\s*`), '').replace(new RegExp(`\\s*${NOTE_CMD}[\\s.!]*$`), '').replace(/[\s.!]+$/, ''));
+    if (!post) {   // "… 조금 토했다고 특이사항에 적어 줘": 특이사항 글이 앞에 있음 → 마지막 문장을 특이사항으로
+      const p2 = unq(pre); let cut = -1; const rx = /[어아여요다음함죠네지]\s+(?=\S)/g; let m; while ((m = rx.exec(p2))) cut = m.index + 1;
+      if (cut < 0 && findKinds(normalize(p2), foods).length) return stop(F.noteWhere);
+      post = (cut < 0 ? p2 : p2.slice(cut)).trim(); pre = cut < 0 ? '' : p2.slice(0, cut);
+    }
+    if (/^(?:딱히\s*|별\s*다른\s*|별거\s*|별로\s*)?(?:없어요?|없음|없다|없습니다)$/.test(post)) post = '';   // "특이사항 없음"은 남길 게 없음
+    else if (!post) return stop(F.noteWhat);
+    extra = post.slice(0, 2000) || null; body = pre.replace(/[\s,.]+$/, '').replace(/\s*(?:그리고|이랑|하고)\s*$/, '');
+    if (!body.trim() || allNames.some(x => new RegExp(`^\\s*(?:우리\\s*)?${esc(x.n)}${SUF}\\s*$`).test(body))) {
+      for (const { id, n } of allNames) if (!out.babyId && new RegExp(`^\\s*(?:우리\\s*)?${esc(n)}${SUF}\\s*$`).test(body)) out.babyId = id;
+      if (!extra) return stop(F.what);
+      out.items.push({ type: 'log', kind: 'note', icon: ICON.note, start: now, end: null, memo: extra, label: '메모·일기', when: '지금' }); return out;
+    }
+  }
   const seen = new Set(out.babyId ? [out.babyId] : []);
   for (const { id, n } of allNames) {
     const rx = new RegExp(`(^|[^가-힣])(?:우리\\s*)?${esc(n)}${SUF}(?=\\s|,|$)\\s*,?\\s*`), m = body.match(rx);
@@ -588,18 +681,13 @@ export function parseVoice(text, opts = {}) {
   if (seen.size === 1) out.babyId = [...seen][0];
   if ((opts.babies || []).length > 1 && !out.babyId && /(?:^|[^가-힣])(?:첫째|둘째|셋째|막내|큰\s*애|작은\s*애|쌍둥이|둘\s*다\s*(?=분유|모유|수유))/.test(body)) return stop(F.babyName);
   body = body.replace(/^\s*(?:우리\s*)?(?:아기|애기|아가|애|얘)(?:가|는|도)?(?=\s|,)\s*,?\s*/, '').replace(/^\s*(?:엄마|아빠|외?할머니|외?할아버지|친할머니|친할아버지|이모님?|고모|삼촌|선생님)(?:가|이|께서)\s+/, '');
-  let s = normalize(body);
+  let s = fixNumber(normalize(body));
   if (!s) return stop(F.what);
   s = s.replace(/(?:^|\s)(?:기록|저장|입력|추가|등록)\s*(?:해\s*줘요?|해\s*주세요|해줘|해|좀)?\s*$/, ' ').replace(/^\s*(?:기록|저장|입력|추가)\s*(?:해\s*줘|해줘|해)\s+/, ' ').replace(/\s+(?:해\s*줘|해\s*주세요|해줘)\s*$/, ' ').trim();
   if (!s) return stop(F.what);
-  if (DEL_RX.test(s)) return stop(F.del);
-  if (Q_RX.test(s)) return stop(F.question);
-  if (UNSURE_RX.test(s)) return stop(F.unsure);
-  if (FIX_RX.test(s)) return stop(F.fix);
-  if ((SELF_RX.test(s) && !CAUS_RX.test(s)) || OTHERS_RX.test(s)) { out.noteOffer = raw.slice(0, 2000); return stop(F.what); }
-  if (HABIT_RX.test(s)) return stop(F.habit);
-  if (COND_RX.test(s)) return stop(F.unsure);
-  if (HORT_RX.test(s)) return stop(F.future);
+  // 기록하면 안 되는 말인지 (지우기·질문·확실하지 않음·고쳐 말함·평소 이야기·조건·권유). 덧붙인 말(특이사항)은 빼고 기록 부분만 봄
+  const guard = g => DEL_RX.test(g) ? F.del : Q_RX.test(g) ? F.question : UNSURE_RX.test(g) ? F.unsure : FIX_RX.test(g) ? F.fix : HABIT_RX.test(g) ? F.habit : COND_RX.test(g) ? F.unsure : HORT_RX.test(g) ? F.future : null;
+  if ((SELF_RX.test(s) && !CAUS_RX.test(s)) || OTHERS_RX.test(s)) { const g0 = guard(s); if (g0) return stop(g0); out.noteOffer = raw.slice(0, 2000); return stop(F.what); }
   s = s.replace(/자고\s+(일어났|일어남|깼|깸|있)/g, '자고$1').replace(/자다가\s+(깼|일어났)/g, '자다가$1');
   const C = { now, foods, bottle: opts.bottle || null, bottleMixed: !!opts.bottleMixed, feed: opts.feed || null, solidUnit: opts.solidUnit || 'ml', sleeping: opts.sleeping };   // sleeping: 수면 타이머가 켜져 있는지 (모르면 undefined)
   // 문장 나누기: "…먹고 …했어", "…, …", "그리고", "…이랑 …"
@@ -616,11 +704,13 @@ export function parseVoice(text, opts = {}) {
       if (g.kind === 'bath' && last && last.kind === 'diaper' && !/목욕|샤워/.test(g.text)) last.text += ' ' + g.text; else parts.push(g); }
   }
   parts.forEach(p => { if (p.kind == null && /먹|마셨|줬|주었/.test(p.text)) p.kind = 'ate'; });
-  if (!parts.some(p => p.kind)) { if (FUT_RX.test(s)) return stop(F.future); out.fails.push(F.what); if (raw.length >= 2) out.noteOffer = raw.slice(0, 2000); return out; }
+  if (!parts.some(p => p.kind)) { const g0 = guard(s); if (g0) return stop(g0); if (FUT_RX.test(s)) return stop(F.future); out.fails.push(F.what); if (raw.length >= 2) out.noteOffer = raw.slice(0, 2000); return out; }
   parts = parts.filter(p => p.kind);
   parts.forEach(p => { p.T = takeTime(p.text, now); });
   parts = parts.filter(p => !(STOP_RX.test(p.text) && !EVT_RX.test(p.text) && !['growth', 'temp'].includes(p.kind) && !amounts(takeDur(p.T.rest).rest).length));
-  if (!parts.length) { out.fails.push(F.what); out.noteOffer = raw.slice(0, 2000); return out; }
+  // 달라고 한 것·하기 싫어한 것은 한 일이 아님: "쭈쭈 달라고 울었어", "약 먹기 싫어해" (그 말을 빼고도 한 일이 남으면 기록: "약 먹기 싫어해서 겨우 먹였어")
+  parts = parts.filter(p => { if (!WANT_RX.test(p.text)) return true; const rest = p.text.replace(WANT_ALL, ' '); return DONE_RX.test(rest) || amounts(takeDur(takeTime(rest, now).rest).rest).length > 0; });
+  if (!parts.length) { const g0 = guard(s); if (g0) return stop(g0); out.fails.push(F.what); out.noteOffer = raw.slice(0, 2000); return out; }
   // 같은 종류가 이어지면 하나로 ("왼쪽 10분 먹이고 오른쪽 15분", "쉬하고 응가", "3시에 자고 5시에 깼어")
   const timed = p => p.T.t != null || p.T.t2 != null;
   for (let i = 1; i < parts.length; i++) {
@@ -637,11 +727,14 @@ export function parseVoice(text, opts = {}) {
       else if (!C.sleeping) p.skip = true; }
     else if (!timed) p.skip = true; else p.conn = true;
   });
+  // 덧붙인 말 떼기(→ 특이사항) + 기록 부분 검사
+  for (const p of parts) { const sp = p.skip ? { rec: p.T.rest, tail: null } : splitTail(p.T.rest, foods); p.rec = sp.rec; p.tail = sp.tail; }
+  const g1 = guard(parts.map(p => p.rec).join(' , ')); if (g1) return stop(g1);
   // 아직 안 한 일
-  for (const p of parts) if (FUT_RX.test(p.text) && !/려고\s*(?:했|하다|해서)/.test(p.text)) p.fut = true;
+  for (const p of parts) if (FUT_RX.test(p.rec) && !/려고\s*(?:했|하다|해서)/.test(p.rec)) p.fut = true;
   // 시간 물려받기(차례대로): 앞에서 시간을 말했으면 뒤 기록은 앞 기록이 끝난 시각. 뒤에만 말했으면 앞 기록 시간은 알 수 없음 → 되물음
   let base = null, seenT = false;
-  const laterTimed = i => parts.slice(i + 1).find(q => q.kind !== 'growth' && (q.T.t != null || q.T.t2 != null));
+  const laterTimed = i => parts.slice(i + 1).find(q => !q.fut && q.kind !== 'growth' && (q.T.t != null || q.T.t2 != null));
   parts.forEach((p, i) => {
     let T = p.T;
     if (p.skip) { if (T.t != null) { base = T.t; seenT = true; } else if (T.nowWord) { base = null; seenT = true; } return; }
@@ -650,17 +743,77 @@ export function parseVoice(text, opts = {}) {
       else if (!seenT) { const nx = laterTimed(i);
         if (nx) { if (p.kind === 'sleep' && /\d+\s*(?:시간|분)/.test(T.rest) && nx.T.t != null) T = { ...T, t2: nx.T.t, until: true, has: true }; else p.earlier = true; } }
     }
-    const r = p.fut ? { fail: F.future } : p.conn ? { fail: F.sleepHow } : p.earlier ? { fail: F.earlier } : parseOne(p.kind, T.rest, T, C);
-    if (p.kind !== 'growth') { if (T.t != null || T.t2 != null) { base = r.fail ? T.t ?? T.t2 : r.end ?? r.start; seenT = true; } else if (T.nowWord) { base = null; seenT = true; } }
+    const r = p.fut ? { fail: F.future } : p.conn ? { fail: F.sleepHow } : p.earlier ? { fail: F.earlier } : parseOne(p.kind, p.rec, T, C);
+    if (p.kind !== 'growth' && !p.fut) { if (T.t != null || T.t2 != null) { base = r.fail ? T.t ?? T.t2 : r.end ?? r.start; seenT = true; } else if (T.nowWord) { base = null; seenT = true; } }   // 나중에 할 일의 시간("3시에 목욕할 거야")은 다른 기록에 물려주지 않음
     if (r.fail) { if (!out.fails.includes(r.fail)) out.fails.push(r.fail); return; }
     if (r.type === 'sleepEnd') C.sleeping = C.sleeping === undefined ? undefined : false; else if (r.type === 'sleepStart') C.sleeping = C.sleeping === undefined ? undefined : true;
+    if (p.tail && r.type !== 'sleepStart' && r.kind !== 'note') { r.note = p.tail; r.memo = [r.memo, p.tail].filter(Boolean).join(', ').slice(0, 2000); }   // 덧붙인 말은 이 기록의 특이사항
     out.items.push({ ...r, when: r.type === 'growth' ? dayLabel(r.start, now) : whenLabel(r.start, now) });
   });
+  // 특이사항 붙이기: 마지막 기록의 특이사항 칸으로. 수면 타이머 시작처럼 칸이 없는 기록이면 메모·일기로 따로
+  if (extra && out.items.length) {
+    const it = out.items[out.items.length - 1];
+    if (it.type === 'sleepStart') out.items.push({ type: 'log', kind: 'note', icon: ICON.note, start: now, end: null, memo: extra, label: '메모·일기', when: '지금' });
+    else { it.note = [it.note, extra].filter(Boolean).join(', '); it.memo = [it.memo, extra].filter(Boolean).join(', ').slice(0, 2000); }
+  }
   // 잠은 한 번에 하나. 단 "깨서 … 다시 잤어"(끝 → 시작), "2시간 자고 … 다시 잤어"(기록 → 시작)는 됨
   const sl = out.items.filter(i => i.kind === 'sleep');
   if (sl.length > 2 || (sl.length === 2 && !(sl[0].type !== 'sleepStart' && sl[1].type === 'sleepStart' && sl[1].start >= (sl[0].end ?? sl[0].start)))) return stop(F.one);
   if (!out.items.length && out.fails.includes(F.what) && !out.noteOffer && raw.length >= 2) out.noteOffer = raw.slice(0, 2000);
+  // "분유는 안 먹었고 이유식만 80 먹었어", "이유식 80 먹고 이따 분유 줄 거야": 하지 않은 일·아직 안 한 일만 빼고 나머지는 기록
+  if (out.items.length && out.fails.length && out.fails.every(f => f === F.neg || f === F.future)) { out.skipped = out.fails; out.fails = []; }
   return out;
+}
+/* ---------- 2단계: 규칙이 못 읽은 말을 배운 규칙·AI로 넘길 때 쓰는 것들 ----------
+   AI는 문장을 '표준 문장'(규칙이 읽을 수 있는 말)으로만 바꿔 주고, 기록거리는 언제나 위의 규칙이 만듦 → 검사(양·시간·체온 범위)가 똑같이 적용됨 */
+const F_CODE = new Map(Object.entries(F).filter(([, v]) => typeof v === 'string').map(([k, v]) => [v, k]));
+export const failCode = f => F_CODE.get(f) || (/체온인지 먹은 양인지/.test(f) ? 'tempOrAmount' : /^양\(/.test(f) ? 'amountCheck' : 'other');
+// AI를 불러 볼 만한 실패: 못 알아들음 · 고쳐 말함 · 한 문장에 여러 번. 그 밖(시간·양·쪽이 빠짐, 안 한 일, 질문, 확실하지 않은 말)은 AI도 알 수 없거나 일부러 기록하지 않는 것 → 바로 되물음
+const AI_CODES = new Set(['what', 'fix', 'one', 'amount1']);
+const LOGGY = /\d|먹|마셨|마시|줬|주었|수유|젖|분유|모유|우유|맘마|밥|이유식|간식|쌌|싸[고서]|눴|응가|똥|대변|소변|쉬|오줌|기저귀|잤|자[고서는]|잠|주무|졸|깼|깨[서고]|재우|재웠|목욕|씻|체온|열이|열나|약|몸무게|토했|게웠|유축|짰/;
+export function aiWorth(r) {
+  if (!r || !r.fails || !r.fails.length) return false;
+  const t = String(r.text || ''), n = t.replace(/[^가-힣a-z0-9]/gi, '').length;
+  if (n < 4 || t.length > 300 || !LOGGY.test(normalize(t))) return false;   // 인사·혼잣말처럼 기록과 상관없는 말은 부르지 않음
+  return r.fails.map(failCode).every(c => AI_CODES.has(c) || (c === 'future' && /[았었였했쌌잤깼줬눴봤](?:어|다|음|고|는데|지|네|습|으)/.test(t)));
+}
+// 이름·번호를 지운 글 (AI와 운영 화면에는 이 글만 감)
+const hasJong = ch => { const c = ch.charCodeAt(0) - 0xAC00; return c >= 0 && c <= 11171 && c % 28 !== 0; };
+export function maskText(text, names = []) {
+  let s = ' ' + String(text || '') + ' ';
+  for (const n of [...new Set(names.map(x => String(x || '').trim()).filter(x => x.length >= 2))].sort((a, b) => b.length - a.length))
+    s = s.replace(new RegExp(n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + (hasJong(n[n.length - 1]) ? '이?' : ''), 'g'), '아기');
+  s = s.replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, ' ').replace(/https?:\/\/\S+/g, ' ').replace(/\d[\d\s-]{6,}\d/g, ' ');   // 메일·주소·전화번호 같은 긴 숫자
+  return normalize(s).replace(/\s+/g, ' ').trim().slice(0, 300);
+}
+// 문장 꼴: 숫자를 {1}{2}… 칸으로 바꾸고 띄어쓰기·끝의 '요'를 뺀 것. 같은 꼴이면 숫자만 달라도 같은 규칙으로 읽음 (서버 voice-ai 함수와 같은 셈법)
+export function tplOf(masked) {
+  const nums = [], key = String(masked || '').toLowerCase().replace(/\d+(?:\.\d+)?/g, x => { nums.push(x); return `{${nums.length}}`; }).replace(/[^0-9a-z가-힣{}]/g, '').replace(/요$/, '');
+  return { key, nums };
+}
+export const fillCanon = (canon, nums) => (canon || []).map(c => String(c).replace(/\{(\d+)\}/g, (_, i) => nums[i - 1] ?? ''));
+// 표준 문장에 나온 숫자가 모두 처음 말에 있던 숫자인가 (AI가 셈했거나 지어낸 숫자가 있으면 바로 저장하지 않고 확인받음)
+export function numbersKept(text, sentences) {
+  const have = (normalize(text).match(/\d+(?:\.\d+)?/g) || []).map(Number);
+  return (sentences || []).every(s => (normalize(s).match(/\d+(?:\.\d+)?/g) || []).every(x => have.includes(Number(x))));
+}
+// 표준 문장 여러 개를 하나씩 읽어 합침. 하나라도 못 읽으면 fails 에 담김
+export function parseMany(sentences, opts = {}) {
+  const out = { items: [], fails: [], babyId: null, text: (sentences || []).join(', '), noteOffer: null };
+  let sleeping = opts.sleeping;
+  for (const s of sentences || []) {
+    const r = parseVoice(s, { ...opts, sleeping }); out.items.push(...r.items); out.babyId = out.babyId || r.babyId;
+    for (const f of r.fails) if (!out.fails.includes(f)) out.fails.push(f);
+    for (const it of r.items) { if (it.type === 'sleepEnd') sleeping = sleeping === undefined ? undefined : false; else if (it.type === 'sleepStart') sleeping = sleeping === undefined ? undefined : true; }
+  }
+  if (!out.items.length && !out.fails.length) out.fails.push(F.what);
+  return out;
+}
+// 되물음에 이어서 한 말을 앞말에 붙이기. 앞말에 특이사항이 있으면 그 앞에 끼워 넣음 ("아까 응가했어 특이사항 묽었어" + "30분 전에")
+export function joinFollowUp(prev, next) {
+  const a = String(prev || '').trim(), b = String(next || '').trim(); if (!a || !b) return a || b;
+  const m = a.match(new RegExp(`^([\\s\\S]+?)(\\s*,?\\s*${MARK}[\\s\\S]*)$`));
+  return m && m[1].trim() ? `${m[1].trim()} ${b} ${m[2].replace(/^[\s,]+/, '')}` : `${a} ${b}`;
 }
 // 음성 인식이 준 여러 후보 가운데 규칙에 맞는 첫 문장 고르기
 export function parseBest(alts, opts = {}) {
