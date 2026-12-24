@@ -362,6 +362,8 @@ function WidgetPage({ m }) {
         {msg ? <p className="muted" id="wgMsg" style={{ textAlign: 'center', margin: '8px 0 0' }}>{msg}</p> : null}
         {guide && !m.ios ? <ol className="wg-steps" id="wgGuide"><li>홈 화면 빈 곳을 <b>길게</b> 눌러요.</li><li><b>위젯</b>을 눌러요.</li><li><b>Gia</b>를 찾아 길게 눌러 원하는 곳에 놓아요.</li></ol> : null}
         {!m.ios && !guide && !msg ? <button className="wg-how" id="wgHow" onClick={() => setGuide(true)}>직접 추가하는 방법 보기</button> : null}
+        {m.card ? <div id="wgCard"><p className="wg-h">🔒 수유 중 잠금화면 카드</p>
+          <p className="muted" style={{ lineHeight: 1.6, margin: '0 2px' }}>수유 타이머를 켜면 잠금화면에 시간이 떠요. 폰을 열지 않고 왼쪽·오른쪽을 바꾸고 저장할 수 있어요. 위젯이 없어도 되고, 아기 이름은 안 나와요.</p></div> : null}
       </div>
       <div className="smlist">
         {m.role === 'view'

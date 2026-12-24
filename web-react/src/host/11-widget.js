@@ -12,7 +12,7 @@ function wgPlugin() {
 const wgCfg = () => LS.get('gia_wg', null) || {};
 const wgSave = c => LS.set('gia_wg', c);
 function wgRole() { const me = S.me || {}; return isParent() ? 'parent' : (me.chon ?? 99) <= 1 ? 'family' : (me.chon ?? 99) < 99 ? 'view' : 'none'; }   // 부모: 전부 / 가족(1촌): 수유만 / 친척: 보기만 / 친구: 없음
-async function wgStatus() { const P = wgPlugin(); if (!P) return null; try { const s = await P.status(); if (s.supported === false) { wgPlugin.off = true; return null; } return { placed: +s.placed || 0, canPin: !!s.canPin, ios: s.platform === 'ios', baby: s.baby || '', siri: !!s.siri, live: s.live == null ? null : +s.live }; } catch (_) { return null; } }
+async function wgStatus() { const P = wgPlugin(); if (!P) return null; try { const s = await P.status(); if (s.supported === false) { wgPlugin.off = true; return null; } return { placed: +s.placed || 0, canPin: !!s.canPin, ios: s.platform === 'ios', baby: s.baby || '', siri: !!s.siri, live: s.live == null ? null : +s.live, card: !!s.card }; } catch (_) { return null; } }
 // 위젯에 지금 설정을 알려줌. setup=true: 위젯을 아직 안 붙였어도 미리 준비(추가 버튼을 눌렀을 때)
 // 위젯에서 이름을 눌러 아기를 바꿨으면 앱의 설정도 그 아기로 (앱을 켰을 때 위젯이 예전 아기로 돌아가지 않게)
 async function wgPull() {
@@ -30,7 +30,7 @@ async function wgSync(setup, mine) {   // mine: 앱 설정에서 방금 고른 �
     const role = wgRole();
     if (role === 'none') { if (c.fam === ACTIVE_FAM) await wgClear(); return false; }
     if (!c.tok || c.fam !== ACTIVE_FAM) {
-      const st = await wgStatus(); if (!setup && !(st && (st.placed > 0 || (st.siri && role === 'parent')))) return false;   // 위젯도 시리 기록도 안 쓰면 열쇠도 안 만듦
+      const st = await wgStatus(); if (!setup && !(st && (st.placed > 0 || ((st.siri || st.card) && role === 'parent')))) return false;   // 위젯도 시리 기록도 수유 중 잠금화면 카드(안드로이드)도 안 쓰면 열쇠도 안 만듦
       if (!setup && !isParent() && (S.spaces || []).some(s => s.is_parent)) return false;   // 내 가족이 따로 있으면 그쪽에서 열었을 때 잡음
       if (c.tok) fire(DB.rpc.widgetTokenRevoke({ p_token: c.tok }), 'wg_revoke');
       const { data, error } = await DB.rpc.widgetTokenIssue({ p_platform: st && st.ios ? 'ios' : 'android' });
