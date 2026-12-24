@@ -65,6 +65,7 @@ export function MsgSheet({ m }) {
         {m.mine && m.text ? <button className="ghost" id="mEdit" onClick={() => act.edit()}>수정</button> : null}
         {m.mine ? <button className="ghost danger" id="mDel" onClick={() => act.del()}>삭제</button> : null}
       </div>
+      {m.saveN ? <button className="ghost" id="mSave" style={{ width: '100%', margin: '0 0 6px' }} onClick={() => act.save()}>⬇ {m.saveN > 1 ? `${m.saveN}장 모두 저장` : '저장'}</button> : null}
       {m.rx.length ? <><div className="slab">반응 {m.rx.length}</div>{m.rx.map((r, i) => <PersonRow key={r.uid + i} p={r}>{r.emoji}</PersonRow>)}</> : null}
       {m.mine ? <>
         <div className="slab">읽음 {m.seen.length}</div>

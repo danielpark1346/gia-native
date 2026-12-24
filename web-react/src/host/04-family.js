@@ -532,7 +532,7 @@ async function reactSettings(page, arg) {
       parent, babySub: S.babies.length > 1 ? `아기 ${S.babies.length}명` : S.fam.baby_name, admin: isDev(), standalone, widget: !!wgPlugin() && wgRole() !== 'none' });
     Object.assign(A, {
       profile: () => openProfile(S.me.user_id), noti: () => openNotiSettings(),
-      version: async () => isNative() ? { text: APP_VERSION, native: true } : { text: (await getSwVersion()) || APP_VERSION || '알 수 없음' },
+      version: async () => isNative() ? { text: APP_VERSION, native: true, ...(await appBuild()) } : { text: (await getSwVersion()) || APP_VERSION || '알 수 없음' },
       checkUpdate: async () => {
         if (isNative()) { toast('업데이트 확인 중…'); const res = await checkOTA(true);
           if (res && res.updated) toast('새 버전을 받았어요! 곧 자동 새로고침돼요 ✨', 4000);

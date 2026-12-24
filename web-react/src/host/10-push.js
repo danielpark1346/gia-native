@@ -214,6 +214,11 @@ function isNative() {
     return !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
 }
 
+// 설치한 앱(구운 것)의 번호. 라디오 부품이 없으면 옛 앱 → 설정에서 업데이트하라고 알려 줌
+async function appBuild() {
+  try { const i = await Cap.Plugins.App.getInfo(); return { build: `${i.version} (${i.build})`, ios: isIOS(), old: !!(Cap.isPluginAvailable && !Cap.isPluginAvailable('GiaRadio')) }; } catch (_) { return {}; }
+}
+
 function nativePlatform() {
     return (isNative() && Cap.getPlatform) ? Cap.getPlatform() : null;
 }

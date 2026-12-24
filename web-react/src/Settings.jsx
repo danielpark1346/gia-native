@@ -45,7 +45,8 @@ function Menu({ m }) {
         {m.standalone ? null : <Row id="mInstall" ic="📲" label="앱으로 설치하기" onClick={() => act.nav('install')} />}
       </div>
       <div className="sec" style={{ marginTop: 12, textAlign: 'center' }}>
-        <p className="muted" id="sVer">{ver ? <>앱 버전 <b>{ver.text}</b>{ver.native ? <> <span className="muted">(네이티브)</span></> : null}</> : '버전 확인 중…'}</p>
+        <p className="muted" id="sVer">{ver ? <>앱 버전 <b>{ver.text}</b>{ver.build ? <> · 설치한 앱 <b>{ver.build}</b></> : null}</> : '버전 확인 중…'}</p>
+        {ver && ver.old ? <p id="sOld" style={{ margin: '8px 2px 4px', lineHeight: 1.55, color: 'var(--accent)', fontWeight: 600 }}>새로 나온 앱이 있어요. {ver.ios ? 'TestFlight나 App Store' : 'Play 스토어'}에서 Gia를 업데이트해 주세요. 업데이트해야 잠금화면 카드와 백그라운드 라디오를 쓸 수 있어요.</p> : null}
         <button className="ghost" id="sUpd" style={{ width: '100%', marginTop: 6 }} onClick={async () => { await act.checkUpdate(); loadVer(); }}>지금 업데이트 확인</button>
       </div>
       <div className="sec"><button className="danger" id="sOut" style={{ width: '100%', padding: 8 }} onClick={() => act.logout()}>이 기기에서 나가기</button>

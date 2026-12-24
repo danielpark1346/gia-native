@@ -66,6 +66,7 @@ export function Viewer({ m }) {
         <span className="vcount">{idx + 1} / {items.length}</span></> : null}</div>
       <div className="viewer-bar">
         <button id={it.book ? 'viewerPdf' : 'viewerSave'} onClick={() => act.save()}>⬇ {it.book ? 'PDF 저장' : '저장'}</button>
+        {multi && !it.book ? <button id="viewerAll" onClick={() => act.saveAll()}>⬇ {items.length}장 모두</button> : null}
         {it.fwd || it.book ? <button id="viewerFwd" onClick={() => act.forward()}>↪ {it.book ? '전달하기' : '전달'}</button> : null}
         {it.del ? <button id="viewerDel" onClick={() => act.del()}>🗑 삭제</button> : null}
         {<button id="viewerShare" onClick={() => act.share()}><svg className="i" viewBox="0 0 24 24" style={{ display: 'inline-block', verticalAlign: '-4px', width: 18, height: 18, marginRight: 5 }}><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4" /></svg>공유</button>}

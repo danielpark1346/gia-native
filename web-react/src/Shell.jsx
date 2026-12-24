@@ -120,6 +120,7 @@ export function Panes({ m }) {
 }
 
 /* ----- 채팅 입력창 ----- */
+const POLL_SVG = '<svg class="i" viewBox="0 0 24 24"><path d="M5.5 19.5v-7M12 19.5v-15M18.5 19.5v-10"/></svg>';
 export const KB_SVG = '<svg class="i" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M7 9.5h.01M10.3 9.5h.01M13.7 9.5h.01M17 9.5h.01M7 12.5h.01M10.3 12.5h.01M13.7 12.5h.01M17 12.5h.01M9 15.7h6"/></svg>';
 export function ChatInput({ m }) {
   const act = useActions();
@@ -152,7 +153,7 @@ export function ChatInput({ m }) {
   );
   return (
     <form className="chat-f" id="chatForm" onSubmit={submit}>
-      <button type="button" className="cmedia plus" id="chatPlus" title="첨부" onClick={() => { try { document.activeElement && document.activeElement.blur(); } catch (_) {} document.body.classList.remove('kb-open'); act.plus(); }}><Icon svg={m.icons.plus} /></button>
+      <button type="button" className="cmedia plus" id="chatPlus" title="첨부" onClick={() => { try { document.activeElement && document.activeElement.blur(); } catch (_) {} document.body.classList.remove('kb-open'); if (m.ios) { const f = document.getElementById('chatDoc'); if (f) f.click(); } else act.plus(); }}><Icon svg={m.icons.plus} /></button>{/* 아이폰은 파일 칸을 누르면 '사진 보관함·찍기·파일' 메뉴를 스스로 띄움 → 우리 메뉴를 앞에 또 두지 않음(두 번 고르지 않게). 투표는 입력칸 안 단추로 */}
       <input type="file" id="chatFile" accept="image/*,video/*" multiple hidden onChange={files} />
       <input type="file" id="chatCam" accept="image/*" capture="environment" hidden onChange={files} />
       <input type="file" id="chatDoc" multiple hidden onChange={files} />
@@ -161,6 +162,7 @@ export function ChatInput({ m }) {
           onChange={e => { setText(e.target.value); fit(); if (e.target.value.trim()) act.typing(); }}
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && m.desktop()) { e.preventDefault(); submit(); } }}
           onFocus={() => act.focused()} />
+        {m.ios && !show ? <button type="button" className="cmedia stk pollb" id="pollBtn" title="투표 만들기" aria-label="투표 만들기" onClick={() => act.poll()}><Icon svg={POLL_SVG} /></button> : null}
         <button type="button" className="cmedia stk" id="stkBtn" title={m.stkOpen ? '키보드' : '스티커'} onClick={() => { if (m.stkOpen && ta.current) ta.current.focus(); else act.stk(); }}><Icon svg={m.stkOpen ? KB_SVG : m.icons.stk} /></button>
       </div>
       <button className="sendbtn" id="sendBtn" title="보내기" style={show ? undefined : { display: 'none' }} onMouseDown={e => e.preventDefault()}><Icon svg={m.icons.send} /></button>

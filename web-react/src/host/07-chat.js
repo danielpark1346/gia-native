@@ -213,12 +213,13 @@ function openMsgSheet(mid, focus) {
   {
     const preview = text ? { kind: 'text', body: m.body } : m.kind === 'sticker' ? { kind: 'sticker', src: m.media_path ? urlOf(m.media_path) : `stickers/${String(m.body || '01').replace(/[^0-9]/g, '').padStart(2, '0')}.webp` }
       : m.kind === 'file' ? { kind: 'file', name: m.file_name || '파일', size: m.file_size ? fmtMB(m.file_size) : '' } : { kind: 'media', src: m.kind === 'image' ? urlOf(m.media_path) : urlOf(m.media_poster) };
-    const fwd = canForward(m);
-    return openReactSheet('msgSheet', { key: mid, focus, mine, text, fwd, preview, meta: `${nameOf(m.created_by)} · ${fmtDate(dkey(m.created_at))} ${fmtTime(m.created_at)}${m.edited_at ? ' · 수정됨' : ''}`,
+    const fwd = canForward(m), media = (m.grp ? S.msgs.filter(x => x.grp === m.grp) : [m]).filter(x => (x.kind === 'image' || x.kind === 'video') && x.media_path);
+    return openReactSheet('msgSheet', { key: mid, focus, mine, text, fwd, saveN: media.length, preview, meta: `${nameOf(m.created_by)} · ${fmtDate(dkey(m.created_at))} ${fmtTime(m.created_at)}${m.edited_at ? ' · 수정됨' : ''}`,
       emojis: RX, myRx, rx: rx.map(r => ({ ...personM(r.user_id), emoji: r.emoji })), seen: seen.map(personM), unseen: unseen.map(personM) }, {
       profile: u => openProfile(u),
       react: e => { react(mid, e); closeModal(); },
       reply: () => { startReply(mid); closeModal(); },
+      save: () => { closeModal(); saveMany(media.map(x => ({ src: urlOf(x.media_path), video: x.kind === 'video', name: 'gia' }))); },
       forward: () => { closeModal(); openForward(mid); },
       copy: async () => { try { await navigator.clipboard.writeText(m.body); toast('복사했어요'); } catch { toast('복사할 수 없어요'); } closeModal(); },
       edit: () => openReactSheet('msgEdit', { key: mid, body: m.body }, { save: async body => { const edited_at = new Date().toISOString();
@@ -680,7 +681,7 @@ function renderChatInput() {   // 채팅 입력창 (Shell.jsx ChatInput)
   let pend = 0; try { pend = pendImgs.length + pendStk.length; } catch (_) { return; }
   if (S.chatView === 'room' && S.room === 'ai') return GiaReact.live($('#chatFormSlot'), 'chatInput', { get: () => ({ key: 'ci-ai', ai: true, icons: SHELL_ICONS.chat, micSvg: AI_MIC_SVG, placeholder: '물어보거나 기록해 보세요', pend: 0, focusN: 0, desktop: () => matchMedia('(min-width:901px)').matches }) },
     { send: body => aiSend(body), mic: () => aiMic(), focused: () => { setTimeout(scrollChat, 100); setTimeout(scrollChat, 350); } });
-  GiaReact.live($('#chatFormSlot'), 'chatInput', { get: () => ({ key: 'ci', locked: S.chatView === 'room' && myConsent(S.room) === 'pending', icons: SHELL_ICONS.chat, placeholder: needsRequest(S.room) ? '첫 메시지로 대화를 요청해요' : (S._chatPh || '메시지 입력'), pend, stkOpen: RF.stkOpen && stkPhone(), focusN: _chatFocusN, desktop: () => matchMedia('(min-width:901px)').matches }) }, { send: body => chatSend(body), files: e => addPendFiles(e), plus: () => openChatAttach(), stk: () => stkToggle(),
+  GiaReact.live($('#chatFormSlot'), 'chatInput', { get: () => ({ key: 'ci', ios: isIOS(), locked: S.chatView === 'room' && myConsent(S.room) === 'pending', icons: SHELL_ICONS.chat, placeholder: needsRequest(S.room) ? '첫 메시지로 대화를 요청해요' : (S._chatPh || '메시지 입력'), pend, stkOpen: RF.stkOpen && stkPhone(), focusN: _chatFocusN, desktop: () => matchMedia('(min-width:901px)').matches }) }, { send: body => chatSend(body), files: e => addPendFiles(e), plus: () => openChatAttach(), poll: () => openChatPollCompose(), stk: () => stkToggle(),
       typing: () => { if (stkPhone()) stkSet(false); sendTyping(); }, focused: () => { stkFocus(); setTimeout(scrollChat, 100); setTimeout(scrollChat, 350); } });
 }
 // (← 02-ui.js)

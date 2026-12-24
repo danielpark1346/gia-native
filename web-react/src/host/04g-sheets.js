@@ -6,7 +6,7 @@ function openViewer(src, opt = {}) {
   S.viewed = { items, idx: Math.max(0, Math.min(items.length - 1, opt.idx || 0)) };
   // React 뷰어 (web-react/src/Viewer.jsx)
   RF.viewer = { open: true, v: { key: 'v' + Date.now(), idx: S.viewed.idx, items: items.map(it => ({ ...it, dateText: it.taken ? `${fmtDateY(dkey(new Date(it.taken)))} ${fmtTime(it.taken)}` : it.date ? fmtDateY(it.date) : '' })) } };   // 찍은 날짜(있으면 시각까지)
-  RF.viewerAct = { shown: i => { S.viewed.idx = i; prefetchViewed(); }, save: () => { const it = S.viewed.items[S.viewed.idx]; return it && it.book ? aiBookOut(it.book, 'save') : saveMedia(); }, share: () => shareMedia(), close: () => closeViewer(),
+  RF.viewerAct = { shown: i => { S.viewed.idx = i; prefetchViewed(); }, save: () => { const it = S.viewed.items[S.viewed.idx]; return it && it.book ? aiBookOut(it.book, 'save') : saveMedia(); }, saveAll: () => saveMany(S.viewed.items), share: () => shareMedia(), close: () => closeViewer(),
     forward: () => { const it = S.viewed.items[S.viewed.idx]; if (it && it.book) { closeViewer(); return aiBookOut(it.book, 'send'); } if (!it || !it.fwd) return; closeViewer(); openMediaForward(it.fwd); },
     del: () => { const it = S.viewed.items[S.viewed.idx]; if (it && it.del) deleteAlbumPhoto(it.del); } };   // 전달: 방 고르기(채팅 전달과 같은 창)
   renderViewerFrame();
@@ -89,6 +89,24 @@ function closeViewer() {
   RF.viewer = { open: false };renderViewerFrame();S.mediaCache = {};
 }
 // (← 05-feed.js)
+// 파일 하나를 휴대폰 갤러리에: 캐시에 조금씩 쓰고 → 갤러리로 옮김. 옮기기가 끝난 뒤에만 성공. 안드로이드는 저장할 앨범을 꼭 정해야 함(없으면 'Album identifier required')
+async function toGallery(f, video, P, albumIdentifier) {
+  const ext = video ? (/quicktime|mov/.test(f.type) ? 'mov' : 'mp4') : /png/.test(f.type) ? 'png' : 'jpg', name = 'gia_' + Date.now(), path = await fileWrite(f, `${name}.${ext}`, 'CACHE'), opt = { path, ...(albumIdentifier ? { albumIdentifier } : {}) };
+  try { if (video) await P.Media.saveVideo(opt); else await P.Media.savePhoto({ ...opt, fileName: name }); } finally { P.Filesystem.deleteFile({ path: `${name}.${ext}`, directory: 'CACHE' }).catch(() => {}); }
+}
+// 여러 장 한꺼번에 저장: 묶어 보낸 사진, 사진 여러 장인 게시물. 순서대로 저장하고, 못 받은 것은 몇 장인지 알려 줌
+async function saveMany(list) {
+  const l = (list || []).filter(x => x && x.src); if (!l.length || saveMany.busy) return; const P = (Cap && Cap.Plugins) || {}, native = isNative(), n = l.length;
+  if (native && !(P.Media && P.Filesystem)) return toast('사진 저장은 최신 버전 앱에서 돼요. 앱을 업데이트해주세요.');
+  saveMany.busy = true; const pb = progressBar(`저장하는 중 0/${n}`), got = [], get = i => (i < n ? got[i] = got[i] || mediaFile(l[i]).catch(() => null) : null); let ok = 0, err = '';
+  try {
+    const album = native ? await galleryAlbumId(P.Media) : null;
+    for (let i = 0; i < n && !err; i++) { const f = await get(i); get(i + 1); get(i + 2); got[i] = null;
+      if (f) try { if (native) await toGallery(f, l[i].video, P, album); else { fileDown(new File([f], `gia_${i + 1}.${f.name.split('.').pop()}`, { type: f.type }), true); await new Promise(r => setTimeout(r, 350)); } ok++; } catch (e) { console.warn('save many', e); if (!ok) err = (e && e.message) || '다시 시도해주세요'; }
+      pb.set(`저장하는 중 ${i + 1}/${n}`, (i + 1) / n * 100); }
+  } catch (e) { err = (e && e.message) || '다시 시도해주세요'; } finally { pb.done(); saveMany.busy = false; }
+  toast(err ? '저장 실패: ' + err : ok === n ? `${n}장을 모두 ${native ? '갤러리에 저장했어요' : '내려받았어요'}` : `${n}장 가운데 ${ok}장을 저장했어요. ${n - ok}장은 받지 못했어요. 다시 눌러 주세요.`, 3500);
+}
 async function saveMedia() {
   const it = S.viewed.items[S.viewed.idx];
   toast('저장 중...');
@@ -98,15 +116,7 @@ async function saveMedia() {
   try {
     const f = await viewedFile();
     if (hasMedia) {
-      // 네이티브: 캐시에 파일로 쓰고 → 갤러리에 저장. savePhoto가 끝난 뒤에만 성공 처리.
-      const b64 = await fileToB64(f);
-      const ext = it.video ? 'mp4' : 'jpg';
-      const w = await CapP.Filesystem.writeFile({ path: 'gia_' + Date.now() + '.' + ext, data: String(b64).split(',')[1], directory: 'CACHE' });
-      const albumIdentifier = await galleryAlbumId(CapP.Media);   // 안드로이드는 저장할 앨범을 꼭 정해야 함(없으면 'Album identifier required')
-      const opt = { path: w.uri, ...(albumIdentifier ? { albumIdentifier } : {}) };
-      if (it.video) await CapP.Media.saveVideo(opt);
-      else await CapP.Media.savePhoto({ ...opt, fileName: 'gia_' + Date.now() });
-      CapP.Filesystem.deleteFile({ path: w.uri.split('/').pop(), directory: 'CACHE' }).catch(() => {});
+      await toGallery(f, it.video, CapP, await galleryAlbumId(CapP.Media));
       toast(it.video ? '영상을 갤러리에 저장했어요' : '사진을 갤러리에 저장했어요');
       return;
     }
@@ -131,7 +141,7 @@ async function fileWrite(blob, path, directory) {   // 조금씩 나눠 씀(큰 
   const F = Cap.Plugins.Filesystem, step = 3 * 512 * 1024; let uri = '';
   for (let i = 0; i < blob.size; i += step) { const data = String(await fileToB64(blob.slice(i, i + step))).split(',')[1]; if (i) await F.appendFile({ path, data, directory }); else uri = (await F.writeFile({ path, data, directory, recursive: true })).uri; } return uri;
 }
-function fileDown(f) { const u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 20000); toast('내려받았어요'); }
+function fileDown(f, quiet) { const u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 20000); if (!quiet) toast('내려받았어요'); }
 async function fileSave(blob, title, ext = 'pdf') {
   const name = fileName(title, ext); if (!isNative()) return fileDown(new File([blob], name, { type: blob.type }));
   const P = Cap.Plugins || {}; if (!P.Filesystem) return toast('저장은 최신 버전 앱에서 돼요. 앱을 업데이트해 주세요.');
@@ -170,9 +180,12 @@ function reactPollVoters(key, poll, votes) {
 async function viewedFile() {
   const { src, video, name } = S.viewed.items[S.viewed.idx];
   if (S.mediaCache[src]) return S.mediaCache[src];
-  const blob = await (await fetch(src)).blob();
+  return (S.mediaCache[src] = await mediaFile({ src, video, name }));
+}
+async function mediaFile({ src, video, name }) {
+  const r = await fetch(src); if (!r.ok) throw new Error('받지 못했어요'); const blob = await r.blob();
   const ext = video ? (/webm/.test(blob.type) ? 'webm' : /quicktime|mov/.test(blob.type) ? 'mov' : 'mp4') : (/png/.test(blob.type) ? 'png' : 'jpg');
-  return (S.mediaCache[src] = new File([blob], `${(name || 'gia').replace(/[^\w.-]+/g, '_')}.${ext}`, { type: blob.type || (video ? 'video/mp4' : 'image/jpeg') }));
+  return new File([blob], `${(name || 'gia').replace(/[^\w.-]+/g, '_')}.${ext}`, { type: blob.type || (video ? 'video/mp4' : 'image/jpeg') });
 }
 // (← 05-feed.js)
 async function galleryAlbumId(Media) {
