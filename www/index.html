@@ -115,6 +115,12 @@ html.light .xr-top{background:rgba(250,247,242,.96)}
 @media (max-width:900px){ html.light .tabs{background:rgba(250,247,242,.96)} }
 html.light .filt button.on{color:#fff}html.light .filt button.on small{color:#d8d0c8}
 html.light .hl,html.light .mention{color:#2F6FD6}
+/* 홈 화면 위젯 설정 */
+.wg-note{display:flex;align-items:center;gap:10px;padding:10px 12px;margin:0 0 12px;border-radius:12px;background:var(--soft);font-size:calc(13px*var(--fz,1));line-height:1.5}
+.wg-note span{flex:1;min-width:0}
+.wg-steps{margin:14px 0 0;padding:14px 14px 14px 34px;border-radius:12px;background:var(--s3);font-size:calc(14px*var(--fz,1));line-height:1.7;color:var(--ink)}
+.wg-steps li+li{margin-top:4px}
+.wg-how{display:block;margin:10px auto 0;padding:6px 10px;font-size:calc(13px*var(--fz,1));color:var(--sub);text-decoration:underline;text-underline-offset:3px}
 /* 확인 창 */
 .ask{position:fixed;inset:0;z-index:99998;display:flex;align-items:center;justify-content:center;padding:24px 24px calc(24px + var(--safe-b) + var(--kb));background:rgba(0,0,0,.6);animation:askin .14s ease-out;touch-action:none}
 .ask-card{width:100%;max-width:340px;max-height:100%;overflow-y:auto;background:var(--s2);border:1px solid var(--line);border-radius:20px;padding:22px 18px 16px;outline:none;box-shadow:0 16px 48px rgba(0,0,0,.35);touch-action:pan-y;-webkit-user-select:none;user-select:none}
@@ -1687,7 +1693,7 @@ body.boy .home-tab.on .home-ic{box-shadow:0 0 0 2px var(--accent),0 3px 10px rgb
 <span id="viewerSlot" style="display:contents"><div id="viewer" class="viewer hidden"><div class="viewer-box" id="viewerBox"></div><div id="viewerNav"></div><div class="viewer-bar"><button id="viewerSave">⬇ 저장</button><button id="viewerShare"><svg class="i" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-4px;width:18px;height:18px;margin-right:5px"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4"/></svg>공유</button></div><button id="viewerX" class="viewer-x">✕</button></div></span>
 
 <span id="toastSlot" style="display:contents"></span><span id="appEnvSlot" hidden></span><span id="layerSlot" style="display:contents"></span>
-<script type="module" src="react/gia-react.js?v=gia-v476"></script>
+<script type="module" src="react/gia-react.js?v=gia-v477"></script>
 <script>
 // React 화면 파일을 못 불러왔으면 빈 화면 대신 안내 (앱 OTA는 '정상 실행' 신호를 안 보내서 이전 버전으로 자동 되돌아감)
 // 화면 파일(모듈)은 문서를 다 읽은 뒤 실행되므로, 확인도 그 뒤(DOMContentLoaded)에 함
@@ -1699,6 +1705,6 @@ document.addEventListener('DOMContentLoaded', () => {
   document.body.appendChild(d);
 });
 </script>
-<script defer src="host.js?v=gia-v476"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
+<script defer src="host.js?v=gia-v477"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
 </body>
 </html>

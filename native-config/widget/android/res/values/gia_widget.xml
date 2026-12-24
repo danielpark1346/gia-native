@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 홈 화면 위젯 색·글 (밝은 화면). 앱의 밝은 테마와 같은 크림색·분홍 -->
+<resources>
+    <color name="gia_widget_card">#FAF7F2</color>
+    <color name="gia_widget_tile">#ECE5DC</color>
+    <color name="gia_widget_press">#22000000</color>
+    <color name="gia_widget_ink">#2A2521</color>
+    <color name="gia_widget_sub">#6F665D</color>
+    <color name="gia_widget_accent">#EE3F7C</color>
+    <color name="gia_widget_accent_boy">#1F78E8</color>
+    <color name="gia_widget_pill">#E3DACF</color>
+    <string name="gia_widget_label">Gia 아기 기록</string>
+    <string name="gia_widget_desc">수유·수면·기저귀를 홈 화면에서 보고 바로 기록해요</string>
+</resources>

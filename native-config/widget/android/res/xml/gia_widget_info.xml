@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 가로 4칸 × 세로 2칸이 기본. 30분마다(휴대폰이 정한 가장 짧은 주기) 새로 받고, 그 사이 '몇 분 전'은 화면이 켜져 있을 때 1분마다 다시 그림 -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="250dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="220dp"
+    android:minResizeHeight="96dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/gia_widget"
+    android:previewLayout="@layout/gia_widget"
+    android:description="@string/gia_widget_desc"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen" />

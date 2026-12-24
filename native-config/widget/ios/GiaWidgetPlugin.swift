@@ -1,0 +1,113 @@
+import Foundation
+import Capacitor
+import WidgetKit
+import Security
+
+/// 앱 화면(JS)과 홈 화면 위젯을 잇는 부품. JS에서는 Capacitor.Plugins.GiaWidget 으로 부름.
+///   status()  → { placed: 붙여 둔 위젯 수, canPin: false(아이폰은 앱이 대신 붙일 수 없음), platform, supported }
+///   configure({ url, key, token, baby, quick, name, boy })  위젯에 보여줄 것 저장 + 새로 그림
+///   clear()   나가기·탈퇴: 저장한 것 지움
+///   pin()     아이폰은 못 함 → { ok: false }
+///   refresh() 새로 그림
+/// 저장은 앱과 위젯이 함께 쓰는 키체인 묶음(…widgetshare)에 함. 위젯(GiaWidget.swift)의 GiaStore 와 같은 자리.
+@objc(GiaWidgetPlugin)
+public class GiaWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "GiaWidgetPlugin"
+    public let jsName = "GiaWidget"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "status", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "configure", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "clear", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "pin", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "refresh", returnType: CAPPluginReturnPromise)
+    ]
+
+    private static let service = "gia.widget"
+    private static let account = "config"
+    private static let widgetKind = "GiaLogWidget"
+
+    /// 위젯과 함께 쓰는 키체인 묶음 이름 (앞에 붙는 팀 번호는 Info.plist 의 AppIdentifierPrefix 에서 읽음)
+    private static var group: String? {
+        if let p = Bundle.main.object(forInfoDictionaryKey: "AppIdentifierPrefix") as? String, !p.isEmpty, !p.hasPrefix("$") {
+            return p + "com.giafamily.gia.widgetshare"
+        }
+        // Info.plist 에 팀 번호가 안 들어왔을 때: 임시 항목을 하나 넣어 보고, 거기 붙은 묶음 이름(팀번호.앱아이디)에서 팀 번호를 읽음
+        let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
+                                kSecAttrService as String: "gia.seed",
+                                kSecAttrAccount as String: "gia.seed",
+                                kSecReturnAttributes as String: true]
+        var out: CFTypeRef?
+        var st = SecItemCopyMatching(q as CFDictionary, &out)
+        if st == errSecItemNotFound { st = SecItemAdd(q as CFDictionary, &out) }
+        guard st == errSecSuccess, let attrs = out as? [String: Any],
+              let g = attrs[kSecAttrAccessGroup as String] as? String, let dot = g.firstIndex(of: ".") else { return nil }
+        return String(g[...dot]) + "com.giafamily.gia.widgetshare"
+    }
+
+    private static func baseQuery() -> [String: Any] {
+        var q: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
+                                kSecAttrService as String: service,
+                                kSecAttrAccount as String: account]
+        if let g = group { q[kSecAttrAccessGroup as String] = g }
+        return q
+    }
+
+    private static func save(_ dict: [String: Any]) -> Bool {
+        guard let data = try? JSONSerialization.data(withJSONObject: dict) else { return false }
+        SecItemDelete(baseQuery() as CFDictionary)
+        var q = baseQuery()
+        q[kSecValueData as String] = data
+        q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock   // 잠겨 있어도 위젯이 새로 고칠 수 있게
+        return SecItemAdd(q as CFDictionary, nil) == errSecSuccess
+    }
+
+    private static func reload() {
+        if #available(iOS 14.0, *) { WidgetCenter.shared.reloadAllTimelines() }
+    }
+
+    @objc func status(_ call: CAPPluginCall) {
+        guard #available(iOS 17.0, *) else {
+            call.resolve(["placed": 0, "canPin": false, "platform": "ios", "supported": false])
+            return
+        }
+        WidgetCenter.shared.getCurrentConfigurations { result in
+            var n = 0
+            if case .success(let list) = result { n = list.filter { $0.kind == GiaWidgetPlugin.widgetKind }.count }
+            call.resolve(["placed": n, "canPin": false, "platform": "ios", "supported": true])
+        }
+    }
+
+    @objc func configure(_ call: CAPPluginCall) {
+        guard let token = call.getString("token"), !token.isEmpty else { call.reject("token"); return }
+        let dict: [String: Any] = [
+            "url": call.getString("url") ?? "",
+            "key": call.getString("key") ?? "",
+            "token": token,
+            "baby": call.getString("baby") ?? "",
+            "quick": call.getBool("quick") ?? false,
+            "name": call.getString("name") ?? "",
+            "boy": call.getBool("boy") ?? false
+        ]
+        if GiaWidgetPlugin.save(dict) {
+            GiaWidgetPlugin.reload()
+            call.resolve()
+        } else {
+            call.reject("keychain")
+        }
+    }
+
+    @objc func clear(_ call: CAPPluginCall) {
+        SecItemDelete(GiaWidgetPlugin.baseQuery() as CFDictionary)
+        GiaWidgetPlugin.reload()
+        call.resolve()
+    }
+
+    @objc func pin(_ call: CAPPluginCall) {
+        call.resolve(["ok": false])
+    }
+
+    @objc func refresh(_ call: CAPPluginCall) {
+        GiaWidgetPlugin.reload()
+        call.resolve()
+    }
+}

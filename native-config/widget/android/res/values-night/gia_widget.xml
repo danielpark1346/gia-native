@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 홈 화면 위젯 색 (어두운 화면). 앱의 다크 테마와 같은 색 -->
+<resources>
+    <color name="gia_widget_card">#1C1C1E</color>
+    <color name="gia_widget_tile">#2A2A2D</color>
+    <color name="gia_widget_press">#33FFFFFF</color>
+    <color name="gia_widget_ink">#F5F5F5</color>
+    <color name="gia_widget_sub">#A8A8A8</color>
+    <color name="gia_widget_accent">#FF4F8B</color>
+    <color name="gia_widget_accent_boy">#2E8BFF</color>
+    <color name="gia_widget_pill">#363636</color>
+</resources>
