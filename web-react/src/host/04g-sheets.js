@@ -6,8 +6,8 @@ function openViewer(src, opt = {}) {
   S.viewed = { items, idx: Math.max(0, Math.min(items.length - 1, opt.idx || 0)) };
   // React 뷰어 (web-react/src/Viewer.jsx)
   RF.viewer = { open: true, v: { key: 'v' + Date.now(), idx: S.viewed.idx, items: items.map(it => ({ ...it, dateText: it.taken ? `${fmtDateY(dkey(new Date(it.taken)))} ${fmtTime(it.taken)}` : it.date ? fmtDateY(it.date) : '' })) } };   // 찍은 날짜(있으면 시각까지)
-  RF.viewerAct = { shown: i => { S.viewed.idx = i; prefetchViewed(); }, save: () => saveMedia(), share: () => shareMedia(), close: () => closeViewer(),
-    forward: () => { const it = S.viewed.items[S.viewed.idx]; if (!it || !it.fwd) return; closeViewer(); openMediaForward(it.fwd); },
+  RF.viewerAct = { shown: i => { S.viewed.idx = i; prefetchViewed(); }, save: () => { const it = S.viewed.items[S.viewed.idx]; return it && it.book ? aiBookOut(it.book, 'save') : saveMedia(); }, share: () => shareMedia(), close: () => closeViewer(),
+    forward: () => { const it = S.viewed.items[S.viewed.idx]; if (it && it.book) { closeViewer(); return aiBookOut(it.book, 'send'); } if (!it || !it.fwd) return; closeViewer(); openMediaForward(it.fwd); },
     del: () => { const it = S.viewed.items[S.viewed.idx]; if (it && it.del) deleteAlbumPhoto(it.del); } };   // 전달: 방 고르기(채팅 전달과 같은 창)
   renderViewerFrame();
   return;
@@ -124,23 +124,37 @@ async function saveMedia() {
     toast('저장 실패: ' + (e && e.message ? e.message : '다시 시도해주세요'));
   }
 }
-// 휴대폰에서 만든 파일(PDF·그림) 저장: 앱은 PDF를 휴대폰에 바로 저장하고 열기(GiaFile), 없는 옛 앱과 그림은 공유 창, 웹은 내려받기
-const fileDirect = () => { try { return isNative() && (!Cap.isPluginAvailable || Cap.isPluginAvailable('GiaFile')); } catch (_) { return false; } };   // 바로 저장하고 여는 부품이 들어 있는 앱인지
-async function fileOut(blob, title, ext = 'pdf') {
-  const name = String(title).replace(/[^\p{L}\p{N} _-]/gu, '').trim() + '.' + ext;
-  if (isNative()) { const P = Cap.Plugins || {}; if (!P.Filesystem || !P.Share) return toast('저장은 최신 버전 앱에서 돼요. 앱을 업데이트해 주세요.'); const path = 'gia_' + Date.now() + '.' + ext, step = 3 * 512 * 1024; let uri = '';
-    for (let i = 0; i < blob.size; i += step) { const data = String(await fileToB64(blob.slice(i, i + step))).split(',')[1]; if (i) await P.Filesystem.appendFile({ path, data, directory: 'CACHE' }); else uri = (await P.Filesystem.writeFile({ path, data, directory: 'CACHE' })).uri; }
-    if (ext === 'pdf' && P.GiaFile && fileDirect()) { try { const r = await P.GiaFile.save({ uri, name, mime: 'application/pdf', open: true }); if (r && r.ok !== false) { P.Filesystem.deleteFile({ path, directory: 'CACHE' }).catch(() => {}); return toast(isIOS() ? '파일 앱의 Gia 폴더에 저장했어요' : '내 파일의 다운로드 › Gia 폴더에 저장했어요'); } } catch (e) { console.warn('file save', e); } }
-    try { await P.Share.share({ title: name, files: [uri], dialogTitle: '저장·공유' }); } catch (e) { if (!/cancel|abort/i.test((e && e.message) || '')) throw e; } return; }
-  const f = new File([blob], name, { type: blob.type }); if (ext !== 'pdf' && matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({ files: [f] })) { try { return await navigator.share({ files: [f], title: name }); } catch (e) { if (e && e.name === 'AbortError') return; } }
-  const u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 20000); toast('내려받았어요');
+// 휴대폰에서 만든 파일(앨범 PDF·그림) 내보내기: 저장(fileSave)은 창 없이 휴대폰 저장소에 바로, 공유(fileShare)는 카톡 같은 다른 앱을 고르는 창
+const fileDirect = () => { try { return isNative() && (!Cap.isPluginAvailable || Cap.isPluginAvailable('GiaFile')); } catch (_) { return false; } };   // 다운로드 폴더에 바로 저장하는 부품이 들어 있는 앱인지
+const fileName = (t, ext) => String(t).replace(/[^\p{L}\p{N} ._()-]/gu, '').replace(/\s+/g, ' ').trim() + '.' + ext;
+async function fileWrite(blob, path, directory) {   // 조금씩 나눠 씀(큰 파일도 메모리를 안 넘게) → 파일 주소
+  const F = Cap.Plugins.Filesystem, step = 3 * 512 * 1024; let uri = '';
+  for (let i = 0; i < blob.size; i += step) { const data = String(await fileToB64(blob.slice(i, i + step))).split(',')[1]; if (i) await F.appendFile({ path, data, directory }); else uri = (await F.writeFile({ path, data, directory, recursive: true })).uri; } return uri;
+}
+function fileDown(f) { const u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 20000); toast('내려받았어요'); }
+async function fileSave(blob, title, ext = 'pdf') {
+  const name = fileName(title, ext); if (!isNative()) return fileDown(new File([blob], name, { type: blob.type }));
+  const P = Cap.Plugins || {}; if (!P.Filesystem) return toast('저장은 최신 버전 앱에서 돼요. 앱을 업데이트해 주세요.');
+  if (P.GiaFile && fileDirect()) try { const uri = await fileWrite(blob, name, 'CACHE'), r = await P.GiaFile.save({ uri, name, mime: blob.type || 'application/pdf', open: false }); P.Filesystem.deleteFile({ path: name, directory: 'CACHE' }).catch(() => {}); if (r && r.ok !== false) return toast(isIOS() ? '파일 앱의 Gia 폴더에 저장했어요' : '내 파일의 다운로드 › Gia 폴더에 저장했어요', 4000); } catch (e) { console.warn('file save', e); }
+  if (!isIOS()) try {   // 부품이 없는 옛 안드로이드 앱: 문서 폴더에 바로(안드로이드 11부터 권한을 묻지 않음). 같은 이름이 있으면 뒤에 번호
+    let to = ''; for (let n = 1; !to && n < 30; n++) { const q = 'Gia/' + (n > 1 ? fileName(`${title} (${n})`, ext) : name); try { await P.Filesystem.stat({ path: q, directory: 'DOCUMENTS' }); } catch (_) { to = q; } }
+    await fileWrite(blob, to, 'DOCUMENTS'); return toast('내 파일의 Documents › Gia 폴더에 저장했어요', 4000);
+  } catch (e) { console.warn('file save doc', e); }
+  toast('저장할 곳을 골라 주세요'); return fileShare(blob, title, ext);
+}
+async function fileShare(blob, title, ext = 'pdf') {
+  const name = fileName(title, ext), f = new File([blob], name, { type: blob.type });
+  if (isNative()) { const P = Cap.Plugins || {}; if (!P.Filesystem || !P.Share) return toast('공유는 최신 버전 앱에서 돼요. 앱을 업데이트해 주세요.'); const uri = await fileWrite(blob, name, 'CACHE');
+    try { await P.Share.share({ title: name, files: [uri], dialogTitle: '공유' }); } catch (e) { if (!/cancel|abort/i.test((e && e.message) || '')) throw e; } return; }
+  if (navigator.canShare && navigator.canShare({ files: [f] })) { try { return await navigator.share({ files: [f], title: name }); } catch (e) { if (e && e.name === 'AbortError') return; } }
+  fileDown(f);
 }
 // (← 05-feed.js)
 async function shareMedia() {
   const it = S.viewed.items[S.viewed.idx];
-  if (it.book) { try { return await fileOut(it.book.book, it.book.title, 'pdf'); } catch (e) { console.warn('book pdf', e); return toast('PDF를 저장하지 못했어요. 다시 눌러 주세요.'); } }   // 나모가 만든 앨범
+  if (it.book) return aiBookOut(it.book, 'share');   // 나모가 만든 앨범
   if (it.post) return sharePostLink(it.post, it.pidx);   // 게시물 사진이면 바깥 공유버튼과 동일하게 공개 링크(그 사진 선택)로
-  if (/^blob:/.test(it.src)) { try { return await fileOut(await (await fetch(it.src)).blob(), it.name || 'gia', 'jpg'); } catch (e) { return toast('공유하지 못했어요. 다시 눌러 주세요.'); } }   // 앱이 그린 그림: 주소가 없어 파일로
+  if (/^blob:/.test(it.src)) { try { return await fileShare(await (await fetch(it.src)).blob(), it.name || 'gia', 'jpg'); } catch (e) { return toast('공유하지 못했어요. 다시 눌러 주세요.'); } }   // 앱이 그린 그림: 주소가 없어 파일로
   const f = S.mediaCache[it.src];       // 미리 받아둔 파일 (null=진행중, false=실패, File=완료)
   try {
     if (f && navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f] }); return; } // 웹: 파일 즉시 공유(제스처 유지)

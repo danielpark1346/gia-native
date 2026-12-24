@@ -123,15 +123,28 @@ export function PollVoters({ m }) {
 
 /* ----- 이모티콘 묶음을 쓸 수 있는 사람: 누르면 바로 바뀜 (만든 사람에게만 보임) ----- */
 const SHARE = [['all', '친구까지', '친구는 이 스페이스에 들어와 있는 동안만 쓸 수 있어요.'], ['family', '가족·친척까지', '친구로 들어온 사람에게는 이 묶음이 안 보여요.'], ['parents', '엄마·아빠만', '엄마와 아빠만 쓸 수 있어요.'], ['me', '나만', '나에게만 이 묶음이 보여요.']];
-function PackShare() {
-  const act = useActions(), [v, setV] = useState(null), [bad, setBad] = useState(false), [busy, setBusy] = useState(false), [hid, setHid] = useState(null), [inf, setInf] = useState(null);
-  useEffect(() => { let on = true; act.info().then(r => { if (on) { if (r && r.share) { setV(r.share); setHid(r.hidden ? r : null); setInf(r); } else setBad(true); } }); return () => { on = false; }; }, []);
+/* 나만 쓰는 묶음 → 스페이스와 같이 쓰기로 바꾸기 (2,000원) */
+const UPR = [['parents', '엄마·아빠만'], ['family', '가족·친척까지'], ['all', '친구까지']];
+function PackUp({ price, homes, onDone }) {
+  const act = useActions(), [open, setOpen] = useState(false), [fam, setFam] = useState(homes[0].fam), [share, setShare] = useState('family'), [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  const go = async () => { setErr(''); setBusy(true); const r = await act.up(fam, share, UPR.find(x => x[0] === share)[1]); setBusy(false); if (r && r.ok) onDone(); else if (r) setErr(r); };
+  if (!open) return <button type="button" className="ghost" id="spUp" style={{ width: '100%', margin: '0 0 12px' }} onClick={() => setOpen(true)}>👨‍👩‍👧 스페이스와 같이 쓰기로 바꾸기 · {price}</button>;
+  return <div className="spshare" id="spUpBox"><b>누구와 같이 쓸까요?</b>
+    {homes.length > 1 ? <div className="chips" style={{ display: 'flex', marginBottom: 8 }}>{homes.map(h => <button key={h.fam} type="button" data-h={h.fam} className={fam === h.fam ? 'on' : ''} onClick={() => setFam(h.fam)}>{h.name}</button>)}</div> : null}
+    <div role="radiogroup" aria-label="쓸 수 있는 사람">{UPR.map(([k, t]) => <button key={k} type="button" role="radio" aria-checked={share === k} data-r={k} className={share === k ? 'on' : ''} onClick={() => setShare(k)}>{t}</button>)}</div>
+    {err ? <p className="err" id="spUpErr">{err}</p> : null}
+    <button type="button" className="primary" id="spUpGo" style={{ width: '100%', marginTop: 10 }} disabled={busy} onClick={go}>{busy ? '바꾸는 중…' : `같이 쓰기로 바꾸기 · ${price}`}</button></div>;
+}
+function PackShare({ homes, onInfo }) {
+  const act = useActions(), [v, setV] = useState(null), [bad, setBad] = useState(false), [busy, setBusy] = useState(false), [hid, setHid] = useState(null), [inf, setInf] = useState(null),
+    load = on => act.info().then(r => { if (on()) { if (r && r.share) { setV(r.share); setHid(r.hidden ? r : null); setInf(r); onInfo(r); } else setBad(true); } });
+  useEffect(() => { let on = true; load(() => on); return () => { on = false; }; }, []);
   const go = async k => { if (busy || k === v) return; const was = v; setV(k); setBusy(true); const r = await act.share(k); setBusy(false); if (!r) setV(was); };
   if (bad) return null; const cur = SHARE.find(x => x[0] === v);
   const back = async () => { setBusy(true); if (await act.back()) setHid(null); setBusy(false); };
   return <>{hid ? <div className="sphid" id="spHid"><b>지금은 숨겨져 있어요</b><small>만든 사람만 쓸 수 있고, 다른 가족과 친구의 이모티콘 창에는 안 보여요.{hid.parent ? '' : ' 다시 보이게 하려면 엄마·아빠에게 말해 주세요.'}</small>{hid.parent ? <button type="button" className="ghost" disabled={busy} onClick={back}>다시 보이기</button> : null}</div> : null}
-  {inf && inf.gift ? <p className="spgift" id="spGiftBy">🎁 {inf.by ? `${inf.by}님이` : '예전에'} 선물한 이모티콘이에요</p> : null}
-  {inf && !inf.can_share ? <p className="muted" id="spMe" style={{ margin: '0 2px 12px' }}>나만 쓰는 묶음이에요.</p> : <div className="spshare" id="spShare" role="radiogroup" aria-label="쓸 수 있는 사람"><b>쓸 수 있는 사람</b>
+  {inf && (inf.gift || inf.given) ? <p className="spgift" id="spGiftBy">🎁 {inf.by ? `${inf.by}님이` : '예전에'} 선물한 이모티콘이에요</p> : null}
+  {inf && (inf.plan === 'me' || !inf.can_share) ? <><p className="muted" id="spMe" style={{ margin: '0 2px 12px' }}>나만 쓰는 묶음이에요.</p>{inf.plan === 'me' && inf.upPrice && homes.length ? <PackUp price={inf.upPrice} homes={homes} onDone={() => load(() => true)} /> : null}</> : <div className="spshare" id="spShare" role="radiogroup" aria-label="쓸 수 있는 사람"><b>쓸 수 있는 사람</b>
     <div>{SHARE.filter(x => !(inf && inf.gift && x[0] === 'me')).map(([k, t]) => <button key={k} type="button" role="radio" aria-checked={v === k} data-share={k} className={v === k ? 'on' : ''} disabled={!v} onClick={() => go(k)}>{t}</button>)}</div>
     <small className="muted">{cur ? cur[2] : ' '} 이미 올린 이모티콘은 그대로 보여요.</small></div>}</>;
 }
@@ -149,7 +162,7 @@ export function StickerHidden({ m }) {
 
 export function StickerPack({ m }) {
   const act = useActions();
-  const [out, setOut] = useState([]), [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  const [out, setOut] = useState([]), [busy, setBusy] = useState(false), [err, setErr] = useState(''), [inf, setInf] = useState(null);
   const flip = id => { setErr(''); setOut(a => a.includes(id) ? a.filter(x => x !== id) : [...a, id]); };
   const cut = async () => {
     if (out.length >= m.items.length) return setErr('하나는 남겨 두어야 해요. 다 지우려면 이모티콘 창에서 삭제를 눌러 주세요.');
@@ -157,12 +170,12 @@ export function StickerPack({ m }) {
   };
   return <>
     <div className="sheet-h"><h3>'{m.name}' 묶음</h3><button data-close="" onClick={() => act.close()}>✕</button></div>
-    <PackShare />
+    <PackShare homes={m.homes || []} onInfo={setInf} />
     <div className="spcut"><b>이모티콘 빼기</b><small className="muted">뺄 것을 누르세요. 만든 뒤에는 새로 넣을 수 없어요.</small></div>
     <div className="stkpick" id="spList">
       {m.items.map(x => <button key={x.id} type="button" className={out.includes(x.id) ? 'out' : ''} aria-pressed={out.includes(x.id)} aria-label="이모티콘 빼기" onClick={() => flip(x.id)}><img src={x.src} alt="" />{out.includes(x.id) ? <i>✕</i> : null}</button>)}
     </div>
-    {!out.length && m.giftTo ? <button className="ghost" id="spGift" style={{ width: '100%', marginTop: 8 }} disabled={busy} onClick={() => act.gift()}>🎁 {m.giftTo}에 선물하기</button> : null}
+    {!out.length && m.giftTo && inf && inf.plan !== 'me' && !inf.given ? <button className="ghost" id="spGift" style={{ width: '100%', marginTop: 8 }} disabled={busy} onClick={() => act.gift()}>🎁 {m.giftTo}에 선물하기</button> : null}
     {out.length || err ? <Foot errId="spErr" err={err}>{out.length ? <button className="primary" id="spCut" disabled={busy} onClick={cut}>{busy ? '빼는 중…' : `이모티콘 ${out.length}개 빼기`}</button> : null}</Foot> : null}
   </>;
 }

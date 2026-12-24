@@ -227,7 +227,7 @@ Deno.serve(async (req) => {
       const subject = body.subject === "child" ? "child" : "adult", many = body.pick === true && Array.isArray(body.styles) ? pickStyles(body.styles, subject === "child") : null, style = many ? many[0] : String(body.style || "cute");
       if (!STYLE[style]) return json({ err: "bad" });
       const { items, dropped } = await plan(body.phrases, subject === "child");
-      const { data: b, error: be } = await admin.rpc("sticker_ai_begin", { p_user: uid, p_family: fam, p: { subject, style, who: clean(body.who, 20), items } });
+      const { data: b, error: be } = await admin.rpc("sticker_ai_begin", { p_user: uid, p_family: fam, p: { subject, style, who: clean(body.who, 20), items, plan: body.plan === "me" ? "me" : "space" } });   // plan: 나만(3,000원) · 스페이스(5,000원) 어느 이용권을 쓸지
       if (be || !b?.ok) return json({ err: be ? "error" : b?.why || "off" });
       if (many && many.length > 1) await admin.from("sticker_ai_jobs").update({ styles: many }).eq("id", b.job);
       if (body.pick === true) {   // 새 앱: 후보 4개를 한 장에 그려 고르게 함
@@ -235,7 +235,7 @@ Deno.serve(async (req) => {
         await admin.rpc("sticker_ai_cand_done", { p_job: b.job, p_tok_in: c.tin, p_tok_out: c.tout, p_cost: c.cost, p_err: c.b64 ? null : c.err || "error" });
         if (!c.b64) return json({ err: c.err === "blocked" ? "blocked" : "draw", retry: !!c.retry });
         await keep(b.job, "cand", [], c.b64);
-        return json({ job: b.job, items: items.map((x, i) => ({ i, text: x.text, src: x.src, st: "todo" })), dropped, cands: `data:image/webp;base64,${c.b64}` });
+        return json({ job: b.job, plan: b.plan || "space", items: items.map((x, i) => ({ i, text: x.text, src: x.src, st: "todo" })), dropped, cands: `data:image/webp;base64,${c.b64}` });
       }
       const who = subject === "child" ? "the child" : "the person";
       const r = await draw(KEY, b, `Design one sticker character of ${who} shown in the reference photos (all photos show the same person). ${STYLE[style]}. Keep them recognizable: face shape, hairstyle and hair color, glasses or other distinctive features, and a typical everyday outfit. Front view, full body, standing, relaxed friendly smile, arms slightly open, centered with margin. Single character only. ${SAFE}`, photos, safeId);

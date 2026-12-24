@@ -263,6 +263,22 @@ function openMediaForward(f) {
   if (!f || !f.path || VFAM) return;
   return openReactSheet('postShare', { key: 'fwm' + Date.now(), title: '어디로 전달할까요?', rows: sendTargetRows(), sendSvg: SVG.send }, { send: room => forwardMediaTo(f, room) });
 }
+// 휴대폰에서 만든 파일(앨범 PDF)을 고른 톡방에 첨부파일로
+function openFileForward(f) {
+  if (!f || VFAM) return;
+  return openReactSheet('postShare', { key: 'fwf' + Date.now(), title: '어느 톡방에 보낼까요?', rows: sendTargetRows(), sendSvg: SVG.send }, { send: room => fileSendTo(f, room) });
+}
+async function fileSendTo(f, room) {
+  if (roGuard() || !(await reqGate(room))) return;
+  closeModal(); const pb = progressBar('PDF 보내는 중...');
+  try {
+    const safe = room.startsWith('dm:') ? 'dm' : room.replace(/[^a-zA-Z0-9-]/g, '_'), path = `${S.me.user_id}/chat/${safe}/${crypto.randomUUID()}.pdf`;
+    await uploadResumable(path, f, f.type || 'application/pdf', (a, t) => pb.set(`PDF 보내는 중 · ${Math.floor(a / t * 100)}%`, a / t * 100));
+    const { data, error } = await DB.messages.insertSingle({ room, kind: 'file', body: '', media_path: path, file_name: f.name, file_size: f.size }); if (error) throw error;
+    pb.done(); if (!S.allMsgs.some(x => x.id === data.id)) { S.allMsgs.push(data); await signMsgMedia([data]); pickRoomMsgs(); renderChat(); }
+    toast(`${roomTitleOf(room)}에 PDF를 보냈어요`);
+  } catch (e) { pb.done(); console.warn('file send', e); toast(/TOO_LARGE/.test(e.message || '') ? tooLargeMsg : 'PDF를 보내지 못했어요. 다시 눌러 주세요.', 4000); }
+}
 async function forwardMediaTo(f, room) {
   if (roGuard() || !(await reqGate(room))) return;
   closeModal();
@@ -348,9 +364,9 @@ function stkPreload() { setTimeout(async () => { try { if (!S.me || S.chatView !
 /* ===== 우리 가족 이모티콘 만들기 (AI) =====
    사진 3~5장 → 기준 캐릭터 → 28개를 3개씩 동시에 그림. 그리기는 여기(MK)서 돌아서 창을 닫아도 이어지고, 앱을 껐다 켜면 ＋를 눌렀을 때 이어서 함.
    사진은 그림 서버로 보내고 버림(저장 안 함). 글자는 앱이 얹으므로 문구 고치기는 무료 */
-const MK = { job: null, items: [], base: null, cands: [], nCand: 0, photos: null, like: null, wait: '', who: '', regen: 0, nRegen: 0, dropped: [], err: '', busy: false, run: 0, fam: null, subs: new Set(), slow: false, nextAt: 0, lock: null };
+const MK = { job: null, items: [], base: null, cands: [], nCand: 0, photos: null, like: null, wait: '', who: '', regen: 0, nRegen: 0, dropped: [], err: '', busy: false, run: 0, fam: null, subs: new Set(), slow: false, nextAt: 0, lock: null, plan: 'space', to: null, cr: { me: 0, space: 0, up: 0 }, pay: null, canPay: false };
 const mkEmit = () => MK.subs.forEach(f => { try { f(); } catch (_) {} });
-function mkReset() { MK.items.forEach(x => x.view && URL.revokeObjectURL(x.view)); Object.assign(MK, { job: null, items: [], base: null, cands: [], nCand: 0, photos: null, like: null, wait: '', who: '', nRegen: 0, dropped: [], err: '', busy: false, run: MK.run + 1, slow: false, nextAt: 0 }); mkAwake(false); }
+function mkReset() { MK.items.forEach(x => x.view && URL.revokeObjectURL(x.view)); Object.assign(MK, { job: null, items: [], base: null, cands: [], nCand: 0, photos: null, like: null, wait: '', who: '', nRegen: 0, dropped: [], err: '', busy: false, plan: 'space', to: null, run: MK.run + 1, slow: false, nextAt: 0 }); mkAwake(false); }
 // 그리는 동안 화면이 꺼지지 않게 (되는 기기만). 화면이 꺼지면 그리기가 멈췄다가 돌아오면 이어짐
 function mkAwake(on) { try { if (on && !MK.lock && navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { MK.lock = l; l.addEventListener('release', () => { if (MK.lock === l) MK.lock = null; }); }, () => {}); else if (!on && MK.lock) { MK.lock.release().catch(() => {}); MK.lock = null; } } catch (_) {} }
 const mkImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('BAD')); i.src = src; });
@@ -460,34 +476,36 @@ async function mkFind(run) {   // 서버에는 다 그려져 있는데 앱이 �
   }
 }
 // ── 스토어 결제(1회 이용권). 부품: cordova-plugin-purchase(새 앱 빌드에만 있음). 결제가 진짜인지는 서버(iap-verify)가 애플·구글에 물어 확인한 뒤 이용권을 줌
-const PAY = { init: null, wait: null, id: '', pf: null, price: '' };
+const PAY = { init: null, wait: null, want: '', ids: {}, pf: null, price: {} };   // ids·price: me 나만 쓰기 · space 같이 쓰기 · up 같이 쓰기로 바꾸기
 const payPf = () => { try { const C = window.Capacitor; const p = C && C.isNativePlatform && C.isNativePlatform() ? C.getPlatform() : null; return p === 'ios' || p === 'android' ? p : null; } catch (_) { return null; } };
-const payDone = r => { const w = PAY.wait; PAY.wait = null; if (w) w(r); };
+const payKind = id => Object.keys(PAY.ids).find(k => PAY.ids[k] === id);
+const payDone = (r, kind) => { if (kind && PAY.want && kind !== PAY.want) return; const w = PAY.wait; PAY.wait = null; if (w) w(r); };   // 지난번에 못 끝낸 다른 상품이 뒤늦게 확인된 것이면 지금 결제는 그대로 기다림
 async function payVerify(t) {   // 결제된 거래 하나 확인. 확인되면 끝내기(finish). 못 하면 끝내지 않고 둠 → 다음에 창을 열 때 다시 확인함(돈만 나가는 일 없음)
-  if (!(t.products || []).some(p => p.id === PAY.id)) return;
+  const product = (t.products || []).map(p => p.id).find(payKind), kind = product && payKind(product); if (!kind) return;
   const tx = PAY.pf === 'ios' ? t.transactionId : (t.nativePurchase && t.nativePurchase.purchaseToken) || t.purchaseId; if (!tx) return;
   let d = null;
-  for (let k = 0; k < 4; k++) { try { const r = await DB.rpc.iapVerify({ platform: PAY.pf, tx: String(tx) }); d = r && !r.error ? r.data : null; } catch (_) {} if (d && (d.ok || !d.retry)) break; await mkWait(1500 * (k + 1)); }
-  if (d && d.ok) { try { await t.finish(); } catch (_) {} if (d.status === 'paid') { MK.credits = Math.max(1, MK.credits || 0); mkEmit(); } payDone(d.status === 'paid' ? { ok: true } : { err: '이미 쓴 결제예요. 다시 눌러 주세요.' }); return; }
-  payDone({ err: d && d.why === 'pending' ? '결제가 아직 처리 중이에요. 끝나면 이 창을 다시 열어 주세요.' : d && d.why === 'other_user' ? '다른 계정에서 결제한 거예요. 그 계정으로 로그인해 주세요.' : '결제는 됐는데 확인이 늦어지고 있어요. 다시 결제하지 말고, 잠시 뒤 이 창을 다시 열어 주세요.' });
+  for (let k = 0; k < 4; k++) { try { const r = await DB.rpc.iapVerify({ platform: PAY.pf, tx: String(tx), product }); d = r && !r.error ? r.data : null; } catch (_) {} if (d && (d.ok || !d.retry)) break; await mkWait(1500 * (k + 1)); }
+  if (d && d.ok) { try { await t.finish(); } catch (_) {} if (d.status === 'paid') { MK.cr[kind] = Math.max(1, MK.cr[kind] || 0); mkEmit(); } payDone(d.status === 'paid' ? { ok: true } : { err: '이미 쓴 결제예요. 다시 눌러 주세요.' }, kind); return; }
+  payDone({ err: d && d.why === 'pending' ? '결제가 아직 처리 중이에요. 끝나면 이 창을 다시 열어 주세요.' : d && d.why === 'other_user' ? '다른 계정에서 결제한 거예요. 그 계정으로 로그인해 주세요.' : '결제는 됐는데 확인이 늦어지고 있어요. 다시 결제하지 말고, 잠시 뒤 이 창을 다시 열어 주세요.' }, kind);
 }
-function payInit(id) {
+function payInit(pay) {   // pay: 서버가 준 상품 셋 { product, me: { product }, up: { product } }
   const P = window.CdvPurchase, pf = payPf(); if (!P || !P.store || !pf) return Promise.resolve(false);
   if (PAY.init) { try { P.store.update(); } catch (_) {} return PAY.init; }
-  PAY.id = id; PAY.pf = pf; const plat = pf === 'ios' ? P.Platform.APPLE_APPSTORE : P.Platform.GOOGLE_PLAY;
+  PAY.ids = { me: pay.me.product, space: pay.product, up: pay.up.product }; PAY.pf = pf; const plat = pf === 'ios' ? P.Platform.APPLE_APPSTORE : P.Platform.GOOGLE_PLAY;
   return PAY.init = (async () => { try {
-    P.store.register([{ id, type: P.ProductType.CONSUMABLE, platform: plat }]);
+    P.store.register(Object.values(PAY.ids).map(id => ({ id, type: P.ProductType.CONSUMABLE, platform: plat })));
     P.store.when().productUpdated(() => payPrice(plat)).approved(t => { payVerify(t); }).pending(() => payDone({ err: '결제가 승인을 기다리고 있어요. 승인되면 이 창을 다시 열어 주세요.' }));
     await P.store.initialize([pf === 'ios' ? { platform: plat, options: { needAppReceipt: false } } : plat]); payPrice(plat); return true;
   } catch (e) { console.warn('pay init', e); PAY.init = null; return false; } })();
 }
-function payPrice(plat) { try { const o = window.CdvPurchase.store.get(PAY.id, plat).getOffer(), p = o && o.pricingPhases[0]; if (p && p.price && p.price !== PAY.price) { PAY.price = p.price; mkEmit(); } } catch (_) {} }
-async function payBuy() {   // → { ok } | { cancel } | { err }
+function payPrice(plat) { for (const k in PAY.ids) try { const o = window.CdvPurchase.store.get(PAY.ids[k], plat).getOffer(), p = o && o.pricingPhases[0]; if (p && p.price && p.price !== PAY.price[k]) { PAY.price[k] = p.price; mkEmit(); } } catch (_) {} }
+const payWon = (k, pay) => { const n = !pay ? 0 : k === 'space' ? pay.krw : (pay[k] || {}).krw; return PAY.price[k] || (n ? n.toLocaleString('ko-KR') + '원' : ''); };
+async function payBuy(kind) {   // → { ok } | { cancel } | { err }
   if (PAY.wait) return { err: '결제가 진행 중이에요.' };
-  await Promise.race([PAY.init, mkWait(8000)]); if (MK.credits > 0) return { ok: true };   // 지난번 결제가 방금 확인됨
-  const P = window.CdvPurchase, plat = PAY.pf === 'ios' ? P.Platform.APPLE_APPSTORE : P.Platform.GOOGLE_PLAY, prod = P.store.get(PAY.id, plat), offer = prod && prod.getOffer();
+  await Promise.race([PAY.init, mkWait(8000)]); if (MK.cr[kind] > 0) return { ok: true };   // 지난번 결제가 방금 확인됨
+  const P = window.CdvPurchase, plat = PAY.pf === 'ios' ? P.Platform.APPLE_APPSTORE : P.Platform.GOOGLE_PLAY, prod = P.store.get(PAY.ids[kind], plat), offer = prod && prod.getOffer();
   if (!offer) return { err: '스토어에서 상품을 불러오지 못했어요. 잠시 뒤 다시 해 주세요.' };
-  return new Promise(ok => { const tm = setTimeout(() => payDone({ err: '결제 확인이 늦어지고 있어요. 결제했다면 다시 결제하지 말고 이 창을 다시 열어 주세요.' }), 300e3); PAY.wait = r => { clearTimeout(tm); ok(r); };
+  return new Promise(ok => { const tm = setTimeout(() => payDone({ err: '결제 확인이 늦어지고 있어요. 결제했다면 다시 결제하지 말고 이 창을 다시 열어 주세요.' }), 300e3); PAY.want = kind; PAY.wait = r => { clearTimeout(tm); PAY.want = ''; ok(r); };
     P.store.order(offer).then(e => { if (!e) return; payDone(Number(e.code) === P.ErrorCode.PAYMENT_CANCELLED ? { cancel: true } : { err: '결제하지 못했어요. 다시 해 주세요.' }); }, () => payDone({ err: '결제하지 못했어요. 다시 해 주세요.' })); });
 }
 // 가입 축하 창: 새로 만든 가족의 부모에게 한 번. 줄지 말지는 서버가 정함(sticker_gift). 다른 창이 떠 있으면 닫힐 때까지 기다림
@@ -499,56 +517,60 @@ async function stickerGift() {
   if (fam !== ACTIVE_FAM || LS.get(k, false)) return; LS.set(k, true);
   openReactSheet('stickerGift', { key: 'sg' }, { make: () => { closeModal(); setTimeout(openStickerMaker, 50); } });
 }
-// 이모티콘을 어디에 쓸지: 부모·친척인 집에 추가(내 것) · 지금 보고 있는 남의 스페이스에 선물 · 나만 쓰기. 자기 집 하나뿐이면 묻지 않음
+// 이모티콘을 누가 쓸지(＋를 누르면 먼저 고름): 나만 쓰기 · 우리 스페이스와 같이 쓰기(범위) · 선물하기(한 사람 / ○○네 스페이스)
+// 고른 것 to = { mode: 'me'|'space'|'gift'|'to', fam, share, uid, name }. 나만·한 사람 = 'me' 이용권, 스페이스 = 'space' 이용권
 const stkNm = f => { const x = (S.spaces || []).find(y => y.family_id === f); return ((x && x.baby_name) || '우리') + '네'; };
 const stkGiftFam = () => { const f = stkHere(), x = (S.spaces || []).find(y => y.family_id === f); return x && !x.is_parent ? f : ''; };
-function stkHomes() {
-  const sp = S.spaces || [], l = [], here = stkHere(), g = stkGiftFam(); if (sp.length === 1 && sp[0].is_parent) return [];
-  sp.filter(x => x.is_parent).forEach(x => l.push({ id: 'space:' + x.family_id, fam: x.family_id, mode: 'space', name: stkNm(x.family_id) + '에 추가', sub: '내 스페이스 가족이 같이 써요' }));
-  if (g) l.push({ id: 'gift:' + g, fam: g, mode: 'gift', name: '🎁 ' + stkNm(g) + '에 선물하기', sub: '그 스페이스 것이 돼요. 되돌릴 수 없어요' });
-  sp.filter(x => !x.is_parent && (x.chon ?? 99) < 99).forEach(x => l.push({ id: 'space:' + x.family_id, fam: x.family_id, mode: 'space', name: stkNm(x.family_id) + '에 추가', sub: '같이 쓰지만 내 것이에요. 내가 나가면 거기서는 사라져요' }));
-  const me = sp.some(x => x.family_id === here) ? here : (sp[0] || {}).family_id; if (me) l.push({ id: 'me', fam: me, mode: 'me', name: '나만 쓰기', sub: '어느 스페이스에서든 나만 쓸 수 있어요' });
+const stkHomes = () => { const sp = S.spaces || []; return [...sp.filter(x => x.is_parent), ...sp.filter(x => !x.is_parent && (x.chon ?? 99) < 99)].map(x => ({ fam: x.family_id, name: stkNm(x.family_id), mine: !!x.is_parent })); };
+function stkPeople() {   // 선물할 수 있는 사람: 지금 스페이스에 같이 있는 사람(나와 차단한 사람 빼고)
+  const seen = new Set([S.me.phone]), l = [];
+  for (const m of Object.values(S.members || {}).sort((a, b) => (b.role === 'parent') - (a.role === 'parent') || (a.chon ?? 99) - (b.chon ?? 99))) {
+    if (m.user_id === S.me.user_id || seen.has(m.phone) || (m.family_id && m.family_id !== ACTIVE_FAM) || (S.blocked && S.blocked.has(m.phone))) continue;
+    seen.add(m.phone); l.push({ uid: m.user_id, name: nameOf(m.user_id), url: avUrl(m.user_id) || '', sub: CHON[m.chon ?? 99]?.n || '' }); }
   return l;
 }
+const stkTargets = () => ({ fam: ACTIVE_FAM, homes: stkHomes(), gifts: (S.spaces || []).filter(x => !x.is_parent).map(x => ({ fam: x.family_id, name: stkNm(x.family_id) })), people: stkPeople() });
 const giftAsk = f => ask(`${stkNm(f)}에 선물할까요?\n선물하면 그 스페이스의 이모티콘이 되고, 되돌릴 수 없어요.`, { ok: '선물하기' });
+const toAsk = n => ask(`${n}님에게 선물할까요?\n${n}님만 쓸 수 있고, 되돌릴 수 없어요.`, { ok: '선물하기' });
+const stkToKeep = () => { try { LS.set('gia_mk_to', MK.job && MK.to ? { job: MK.job, to: MK.to } : null); } catch (_) {} };   // 앱을 껐다 켜도 고른 것이 남게
 async function openStickerMaker() {
   if (roGuard()) return; if (openStickerMaker.busy) return; openStickerMaker.busy = true;
   try {
     const V = GiaReact.stickerAi, { data: st, error } = await DB.rpc.stickerAiStatus(); if (error) return toast('연결을 확인하고 다시 눌러 주세요');
     if (!st || !st.ok) return toast(st && st.why === 'member' ? V.stickerErr('member') : st && st.why === 'paid' ? '이모티콘 만들기 결제는 아직 준비 중이에요' : '준비 중인 기능이에요');
-    const pf = payPf(), hasJob = !!(MK.job || st.job); MK.free = !!st.free; MK.credits = st.credits || 0; MK.gift = !!st.gift; MK.krw = (st.pay && st.pay.krw) || 0; MK.full = !!st.full;
+    const pf = payPf(), hasJob = !!(MK.job || st.job); MK.free = !!st.free; MK.cr = st.cr || { me: 0, space: st.credits || 0, up: 0 }; MK.gift = !!st.gift; MK.pay = st.pay || null; MK.full = !!st.full; MK.canPay = false;
     if (!st.free && st.pay) { const on = pf && st.pay[pf];
-      if (on && window.CdvPurchase) payInit(st.pay.product);
-      else if (!MK.credits && !hasJob) return toast(!pf ? '이모티콘 만들기는 휴대폰 앱에서 할 수 있어요' : on ? '앱을 최신 버전으로 업데이트하면 만들 수 있어요' : '준비 중인 기능이에요', 4000); }
+      if (on && window.CdvPurchase && st.pay.me) { payInit(st.pay); MK.canPay = true; }
+      else if (!MK.cr.me && !MK.cr.space && !hasJob) return toast(!pf ? '이모티콘 만들기는 휴대폰 앱에서 할 수 있어요' : on ? '앱을 최신 버전으로 업데이트하면 만들 수 있어요' : '준비 중인 기능이에요', 4000); }
     if (MK.fam && MK.fam !== ACTIVE_FAM) mkReset(); MK.fam = ACTIVE_FAM; MK.regen = st.regen || 0;
-    if (!MK.job && !MK.busy && st.job && (st.job.base_path || st.job.id)) { try { await mkResume(st.job); } catch (e) { mkReset(); console.warn('stk resume', e); return toast('만들던 이모티콘을 불러오지 못했어요. 연결을 확인하고 다시 눌러 주세요', 4000); } }
-    openReactSheet('stickerMaker', { key: 'mk' + Date.now(), allowChild: !!st.allow_child, left: st.left, homes: stkHomes() }, {
-      payOk: () => ask('결제하기 전에 꼭 확인해 주세요.\n\n• 캐릭터가 나온 뒤에는 마음에 안 들어 취소해도 환불되지 않아요.\n• 만든 이모티콘을 빼거나 삭제하거나 선물해도 환불되지 않아요.\n• 캐릭터를 그리지 못하면 이용권을 돌려드려요.\n• 만들기 전이면 결제 후 7일 안에 환불받을 수 있어요.\n\n자세한 내용은 이용약관 제11조에 있어요.', { ok: '결제하기' }),
+    if (!MK.job && !MK.busy && st.job && (st.job.base_path || st.job.id)) { try { await mkResume(st.job); MK.plan = st.job.plan || 'space'; const w = LS.get('gia_mk_to', null); if (w && w.job === MK.job) MK.to = w.to; } catch (e) { mkReset(); console.warn('stk resume', e); return toast('만들던 이모티콘을 불러오지 못했어요. 연결을 확인하고 다시 눌러 주세요', 4000); } }
+    if (!MK.job && !MK.busy) MK.to = null;
+    openReactSheet('stickerMaker', { key: 'mk' + Date.now(), allowChild: !!st.allow_child, left: st.left, t: stkTargets() }, {
+      payOk: t => ask((t.mode === 'to' || t.mode === 'gift' ? `🎁 받는 ${t.mode === 'to' ? '사람' : '곳'}: ${t.name}${t.mode === 'to' ? '님' : ' 스페이스'}\n선물은 보낸 뒤에 되돌릴 수 없어요.\n\n` : '') + '결제하기 전에 꼭 확인해 주세요.\n\n• 캐릭터가 나온 뒤에는 마음에 안 들어 취소해도 환불되지 않아요.\n• 만든 이모티콘을 빼거나 삭제하거나 선물해도 환불되지 않아요.\n• 캐릭터를 그리지 못하면 이용권을 돌려드려요.\n• 만들기 전이면 결제 후 7일 안에 환불받을 수 있어요.\n\n자세한 내용은 이용약관 제11조에 있어요.', { ok: '결제하기' }),
       state: () => MK, sub: f => { MK.subs.add(f); return () => MK.subs.delete(f); },
       photos: async fs => { const list = []; let bad = 0; for (const f of fs) { const u = URL.createObjectURL(f); try { const im = await mkImg(u), r = Math.min(1, 1024 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * r); c.height = Math.round(im.naturalHeight * r);
         c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); list.push({ id: crypto.randomUUID(), url: c.toDataURL('image/jpeg', 0.88) }); } catch (_) { bad++; } finally { URL.revokeObjectURL(u); } } return { list, bad }; },
       begin: async f => { if (MK.busy) return null; const run = MK.run; MK.busy = true; mkEmit(); const d = await mkCall({ action: 'begin', pick: true, consent: true, ...f }); if (run !== MK.run) return null; MK.busy = false;
         if (d.err) { mkEmit(); const e = V.stickerErr(d.err); if (!MK.subs.size) toast(e, 5000); return e; }
-        if (!MK.free) MK.credits = Math.max(0, MK.credits - 1); MK.job = d.job; MK.who = f.who; MK.dropped = d.dropped || []; MK.items = d.items; MK.photos = f.photos; MK.wait = 'cut'; mkEmit(); MK.like = await mkLike(f.photos[0]); if (run !== MK.run) return null;
+        MK.plan = d.plan || 'space'; if (!MK.free) { const k = f.plan === 'me' && MK.cr.me > 0 ? 'me' : 'space'; MK.cr = { ...MK.cr, [k]: Math.max(0, MK.cr[k] - 1) }; } MK.job = d.job; stkToKeep(); MK.who = f.who; MK.dropped = d.dropped || []; MK.items = d.items; MK.photos = f.photos; MK.wait = 'cut'; mkEmit(); MK.like = await mkLike(f.photos[0]); if (run !== MK.run) return null;
         MK.nCand = 1; mkKeep(-2, d.cands); const n = await mkCands(d.cands); if (run !== MK.run) return null; MK.wait = ''; if (!n) await mkAgain(); mkEmit(); if (!MK.subs.size) toast('캐릭터가 나왔어요! 이모티콘 창의 ＋를 눌러 골라 주세요', 6000); return null; },
       pick: url => mkPick(url), again: () => mkAgain(),
       candBad: async () => { let back = false; try { const r = await DB.rpc.stickerAiCandBad({ p_job: MK.job }); back = !!r.data; } catch (_) {} mkReset(); closeModal(); toast(back ? '이용권을 돌려드렸어요. 다른 사진으로 다시 해 주세요' : '다른 사진으로 다시 해 주세요', 5000); },
       agree: async () => { const k = 'gia_mk_ok_' + S.me.user_id; if (LS.get(k, false)) return true; if (!await ask('고른 사진을 OpenAI(미국)로 보내 그림을 그려요.\nGia에는 사진을 저장하지 않아요. OpenAI에는 안전 점검용으로 최대 30일 남을 수 있어요.\n\n사진 속 본인의 허락을 받았고, 이렇게 하는 데 동의하시나요?', { ok: '동의하고 만들기' })) return false; LS.set(k, true); return true; },
-      pay: () => payBuy(), price: () => PAY.price || (MK.krw ? MK.krw.toLocaleString('ko-KR') + '원' : ''),
+      pay: k => payBuy(k), price: k => payWon(k, MK.pay),
       redraw: i => mkOne(MK.items.find(x => x.i === i)), retry: () => { MK.items.forEach(x => { if (x.st === 'fail') x.st = 'todo'; }); mkEmit(); mkRun(); },
       text: (i, t) => { const it = MK.items.find(x => x.i === i); it.text = t; if (it.art) mkView(it); clearTimeout(it.tm); const job = MK.job; it.tm = setTimeout(() => { DB.rpc.stickerAiText({ p_job: job, p_i: i, p_text: t }).then(() => {}, () => {}); }, 900); },
       toggle: i => { const it = MK.items.find(x => x.i === i); it.out = !it.out; mkEmit(); },
-      discard: async () => { if (!await ask(MK.base ? '그린 이모티콘을 저장하지 않고 그만둘까요?' + (MK.free ? '' : '\n\n지금 취소해도 환불되지 않고, 쓴 이용권도 돌아오지 않아요.') : MK.free ? '캐릭터를 고르지 않고 그만둘까요?' : '캐릭터를 고르지 않고 그만둘까요?\n\n이미 캐릭터를 봤기 때문에 지금 취소해도 환불되지 않고, 쓴 이용권도 돌아오지 않아요.', { ok: '그만두기', no: '계속하기', bad: true })) return; try { await DB.rpc.stickerAiFinish({ p_job: MK.job, p_pack: null, p_discard: true }); } catch (_) {} mkReset(); closeModal(); },
-      where: id => { MK.where = id; },
-      save: async (name, step, h) => { try {
-        if (h && h.mode === 'gift' && !await giftAsk(h.fam)) return null;
+      discard: async () => { if (!await ask(MK.base ? '그린 이모티콘을 저장하지 않고 그만둘까요?' + (MK.free ? '' : '\n\n지금 취소해도 환불되지 않고, 쓴 이용권도 돌아오지 않아요.') : MK.free ? '캐릭터를 고르지 않고 그만둘까요?' : '캐릭터를 고르지 않고 그만둘까요?\n\n이미 캐릭터를 봤기 때문에 지금 취소해도 환불되지 않고, 쓴 이용권도 돌아오지 않아요.', { ok: '그만두기', no: '계속하기', bad: true })) return; try { await DB.rpc.stickerAiFinish({ p_job: MK.job, p_pack: null, p_discard: true }); } catch (_) {} mkReset(); stkToKeep(); closeModal(); },
+      where: t => { MK.to = t; stkToKeep(); mkEmit(); },
+      save: async (name, step, t) => { try {
+        if (t.mode === 'gift' && !await giftAsk(t.fam) || t.mode === 'to' && !await toAsk(t.name)) return null;
         const list = MK.items.filter(x => x.blob && !x.out);
-        await stkUpload(list.filter(x => x.upBlob !== x.blob).map(x => { const b = x.blob; return { blob: b, ext: b.type === 'image/webp' ? 'webp' : 'png', done: p => { x.upBlob = b; x.up = p; } }; }), (n, t) => step(`저장하는 중… ${n}/${t}`));
-        const paths = list.map(x => x.up);
-        const { data, error } = h ? await DB.rpc.stickerPackMake({ p_family: h.fam, p_name: name, p_paths: paths, p_mode: h.mode }) : await DB.rpc.stickerPackSave({ p_id: null, p_name: name, p_paths: paths }); if (error) throw error;
-        try { await DB.rpc.stickerAiFinish({ p_job: MK.job, p_pack: data }); } catch (_) {}
-        S.stkPack = data; LS.set('gia_stk_pack', data); mkReset(); await loadStickerPacks(true); closeModal(); stkReopen(); toast(h && h.mode === 'gift' ? `🎁 ${stkNm(h.fam)}에 선물했어요` : `이모티콘 ${list.length}개를 저장했어요`); return null;
-      } catch (e) { return '저장 실패: ' + (e.message || e); } } }, true);
+        await stkUpload(list.filter(x => x.upBlob !== x.blob).map(x => { const b = x.blob; return { blob: b, ext: b.type === 'image/webp' ? 'webp' : 'png', done: p => { x.upBlob = b; x.up = p; } }; }), (n, all) => step(`저장하는 중… ${n}/${all}`));
+        const { data, error } = await DB.rpc.stickerPackMake2({ p_job: MK.job, p_family: t.fam, p_name: name, p_paths: list.map(x => x.up), p_mode: t.mode, p_share: t.share || 'all', p_to: t.uid || null }); if (error) throw error;
+        if (t.mode !== 'to') { S.stkPack = data; LS.set('gia_stk_pack', data); }
+        mkReset(); stkToKeep(); await loadStickerPacks(true); closeModal(); stkReopen(); toast(t.mode === 'to' ? `🎁 ${t.name}님에게 선물했어요` : t.mode === 'gift' ? `🎁 ${stkNm(t.fam)}에 선물했어요` : `이모티콘 ${list.length}개를 저장했어요`); return null;
+      } catch (e) { return e.message === 'need_up' ? '이 이용권으로는 나만 쓰거나 한 사람에게 선물할 수 있어요.' : '저장 실패: ' + (e.message || e); } } }, true);
   } finally { openStickerMaker.busy = false; }
 }
 // 엄마·아빠: 다른 사람이 만든 묶음을 우리 스페이스에서 숨기기·다시 보이기. 만든(구매한) 사람은 숨겨져도 계속 쓸 수 있음
@@ -579,11 +601,20 @@ function openStickerPack(id) {   // 만든 사람만: 빼기 · 쓸 수 있는 �
   if (roGuard()) return;
   const p = (S.stkPacks || []).find(x => x.id === id); if (!p) return;
   const gf = stkGiftFam(), mine = !(S.spaces || []).some(x => x.family_id === p.family_id && x.is_parent) || p.paths[0].startsWith(S.me.user_id + '/');
-  openReactSheet('stickerPack', { key: 'sp' + Date.now(), name: p.name, giftTo: gf && mine ? stkNm(gf) : '', items: p.paths.map(x => ({ id: x, src: stkSrc(x) })) }, {
+  openReactSheet('stickerPack', { key: 'sp' + Date.now(), name: p.name, homes: stkHomes(), giftTo: gf && mine ? stkNm(gf) : '', items: p.paths.map(x => ({ id: x, src: stkSrc(x) })) }, {
     cut: async (paths, n) => { if (!await ask(`이모티콘 ${n}개를 뺄까요?\n다시 넣을 수 없어요. 이미 보낸 것은 그대로 보여요.`, { ok: '빼기', bad: true })) return null;
       try { const { error } = await DB.rpc.stickerPackSave({ p_id: p.id, p_name: p.name, p_paths: paths }); if (error) throw error; await loadStickerPacks(true); closeModal(); stkReopen(); toast(`이모티콘 ${n}개를 뺐어요`); return null; }
       catch (e) { return '빼지 못했어요. 다시 눌러 주세요.'; } },
-    info: async () => { try { const { data, error } = await DB.rpc.stickerPackInfo({ p_id: p.id }); if (error) throw error; return data; } catch (_) { return null; } },
+    info: async () => { try { const { data: d, error } = await DB.rpc.stickerPackInfo({ p_id: p.id }); if (error) throw error;
+      const u = d && d.up, pf = payPf(); if (u) d.upPrice = u.free ? '무료' : u.credits > 0 ? '이용권 있음' : (pf && u[pf] && window.CdvPurchase) ? payWon('up', { up: u }) : ''; return d; } catch (_) { return null; } },
+    up: async (fam, share, name) => {   // 나만 쓰는 묶음 → 스페이스와 같이 쓰기
+      try { const { data: d } = await DB.rpc.stickerPackInfo({ p_id: p.id }), u = d && d.up; if (!u) return null; const need = !u.free && !(u.credits > 0);
+        if (need) { const { data: st } = await DB.rpc.stickerAiStatus(); if (!st || !st.pay || !st.pay.up || !st.pay[payPf()]) return '지금은 바꿀 수 없어요. 잠시 뒤 다시 해 주세요.'; MK.cr = st.cr || MK.cr; payInit(st.pay); }
+        if (!await ask(`'${p.name}' 묶음을 ${stkNm(fam)}와 같이 쓸까요?\n\n• 쓸 수 있는 사람: ${name}\n• 쓸 수 있는 사람은 나중에 언제든 바꿀 수 있어요.${need ? '\n• 바꾼 뒤에는 환불되지 않아요.' : ''}`, { ok: need ? `${payWon('up', { up: u })} 결제하고 바꾸기` : '바꾸기' })) return null;
+        if (need) { const r = await payBuy('up'); if (!r.ok) return r.cancel ? null : r.err; }
+        const { error } = await DB.rpc.stickerPackUp({ p_id: p.id, p_family: fam, p_share: share }); if (error) throw error; MK.cr = { ...MK.cr, up: 0 };
+        await loadStickerPacks(true); toast(`이제 ${stkNm(fam)}와 같이 써요`); return { ok: true };
+      } catch (e) { return /꽉 찼어요/.test(e.message || '') ? e.message : '바꾸지 못했어요. 결제했다면 이용권이 남아 있으니 다시 눌러 주세요.'; } },
     back: () => stkSpaceHide(p.id, false),
     share: async v => { try { const { data, error } = await DB.rpc.stickerPackShare({ p_id: p.id, p_share: v }); if (error) throw error; toast('쓸 수 있는 사람을 바꿨어요'); return data; } catch (_) { toast('바꾸지 못했어요. 다시 눌러 주세요.'); return null; } },
     gift: async () => { if (!gf || !await giftAsk(gf)) return; const { error } = await DB.rpc.stickerPackGift({ p_id: p.id, p_family: gf }); if (error) return toast(/꽉 찼어요/.test(error.message) ? error.message : '선물하지 못했어요. 다시 눌러 주세요.');

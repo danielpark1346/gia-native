@@ -59,6 +59,16 @@ export function GovForm({ p, load, onSave, onSkip, busy }) {
     </div>);
 }
 
+/* ----- 앨범: 언제 사진으로 만들지 고르기 ----- */
+function BookPer({ it, d }) {
+  const act = useActions(), [a, setA] = useState(d.per[0][1]), [b, setB] = useState(d.per[0][2]), [n, setN] = useState(null), [go, setGo] = useState(false), bad = !a || !b || a > b, D = k => `${+k.slice(5, 7)}월 ${+k.slice(8)}일`;
+  useEffect(() => { setN(null); if (bad || d.perDone) return; let on = true; const t = setTimeout(() => act.perCount(a, b).then(x => { if (on) setN(x); }), 300); return () => { on = false; clearTimeout(t); }; }, [a, b, !!d.perDone]);
+  if (d.perDone) return <p className="ai-note">✓ {D(d.perDone[0])}{d.perDone[0] === d.perDone[1] ? '' : ` ~ ${D(d.perDone[1])}`} 사진으로 골랐어요.</p>;
+  return <div className="ai-per"><div className="ai-btns">{d.per.map(([t, x, y]) => <button key={t} type="button" className={'ai-btn' + (a === x && b === y ? ' on' : '')} data-per={t} aria-pressed={a === x && b === y} onClick={() => { setA(x); setB(y); }}>{t}</button>)}</div>
+    <div className="ai-form"><label><span>언제부터</span><input type="date" id="bkA" max={d.max} value={a} onChange={e => setA(e.target.value)} /></label><label><span>언제까지</span><input type="date" id="bkB" max={d.max} value={b} onChange={e => setB(e.target.value)} /></label></div>
+    <p className="ai-note" id="bkN">{bad ? '시작한 날이 끝난 날보다 앞이어야 해요.' : n == null ? '사진을 세는 중…' : n ? n > 10 ? `이 기간에 찍은 사진 ${n >= 400 ? '400장 넘게' : n + '장'} 가운데 예쁜 것만 골라 담아요.` : `이 기간에 찍은 사진 ${n}장으로 만들어요.` : '이 기간에는 찍은 사진이 없어요.'}</p>
+    <button type="button" className="ai-btn on" data-ai="per" disabled={bad || n === 0 || go} onClick={() => { setGo(true); act.per(it.id, a, b); }}>이 기간으로 앨범 만들기</button></div>;
+}
 /* ----- 물어볼 만한 것: 다섯 개만, 나머지는 펼치기 ----- */
 function Chips({ list, busy }) {
   const act = useActions(), [all, setAll] = useState(false), few = list.length > 6 && !all;
@@ -131,7 +141,8 @@ function AiCard({ it }) {
       <b className="ai-ct">{d.title || it.body}</b>
       <Kpis rows={d.kpis} />
       {it.chart != null ? <button type="button" className="ai-chart" data-chart="1" disabled={!it.chart} onClick={() => act.chart(it.id)} aria-label="그림 크게 보기">{it.chart ? <img src={it.chart} alt="날마다 언제 먹고 자고 응가했는지 보여주는 그림" /> : <span>그림을 다시 그리는 중…</span>}</button> : null}
-      {it.book ? <div className="ai-book">{it.book.thumb ? <img src={it.book.thumb} alt="앨범 표지" onClick={() => act.book(it.id)} /> : null}<div className="ai-book-b"><button type="button" className="ai-btn on" data-book="1" onClick={() => act.book(it.id)}>{it.book.ready ? '앨범 보기' : '앨범 다시 펼치기'}</button>{it.book.ready ? <button type="button" className="ai-btn" data-pdf="1" onClick={() => act.book(it.id, true)}>PDF로 저장</button> : null}</div></div> : null}
+      {d.per ? <BookPer it={it} d={d} /> : null}
+      {it.book ? <div className="ai-book">{it.book.thumb ? <img src={it.book.thumb} alt="앨범 표지" onClick={() => act.book(it.id)} /> : null}<div className="ai-book-b"><button type="button" className="ai-btn on" data-book="1" onClick={() => act.book(it.id)}>{it.book.ready ? '앨범 보기' : '앨범 다시 펼치기'}</button>{it.book.ready ? <><button type="button" className="ai-btn" data-pdf="save" onClick={() => act.book(it.id, 'save')}>PDF 저장</button><button type="button" className="ai-btn" data-pdf="share" onClick={() => act.book(it.id, 'share')}>공유</button><button type="button" className="ai-btn" data-pdf="send" onClick={() => act.book(it.id, 'send')}>전달하기</button></> : null}</div></div> : null}
       {it.pics && it.pics.length ? <div className={'ai-pics n' + Math.min(it.pics.length, 4)}>{it.pics.slice(0, 4).map((p, i) => <button key={i} type="button" data-pic={i} aria-label={(p.v ? '영상 ' : '사진 ') + (i + 1) + ' 크게 보기'} onClick={() => act.pic(it.id, i)}>
         {p.src ? <img src={p.src} alt="" loading="lazy" onError={e => { e.currentTarget.style.visibility = 'hidden'; }} /> : null}{p.v ? <i className="ai-pv">▶</i> : null}{i === 3 && it.pics.length > 4 ? <b>+{it.pics.length - 4}</b> : null}</button>)}</div> : null}
       <GovRows rows={it.rows || d.rows} few={d.few} />

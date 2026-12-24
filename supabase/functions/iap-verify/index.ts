@@ -14,9 +14,10 @@ async function jwt(alg: "ES256" | "RS256", pem: string, head: object, claims: ob
   return `${s}.${b64u(new Uint8Array(sig))}`;
 }
 const now = () => Math.floor(Date.now() / 1000), T = () => AbortSignal.timeout(15000);
-type V = { ok: boolean; why?: string; retry?: boolean; order?: string; sandbox?: boolean; detail?: string };
+type V = { ok: boolean; why?: string; retry?: boolean; order?: string; sandbox?: boolean; detail?: string; product?: string };
 
-async function apple(tx: string, product: string): Promise<V> {
+// products: 우리가 파는 상품 셋. 애플은 거래에 어떤 상품인지 적혀 있으므로 그것을 믿음
+async function apple(tx: string, products: string[]): Promise<V> {
   if (!env("APPLE_IAP_KEY") || !env("APPLE_IAP_KEY_ID") || !env("APPLE_IAP_ISSUER")) return { ok: false, why: "nokey", retry: true };
   if (!/^\d{5,30}$/.test(tx)) return { ok: false, why: "bad" };
   const t = await jwt("ES256", env("APPLE_IAP_KEY"), { kid: env("APPLE_IAP_KEY_ID") }, { iss: env("APPLE_IAP_ISSUER"), iat: now(), exp: now() + 600, aud: "appstoreconnect-v1", bid: APP });
@@ -26,8 +27,8 @@ async function apple(tx: string, product: string): Promise<V> {
     if (r.status === 404) { await r.body?.cancel(); continue; }
     if (!r.ok) { const d = (await r.text()).slice(0, 120); if (r.status === 401 && host.includes("itunes") && !host.includes("sandbox")) continue; return { ok: false, why: r.status === 401 ? "key" : "store", retry: true, detail: `${r.status} ${d}` }; }
     const s = String((await r.json()).signedTransactionInfo || "").split(".")[1] || ""; const p = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0))));
-    if (p.bundleId !== APP || p.productId !== product || String(p.transactionId) !== tx || p.revocationDate) return { ok: false, why: "invalid" };
-    return { ok: true, order: String(p.transactionId), sandbox: p.environment !== "Production" };
+    if (p.bundleId !== APP || !products.includes(p.productId) || String(p.transactionId) !== tx || p.revocationDate) return { ok: false, why: "invalid" };
+    return { ok: true, order: String(p.transactionId), sandbox: p.environment !== "Production", product: p.productId };
   }
   return last === 401 ? { ok: false, why: "key", retry: true } : { ok: false, why: "notfound", retry: true };
 }
@@ -60,16 +61,16 @@ Deno.serve(async (req) => {
     if (body.test === true) {   // 운영 화면: 키가 맞는지 (없는 거래를 물어서 '없음'이라고 답하면 정상)
       const { data: ok } = await user.rpc("admin_ok"); if (ok !== true) return json({ ok: false, why: "forbidden" }, 403);
       const f = async (g: () => Promise<V>) => { try { const v = await g(); return ["notfound", "invalid"].includes(v.why || "") ? { ok: true } : { ok: false, why: v.why, detail: v.detail }; } catch (e) { return { ok: false, why: "key", detail: String(e).slice(0, 120) }; } };
-      return json({ ios: await f(() => apple("1000000000000001", "sticker_pack_28")), android: await f(() => google("a".repeat(60), "sticker_pack_28")) });
+      return json({ ios: await f(() => apple("1000000000000001", ["sticker_pack_28"])), android: await f(() => google("a".repeat(60), "sticker_pack_28")) });
     }
     const admin = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"));
     const { data: allowed } = await admin.rpc("rate_take_srv", { p_key: `iap:${uid}`, p_max: 60, p_window_sec: 600 }); if (allowed !== true) return json({ ok: false, why: "too_many", retry: true });
-    const pf = body.platform === "ios" ? "ios" : "android", tx = String(body.tx || ""), { data: c } = await admin.from("sticker_ai_config").select("product_id").eq("id", 1).maybeSingle(), product = c?.product_id || "sticker_pack_28";
-    const v = pf === "ios" ? await apple(tx, product) : await google(tx, product);
+    const pf = body.platform === "ios" ? "ios" : "android", tx = String(body.tx || ""), { data: c } = await admin.from("sticker_ai_config").select("product_id, product_me, product_up").eq("id", 1).maybeSingle(), products = [c?.product_id || "sticker_pack_28", c?.product_me, c?.product_up].filter(Boolean) as string[], want = products.includes(String(body.product)) ? String(body.product) : products[0];
+    const v = pf === "ios" ? await apple(tx, products) : await google(tx, want), product = v.product || want;
     if (!v.ok) { console.log("iap", pf, v.why, v.detail || ""); return json({ ok: false, why: v.why, retry: !!v.retry }); }
     const { data: o, error } = await admin.rpc("sticker_order_add", { p_user: uid, p_platform: pf, p_tx: tx, p_order: v.order || null, p_product: product, p_sandbox: !!v.sandbox });
     if (error) return json({ ok: false, why: "error", retry: true }); if (!o?.ok) return json({ ok: false, why: o?.why });
     if (pf === "android") await consume(tx, product);
-    return json({ ok: true, status: o.status });
+    return json({ ok: true, status: o.status, kind: o.kind });
   } catch (_e) { return json({ ok: false, why: "error", retry: true }); }
 });

@@ -355,6 +355,7 @@ Deno.serve(async (req) => {
         return ({ table, cards, widgets });
       }
       if (table === "sticker_gift") {   // v54: 이모티콘 선물 → 받은 스페이스의 엄마·아빠에게
+        if (r.to) return (await send([r.to], "", { title: `🎁 ${nick}님이 이모티콘을 선물했어요`, body: `'${r.name}' ${r.n}개 · 나만 쓸 수 있어요`, url: "./#chat", tag: "stk-" + r.id, target: "stk-" + r.id }, false, "chat", r.family_id));   // 한 사람에게 준 선물
         return (await send(fam.filter((m: any) => notMe(m) && m.role === "parent").map((m: any) => m.user_id), "", {
           title: `🎁 ${nick}님이 이모티콘을 선물했어요`, body: `'${r.name}' ${r.n}개`, url: "./#chat", tag: "stk-" + r.id, target: "stk-" + r.id }, false, "chat", r.family_id));
       }
