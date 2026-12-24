@@ -1058,7 +1058,7 @@ struct GiaLogWidget: Widget {
     }
 }
 
-// MARK: - 잠금화면 시계 아래 칸 (네모 둘을 나란히 넣으면 한 줄이 꽉 참. 셋 가운데 골라 넣음)
+// MARK: - 잠금화면 시계 아래 칸 (네모 둘을 나란히 넣으면 한 줄이 꽉 참. 셋 가운데 둘을 골라 넣음. 현황판은 시계 위 한 줄로도 됨 → 모두 네 가지)
 //   왼쪽 칸 GiaLockFeed: 수유 시간 + 왼쪽 · 오른쪽 · 끝
 //   오른쪽 칸 GiaLockLog: 분유 · 수면 · 기저귀
 // 이 칸은 휴대폰이 색을 빼고 배경에 맞춰 그림 → 색 대신 진하기로 구별. 남이 볼 수 있어 아기 이름은 안 씀
@@ -1363,9 +1363,20 @@ struct GiaLockNowWidget: Widget {
         StaticConfiguration(kind: GiaKinds.lockNow, provider: GiaProvider()) { entry in
             GiaLockNowView(e: entry)
         }
-        .configurationDisplayName("현황판")
-        .description("마지막 수유, 다음 수유, 수면을 한눈에 봐요. 시계 위 한 줄에도 넣을 수 있어요")
-        .supportedFamilies([.accessoryRectangular, .accessoryInline])
+        .configurationDisplayName("현황판 (크게)")
+        .description("마지막 수유, 다음 수유, 수면을 한눈에 봐요. 시계 아래 칸에 넣어요")
+        .supportedFamilies([.accessoryRectangular])
+    }
+}
+
+struct GiaLockLineWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: GiaKinds.lockLine, provider: GiaProvider()) { entry in
+            GiaLockNowView(e: entry)
+        }
+        .configurationDisplayName("현황판 (한 줄)")
+        .description("시계 위 날짜 옆에 마지막 수유를 보여 줘요. 수유 중이면 시간이 올라가요")
+        .supportedFamilies([.accessoryInline])
     }
 }
 
@@ -1478,6 +1489,7 @@ struct GiaWidgets: WidgetBundle {
         GiaLockFeedWidget()
         GiaLockLogWidget()
         GiaLockNowWidget()
+        GiaLockLineWidget()
         GiaLiveWidget()
     }
 }

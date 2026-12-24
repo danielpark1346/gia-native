@@ -30,13 +30,14 @@ public struct GiaLiveAttributes: ActivityAttributes {
     }
 }
 
-/// 우리 위젯의 이름들: 홈 화면 하나, 잠금화면 셋(수유 · 분유/수면/기저귀 · 현황판)
+/// 우리 위젯의 이름들: 홈 화면 하나, 잠금화면 넷(수유 · 분유/수면/기저귀 · 현황판 크게 · 현황판 한 줄)
 enum GiaKinds {
     static let home = "GiaLogWidget"
     static let lockFeed = "GiaLockFeed"
     static let lockLog = "GiaLockLog"
     static let lockNow = "GiaLockNow"
-    static let all = [home, lockFeed, lockLog, lockNow]
+    static let lockLine = "GiaLockLine"
+    static let all = [home, lockFeed, lockLog, lockNow, lockLine]
 
     static func reload() {
         for k in all { WidgetCenter.shared.reloadTimelines(ofKind: k) }
