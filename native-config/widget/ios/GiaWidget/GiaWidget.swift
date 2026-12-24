@@ -1441,7 +1441,7 @@ struct GiaLiveWidget: Widget {
             } compactTrailing: {
                 if e.state.timerOn {
                     e.clockText.monospacedDigit().multilineTextAlignment(.trailing).frame(maxWidth: 50)
-                } else if let next = e.state.feedNext, next > Date() {   // 다음 수유까지 남은 시간
+                } else if GiaStore.config()?["islandTime"] as? Bool == true, let next = e.state.feedNext, next > Date() {   // 다음 수유까지 남은 시간 (앱 설정에서 켠 사람만. 기본은 🍼만 작게)
                     Text(timerInterval: Date()...next, countsDown: true).monospacedDigit().multilineTextAlignment(.trailing).frame(maxWidth: 58)
                 }
             } minimal: {
