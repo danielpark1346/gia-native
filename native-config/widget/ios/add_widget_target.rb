@@ -21,6 +21,13 @@ end
 app_group = project.main_group.children.find { |g| g.display_name == 'App' } or abort 'App 폴더를 못 찾음'
 plugin_ref = app_group.new_file('GiaWidgetPlugin.swift')
 app.source_build_phase.add_file_reference(plugin_ref)
+# 시리로 말해서 기록: 코드 + 부르는 말(한국어)
+app.source_build_phase.add_file_reference(app_group.new_file('GiaSay.swift'))
+project.root_object.known_regions = (project.root_object.known_regions + ['ko']).uniq
+strings = app_group.new_variant_group('AppShortcuts.strings')
+ko = strings.new_file('ko.lproj/AppShortcuts.strings')
+ko.name = 'ko'
+app.resources_build_phase.add_file_reference(strings)
 
 # 2) 위젯 확장 타깃 (파일은 ios/App/GiaWidget/ 에 미리 복사해 둠)
 ext = project.new_target(:app_extension, NAME, :ios, '17.0', nil, :swift)

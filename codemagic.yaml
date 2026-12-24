@@ -318,6 +318,8 @@ workflows:
           W=native-config/widget/ios
           # 1) 파일 복사: 앱 쪽 부품 1개 + 위젯 폴더
           cp "$W/GiaWidgetPlugin.swift" ios/App/App/GiaWidgetPlugin.swift
+          cp "$W/GiaSay.swift" ios/App/App/GiaSay.swift
+          mkdir -p ios/App/App/ko.lproj && cp "$W/ko.lproj/AppShortcuts.strings" ios/App/App/ko.lproj/AppShortcuts.strings
           rm -rf ios/App/GiaWidget && cp -R "$W/GiaWidget" ios/App/GiaWidget
           # 2) Xcode 프로젝트에 위젯 타깃 추가 (CocoaPods 가 쓰는 xcodeproj 도구 사용)
           ruby -e 'require "xcodeproj"' 2>/dev/null || gem install xcodeproj --no-document
@@ -335,6 +337,9 @@ workflows:
           PY
           # 4) 앱과 위젯이 함께 쓰는 키체인 묶음(위젯에 보여줄 설정을 여기에 저장). 첫 줄은 앱이 원래 쓰던 자리라 그대로 둠
           PLIST="ios/App/App/Info.plist"; ENT="ios/App/App/App.entitlements"
+          # 시리가 앱 이름을 '지아'라고 불러도 알아듣게
+          /usr/libexec/PlistBuddy -c "Delete :INAlternativeAppNames" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :INAlternativeAppNames array" -c "Add :INAlternativeAppNames:0 dict" -c "Add :INAlternativeAppNames:0:INAlternativeAppName string 지아" "$PLIST"
           /usr/libexec/PlistBuddy -c 'Add :AppIdentifierPrefix string $(AppIdentifierPrefix)' "$PLIST" 2>/dev/null || /usr/libexec/PlistBuddy -c 'Set :AppIdentifierPrefix $(AppIdentifierPrefix)' "$PLIST"
           /usr/libexec/PlistBuddy -c "Delete :keychain-access-groups" "$ENT" 2>/dev/null || true
           /usr/libexec/PlistBuddy -c "Add :keychain-access-groups array" "$ENT"

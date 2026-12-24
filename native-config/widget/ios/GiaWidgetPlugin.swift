@@ -82,14 +82,20 @@ public class GiaWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
         return q
     }
 
-    /// 위젯에서 이름을 눌러 바꾼 아기 (앱이 마지막으로 정해 준 뒤에 바꿨을 때만)
-    private static func picked() -> String {
+    /// 저장해 둔 설정 (시리로 기록하기 GiaSay.swift 도 씀)
+    static func config() -> [String: Any]? {
         var q = baseQuery()
         q[kSecReturnData as String] = true
         q[kSecMatchLimit as String] = kSecMatchLimitOne
         var out: CFTypeRef?
         guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let data = out as? Data,
-              let cfg = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], cfg["picked"] as? Bool == true else { return "" }
+              let cfg = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return nil }
+        return cfg
+    }
+
+    /// 위젯에서 이름을 눌러 바꾼 아기 (앱이 마지막으로 정해 준 뒤에 바꿨을 때만)
+    private static func picked() -> String {
+        guard let cfg = config(), cfg["picked"] as? Bool == true else { return "" }
         return cfg["baby"] as? String ?? ""
     }
 
@@ -114,7 +120,7 @@ public class GiaWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
         WidgetCenter.shared.getCurrentConfigurations { result in
             var n = 0
             if case .success(let list) = result { n = list.filter { $0.kind == GiaWidgetPlugin.widgetKind }.count }
-            call.resolve(["placed": n, "canPin": false, "platform": "ios", "supported": true, "baby": GiaWidgetPlugin.picked()])
+            call.resolve(["placed": n, "canPin": false, "platform": "ios", "supported": true, "siri": true, "baby": GiaWidgetPlugin.picked()])
         }
     }
 
