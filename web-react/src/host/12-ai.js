@@ -47,9 +47,17 @@ function aiOpen() {
   if (S.chatView !== 'room' && matchMedia('(max-width:900px)').matches) try { history.pushState({ gia: 'room' }, ''); } catch (e) {}
   AI.talked = false; AI.step = null; AI.seen = true; LS.set('gia_ai_met', '1'); S.room = 'ai'; S.chatView = 'room'; S._chatPh = '';
   renderChatAll(true);
-  aiLoad();
+  aiLoad(); aiAgreeOnce();
 }
 function aiInRoom() { return S.chatView === 'room' && S.room === 'ai'; }
+// 나모를 처음 열 때 한 번만 묻는 이용 동의. 가입할 때 이미 답한 사람에게는 묻지 않음
+async function aiAgreeOnce() {
+  if (aiAgreeOnce.on) return; aiAgreeOnce.on = true;
+  try { const { data: c, error } = await DB.rpc.aiConsent(); if (error || !c) return; AI.consent = c; if (c.chat ? c.dataAsked : c.asked) return; if (!aiInRoom()) return;
+    openReactSheet('aiAgree', { key: 'ag', av: GiaReact.NAMO, boy: aiBaby().boy }, { legal: () => { S._afterModal = () => aiAgreeOnce(); openLegal('privacy'); },
+      agree: async on => { const x = on || !c.chat ? await aiAgree(on) : await aiDataSet(false); if (!x) return false; AI.consent = x; closeModal(); if (on) toast('고마워요! 이제 무엇이든 물어보세요'); return true; } }, true);
+  } catch (_) {} finally { aiAgreeOnce.on = false; }
+}
 async function aiLoad() {
   try {
     const { data, error } = await DB.rpc.aiRoom({ p_after: 0 });
@@ -226,7 +234,7 @@ const aiActions = {
   undo: id => aiUndo(id), confirm: (id, yes) => aiConfirm(id, yes), ev: (id, how) => aiEvPick(id, how), dueOff: () => aiDueOff(),
   regions: () => aiRegions(), intro: v => aiIntroPick(v),
   vaxDone: (id, key) => aiVaxMark(id, key), vaxAdd: key => aiVaxAdd(key),
-  go: t => { if (t === 'region') aiSettings(true); else if (t === 'album') setTab('album'); else if (t === 'cal') setTab('cal'); else if (t === 'feed') setTab('feed'); else setTab('today'); } };
+  go: t => { if (t === 'region') aiSettings(true); else if (t === 'aiset') aiSettings(); else if (t === 'album') setTab('album'); else if (t === 'cal') setTab('cal'); else if (t === 'feed') setTab('feed'); else setTab('today'); } };
 function aiDraw(bottom) {
   if (!aiInRoom()) return;
   if (bottom) AI.rev++;
@@ -476,8 +484,8 @@ async function aiDo(a, solo, all) {
   const s = k => String(a[k] || '').trim(), when = s('when'), Bn = GiaReact.brain, iso = v => (/^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null), hm = v => (/^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : null);
   const rg0 = iso(s('from')) && iso(s('to')) && s('from') <= s('to') ? { from: parseKey(s('from')).getTime(), to: parseKey(s('to')).getTime() + 864e5, label: when || '그때', past: true } : null;
   if (a.do === 'ask_data') {   // 내용을 읽고 생각해야 하는 물음인데, 아직 내용 읽기에 동의하지 않음
-    if (AI.consent && AI.consent.dataAsked) { const k = { 일정: 'f:event', 키몸무게: 'f:growth', 사진수: 'f:photo' }[a.what] || 'week', r = k === 'week' ? await aiAsk('week') : await aiFind(k.slice(2), solo || ''); return [{ body: '내용은 읽지 않기로 하셔서 제가 견줘 보지는 못했어요. 대신 자료를 가져왔어요. 마음이 바뀌면 오른쪽 위 ⓘ에서 켤 수 있어요.', data: { intro: true } }, r]; }
-    return { kind: 'stat', body: '내용 읽기 동의', data: { intro: true, title: '📖 제가 내용을 읽고 답해도 될까요?', consent: true, cdata: true, text: String(all).slice(0, 300), note: AI_DATA_NOTE } };
+    const k = { 일정: 'f:event', 키몸무게: 'f:growth', 사진수: 'f:photo' }[a.what] || 'week', r = k === 'week' ? await aiAsk('week') : await aiFind(k.slice(2), solo || '');
+    return [{ body: '일정과 기록 내용은 제가 읽지 않도록 되어 있어서, 견줘 보는 대신 자료를 가져왔어요. 나모 설정(ⓘ)에서 "일정·기록 읽고 답하기"를 켜면 읽고 답해 드려요.', data: { intro: true } }, r];
   }
   if (a.do === 'make_album') return aiAsk('book', { text: when || solo, range: rg0 });
   if (a.do === 'show') {
@@ -521,22 +529,17 @@ async function aiGuess(text) {
 }
 // AI에게 물어보지 못했을 때의 안내. 동의하지 않았으면 먼저 물어봄
 const AI_HEALTH_TEXT = '아기 건강에 대한 진단이나 약 용량은 제가 알려드릴 수 없어요. 걱정되면 소아과에 문의하시고, 숨쉬기 힘들어하거나 축 처지는 등 급한 상황이면 바로 119에 전화하세요. 생후 3개월이 안 된 아기가 38도 이상이면 바로 진료를 받아야 해요.';
-function aiConsentAsk(text) {
-  const off = AI.consent && AI.consent.asked;
-  return { kind: 'stat', body: '자유 질문 동의', data: { title: off ? '💬 자유롭게 묻기가 꺼져 있어요' : '💬 이 질문은 AI에게 물어봐야 해요', consent: true, text: String(text).slice(0, 300),
-    note: (AI_HEALTH.test(text) ? AI_HEALTH_TEXT + '\n\n' : '') + '동의하시면 질문과 최근 대화 몇 줄, 아기의 생후 일수, 수유·수면·기저귀 기록 요약을 미국의 AI 회사 Anthropic에 보내 답을 받아요. 이름과 전화번호는 지우고 보내요. 동의하지 않아도 기록과 아래 버튼은 그대로 쓸 수 있고, 나모 설정에서 언제든 끌 수 있어요.' } };
-}
+const aiOffNote = text => ({ kind: 'stat', body: '나모 이용 동의가 꺼져 있어요', data: { title: '💬 자유로운 대화는 꺼져 있어요', note: (AI_HEALTH.test(text) ? AI_HEALTH_TEXT + '\n\n' : '') + '기록하기와 사진·일정 찾기는 그대로 할 수 있어요. 무엇이든 물어보고 싶으시면 나모 설정에서 켜 주세요.', go: 'aiset', goText: '설정에서 켜기' } });
 async function aiFree(text) {
   if (!AI.consent) { try { const r = await DB.rpc.aiConsent(); if (r.data) AI.consent = r.data; } catch (_) {} }
   if (!AI.consent) return { body: AI_HEALTH.test(text) ? AI_HEALTH_TEXT : '인터넷 연결을 확인하고 다시 물어봐 주세요.' };
-  if (!AI.consent.chat) return aiConsentAsk(text);
+  if (!AI.consent.chat) return aiOffNote(text);
   const d = AI.why;   // aiBrain 이 답하지 못한 까닭
   if (AI_HEALTH.test(text)) return { body: AI_HEALTH_TEXT };
   const why = d && d.off;
   return { body: why === 'daily' ? `오늘은 자유 질문을 ${d.max || 30}번 모두 썼어요. 내일 다시 물어봐 주세요. 기록과 아래 버튼은 계속 쓸 수 있어요.` : why === 'busy' || why === 'off' || why === 'nokey' ? '지금은 자유 질문을 잠시 쉬고 있어요. 기록과 아래 버튼은 계속 쓸 수 있어요.'
     : why === 'refusal' ? '이 질문에는 답하기 어려워요. 다른 말로 물어봐 주세요.' : why === 'short' ? '조금만 더 자세히 말해 주세요.' : '답을 받아오지 못했어요. 잠시 뒤에 다시 물어봐 주세요.' };
 }
-const AI_DATA_NOTE = '이런 물음은 캘린더 일정과 육아 기록을 읽어야 제대로 답할 수 있어요.\n\n동의하시면 물음에 필요한 만큼만 미국의 AI 회사 Anthropic에 보내요.\n· 캘린더 일정의 제목과 때 (병원·접종 일정도 들어가요)\n· 수유·잠·기저귀 기록, 키·몸무게, 날짜별 사진 수\n· 최근 3시간의 나모와의 대화 몇 줄\n\n이름과 전화번호는 가리고 보내요. 사진, 가족 대화, 댓글, 건강 기록과 약은 보내지 않아요. 동의하지 않아도 다른 기능은 그대로 쓸 수 있어요.';
 async function aiDataSet(on) {   // [선택] 일정·기록 내용을 읽고 답하기
   try { const { data, error } = await DB.rpc.aiConsentData({ p_on: !!on }); if (error || !data) { toast('저장하지 못했어요'); return null; } AI.consent = data; return data; }
   catch (_) { toast('저장하지 못했어요'); return null; }

@@ -127,6 +127,8 @@ async function pushActive() {
     return pushSupported() && Notification.permission === 'granted' && !!(await (await navigator.serviceWorker.ready).pushManager.getSubscription());
   } catch { return false; }
 }
+// [선택] 나모(AI) 이용 동의: 자유롭게 대화하기 + 일정·기록을 읽고 답하기. 가입할 때(또는 나모를 처음 열 때) 한 번만 묻고, 대화 중에는 묻지 않음
+async function aiAgree(on) { try { let r = await DB.rpc.aiConsent({ p_on: !!on }); if (on && !r.error) r = await DB.rpc.aiConsentData({ p_on: true }); if (r.error || !r.data) return null; if (typeof AI !== 'undefined') AI.consent = r.data; return r.data; } catch (_) { return null; } }
 /* 약관·광고 동의: 기록이 없으면(초대로 들어온 사람·예전 가입자) 한 번 받는 창. 필수 동의 전엔 닫을 수 없음 */
 async function checkConsents() {
   if (!S.me || isGod()) return;
@@ -140,7 +142,7 @@ function openConsentSheet() {
     legal: doc => { S._modalLock = false; S._afterModal = openConsentSheet; openLegal(doc); },   // 약관 보고 닫으면 동의 창으로 돌아옴
     save: async v => {
       try { const { data, error } = await DB.rpc.setConsents({ p_terms: true, p_privacy: true, p_marketing: !!v.agAd }); if (error) throw error;
-        S.consents = data; S._modalLock = false; if (v.agAd) setPref('news', true).catch(() => {}); if (v.agAi) DB.rpc.aiConsent({ p_on: true }).then(() => {}, () => {}); closeModal(); toast('동의했어요'); return null; }
+        S.consents = data; S._modalLock = false; if (v.agAd) setPref('news', true).catch(() => {}); if (isParent()) aiAgree(!!v.agAi); closeModal(); toast('동의했어요'); return null; }
       catch (e) { return '저장하지 못했어요. 다시 시도해주세요.'; } } });
 }
 // 광고성 정보 받기(선택) 켜기/끄기 — 계정 단위(모든 휴대폰). 켜면 이 휴대폰의 '소식·이벤트 알림'도 켬

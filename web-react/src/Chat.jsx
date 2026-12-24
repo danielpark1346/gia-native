@@ -12,7 +12,7 @@ import { usePress, useSwipeReply } from './press.js';
 import { RoomAvatar, RoomBadge, chatBottom } from './chatShared.jsx';
 export { RoomAvatar, chatBottom };
 import { AiFace } from './Ai.jsx';
-export { AiRoom, AiSettings } from './Ai.jsx';
+export { AiRoom, AiSettings, AiConsent } from './Ai.jsx';
 
 /* ----- 링크가 섞인 글 ----- */
 function LinkText({ text, env }) {

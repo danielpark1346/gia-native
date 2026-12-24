@@ -180,7 +180,7 @@ async function createFamilyFlow({ phone, role, real, nick, av, babies: list, mar
     S.me = me; await loadFamily(); await loadBabies();
     // 가입 화면에서 받은 동의 저장 (필수 2개 + 선택 광고 수신). 동의 시각은 서버가 기록
     try { const { data: c } = await DB.rpc.setConsents({ p_terms: true, p_privacy: true, p_marketing: !!marketing }); S.consents = c; if (marketing) setPref('news', true).catch(() => {}); } catch (_) {}
-    if (ai) try { await DB.rpc.aiConsent({ p_on: true }); } catch (_) {}   // [선택] 나모 자유 대화
+    await aiAgree(!!ai);   // [선택] 나모(AI) 이용
     // 2단계에서 정한 닉네임·실명 저장
     try { const nk = nick || (first.first + ' ' + (role === 'dad' ? '아빠' : '엄마'));
       await DB.rpc.setNickname({ p_nickname: nk, p_real_name: real || null }); if (S.me) S.me.nickname = nk; } catch (_) {}

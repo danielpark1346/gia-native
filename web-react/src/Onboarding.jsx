@@ -82,7 +82,7 @@ export function ConsentBox({ v, set, legal, idp = '', ai = true }) {
     <label className="ag-row ag-all"><input type="checkbox" id={idp + 'agAll'} checked={all} onChange={e => { const c = e.target.checked; set({ agPriv: c, agTerms: c, agAd: c, agAi: ai && c }); }} /><span><b>전체 동의</b> <small className="muted">(선택 항목 포함)</small></span></label>
     {row('agPriv', 'agPriv', '개인정보처리방침', 'privacy', true)}
     {row('agTerms', 'agTerms', '이용약관', 'terms', true)}
-    {ai ? row('agAi', 'agAi', <>육아 비서 나모(AI)에게 자유롭게 묻기<small className="muted" style={{ display: 'block' }}>질문과 최근 대화, 아기의 생후 일수, 기록 요약을 이름을 지우고 미국의 AI 회사 Anthropic에 보내 답을 받아요.</small></>, null, false) : null}
+    {ai ? row('agAi', 'agAi', <>육아 비서 나모(AI) 이용<small className="muted" style={{ display: 'block' }}>질문과 최근 대화, 아기의 생후 일수, 답에 필요한 캘린더 일정(병원·접종 포함)과 수유·잠·기저귀·키·몸무게 기록, 날짜별 사진 수를 이름을 가리고 미국의 AI 회사 Anthropic에 보내 답을 받아요. 사진, 가족 대화, 댓글, 건강 기록은 보내지 않아요.</small></>, null, false) : null}
     {row('agAd', 'agAd', '광고성 정보(이벤트·공동구매 소식) 푸시 알림 받기', null, false)}
     <p className="muted ag-note">선택 항목은 동의하지 않아도 가입할 수 있어요. 광고성 정보는 설정 › 알림에서, 나모는 나모 대화방의 ⓘ에서 언제든 바꿀 수 있어요.</p>
   </div>;
