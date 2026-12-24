@@ -52,6 +52,8 @@ struct GiaState {
     var timerR: Double = 0
     var timerB: Double = 0
     var timerBottle = "분유"
+    var lastBottleMl = 0          // 지난번에 먹인 젖병 양 (없으면 0)
+    var bottleName = "분유"
 
     init() {}
 
@@ -79,6 +81,10 @@ struct GiaState {
         }
         if let d = json["diaper"] as? [String: Any] { diaperAt = date(d["at"]) }
         if let u = json["undo"] as? [String: Any] { undoTap = u["tap"] as? String }
+        if let b = json["bottle"] as? [String: Any] {
+            lastBottleMl = (b["ml"] as? NSNumber)?.intValue ?? 0
+            bottleName = (b["kind"] as? String) == "pumped" ? "유축" : "분유"
+        }
         if let t = json["timer"] as? [String: Any], let st = date(t["start"]) {
             timerOn = true
             timerStart = st
@@ -172,6 +178,45 @@ enum GiaCache {
         keep(await call("widget_state"))
     }
 
+    /// 젖병 양: 이 기기에서 맞춘 값 → 없으면 지난번에 먹인 양(10ml 단위) → 그것도 없으면 60
+    static func bottleMl() -> Int {
+        var ml = d.integer(forKey: "botMl")
+        if ml <= 0 {
+            let last = json().map { GiaState(json: $0).lastBottleMl } ?? 0
+            ml = last > 0 ? Int((Double(last) / 10).rounded()) * 10 : 60
+        }
+        return min(300, max(10, ml))
+    }
+
+    /// 젖병 양을 10ml씩 바꿈 (맞춘 값은 기억해 둠)
+    static func bottleStep(_ by: Int) {
+        d.set(min(300, max(10, bottleMl() + by)), forKey: "botMl")
+        d.set(Date().timeIntervalSince1970, forKey: "stepAt")
+    }
+
+    /// 젖병: 맞춰 둔 양으로 바로 기록
+    static func bottle() async {
+        let ml = bottleMl()
+        d.set(ml, forKey: "botMl")
+        d.removeObject(forKey: "pickAt")
+        let body: [String: Any] = ["p_tap": UUID().uuidString.lowercased(), "p_ml": ml]
+        var r = await call("widget_bottle", body)
+        if r == nil { r = await call("widget_bottle", body) }   // 같은 번호로 한 번 더: 두 번 기록되지 않음
+        d.removeObject(forKey: "undoAt")
+        guard let res = r else { say("연결이 안 돼요. 다시 눌러 주세요"); return }
+        if keep(res) {
+            if res["did"] as? Bool == true {
+                say(GiaState(json: res).bottleName + " \(ml)ml 기록했어요")
+                d.set(Date().timeIntervalSince1970, forKey: "undoAt")
+            } else {
+                say("이미 기록돼 있어요")
+            }
+        } else {
+            let why = res["why"] as? String ?? ""
+            say(why == "role" ? "기록 권한이 없어요" : why == "rate" ? "잠시 뒤에 다시 눌러 주세요" : "Gia 앱을 한 번 열어 주세요")
+        }
+    }
+
     /// 수유 타이머: act = L · R · B(그쪽 시작, 같은 쪽이면 잠깐 멈춤) · stop(끝내고 기록) · cancel(기록 없이 끔) · pick_x(고르는 줄 닫기)
     static func feed(_ act: String) async {
         d.removeObject(forKey: "pickAt")
@@ -253,10 +298,13 @@ enum GiaCache {
         e.showUndo = e.state.undoTap != nil && t - d.double(forKey: "undoAt") < undoSeconds
         let pickAge = t - d.double(forKey: "pickAt")
         e.picking = !e.state.timerOn && pickAge >= 0 && pickAge < pickSeconds
+        e.botMl = bottleMl()
         return e
     }
 
     static var stateAge: TimeInterval { Date().timeIntervalSince1970 - d.double(forKey: "stateAt") }
+    /// −/＋를 방금 눌렀으면 서버를 다시 부르지 않음(누를 때마다 기다리지 않게)
+    static var justStepped: Bool { Date().timeIntervalSince1970 - d.double(forKey: "stepAt") < 3 }
     static var pickEnds: Date? {
         let at = d.double(forKey: "pickAt")
         return at > 0 ? Date(timeIntervalSince1970: at + pickSeconds) : nil
@@ -279,6 +327,7 @@ struct GiaEntry: TimelineEntry {
     var msg = ""
     var showUndo = false
     var picking = false
+    var botMl = 60
 
     init(date: Date, mode: Mode) {
         self.date = date
@@ -313,7 +362,7 @@ struct GiaProvider: TimelineProvider {
     func getTimeline(in context: Context, completion: @escaping (Timeline<GiaEntry>) -> Void) {
         Task {
             GiaCache.matchConfig(GiaStore.config())
-            if GiaCache.stateAge > 5 && !(GiaCache.pickEnds.map { $0 > Date() } ?? false) { await GiaCache.refresh() }   // 방금 누른 직후면 이미 새 상태를 받았음. 고르는 중엔 기다리게 하지 않음
+            if GiaCache.stateAge > 5 && !(GiaCache.pickEnds.map { $0 > Date() } ?? false) && !GiaCache.justStepped { await GiaCache.refresh() }   // 방금 누른 직후면 이미 새 상태를 받았음. 고르는 중엔 기다리게 하지 않음
             let now = Date()
             var dates: [Date] = [now]
             let minute = (now.timeIntervalSince1970 / 60).rounded(.down) * 60
@@ -342,7 +391,10 @@ struct GiaTapIntent: AppIntent {
     init(kind: String) { self.kind = kind }
 
     func perform() async throws -> some IntentResult {
-        if ["L", "R", "B", "stop", "cancel", "pick_x"].contains(kind) { await GiaCache.feed(kind) }
+        if kind == "ml_minus" { GiaCache.bottleStep(-10) }
+        else if kind == "ml_plus" { GiaCache.bottleStep(10) }
+        else if kind == "bottle" { await GiaCache.bottle() }
+        else if ["L", "R", "B", "stop", "cancel", "pick_x"].contains(kind) { await GiaCache.feed(kind) }
         else { await GiaCache.tap(kind) }
         return .result()
     }
@@ -702,6 +754,44 @@ struct GiaWidgetView: View {
         }
     }
 
+    // 젖병 칸: −/＋로 양을 맞추고 가운데를 누르면 그 양으로 바로 기록
+    @ViewBuilder
+    private var bottleTile: some View {
+        let mid = VStack(spacing: 1) {
+            Text(canTimer ? "🍼 " + e.state.bottleName + " 기록" : "🍼 " + e.state.bottleName)
+                .font(.system(size: 11))
+                .foregroundStyle(canTimer ? pal.accent : pal.sub)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text("\(e.botMl)ml")
+                .font(.system(size: 15, weight: .bold))
+                .monospacedDigit()
+                .foregroundStyle(pal.ink)
+                .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        HStack(spacing: 0) {
+            if canTimer {
+                Button(intent: GiaTapIntent(kind: "ml_minus")) { stepMark("−") }.buttonStyle(.plain)
+                Button(intent: GiaTapIntent(kind: "bottle")) { mid }.buttonStyle(.plain)
+                Button(intent: GiaTapIntent(kind: "ml_plus")) { stepMark("+") }.buttonStyle(.plain)
+            } else {
+                mid
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(pal.tile))
+    }
+
+    private func stepMark(_ t: String) -> some View {
+        Text(t)
+            .font(.system(size: 20, weight: .bold))
+            .foregroundStyle(pal.ink)
+            .frame(width: 30)
+            .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
+    }
+
     private var medium: some View {
         let canSleep = e.quick && e.state.canSleep, canDiaper = e.quick && e.state.canDiaper
         return VStack(spacing: 6) {
@@ -712,7 +802,7 @@ struct GiaWidgetView: View {
             }
             .frame(maxHeight: .infinity)
             HStack(spacing: 6) {
-                sideTile("🍼 " + (e.state.timerOn && e.state.timerB > 0 || e.state.timerSide == "B" ? e.state.timerBottle : "젖병"), "B", big: false)
+                bottleTile.layoutPriority(1)
                 infoTile(canSleep ? (e.state.sleepOn ? "😴 눌러서 깨우기" : "😴 눌러서 재우기") : "😴 수면", sleepValue, kind: "sleep", can: canSleep)
                 infoTile(canDiaper ? "🧷 눌러서 기록" : "🧷 기저귀", diaperValue, kind: "diaper", can: canDiaper)
             }
@@ -760,7 +850,7 @@ struct GiaWidgetView: View {
                 HStack(spacing: 4) {
                     chip("왼쪽", kind: "L")
                     chip("오른쪽", kind: "R")
-                    chip("분유", kind: "B")
+                    chip(e.state.bottleName + "\n\(e.botMl)ml", kind: "bottle")
                 }
             } else {
                 tile("🍼 수유", feedValue, "눌러서 시작", kind: "feed", can: e.quick && e.state.canFeed)

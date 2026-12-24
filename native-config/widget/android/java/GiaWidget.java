@@ -184,6 +184,22 @@ final class GiaWidget {
             p.edit().remove("pick_at").commit();
             return;
         }
+        if ("ml_minus".equals(kind) || "ml_plus".equals(kind)) {   // 젖병 양: 10ml씩. 맞춘 값은 기억해 둠
+            int ml = bottleMl(p, s) + ("ml_plus".equals(kind) ? 10 : -10);
+            p.edit().putInt("bot_ml", Math.max(10, Math.min(300, ml))).commit();
+            return;
+        }
+        if ("bottle".equals(kind)) {   // 젖병: 맞춰 둔 양으로 바로 기록
+            int ml = bottleMl(p, s);
+            synchronized (LOCK) {
+                JSONArray q = queue(p);
+                for (int i = 0; i < q.length(); i++) if ("feed".equals(q.optJSONObject(i).optString("kind"))) return;
+                put(p, q, "bottle", UUID.randomUUID().toString(), String.valueOf(ml), "feed");
+            }
+            p.edit().putInt("bot_ml", ml).remove("pick_at").commit();
+            send(c);
+            return;
+        }
         if ("L".equals(kind) || "R".equals(kind) || "B".equals(kind) || "stop".equals(kind) || "cancel".equals(kind)) {
             synchronized (LOCK) {
                 JSONArray q = queue(p);
@@ -205,6 +221,21 @@ final class GiaWidget {
             put(p, q, "tap", UUID.randomUUID().toString(), k, kind);
         }
         send(c);
+    }
+
+    /** 젖병 양: 이 기기에서 맞춘 값 → 없으면 지난번에 먹인 양(10ml 단위) → 그것도 없으면 60 */
+    static int bottleMl(SharedPreferences p, JSONObject s) {
+        int ml = p.getInt("bot_ml", 0);
+        if (ml <= 0) {
+            JSONObject b = s == null ? null : s.optJSONObject("bottle");
+            ml = b == null ? 60 : (int) (Math.round(b.optInt("ml", 60) / 10.0) * 10);
+        }
+        return Math.max(10, Math.min(300, ml));
+    }
+
+    private static String bottleName(JSONObject s) {
+        JSONObject b = s == null ? null : s.optJSONObject("bottle");
+        return b != null && "pumped".equals(b.optString("kind")) ? "유축" : "분유";
     }
 
     /** 방금 누른 것을 되돌림 */
@@ -288,13 +319,14 @@ final class GiaWidget {
             }
             if (o == null) return true;
             String id = o.optString("id"), k = o.optString("k");
-            boolean undo = "undo".equals(o.optString("op")), timer = "feed".equals(o.optString("op"));
-            String fn = undo ? "widget_undo" : timer ? "widget_feed" : "widget_tap";
+            boolean undo = "undo".equals(o.optString("op")), timer = "feed".equals(o.optString("op")), bottle = "bottle".equals(o.optString("op"));
+            String fn = undo ? "widget_undo" : timer ? "widget_feed" : bottle ? "widget_bottle" : "widget_tap";
             JSONObject r = null;
             try {
                 JSONObject b = new JSONObject();
                 b.put("p_tap", id);
                 if (timer) b.put("p_act", k);
+                else if (bottle) b.put("p_ml", Integer.parseInt(k));
                 else if (!undo) b.put("p_kind", k);
                 r = rpc(c, net, fn, b);
                 if (r == null) {
@@ -325,6 +357,9 @@ final class GiaWidget {
                 msg = "role".equals(why) ? "기록 권한이 없어요" : "Gia 앱을 한 번 열어 주세요";
             } else if (undo) {
                 msg = r.optBoolean("undone") ? "되돌렸어요" : "이미 기록됐어요. 앱에서 지울 수 있어요";
+            } else if (bottle && ok && r.optBoolean("did")) {
+                msg = bottleName(r) + " " + k + "ml 기록했어요";
+                e.putLong("undo_at", System.currentTimeMillis());
             } else if (ok && r.optBoolean("did")) {
                 msg = ("feed".equals(k) ? "수유" : "diaper".equals(k) ? "기저귀" : "sleep_start".equals(k) ? "잠든 시각" : "깬 시각") + " 기록했어요";
                 e.putLong("undo_at", System.currentTimeMillis());
@@ -506,6 +541,7 @@ final class GiaWidget {
             v.setOnClickPendingIntent(R.id.gw_t_l, canFeed ? action(c, ACT_TAP, "L") : open);
             v.setOnClickPendingIntent(R.id.gw_t_r, canFeed ? action(c, ACT_TAP, "R") : open);
             v.setOnClickPendingIntent(R.id.gw_t_b, canFeed ? action(c, ACT_TAP, "B") : open);
+            v.setViewVisibility(R.id.gw_t_b, b > 0 || "B".equals(side) ? View.VISIBLE : View.GONE);   // 젖병 타이머는 앱에서 켰을 때만 보임
             v.setOnClickPendingIntent(R.id.gw_t_stop, canFeed ? action(c, ACT_TAP, "stop") : open);
             v.setViewVisibility(R.id.gw_t_stop, canFeed ? View.VISIBLE : View.GONE);
             v.setTextViewText(R.id.gw_undo, "취소");
@@ -525,7 +561,8 @@ final class GiaWidget {
             v.setTextColor(R.id.gw_sub, accent);
             v.setOnClickPendingIntent(R.id.gw_pick_l, action(c, ACT_TAP, "L"));
             v.setOnClickPendingIntent(R.id.gw_pick_r, action(c, ACT_TAP, "R"));
-            v.setOnClickPendingIntent(R.id.gw_pick_b, action(c, ACT_TAP, "B"));
+            v.setTextViewText(R.id.gw_pick_b, "🍼\n" + bottleName(s) + " " + bottleMl(p, s) + "ml");
+            v.setOnClickPendingIntent(R.id.gw_pick_b, action(c, ACT_TAP, "bottle"));
             v.setOnClickPendingIntent(R.id.gw_pick_x, action(c, ACT_TAP, "pick_x"));
             return v;
         }
@@ -618,13 +655,20 @@ final class GiaWidget {
         // 윗줄 왼쪽·오른쪽, 아랫줄 젖병: 지금 도는 쪽은 시계가 저절로 올라가고 테두리가 강조색
         String side = timer == null || timer.isNull("side") ? "" : timer.optString("side");
         long run0 = side.isEmpty() ? 0 : Math.max(0, now - timer.optLong("sideAt", now));
-        String bottle = timer != null && timer.optBoolean("bottle") ? ("pumped".equals(timer.optString("botKind")) ? "유축" : "분유") : "젖병";
         sideTile(v, R.id.gb_l, R.id.gb_l_l, R.id.gb_l_v, "왼쪽", timer == null ? 0 : timer.optLong("L") * 1000 + ("L".equals(side) ? run0 : 0), "L".equals(side), timer != null, canFeed, boy, accent, subColor);
         sideTile(v, R.id.gb_r, R.id.gb_r_l, R.id.gb_r_v, "오른쪽", timer == null ? 0 : timer.optLong("R") * 1000 + ("R".equals(side) ? run0 : 0), "R".equals(side), timer != null, canFeed, boy, accent, subColor);
-        sideTile(v, R.id.gb_b, R.id.gb_b_l, R.id.gb_b_v, "🍼 " + bottle, timer == null ? 0 : timer.optLong("B") * 1000 + ("B".equals(side) ? run0 : 0), "B".equals(side), true, canFeed, boy, accent, subColor);
+        // 젖병: −/＋로 양을 맞추고 가운데를 누르면 바로 기록
+        v.setTextViewText(R.id.gb_b_l, sending ? "보내는 중…" : canFeed ? "🍼 " + bottleName(s) + " 기록" : "🍼 " + bottleName(s));
+        v.setTextColor(R.id.gb_b_l, canFeed ? accent : subColor);
+        v.setTextViewText(R.id.gb_b_v, bottleMl(p, s) + "ml");
+        v.setViewVisibility(R.id.gb_b_minus, canFeed ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.gb_b_plus, canFeed ? View.VISIBLE : View.GONE);
+        v.setOnClickPendingIntent(R.id.gb_b_minus, canFeed ? action(c, ACT_TAP, "ml_minus") : open);
+        v.setOnClickPendingIntent(R.id.gb_b_plus, canFeed ? action(c, ACT_TAP, "ml_plus") : open);
+        v.setOnClickPendingIntent(R.id.gb_b_mid, canFeed ? action(c, ACT_TAP, "bottle") : open);
         v.setOnClickPendingIntent(R.id.gb_l, canFeed ? action(c, ACT_TAP, "L") : open);
         v.setOnClickPendingIntent(R.id.gb_r, canFeed ? action(c, ACT_TAP, "R") : open);
-        v.setOnClickPendingIntent(R.id.gb_b, canFeed ? action(c, ACT_TAP, "B") : open);
+        v.setOnClickPendingIntent(R.id.gb_b, open);
 
         // 아랫줄 수면·기저귀
         v.setTextViewText(R.id.gb_sleep_l, busy.contains(",sleep,") ? "😴 기록하는 중…" : canSleep ? (sleeping ? "😴 눌러서 깨우기" : "😴 눌러서 재우기") : "😴 수면");
