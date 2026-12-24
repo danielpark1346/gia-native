@@ -158,6 +158,25 @@ workflows:
     scripts:
       - name: npm install
         script: npm install
+      - name: "말로 기록: 통화 중에 마이크를 누르면 앱이 꺼지던 것 막기 (음성 인식 플러그인 고침)"
+        script: |
+          # 통화 중이거나 다른 앱이 마이크를 쥐고 있으면 소리 형식이 0Hz로 나오는데, 플러그인이 그대로 진행해 앱이 꺼짐 → 그때는 "마이크를 쓸 수 없어요"로 돌려줌
+          python3 - <<'PY'
+          p = "node_modules/@capacitor-community/speech-recognition/ios/Plugin/Plugin.swift"
+          s = open(p, encoding="utf-8").read()
+          a = "let format: AVAudioFormat = inputNode.outputFormat(forBus: 0)"
+          if "giaMicGuard" not in s:
+              assert s.count(a) == 1, "플러그인 코드가 바뀜 — 고칠 자리를 못 찾음"
+              s = s.replace(a, a + """
+                  if format.sampleRate == 0 || format.channelCount == 0 {   // giaMicGuard
+                      self.audioEngine = nil
+                      self.recognitionRequest = nil
+                      call.reject("mic busy")
+                      return
+                  }""")
+              open(p, "w", encoding="utf-8").write(s)
+          print("mic guard:", "giaMicGuard" in open(p, encoding="utf-8").read())
+          PY
       - name: "Xcode 버전 확인"
         script: xcodebuild -version
       - name: Add iOS platform
