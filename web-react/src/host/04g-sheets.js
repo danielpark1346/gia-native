@@ -121,10 +121,20 @@ async function saveMedia() {
     toast('저장 실패: ' + (e && e.message ? e.message : '다시 시도해주세요'));
   }
 }
+// 휴대폰에서 만든 파일(PDF·그림) 저장·공유: 앱은 공유 창으로(파일에 저장, 카톡, 인쇄), 웹은 내려받기
+async function fileOut(blob, title, ext = 'pdf') {
+  const name = String(title).replace(/[^\p{L}\p{N} _-]/gu, '').trim() + '.' + ext;
+  if (isNative()) { const P = Cap.Plugins || {}; if (!P.Filesystem || !P.Share) return toast('저장은 최신 버전 앱에서 돼요. 앱을 업데이트해 주세요.'); const path = 'gia_' + Date.now() + '.' + ext, step = 3 * 512 * 1024; let uri = '';
+    for (let i = 0; i < blob.size; i += step) { const data = String(await fileToB64(blob.slice(i, i + step))).split(',')[1]; if (i) await P.Filesystem.appendFile({ path, data, directory: 'CACHE' }); else uri = (await P.Filesystem.writeFile({ path, data, directory: 'CACHE' })).uri; }
+    try { await P.Share.share({ title: name, files: [uri], dialogTitle: '저장·공유' }); } catch (e) { if (!/cancel|abort/i.test((e && e.message) || '')) throw e; } return; }
+  const f = new File([blob], name, { type: blob.type }); if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({ files: [f] })) { try { return await navigator.share({ files: [f], title: name }); } catch (e) { if (e && e.name === 'AbortError') return; } }
+  const u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 20000); toast('내려받았어요');
+}
 // (← 05-feed.js)
 async function shareMedia() {
   const it = S.viewed.items[S.viewed.idx];
   if (it.post) return sharePostLink(it.post, it.pidx);   // 게시물 사진이면 바깥 공유버튼과 동일하게 공개 링크(그 사진 선택)로
+  if (/^blob:/.test(it.src)) { try { return await fileOut(await (await fetch(it.src)).blob(), it.name || 'gia', 'jpg'); } catch (e) { return toast('공유하지 못했어요. 다시 눌러 주세요.'); } }   // 앱이 그린 그림: 주소가 없어 파일로
   const f = S.mediaCache[it.src];       // 미리 받아둔 파일 (null=진행중, false=실패, File=완료)
   try {
     if (f && navigator.canShare?.({ files: [f] })) { await navigator.share({ files: [f] }); return; } // 웹: 파일 즉시 공유(제스처 유지)

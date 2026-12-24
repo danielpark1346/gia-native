@@ -130,6 +130,10 @@ function AiCard({ it }) {
     <div className="ai-card">
       <b className="ai-ct">{d.title || it.body}</b>
       <Kpis rows={d.kpis} />
+      {it.chart != null ? <button type="button" className="ai-chart" data-chart="1" disabled={!it.chart} onClick={() => act.chart(it.id)} aria-label="그림 크게 보기">{it.chart ? <img src={it.chart} alt="날마다 언제 먹고 자고 응가했는지 보여주는 그림" /> : <span>그림을 다시 그리는 중…</span>}</button> : null}
+      {it.book ? <div className="ai-book">{it.book.thumb ? <img src={it.book.thumb} alt="앨범 표지" /> : null}<button type="button" className="ai-btn on" data-book="1" onClick={() => act.book(it.id)}>{it.book.ready ? 'PDF 저장·공유' : 'PDF 다시 만들기'}</button></div> : null}
+      {it.pics && it.pics.length ? <div className={'ai-pics n' + Math.min(it.pics.length, 4)}>{it.pics.slice(0, 4).map((p, i) => <button key={i} type="button" data-pic={i} aria-label={(p.v ? '영상 ' : '사진 ') + (i + 1) + ' 크게 보기'} onClick={() => act.pic(it.id, i)}>
+        {p.src ? <img src={p.src} alt="" loading="lazy" onError={e => { e.currentTarget.style.visibility = 'hidden'; }} /> : null}{p.v ? <i className="ai-pv">▶</i> : null}{i === 3 && it.pics.length > 4 ? <b>+{it.pics.length - 4}</b> : null}</button>)}</div> : null}
       <GovRows rows={it.rows || d.rows} few={d.few} />
       {d.note && !d.picked ? <p className="ai-note" style={{ whiteSpace: 'pre-line' }}>{d.note}</p> : null}
       {d.src ? <small className="ai-src">{d.src}</small> : null}
@@ -199,7 +203,7 @@ export function AiRoom({ model }) {
 const hhmm = n => String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0');
 export function AiSettings({ m }) {
   const act = useActions();
-  const [p, setP] = useState(m.prefs), [busy, setBusy] = useState(false), [edit, setEdit] = useState(!!m.edit), [chat, setChat] = useState(!!m.chat);
+  const [p, setP] = useState(m.prefs), [busy, setBusy] = useState(false), [edit, setEdit] = useState(!!m.edit), [chat, setChat] = useState(!!m.chat), [cd, setCd] = useState(!!m.data);
   const set = async patch => { const was = p; setP({ ...p, ...patch }); setBusy(true); const r = await act.save(patch); setBusy(false); setP(r || was); };
   const Row = ({ k, ic, t, d, off }) => (
     <label className="nrow" key={k} style={off ? { opacity: .5 } : undefined}><span className="nic">{ic}</span><span className="ntx"><b>{t}</b><small>{d}</small></span>
@@ -219,7 +223,9 @@ export function AiSettings({ m }) {
       </div>
       <div className="nlist" style={{ marginTop: 12 }}>
         <label className="nrow"><span className="nic">💬</span><span className="ntx"><b>자유롭게 묻기 <small>(선택 동의)</small></b><small>앱이 답할 수 없는 질문을 미국의 AI 회사 Anthropic에 보내 답을 받아요. 질문, 최근 대화 몇 줄, 생후 일수, 기록 요약을 보내고 이름과 전화번호는 지워요.</small></span>
-          <input type="checkbox" className="sw" id="aiChatSw" checked={chat} disabled={busy} onChange={async e => { const on = e.target.checked; setChat(on); setBusy(true); const r = await act.consent(on); setBusy(false); setChat(r ? !!r.chat : !on); }} /></label>
+          <input type="checkbox" className="sw" id="aiChatSw" checked={chat} disabled={busy} onChange={async e => { const on = e.target.checked; setChat(on); setBusy(true); const r = await act.consent(on); setBusy(false); setChat(r ? !!r.chat : !on); if (r) setCd(!!r.data); }} /></label>
+        <label className="nrow" style={chat ? undefined : { opacity: .5 }}><span className="nic">📖</span><span className="ntx"><b>일정·기록 읽고 답하기 <small>(선택 동의)</small></b><small>"언제 한가해?"처럼 내용을 읽어야 하는 질문에 필요한 만큼만 Anthropic에 보내요. 일정, 수유·잠·기저귀, 키·몸무게, 날짜별 사진 수예요. 이름은 가리고, 사진·대화·댓글·건강 기록은 보내지 않아요.</small></span>
+          <input type="checkbox" className="sw" id="aiDataSw" checked={cd} disabled={busy || !chat} onChange={async e => { const on = e.target.checked; setCd(on); setBusy(true); const r = await act.cdata(on); setBusy(false); setCd(r ? !!r.data : !on); }} /></label>
       </div>
       <div className="ai-card" style={{ marginTop: 12 }}><b className="ai-ct">✨ 알고 싶은 소식</b><p className="ai-note">고른 소식 위주로 알려드려요. 하나도 안 고르면 전부 알려드려요.</p>
         <div className="ai-topics" id="setTopics" style={{ marginTop: 10 }}>{(m.topics || []).map(([k, ic, t]) => { const on = (p.topics || []).includes(k); return <button key={k} type="button" data-tp={k} aria-pressed={on} className={on ? 'on' : ''} disabled={busy} onClick={() => set({ topics: on ? p.topics.filter(x => x !== k) : [...(p.topics || []), k] })}><b>{ic}</b>{t}</button>; })}</div></div>

@@ -58,3 +58,30 @@ export const appWhat = s => APP[String(s || '').trim()] || null;
 const REC = /\d|분유|수유|모유|유축|맘마|젖|먹었|먹임|먹였|먹고|마셨|비웠|기저귀|응가|똥|쉬했|쉬야|오줌|소변|대변|잤|잠들|재웠|재움|낮잠|깼|일어났|체온|몸무게|머리둘레|목욕|씻겼|비타민|유산균|이유식|간식|트림|터미|왼쪽|오른쪽|기록|적어/;
 const SELF = /(?:^|아니|근데|그런데|오늘|너무|진짜)(?:나는?|난|나도|내가|저는?|저도|제가)(?!눠)/;
 export const isRec = t => { const s = fixTypo(t).replace(/\s+/g, ''); return REC.test(s) && !(SELF.test(s) && !/\d|먹였|재웠|갈았|씻겼|분유|수유|모유|유축|기저귀|기록|적어/.test(s)); };
+// 지난 어느 때의 사진인지: 작년 이맘때, 한 달 전, 여름에, 작년 크리스마스, 태어난 날, 백일 때, 50일 때, 3개월 때, 10월. birth: 'YYYY-MM-DD'
+export function pastOf(text, now = Date.now(), birth = null) {
+  const s = fixTypo(text).replace(/\s+/g, ''), t0 = day0(now), k = new Date(now + KST), y = k.getUTCFullYear(), mo = k.getUTCMonth(), dd = k.getUTCDate(), R = (from, to, label) => ({ from, to: Math.min(to, t0 + DAY), label, past: true }); let m;
+  const b0 = birth ? Date.parse(String(birth).slice(0, 10) + 'T00:00:00+09:00') : null, H = { 한: 1, 두: 2, 세: 3, 네: 4, 다섯: 5, 여섯: 6, 일: 1, 이: 2, 삼: 3, 육: 6 }, num = x => H[x] || +x;
+  if (b0) {
+    if (/태어난날|태어났을때|낳은날|출생|갓태어/.test(s)) return R(b0, b0 + 3 * DAY, '태어났을 때');
+    if (/태어나서|태어난뒤|지금까지|처음부터|전체|전부다/.test(s)) return R(b0, t0 + DAY, '태어나서 지금까지');
+    if (/신생아때|신생아시절|조리원/.test(s)) return R(b0, b0 + 28 * DAY, '신생아 때');
+    if (/백일/.test(s)) return R(b0 + 94 * DAY, b0 + 105 * DAY, '백일 무렵');
+    if (/(?:첫돌|돌잔치|돌때|돌무렵|돌사진)/.test(s)) return R(b0 + 355 * DAY, b0 + 376 * DAY, '돌 무렵');
+    if ((m = /(?:생후)?(\d{1,3})일(?:때|무렵|쯤|경|됐을때)/.exec(s))) return R(b0 + (m[1] - 3) * DAY, b0 + (+m[1] + 2) * DAY, `${+m[1]}일 무렵`);
+    if ((m = /(?:생후)?(\d{1,2}|한|두|세|네|다섯|여섯)(?:개월|달)(?:때|무렵|쯤|됐을때)/.exec(s))) { const n = num(m[1]), b = new Date(b0 + KST), f = at(b.getUTCFullYear(), b.getUTCMonth() + n, b.getUTCDate()); return R(f - 7 * DAY, f + 21 * DAY, `${n}개월 무렵`); }
+  }
+  const yr = /재작년/.test(s) ? y - 2 : /작년|지난해/.test(s) ? y - 1 : (m = /(20\d{2})년/.exec(s)) ? +m[1] : null, yl = yr == null ? '' : yr === y - 1 ? '작년 ' : yr === y - 2 ? '재작년 ' : yr === y ? '올해 ' : yr + '년 ';
+  if ((m = /(\d{1,2}|한|두|세|일|이|삼)년전/.exec(s))) { const n = num(m[1]), c = at(y - n, mo, dd); return /오늘/.test(s) ? R(c, c + DAY, `${n}년 전 오늘`) : R(c - 10 * DAY, c + 11 * DAY, `${n}년 전 이맘때`); }
+  if ((m = /(\d{1,2}|한|두|세|네|다섯|여섯)(?:개월|달)전/.exec(s))) { const n = num(m[1]), c = at(y, mo - n, dd); return R(c - 5 * DAY, c + 6 * DAY, `${n === 1 ? '한 달' : n + '개월'} 전`); }
+  if ((m = /(\d{1,2}|한|일|이|삼)주(?:일)?전/.exec(s))) { const n = num(m[1]), c = t0 - n * 7 * DAY; return R(c - 2 * DAY, c + 3 * DAY, `${n === 1 ? '일주일' : n + '주'} 전`); }
+  if ((m = /(\d{1,3})일전/.exec(s))) { const c = t0 - m[1] * DAY; return R(c, c + DAY, `${+m[1]}일 전`); }
+  if (/크리스마스|성탄/.test(s)) { const Y = yr != null ? yr : t0 >= at(y, 11, 24) ? y : y - 1; return R(at(Y, 11, 24), at(Y, 11, 26), yl + '크리스마스'); }
+  if ((m = /(봄|여름|가을|겨울)/.exec(s))) { const a = { 봄: 2, 여름: 5, 가을: 8, 겨울: 11 }[m[1]]; let Y = yr != null ? yr : at(y, a, 1) <= now ? y : y - 1; if (m[1] === '겨울' && yr == null && mo < 2) Y = y - 1; return R(at(Y, a, 1), at(Y, a + 3, 1), (yl || (Y === y ? '올해 ' : '지난 ')) + m[1]); }
+  if ((m = /(\d{1,2})월(\d{1,2})일/.exec(s)) && yr != null) { const f = at(yr, m[1] - 1, +m[2]); return R(f, f + DAY, `${yl}${+m[1]}월 ${+m[2]}일`); }
+  if ((m = /(\d{1,2})월(?!\d)/.exec(s)) && +m[1] >= 1 && +m[1] <= 12) { const Y = yr != null ? yr : +m[1] - 1 <= mo ? y : y - 1; return R(at(Y, m[1] - 1, 1), at(Y, +m[1], 1), `${yl}${+m[1]}월`); }
+  if (yr != null && yr < y && /이맘때|이때쯤|요맘때|오늘/.test(s)) { const c = at(yr, mo, dd); return /오늘/.test(s) ? R(c, c + DAY, yl + '오늘') : R(c - 14 * DAY, c + 15 * DAY, yl + '이맘때'); }
+  if (yr != null) return R(at(yr, 0, 1), at(yr + 1, 0, 1), yl.trim());
+  if (/올해/.test(s)) return R(at(y, 0, 1), t0 + DAY, '올해');
+  return null;
+}
