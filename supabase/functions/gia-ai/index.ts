@@ -108,8 +108,8 @@ const TOOLS = [
     input_schema: { type: "object", properties: { title: S_("짧은 이름. 예: 소아과 예약, 분유 사기"), when: WHEN_, date: S_("YYYY-MM-DD. [달력]을 보고 고름. 모르면 빈 글"), time: S_("HH:MM 24시간. 그냥 3시는 15:00. 말하지 않았으면 빈 글"), reminder: { type: "boolean", description: "일정이 아니라 그 시각에 나에게 알려만 달라는 부탁이면 true" } }, required: ["title", "when"] } },
   { name: "calendar_change", description: "캘린더에 있는 일정을 다른 때로 바꾸거나 지움",
     input_schema: { type: "object", properties: { op: { type: "string", enum: ["바꾸기", "지우기"] }, title: S_("어느 일정인지. 방금 얘기한 일정이면 빈 글"), when: S_("새로 옮길 때를 사용자가 말한 그대로. 지우기면 빈 글"), date: S_("새 날짜 YYYY-MM-DD. 날짜를 바꾸지 않으면 빈 글"), time: S_("새 시각 HH:MM. 바꾸지 않으면 빈 글") }, required: ["op"] } },
-  { name: "make_album", description: "사진과 기록을 모아 PDF 앨범(사진첩, 책)을 만듦. '앨범으로 만들어 줘', 'PDF로 뽑아 줘', '책으로 만들어 줘'가 모두 해당",
-    input_schema: { type: "object", properties: { when: S_("어느 기간인지 사용자가 말한 그대로. 예: 이번 달, 12월, 태어나서 지금까지, 작년 여름. 말하지 않았으면 빈 글"), from: S_("시작 날 YYYY-MM-DD. 모르면 빈 글"), to: S_("끝 날 YYYY-MM-DD. 모르면 빈 글") } } },
+  { name: "make_album", description: "사진과 기록을 모아 PDF 앨범(사진첩, 책)이나 사진 달력(표지와 열두 달)을 만듦. '앨범으로 만들어 줘', 'PDF로 뽑아 줘', '지아 사진으로 내년 달력 만들어 줘'가 모두 해당",
+    input_schema: { type: "object", properties: { kind: { type: "string", enum: ["앨범", "달력"] }, year: { type: "integer", description: "달력이면 몇 년 달력인지. 앨범이면 0" }, when: S_("어느 기간인지 사용자가 말한 그대로. 예: 이번 달, 12월, 태어나서 지금까지, 작년 여름. 말하지 않았으면 빈 글"), from: S_("시작 날 YYYY-MM-DD. 모르면 빈 글"), to: S_("끝 날 YYYY-MM-DD. 모르면 빈 글") } } },
   { name: "open", description: "앱 화면을 열어 달라고 할 때만 씀. 자료를 묻는 말에는 show를 씀",
     input_schema: { type: "object", properties: { screen: { type: "string", enum: ["앨범", "캘린더", "기록", "수유", "나모설정"] } }, required: ["screen"] } },
 ];

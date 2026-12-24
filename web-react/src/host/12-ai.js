@@ -153,7 +153,7 @@ function aiChips() {
   if (aiPicked('loan') && d != null && d >= 0 && d < 730) out.push({ k: 'loan', t: '👶 신생아 특례대출' });   // 태어난 지 2년 안
   if (!b.born || aiDueLeft() != null) out.push({ k: 'due', t: '📌 부모급여·아동수당 신청' });
   if (!b.born) out.push({ k: 'help', t: '무엇을 할 수 있어?' });
-  if (b.born) out.push({ k: 'insight', t: '🔎 기록 속 재미있는 점' }); out.push({ k: 'book', t: '📕 앨범 PDF 만들기' });
+  if (b.born) out.push({ k: 'insight', t: '🔎 기록 속 재미있는 점' }); out.push({ k: 'book', t: '📕 앨범 PDF 만들기' }, { k: 'cal', t: `🗓️ ${GiaReact.brain.calAsk('달력 만들어줘')}년 사진 달력` });
   out.push({ k: 'f:photo', t: '📷 오늘 올라온 사진' }, { k: 'f:event', t: '📅 이번 주 일정' });
   const h = new Date().getHours(), first = ['digest', h >= 5 && h < 12 ? 'night' : 'feed', 'f:photo', 'f:event', 'hosp'], at = c => { const i = first.indexOf(c.k); return i < 0 ? 99 : i; };   // 지금 쓸 만한 것 먼저, 나머지는 '더 보기'
   return out.map((c, i) => [c, i]).sort((x, y) => at(x[0]) - at(y[0]) || x[1] - y[1]).map(x => x[0]);
@@ -374,8 +374,28 @@ function aiBookAgain(sp, pics) {
   if (!Array.isArray(sp.pick)) return null; const by = new Map(pics.map(p => [p.p, p])), one = ([p, x, y, s, cap]) => (by.has(p) ? { ...by.get(p), ...(x >= 0 ? { x, y } : {}), star: !!s, cap } : null), photos = sp.pick.map(one).filter(Boolean);
   return photos.length ? { photos, cover: photos.find(p => p.p === sp.cv) || by.get(sp.cv) || null, line: sp.line || '', ai: !!sp.ai } : null;
 }
+// 사진 달력(표지 + 열두 달). 최근 1년 사진에서 고르고, 공휴일·아기 생일·캘린더 일정을 날짜 칸에 적음. 모두 휴대폰 안에서 만듦
+async function aiCalMarks(y) {
+  const m = {}, put = (k, t, c) => { if (String(k).startsWith(y + '-')) (m[k] = m[k] || []).push({ t, c }); };
+  for (const x of S.babies || []) { const d = x.baby_birth ? String(x.baby_birth).slice(0, 10) : '', nm = x.baby_first || x.baby_name || '아기', n = d ? y - +d.slice(0, 4) : -1; if (!d) continue; if (n === 0) put(d, `${nm} 태어난 날`, 'baby'); else if (n > 0) put(`${y}${d.slice(4) === '-02-29' && (y % 4 || (!(y % 100) && y % 400)) ? '-02-28' : d.slice(4)}`, n === 1 ? `${nm} 첫돌` : `${nm} ${n}번째 생일`, 'baby'); put(addDays(d, 99), `${nm} 백일`, 'baby'); }
+  let n = 0; try { const { data } = await DB.babyEvents.select(), seen = new Set(); for (const e of devFilterEvents(data)) { const k = dkey(e.starts_at), t = String(e.title || '').trim(); if (e.kind === 'todo' || !t || !k.startsWith(y + '-') || seen.has(k + t) || (/백일|첫돌|생일/.test(t) && (m[k] || []).some(q => q.c === 'baby'))) continue; seen.add(k + t); put(k, t, 'ev'); n++; } } catch (e) { console.warn('cal ev', e); }
+  return { m, n };
+}
+async function aiMakeCal(sp) {
+  const b = aiBaby(), say = t => { AI.doing = t; aiDraw(); }, now = new Date(), y = sp.cal, B = await GiaReact.book(); if (!B.calYears.includes(y) || y > now.getFullYear() + 1 || y < now.getFullYear()) return { body: `${now.getFullYear() >= B.calYears[0] ? `${now.getFullYear()}년과 ` : ''}${now.getFullYear() + 1}년 달력을 만들 수 있어요. 예: "${now.getFullYear() + 1}년 달력 만들어줘"`, data: { intro: true, card: 'book' } };
+  if (!AI.consent) { try { const r = await DB.rpc.aiConsent(); if (r.data) AI.consent = r.data; } catch (_) {} }
+  const to = sp.to || Date.now(), from = sp.from || parseKey(addDays(dkey(now), -364)).getTime();
+  if (AI.consent && AI.consent.chat && !AI.consent.photosAsked && !sp.pages) return { kind: 'stat', body: '예쁜 사진을 AI가 골라 드릴까요?', data: { intro: true, card: 'book', consent: true, cpic: true, span: { cal: y, from, to }, cy: '네, 골라 주세요', cn: '그냥 만들어 주세요', title: '🗓️ 달력에 넣을 사진을 AI가 골라 드릴까요?', note: '사진을 작게 줄여 미국의 AI 회사 Anthropic에 보내면, 잘 나온 사진만 골라 달력을 만들어요. 이름과 날짜는 보내지 않아요.\n한 번만 여쭤보고, 나모 설정에서 언제든 바꿀 수 있어요.' } };
+  say('달력에 넣을 사진을 찾는 중'); let r = null; try { const x = await DB.rpc.aiFind({ p_what: 'album', p_from: new Date(from).toISOString(), p_to: new Date(to).toISOString(), p_baby: b.id }); r = x.error ? null : x.data; } catch (_) {}
+  if (!r) return { body: '사진을 불러오지 못했어요. 잠시 뒤에 다시 말해 주세요.' }; if (!(r.pics || []).length) return { body: '최근 1년 동안 찍은 사진이 없어서 달력을 만들지 못했어요. 앨범에 사진을 올린 뒤 다시 말해 주세요.', data: { intro: true, card: 'book' } };
+  const k = aiBookAgain(sp, r.pics) || await aiBookPick(B, r.pics, 13, say), photos = k.photos, all = r.n || r.pics.length; await signUrls([...photos, k.cover].filter(Boolean).map(p => p.p)); await TAB.load('cal').catch(() => {}); const mk = await aiCalMarks(y), title = `${y}년 ${b.name} 달력`;
+  const o = await B.makeBook({ cal: { y, name: b.name, marks: mk.m }, title, line: k.line, cover: k.cover, photos, dayText: x => [x, ''], load: p => aiPicBlob(p.p) }, (i, n) => say(i < n ? `사진을 받는 중 (${i}/${n})` : '달력을 그리는 중'));
+  if (!o.n) return { body: '사진을 하나도 받아 오지 못했어요. 인터넷 연결을 확인하고 다시 말해 주세요.' };
+  const how = all > o.n ? (k.ai ? `사진은 ${all}장 가운데 AI가 예쁜 ${o.n}장을 골랐어요.` : `사진은 ${all}장 가운데 ${o.n}장을 골랐어요.`) + (o.n < 12 ? ' 비슷하거나 흐린 사진을 빼고 나니 모자라서 몇 장은 두 번 넣었어요.' : '') : o.n < 12 ? `사진이 ${o.n}장이라 몇 장은 두 번 넣었어요.` : '';
+  return { kind: 'stat', body: `${title} (${o.pages}쪽)`, data: { intro: true, card: 'book', title: `🗓️ ${title}을 만들었어요`, book: { cal: y, from, to, title, pages: o.pages, n: o.n, pick: photos.map(p => [p.p, Math.round(p.x ?? -1), Math.round(p.y ?? -1), p.star ? 1 : 0, p.cap || '']), cv: k.cover ? k.cover.p : '', line: k.line || '', ai: k.ai ? 1 : 0 }, note: `표지와 열두 달, ${o.pages}쪽이에요. 공휴일과 ${b.name} 생일${mk.n ? `, 캘린더 일정 ${mk.n}개를` : '을'} 날짜 칸에 적었어요. ${how}${o.bad ? ` ${o.bad}장은 받아 오지 못해서 뺐어요.` : ''} 나중에 정해지는 임시공휴일은 빠져 있을 수 있어요.` }, keep: { book: o.blob, title, file: `${b.name} 달력 ${y}`, thumb: URL.createObjectURL(o.thumb), imgs: o.imgs.map(x => URL.createObjectURL(x)) } };
+}
 async function aiMakeBook(sp) {
-  sp = aiBookYear(sp);
+  if (sp.cal) return aiMakeCal(sp); sp = aiBookYear(sp);
   const b = aiBaby(), say = t => { AI.doing = t; aiDraw(); }; if (!AI.consent) { try { const r = await DB.rpc.aiConsent(); if (r.data) AI.consent = r.data; } catch (_) {} }
   if (AI.consent && AI.consent.chat && !AI.consent.photosAsked && !sp.pages) return { kind: 'stat', body: '예쁜 사진을 AI가 골라 드릴까요?', data: { intro: true, card: 'book', consent: true, cpic: true, span: { from: sp.from, to: sp.to, label: sp.label, ...(sp.cut ? { cut: true } : {}) }, cy: '네, 골라 주세요', cn: '그냥 만들어 주세요', title: '📕 예쁜 사진을 AI가 골라 드릴까요?', note: '사진을 작게 줄여 미국의 AI 회사 Anthropic에 보내면, 잘 나온 사진만 골라 앨범을 만들어요. 이름과 날짜는 보내지 않아요.\n한 번만 여쭤보고, 나모 설정에서 언제든 바꿀 수 있어요.' } };
   say('앨범에 넣을 사진을 찾는 중'); let r = null; try { const x = await DB.rpc.aiFind({ p_what: 'album', p_from: new Date(sp.from).toISOString(), p_to: new Date(sp.to).toISOString(), p_baby: b.id }); r = x.error ? null : x.data; } catch (_) {}
@@ -531,6 +551,7 @@ async function aiAnswer(raw) {
   if (f && Bn.covered(f, text, names)) return aiTag(await aiFind(f, text), f);
   const q = f ? null : aiIntent(text); if (q && Bn.covered(q, text, names)) return aiTag(await aiAsk(q, q === 'hosp' ? { day: (GiaReact.dayOf(text) || {}).day } : { when: GiaReact.whenOf(text) }), q);
   if (aiBaby().born && GiaReact.isRec(text) && Bn.oneRecord(text) && Bn.plainRecord(text, names)) { const r = voiceParse(text); if (r.items.length && !r.fails.length && r.src === 'rule') return aiRecAsk(r, text) || aiRecord(text); }
+  { const y = Bn.calAsk(text); if (y) return aiAsk('cal', { year: y }); }
   if (Bn.bookAsk(text)) return aiAsk('book', { text });
   const p = GiaReact.parseEvent(text); if (Bn.oneEvent(p, text)) { const ev = await aiEvent(text, p); if (ev) return ev; }
   return (await aiBrain(text)) || aiGuess(text);
@@ -562,6 +583,7 @@ async function aiDo(a, solo, all) {
     const k = { 일정: 'f:event', 키몸무게: 'f:growth', 사진수: 'f:photo' }[a.what] || 'week', r = k === 'week' ? await aiAsk('week') : await aiFind(k.slice(2), solo || '');
     return [{ body: '일정과 기록 내용은 제가 읽지 않도록 되어 있어서, 견줘 보는 대신 자료를 가져왔어요. 나모 설정(ⓘ)에서 "일정·기록 읽고 답하기"를 켜면 읽고 답해 드려요.', data: { intro: true } }, r];
   }
+  if (a.do === 'make_album' && a.kind === '달력') return aiAsk('cal', { year: +a.year || Bn.calAsk(all + ' 달력 만들어') });
   if (a.do === 'make_album') return aiAsk('book', { text: when || solo, range: rg0 });
   if (a.do === 'show') {
     const k = Bn.SHOWS[a.what]; if (!k) return null; if (k === 'digest') return { digest: true };
@@ -709,7 +731,7 @@ async function aiStat(from, to) {
 const aiFeedText = s => `${s.feeds}회` + (s.ml > 0 ? ` · ${s.ml}ml` : '');
 async function aiAsk(kind, opt = {}) {
   if (kind.startsWith('e:del:')) { await TAB.load('cal'); const e = await aiEvGet(kind.slice(6)); return e ? aiEvCard({ ...aiEvOf(e), op: 'del' }) : { body: '그 일정을 찾지 못했어요. 이미 지워졌을 수 있어요.' }; }
-  if (kind === 'insight') return aiInsight(); if (kind === 'book') { const sp = aiSpan(opt.text || '', opt.range); return sp ? aiMakeBook(sp) : aiBookAsk(); }
+  if (kind === 'insight') return aiInsight(); if (kind === 'cal') return aiMakeCal({ cal: opt.year || GiaReact.brain.calAsk('달력 만들어줘') }); if (kind === 'book') { const sp = aiSpan(opt.text || '', opt.range); return sp ? aiMakeBook(sp) : aiBookAsk(); }
   if (kind.startsWith('f:')) return aiFind(kind.slice(2), kind === 'f:event' ? '이번 주' : '오늘');
   const b = aiBaby(), now = Date.now(), day0 = parseKey(dkey(new Date())).getTime();
   if (kind === 'help') return { body: '이런 걸 할 수 있어요.\n· "분유 80 먹었어", "기저귀 갈았어", "방금 잠들었어"처럼 말하면 바로 기록해요. 잘못 남겼으면 카드의 되돌리기를 누르세요.\n· 오늘 수유량, 어젯밤 잠, 이번 주 리포트, 다음 예방접종을 알려드려요.\n· "작년 이맘때 사진 보여줘"처럼 말하면 그때 사진을 여기로 보내드려요.\n· 기록에서 재미있는 점을 찾아 그림으로 보여드리고, "이번 달 앨범 만들어줘"라고 하면 PDF 앨범을 만들어 드려요.\n· 육아하다 궁금한 것은 편하게 물어보세요(진단이나 약 용량은 알려드리지 않아요).\n· "오늘 사진 올라왔어?", "내일 일정 뭐야?", "몸무게 몇이야?"처럼 우리 앱에 있는 것도 물어보세요.\n· "내일 3시 소아과 넣어줘"처럼 말하면 캘린더에 넣어 드려요.\n· 지금 문 연 동네 소아과를 찾아드려요.\n· 정부 혜택, 청약 공고, 아이 적금과 대출 금리를 찾아드려요.\n· 아침마다 밤사이 기록을 정리해서 보내드려요. 오른쪽 위 ⓘ에서 시각을 바꾸거나 끌 수 있어요.' };

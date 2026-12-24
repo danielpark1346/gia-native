@@ -49,5 +49,9 @@ export function afterOf(text, now = Date.now()) {
 }
 // AI가 고른 '보여줄 것' → 앱의 답
 export const SHOWS = { 사진: 'f:photo', 찍은사진: 'f:taken', 댓글: 'f:comment', 좋아요: 'f:like', 일정: 'f:event', 성장: 'f:growth', 접속: 'f:visit', 건강기록: 'f:health', 나이: 'f:age', 수유: 'feed', 다음수유: 'next', 잠: 'sleep', 어젯밤잠: 'night', 기저귀: 'diaper', 주간리포트: 'week', 접종: 'vax', 소아과: 'hosp', 혜택: 'gov', 신혼혜택: 'wed', 신청기한: 'due', 청약: 'home', 적금: 'fin', 전세대출금리: 'finRent', 주택담보대출금리: 'finMort', 신생아특례대출: 'loan', 기록패턴: 'insight', 맞춤소식: 'digest', 사용법: 'help' };
+// "2027년 달력 만들어줄 수 있니", "지아 사진으로 달력 뽑아줘": 사진 달력을 만들어 달라는 말 → 몇 년 달력인지. 아니면 null
+export const calAsk = (t, now = Date.now()) => { const s = fixTypo(t).replace(/\s+/g, ''), d = new Date(now + 9 * 3600e3), y = d.getUTCFullYear(), m = /(20\d\d)년?/.exec(s);
+  if (s.length > 36 || !/달력|(?:사진|포토|탁상|벽걸이|20\d\d년?|내년|올해)캘린더/.test(s) || !/만들|만드|뽑아|인쇄|출력|pdf|피디에프/i.test(s) || /넣어|추가|등록|일정|방법|어떻게|왜|못만|안만|업체|어디서/.test(s)) return null;
+  return m ? +m[1] : /내년/.test(s) ? y + 1 : /올해/.test(s) ? y : d.getUTCMonth() >= 8 ? y + 1 : y; };
 // "앨범으로 만들어줘", "이번 달 PDF로 뽑아줘": 휴대폰에서 PDF 앨범을 만들어 달라는 말
 export const bookAsk = t => { const s = fixTypo(t).replace(/\s+/g, ''); return s.length <= 30 && /앨범|사진첩|포토북|사진책|책으로|책만들|pdf|피디에프/i.test(s) && /만들어|만들자|만들래|뽑아|묶어|내보내|정리해/.test(s) && !/방법|만드는|어떻게|추천|왜|뭐|이랑일정/.test(s); };

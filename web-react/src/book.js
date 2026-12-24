@@ -1,5 +1,7 @@
 // 나모가 만드는 그림과 책(PDF). 모두 이 휴대폰 안에서 그리고, 사진과 기록을 밖으로 보내지 않음
 import { PG, FF, asp, tall, mark, hello, themeBy, nextTheme, themeName, addThemes, THEMES } from './booktheme.js';
+import { calCover, coverTheme, monthPage, monthTheme, holidays, calYears, byMonth } from './bookcal.js';
+export { holidays, calYears };
 export { PG, nextTheme, themeName, themeBy, addThemes, THEMES };
 const DAY = 864e5, KST = 9 * 3600e3, FONT = '"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif';
 const C = { bg: '#FBF8F3', card: '#FFFFFF', ink: '#2A2422', mute: '#8A7F78', line: '#E9E1D8', feed: '#EE3F7C', sleep: '#C9BBF5', dia: '#F0A030' };
@@ -132,8 +134,8 @@ const FACE = { jua: [['GiaJua', 'jua-ko', 400, KO], ['GiaJua', 'jua-la', 400, 'U
 // 테마 글꼴(모두 무료 글꼴)은 그 테마가 나왔을 때만 받음. 못 받으면 앱 글씨체로 그림
 function fontsOf(l) { return Promise.all((l || []).flatMap(k => FACE[k] || []).map(([n, f, w, u]) => { const id = f; if (!_face.has(id)) { const q = new FontFace(n, `url(${SITE}fonts/${f}.woff2)`, { weight: String(w), ...(u ? { unicodeRange: u } : {}) }); _face.set(id, Promise.race([q.load().then(x => { document.fonts.add(x); }), new Promise((_, no) => setTimeout(() => no(new Error('font')), 12000))]).catch(() => { _face.delete(id); })); } return _face.get(id); })); }
 async function stkImg(id, viaImg) { for (const u of [`stickers/${id}.webp`, `${SITE}stickers/${id}.webp`]) try { const f = await fetch(u); if (!f.ok) continue; const b = await f.blob(); if (b.size > 200 && !/^text/.test(b.type)) return await viaImg(b); } catch (_) {} return null; }
-async function themed(TH, { pic, page, end, m, W, H, bad }, { photos, cover, title, sub, foot, line, stats, facts, logs, days, D, viaImg }) {
-  const imgs = new Map(), tx = (g, x) => {   // 글: 한 줄이면 자리에 맞게 줄이고, 여러 줄이면 낱말에서 바꿈. halo: 무늬 위에서도 읽히게 둘레를 칠함
+function painter(TH, { pic, bad }, viaImg, imgs = new Map()) {
+  const tx = (g, x) => {   // 글: 한 줄이면 자리에 맞게 줄이고, 여러 줄이면 낱말에서 바꿈. halo: 무늬 위에서도 읽히게 둘레를 칠함
     let px = Math.round(x.px * ((TH.scale && TH.scale[x.f]) || 1)); const f = () => { g.font = `${x.wt || 400} ${px}px ${FF[x.f] || FF.sans}`; }; f(); g.textAlign = x.al; g.fillStyle = x.col; const put = (s, y) => { if (x.halo) { g.save(); g.strokeStyle = x.halo; g.lineWidth = px * 0.24; g.lineJoin = 'round'; g.strokeText(s, x.x, y); g.restore(); } g.fillText(s, x.x, y); };
     if ((x.max || 1) === 1) { while (x.w && g.measureText(x.s).width > x.w && px > 26) { px -= 3; f(); } let s = x.s; if (x.w) while (g.measureText(s).width > x.w && s.length > 2) s = s.replace(/.…?$/u, '…'); return put(s, x.y); }
     let l = wrapWords(g, x.s, x.w, x.max); while (px > x.px * 0.55 && l.some(s => g.measureText(s).width > x.w + 2)) { px -= 3; f(); l = wrapWords(g, x.s, x.w, x.max); }
@@ -145,6 +147,10 @@ async function themed(TH, { pic, page, end, m, W, H, bad }, { photos, cover, tit
       if (!await pic(g, x.p, x.x, x.y, x.w, x.h, x.r, x.shape)) { bad(); g.fillStyle = TH.tint; at(0); g.fill(); } if (x.line) { g.strokeStyle = x.line[1]; g.lineWidth = x.line[0]; at(x.line[2]); g.stroke(); } }
     else if (x.t === 'card') { const [cc, cg] = canvas(x.w + x.pad * 2, x.h + x.pad + x.ft); cg.fillStyle = '#FFFEFB'; cg.fillRect(0, 0, cc.width, cc.height); if (!await pic(cg, x.p, x.pad, x.pad, x.w, x.h, 0)) bad(); if (x.s) tx(cg, { s: x.s, x: cc.width / 2, y: x.pad + x.h + x.ft * 0.66, w: x.w, al: 'center', px: x.px, f: 'pen', col: TH.on });
       g.save(); g.translate(x.x + x.w / 2, x.y + x.h / 2 + (x.ft - x.pad) / 2); g.rotate(x.rot * Math.PI / 180); g.shadowColor = 'rgba(80,55,35,.28)'; g.shadowBlur = 46; g.shadowOffsetY = 18; g.drawImage(cc, -cc.width / 2, -cc.height / 2); g.restore(); cc.width = cc.height = 0; } } };
+  return { tx, draw };
+}
+async function themed(TH, kit, { photos, cover, title, sub, foot, line, stats, facts, logs, days, D, viaImg }) {
+  const { page, end, W, H } = kit, { tx, draw } = painter(TH, kit, viaImg);
   { const [c, g] = page('#fff'); TH.bg(g, 0); await draw(g, TH.cover({ p: cover, title, sub, foot, line }, TH).it); if (TH.hi && TH.b) await draw(g, hello(TH)); await end(c, g); }
   const inside = photos.length > 2 && cover ? photos.filter(p => p.p !== cover.p) : photos; let i = 1;
   for (const pg of plan(inside)) { const [c, g] = page('#fff'); TH.bg(g, i); const { it } = TH.lay(pg, i, D(pg.l[0].d, pg.l[pg.l.length - 1].d), TH); await draw(g, it); if (TH.over) it.filter(x => x.t === 'pic' && !x.shape).forEach((x, k) => mark(g, TH.over, (k + i) % 2 ? x.x + 14 : x.x + x.w - 14, x.y + (k % 2 ? x.h - 10 : 14), 58, '#000', (k + i) % 2 ? -0.25 : 0.25)); await end(c, g, i + 1); i++; }
@@ -156,9 +162,15 @@ async function themed(TH, { pic, page, end, m, W, H, bad }, { photos, cover, tit
     const fs = (facts || []).slice(0, 3), rh = Math.min(108, (H - y - 310 - fs.length * 142) / days.length); y += drawRhythm(g, rhythmRows(logs, days), x, y, w, rh, 1.2) + 54; legend(g, x, y, 1.2); y += 70;
     for (const f of fs) { g.fillStyle = Q.tint; rr(g, x, y, w, 124, 24); g.fill(); g.textAlign = 'left'; g.fillStyle = Q.ink; g.font = font(34, 700); g.fillText(wrap(g, f.t, w - 80, 1)[0] || '', x + 40, y + 54); g.fillStyle = Q.mute; g.font = font(27, 500); g.fillText(wrap(g, f.s, w - 80, 1)[0] || '', x + 40, y + 96); y += 142; } await end(c, g, i + 1); }
 }
+// 사진 달력: 표지와 열두 달. 달마다 테마가 달라서 붓도 달마다 새로 (받아 둔 이모티콘은 같이 씀)
+async function calendar({ y, name, line, marks }, kit, { photos, cover, viaImg }) {
+  const imgs = new Map(), hol = holidays(y), put = async (T, i, it) => { const [c, g] = kit.page('#fff'); T.bg(g, i); await painter(T, kit, viaImg, imgs).draw(g, it); await kit.end(c, g); };
+  const T0 = coverTheme(); await put(T0, 0, calCover(T0, { y, p: cover, name, line }).it); const l = byMonth(photos.length > 12 && cover ? photos.filter(p => p.p !== cover.p) : photos);
+  for (let m = 1; m <= 12; m++) { const T = monthTheme(m); await put(T, m, monthPage(T, { y, m, p: l[m - 1], hol, marks }).it); }
+}
 /* ----- 책 만들기. load(p) → Blob. 사진을 먼저 모두 받아 두고(네 장씩), 한 쪽씩 그려서 바로 줄여 담음(휴대폰 메모리) ----- */
 const EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], SCRIPT = '"Grand Hotel","Nanum Pen Script",cursive', PEN = '"Nanum Pen Script","Grand Hotel",cursive';
-export async function makeBook({ title, sub, foot, line, gender, cover, photos, stats, facts, logs, days, dayText, load, theme }, step = () => {}) {
+export async function makeBook({ title, sub, foot, line, gender, cover, photos, stats, facts, logs, days, dayText, load, theme, cal }, step = () => {}) {
   const words = [title, sub, foot, line, ...photos.flatMap(p => [p.c, p.cap])].filter(Boolean).join('').slice(0, 1200); await fonts([words, ...(facts || []).flatMap(f => [f.t, f.s])].join('')); try { await Promise.all([document.fonts.load(`60px ${PEN}`, words), document.fonts.load(`60px ${SCRIPT}`, EN.join(''))]); } catch (_) {}
   const H2 = themeBy(theme), T = H2 || themeOf(gender), out = [], W = PG.w, H = PG.h, m = PG.m; let bad = 0, thumb = null, done = 0; const got = new Map(), D = (k, k2 = k) => { const [ko, age] = dayText(k), en = x => `${EN[+x.slice(5, 7) - 1]} ${+x.slice(8)}`; if (k2 === k) return { md: [k.slice(5, 7), k.slice(8)], ko, age, en: en(k) }; const same = k.slice(0, 7) === k2.slice(0, 7); return { md: [k.slice(5, 7), k.slice(8)], ko: `${ko} ~ ${same ? dayText(k2)[0].replace(/^.*월 /, '') : dayText(k2)[0]}`, age: '', en: same ? `${en(k)} – ${+k2.slice(8)}` : en(k) }; };
   { const q = [...new Map([...(cover ? [cover] : []), ...photos].map(p => [p.p, p])).values()], n = q.length; let one = Promise.resolve(); await Promise.all([0, 1, 2, 3].map(async () => { for (let p; (p = q.shift()); ) { try { let b = await load(p); if (n > 24 && b.size > 12e5) b = await (one = one.then(() => paper(b), () => paper(b))); got.set(p.p, b); } catch (_) {} step(++done, n); } })); }
@@ -177,6 +189,7 @@ export async function makeBook({ title, sub, foot, line, gender, cover, photos, 
   const shade = (g, y0, a = 0.62) => { const q = g.createLinearGradient(0, y0, 0, H); q.addColorStop(0, 'rgba(24,14,12,0)'); q.addColorStop(1, `rgba(24,14,12,${a})`); g.fillStyle = q; g.fillRect(0, y0, W, H - y0); };
   const blob = (g, x, y, r) => { g.fillStyle = T.tint; g.globalAlpha = 0.75; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.globalAlpha = 1; };
   const kit = { pic, page, end, T, m, W, H, bad: () => { bad++; } };
+  if (cal) { await fontsOf(['jua', 'gowun']); await calendar({ ...cal, line }, kit, { photos: use, cover, viaImg }); return { blob: pdfOf(out, title), pages: out.length, thumb, bad, n: use.length, theme: 'cal', imgs: out.map(p => new Blob([p.bytes], { type: 'image/jpeg' })) }; }
   if (H2) { await fontsOf(H2.font); await themed(H2, kit, { photos: use, cover, title, sub, foot, line, stats, facts, logs, days, D, viaImg }); return { blob: pdfOf(out, title), pages: out.length, thumb, bad, n: use.length, theme, imgs: out.map(p => new Blob([p.bytes], { type: 'image/jpeg' })) }; }
   // 표지: 세로 사진이면 한 쪽을 가득, 가로 사진이면 위에 크게
   { const big = cover && tall(cover), [c, g] = page(T.paper);
