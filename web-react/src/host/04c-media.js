@@ -1,5 +1,22 @@
 // (← 05-feed.js)
+// ── 이모티콘 그림은 한 번 받으면 이 휴대폰에 저장(파일 이름이 겹치지 않고 내용이 바뀌지 않음) → 다음부터는 서버를 부르지 않고 바로 보임
+const stkHas = p => String((S.urls[p] && S.urls[p].url) || '').startsWith('blob:');
+let _stkDb = null;
+function stkDb() { return _stkDb || (_stkDb = new Promise((ok, no) => { try { const r = indexedDB.open('gia_stk', 1); r.onupgradeneeded = () => r.result.createObjectStore('s'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); } catch (e) { no(e); } }).catch(() => null)); }
+async function stkLocal(paths) {   // 저장된 것이 있으면 그 주소로
+  try { const db = await Promise.race([stkDb(), new Promise(ok => setTimeout(() => ok(null), 1500))]); if (!db) return;
+    await new Promise(ok => { const st = db.transaction('s').objectStore('s'); let n = paths.length; const end = () => { if (!--n) ok(); }; setTimeout(ok, 2500);
+      paths.forEach(p => { const r = st.get(p); r.onsuccess = () => { const v = r.result; if (v && v.b && v.b.byteLength && !stkHas(p)) S.urls[p] = { url: URL.createObjectURL(new Blob([v.b], { type: v.t })), exp: Date.now() + 3650 * 864e5 }; end(); }; r.onerror = end; }); });
+  } catch (_) {}
+}
+const _stkSaving = new Set();
+async function stkSave(paths) {   // 없던 것은 뒤에서 받아 저장해 둠
+  const db = await stkDb(); if (!db) return; const q = paths.filter(p => !stkHas(p) && !_stkSaving.has(p) && /^https:/.test(urlOf(p))); q.forEach(p => _stkSaving.add(p));
+  await Promise.all([0, 1, 2].map(async () => { while (q.length) { const p = q.shift(); try { const r = await fetch(urlOf(p)); if (!r.ok) throw 0; const b = await r.arrayBuffer(), t = r.headers.get('content-type') || 'image/webp'; if (!b.byteLength || b.byteLength > 2e6) continue;
+    await new Promise((ok, no) => { const tx = db.transaction('s', 'readwrite'); tx.objectStore('s').put({ b, t, at: Date.now() }, p); tx.oncomplete = ok; tx.onerror = tx.onabort = () => no(tx.error); }); } catch (_) { _stkSaving.delete(p); } } }));
+}
 async function signUrls(paths, fam) {
+  const stk = paths.filter(p => p && /\/stickers\//.test(p) && !stkHas(p)); if (stk.length) await stkLocal(stk);   // 이모티콘은 이 휴대폰에 저장해 둔 것부터
   const now = Date.now();
   const need = [...new Set(paths.filter(p => !S.urls[p] || S.urls[p].exp < now))];
   const batches = [];
@@ -8,6 +25,7 @@ async function signUrls(paths, fam) {
     const { data } = await DB.storage.createSignedUrls(b, URL_TTL, fam);
     (data || []).forEach(d => { if (d.signedUrl) S.urls[d.path] = { url: d.signedUrl, exp: now + URL_REUSE }; });
   }));
+  if (stk.length) stkSave(stk);
 }
 // (← 05-feed.js)
 function urlOf(p) {

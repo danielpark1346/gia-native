@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState, useLayoutEffect } from 'react';
+import { useRef, useEffect, useState, useLayoutEffect, memo } from 'react';
 import { useActions } from './actions.js';
 import { profProps } from './profile.js';
 import { RoomAvatar } from './chatShared.jsx';
@@ -88,19 +88,34 @@ function PackTabs({ packs, cur }) {
   return <div className={'stktabs' + (drag ? ' sorting' : '')} ref={box}>{list.map(p => <button key={p.id} type="button" data-pack={p.id} className={[p.id === cur ? 'on' : '', p.id === drag ? 'drag' : ''].filter(Boolean).join(' ') || undefined} title={p.name} onClick={() => { if (!st.current.moved) act.stkTab(p.id); }}><img src={p.items[0] ? p.items[0].src : ''} alt={p.name} draggable={false} /></button>)}</div>;
 }
 /* ----- 스티커 패널 ----- */
+// 한 번 본 묶음은 화면에 그대로 두고(숨김), 나머지도 뒤에서 하나씩 미리 불러옴 → 묶음을 누르면 바로 바뀜
+const _warm = new Set();
+function useWarm(packs, cur) {
+  const [, tick] = useState(0); _warm.add(cur);
+  const key = packs.map(p => p.id).join();
+  useEffect(() => {
+    const at = packs.findIndex(p => p.id === cur), order = packs.map((p, i) => [Math.abs(i - at), p.id]).sort((a, b) => a[0] - b[0]).map(x => x[1]);   // 지금 묶음 옆부터
+    let t = 0; const next = () => { const id = order.find(x => !_warm.has(x)); if (!id || _warm.size >= 16) return; _warm.add(id); tick(n => n + 1); t = setTimeout(next, 260); };
+    t = setTimeout(next, 350); return () => clearTimeout(t);
+  }, [key, cur]);
+}
+const PackGrid = memo(function PackGrid({ p, on, box, act }) {
+  return <div className={'stkgrid' + (on ? '' : ' off')} ref={on ? box : null}>
+    {p.items.map(x => <button key={x.id} type="button" data-s={x.id} onClick={() => act.pick(x.id)}><img src={x.src} alt={'스티커 ' + (/^\d+$/.test(x.id) ? x.id : p.name)} fetchPriority={on ? 'auto' : 'low'} decoding={on ? 'sync' : 'async'} /></button>)}
+    {p.canEdit ? <button type="button" className="stkedit" id={on ? 'stkEdit' : undefined} onClick={() => act.stkEdit(p.id)}>'{p.name}' 스티커 넣고 빼기</button> : null}
+  </div>;
+}, (a, b) => a.on === b.on && a.act === b.act && a.p.name === b.p.name && a.p.canEdit === b.p.canEdit && a.p.items.length === b.p.items.length && a.p.items.every((x, i) => x.id === b.p.items[i].id && x.src === b.p.items[i].src));
 export function StickerPanel({ m }) {   // 위: 묶음 고르는 줄 + ＋(추가), 아래: 스티커들
   const act = useActions();
   const cur = m.packs.find(p => p.id === m.cur) || m.packs[0], grid = useRef(null);
-  useEffect(() => { if (grid.current) grid.current.scrollTop = 0; }, [cur.id]);
+  useWarm(m.packs, cur.id);
+  useLayoutEffect(() => { if (grid.current) grid.current.scrollTop = 0; }, [cur.id]);
   return <>
     <div className="stkhead">
       <PackTabs packs={m.packs} cur={cur.id} />
       {m.canAdd ? <button type="button" className="stkadd" id="stkAdd" title="스티커 추가" aria-label="스티커 추가" onClick={() => act.stkAdd()}>＋</button> : null}
     </div>
     {m.hint && m.packs.length > 1 ? <p className="stkhint" id="stkHint">위의 묶음을 꾹 눌러 끌면 순서를 바꿀 수 있어요</p> : null}
-    <div className="stkgrid" ref={grid}>
-      {cur.items.map((x, i) => <button key={x.id} type="button" data-s={x.id} onClick={() => act.pick(x.id)}><img src={x.src} alt={'스티커 ' + (/^\d+$/.test(x.id) ? x.id : cur.name)} loading={i < 32 ? 'eager' : 'lazy'} decoding="async" /></button>)}
-      {cur.canEdit ? <button type="button" className="stkedit" id="stkEdit" onClick={() => act.stkEdit(cur.id)}>'{cur.name}' 스티커 넣고 빼기</button> : null}
-    </div>
+    {m.packs.filter(p => p.id === cur.id || _warm.has(p.id)).map(p => <PackGrid key={p.id} p={p} on={p.id === cur.id} box={grid} act={act} />)}
   </>;
 }

@@ -364,10 +364,12 @@ function stkPreload() { setTimeout(async () => { try { if (!S.me || S.chatView !
 async function loadStickerPacks(force) {   // 스티커 창을 열 때 받음 (1분에 한 번까지)
   if (!S.me || isGod() || (!force && Date.now() - _stkAt < 60000)) return;
   _stkAt = Date.now();
+  // 지난번에 받은 묶음 목록을 먼저 보여주고(창이 바로 뜸) 뒤에서 새로 받음
+  if (!S.stkPacks) try { const o = JSON.parse(LS.get('gia_stk_list', '') || 'null'); if (o && o.uid === S.me.user_id && Array.isArray(o.list)) { await signUrls(o.list.flatMap(p => p.paths).filter(isOwnStk)); if (!S.stkPacks) { S.stkPacks = o.list; renderChatBars(); } } } catch (_) {}
   try {
     const [{ data, error }] = await Promise.all([DB.rpc.myStickerPacks(), stkOrderLoad()]); if (error) throw error;
     const list = Array.isArray(data) ? data.filter(p => p && Array.isArray(p.paths) && p.paths.length) : [];
-    await signUrls(list.flatMap(p => p.paths).filter(isOwnStk)); S.stkPacks = list; renderChatBars();
+    await signUrls(list.flatMap(p => p.paths).filter(isOwnStk)); S.stkPacks = list; LS.set('gia_stk_list', JSON.stringify({ uid: S.me.user_id, list })); renderChatBars();
   } catch (e) { _stkAt = 0; console.warn('stickers', e); }
 }
 // 올릴 그림 → 384 정사각형 안에 맞춤(투명 배경 유지). 움직이는 그림은 원본 그대로
@@ -416,11 +418,17 @@ async function mkCall(body) {
   const item = body.action === 'item' || body.action === 'sheet', run = MK.run;
   for (let k = 0; ; k++) {
     if (item) { while (run === MK.run && Date.now() < MK.nextAt) await mkWait(Math.min(1000, MK.nextAt - Date.now() + 30)); if (run !== MK.run) return { err: 'stop' }; if (MK.slow) MK.nextAt = Date.now() + 12500; }
-    let d = null; try { const r = await DB.rpc.stickerAiDraw(body, MK.fam); d = r && !r.error ? r.data : null; } catch (_) {}
+    const t0 = Date.now(); let d = null; try { const r = await DB.rpc.stickerAiDraw(body, MK.fam); d = r && !r.error ? r.data : null; } catch (_) {}
+    if (!d && item) { d = await mkLost(body.action === 'sheet' ? body.is[0] : body.i, body.action, run, 4, t0); if (run !== MK.run) return { err: 'stop' }; }   // 앱이 뒤로 갔다 와서 답을 못 받음 → 서버가 보관한 것부터 찾음
     d = d || { err: 'error', retry: true };
     if (!d.err || !d.retry || !item || k >= 4) return d;
     MK.slow = true; MK.nextAt = Math.max(MK.nextAt, Date.now() + 15000 * (k + 1));
   }
+}
+// 다 그렸는데 못 받은 그림 받기. 아직 그리는 중일 수 있어서 몇 번 다시 물어봄
+async function mkLost(i, kind, run, n = 1, since = 0) {   // since: 이때 부탁한 뒤에 그린 것만(다시 그리기에서 예전 그림을 받지 않게)
+  for (let k = 0; k < n; k++) { if (k) await mkWait(4500); if (run !== MK.run) return null; try { const r = await DB.rpc.stickerAiDraw({ action: 'lost', job: MK.job, i }, MK.fam); const d = r && !r.error ? r.data : null; if (d && d.image && (!kind || d.kind === kind) && (!since || d.age <= Date.now() - since + 3000)) return d; if (d && d.err) return null; } catch (_) {} }
+  return null;
 }
 async function mkKeep(i, dataUrl) {   // 그린 원본을 내 저장 공간에 (껐다 켜도 이어서 하려고). 실패해도 진행
   try { const b = mkBlob(dataUrl), path = `${S.me.user_id}/stickers/ai/${crypto.randomUUID()}.webp`; const { error } = await DB.storage.upload2(path, b, { contentType: b.type, cacheControl: '31536000' }); if (!error) await DB.rpc.stickerAiPut({ p_job: MK.job, p_i: i, p_path: path }); } catch (e) { console.warn('stk keep', e); }
@@ -474,13 +482,22 @@ async function mkPick(url) {   // 이 캐릭터로 28개 그리기 시작
 async function mkResume(j) {   // 만들던 묶음 이어서
   if (!j.base_path) {   // 캐릭터를 고르던 중이었음 (사진은 저장하지 않으므로 '다시 보기'는 못 함)
     await signUrls(j.cand_paths); const urls = await Promise.all(j.cand_paths.map(async p => { const r = await fetch(urlOf(p)); if (!r.ok) throw new Error('cand ' + r.status); return mkData(await r.blob()); }));
+    if (urls.length < (j.n_cand || 1)) try { const r = await DB.rpc.stickerAiDraw({ action: 'lost', job: j.id, kind: 'cand' }, ACTIVE_FAM); const l = r && !r.error && r.data && r.data.images; if (l && l.length > urls.length) urls.splice(0, urls.length, ...l); } catch (_) {}   // 후보를 다 그렸는데 못 받은 것
+    if (!urls.length) throw new Error('cand none');
     mkReset(); const run = MK.run; MK.job = j.id; MK.who = j.who || ''; MK.nCand = j.n_cand || 1; MK.items = j.items.map(x => ({ i: x.i, text: x.text, src: x.src, st: 'todo' }));
     for (const u of urls) { await mkCands(u); if (run !== MK.run) return; } mkEmit(); return;
   }
   await signUrls([j.base_path, ...j.items.map(x => x.path)].filter(Boolean)); const get = async p => { const r = await fetch(urlOf(p)); if (!r.ok) throw new Error('art ' + r.status); return mkData(await r.blob()); };
   mkReset(); MK.job = j.id; MK.who = j.who || ''; MK.nRegen = j.n_regen || 0; MK.base = await get(j.base_path);
-  MK.items = j.items.map(x => ({ i: x.i, text: x.text, src: x.src, st: x.st === 'ok' && x.path ? 'ok' : 'todo', path: x.path })); mkEmit();
-  Promise.all(MK.items.filter(x => x.st === 'ok').map(async it => { try { it.art = await get(it.path); await mkView(it); } catch (_) { it.st = 'todo'; } })).then(mkRun);
+  MK.items = j.items.map(x => ({ i: x.i, text: x.text, src: x.src, st: x.st === 'ok' && x.path ? 'ok' : 'todo', path: x.path, lost: x.st === 'ok' && !x.path })); mkEmit();
+  Promise.all(MK.items.filter(x => x.st === 'ok').map(async it => { try { it.art = await get(it.path); await mkView(it); } catch (_) { it.st = 'todo'; } })).then(() => mkFind(MK.run)).then(mkRun);
+}
+async function mkFind(run) {   // 서버에는 다 그려져 있는데 앱이 못 받은 것 → 다시 그리지 않고 받음
+  for (const it of MK.items) {
+    if (!it.lost || it.st === 'ok') continue; const d = await mkLost(it.i, '', run); if (run !== MK.run) return; if (!d) continue;
+    const cut = d.kind === 'sheet' ? await mkCut(d.image).catch(() => []) : [d.image]; if (run !== MK.run) return;
+    for (let k = 0; k < d.is.length; k++) { const x = MK.items.find(y => y.i === d.is[k]); if (x && x.lost && x.st !== 'ok' && cut[k]) { x.st = 'ok'; x.lost = false; x.art = cut[k]; await mkView(x); mkKeep(x.i, cut[k]); } } mkEmit();
+  }
 }
 // ── 스토어 결제(1회 이용권). 부품: cordova-plugin-purchase(새 앱 빌드에만 있음). 결제가 진짜인지는 서버(iap-verify)가 애플·구글에 물어 확인한 뒤 이용권을 줌
 const PAY = { init: null, wait: null, id: '', pf: null, price: '' };
@@ -534,7 +551,7 @@ async function openStickerMaker() {
       if (on && window.CdvPurchase) payInit(st.pay.product);
       else if (!MK.credits && !hasJob) return toast(!pf ? '이모티콘 만들기는 휴대폰 앱에서 할 수 있어요' : on ? '앱을 최신 버전으로 업데이트하면 만들 수 있어요' : '준비 중인 기능이에요', 4000); }
     if (MK.fam && MK.fam !== ACTIVE_FAM) mkReset(); MK.fam = ACTIVE_FAM; MK.regen = st.regen || 0;
-    if (!MK.job && !MK.busy && st.job && (st.job.base_path || (st.job.cand_paths || []).length)) { try { await mkResume(st.job); } catch (e) { mkReset(); console.warn('stk resume', e); return toast('만들던 이모티콘을 불러오지 못했어요. 연결을 확인하고 다시 눌러 주세요', 4000); } }
+    if (!MK.job && !MK.busy && st.job && (st.job.base_path || st.job.id)) { try { await mkResume(st.job); } catch (e) { mkReset(); console.warn('stk resume', e); return toast('만들던 이모티콘을 불러오지 못했어요. 연결을 확인하고 다시 눌러 주세요', 4000); } }
     openReactSheet('stickerMaker', { key: 'mk' + Date.now(), allowChild: !!st.allow_child, left: st.left, homes: stkHomes() }, {
       payOk: () => ask('결제하기 전에 꼭 확인해 주세요.\n\n• 캐릭터가 나온 뒤에는 마음에 안 들어 취소해도 환불되지 않아요.\n• 캐릭터를 그리지 못하면 이용권을 돌려드려요.\n• 만들기 전이면 결제 후 7일 안에 환불받을 수 있어요.', { ok: '결제하기' }),
       state: () => MK, sub: f => { MK.subs.add(f); return () => MK.subs.delete(f); },

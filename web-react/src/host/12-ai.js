@@ -4,7 +4,7 @@
 // - 앱이 스스로 답할 수 없는 질문만 Claude에게 물어봄(gia-ai 함수). 선택 동의한 사람만, 이름·연락처는 서버에서 지우고 보냄
 // - 기록은 '말로 기록'과 같은 규칙으로 읽어 바로 저장하고, 카드의 '되돌리기'로 취소
 // - 급한 증상과 '죽고 싶다' 같은 말은 AI에게 묻지 않고 정해 둔 안내(119·109)를 바로 보여줌
-const AI = { msgs: [], prefs: null, peek: null, no: false, loaded: false, busy: false, undo: {}, n: 0, rev: 0, peekAt: 0, regions: null, consent: null, fin: null };
+const AI = { msgs: [], prefs: null, peek: null, no: false, loaded: false, busy: false, undo: {}, n: 0, rev: 0, peekAt: 0, regions: null, consent: null, fin: null, step: null, seen: true, doing: '' };
 const AI_MIC_SVG = '<svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>';
 const AI_LINK = 'https://www.bokjiro.go.kr';
 const AI_DUE_TEXT = '부모급여와 아동수당은 태어난 날을 포함해 60일 안에 신청하면 태어난 달 것부터 받을 수 있어요. 60일이 지나면 신청한 달부터 받아요. 주민센터에 가거나 복지로·정부24에서 신청할 수 있어요. 받을 수 있는 조건과 금액은 신청할 때 꼭 확인해 주세요.';
@@ -31,12 +31,13 @@ async function aiPeek(force) {
     if (S.chatView === 'inbox') renderInbox(); renderBadge();
   } catch (_) {}
 }
-function aiUnread() { return aiCan() && AI.peek ? (AI.peek.unread || 0) : 0; }
+const aiNew = () => !!(AI.peek && !AI.peek.last && !LS.get('gia_ai_met', ''));   // 아직 한 번도 안 열어 본 사람: 인사 한 줄이 와 있는 것으로
+function aiUnread() { return aiCan() && AI.peek ? (AI.peek.unread || (aiNew() ? 1 : 0)) : 0; }
 function aiRowModel() {
   if (!aiCan()) return null;
   const b = aiBaby(), last = AI.peek && AI.peek.last;
   return { av: babyAvatarURI(S.fam.baby_gender), boy: b.boy, unread: aiUnread(),
-    preview: last && last.body ? (last.role === 'me' ? '나: ' : '') + last.body : `${b.name}의 기록을 물어보거나 말로 남겨 보세요`, ago: last && last.at ? shortAgo(new Date(last.at).toISOString()) : '' };
+    preview: last && last.body ? (last.role === 'me' ? '나: ' : '') + last.body : aiNew() ? '안녕하세요, 저는 지아 AI예요! 어떤 소식이 궁금하세요?' : `${b.name}의 기록을 물어보거나 말로 남겨 보세요`, ago: last && last.at ? shortAgo(new Date(last.at).toISOString()) : '' };
 }
 
 // ----- 방 열기 -----
@@ -44,7 +45,7 @@ function aiOpen() {
   if (!aiCan()) return;
   if (VFAM) restoreVFAM();
   if (S.chatView !== 'room' && matchMedia('(max-width:900px)').matches) try { history.pushState({ gia: 'room' }, ''); } catch (e) {}
-  AI.talked = false; S.room = 'ai'; S.chatView = 'room'; S._chatPh = '';
+  AI.talked = false; AI.step = null; AI.seen = true; LS.set('gia_ai_met', '1'); S.room = 'ai'; S.chatView = 'room'; S._chatPh = '';
   renderChatAll(true);
   aiLoad();
 }
@@ -53,14 +54,14 @@ async function aiLoad() {
   try {
     const { data, error } = await DB.rpc.aiRoom({ p_after: 0 });
     if (error || !data) { AI.loaded = true; aiDraw(true); return; }
-    const local = AI.msgs.filter(m => typeof m.id === 'string');   // 아직 서버 번호를 못 받은 것(보내는 중)
+    const local = AI.msgs.filter(m => typeof m.id === 'string' && !m.ask);   // 아직 서버 번호를 못 받은 것(보내는 중)
     AI.msgs = (data.msgs || []).concat(local); AI.prefs = data.prefs; AI.loaded = true;
     if (AI.peek) AI.peek.unread = 0;
     aiDraw(true); renderBadge();
     if (aiInRoom() && !document.hidden) DB.rpc.aiRead().then(() => {}, () => {});
     if (AI.consent == null) DB.rpc.aiConsent().then(r => { if (r && r.data) AI.consent = r.data; }, () => {});
     if (AI.fin == null) DB.rpc.finList({ p_kind: 'saving' }).then(r => { AI.fin = !!(r && r.data && (r.data.items || []).length); if (AI.fin) aiDraw(); }, () => {});
-    if (AI.prefs && !AI.prefs.gov_asked) aiRegions().then(() => aiDraw(true));   // 아직 안 물어봤으면 사는 곳을 물어볼 준비
+    if (AI.prefs && AI.prefs.topics == null && !AI.talked && !AI.step) aiIntro();   // 처음: 인사하고 알고 싶은 소식부터 하나씩 물어봄
   } catch (_) { AI.loaded = true; aiDraw(true); }
 }
 
@@ -82,7 +83,7 @@ function aiItem(m) {
     return { ...base, hello: `${h < 11 ? '좋은 아침이에요' : '안녕하세요'}, ${S.me.nickname || ''}${h < 11 ? '! ☀️' : '!'}`,
       sub: c0.dday != null ? '' : c0.days != null ? `${c0.name} 생후 ${c0.days}일이에요.` : '',
       cards: cards.map(c => aiNightCard(c, cards.length > 1)),
-      gov: Array.isArray(d.gov) && d.gov.length ? aiGovRows(d.gov) : null, home: Array.isArray(d.home) && d.home.length ? aiHomeRows(d.home) : null,
+      gov: Array.isArray(d.gov) && d.gov.length ? aiGovRows(d.gov) : null, home: Array.isArray(d.home) && d.home.length ? aiHomeRows(d.home) : null, tips: d.tip ? [].concat(d.tip).map(x => ({ t: x.name, h: '', u: /^https:\/\//.test(x.url || '') ? x.url : '', s: [x.org, x.kind, x.summary, x.period ? '신청: ' + x.period : ''].filter(Boolean).join(' · ') })) : null,
       vax: Array.isArray(d.vax) && d.vax.length ? d.vax.map(v => ({ key: v.key, t: v.t, done: (d.vaxDone || []).includes(v.key),
         when: v.late ? `권장 시기(${fmtDate(String(v.to).slice(0, 10))}까지)가 지났어요. 받았나요?` : `${fmtDate(String(v.from).slice(0, 10))} ~ ${fmtDate(String(v.to).slice(0, 10))} 사이에 받아요` })) : null,
       due: d.due ? `부모급여·아동수당 신청 ${d.due.left === 0 ? '오늘까지' : 'D-' + d.due.left}` : '' };
@@ -106,27 +107,94 @@ async function aiRegions() {   // 고를 수 있는 지역 (하루에 한 번 �
   try { const { data } = await DB.rpc.govRegions(); if (data) AI.regions = data; } catch (_) {}
   return AI.regions || { sido: [], sgg: [] };
 }
+const aiPicked = k => { const t = AI.prefs && AI.prefs.topics; return !t || !t.length || t.includes(k); };   // 고르지 않았으면 전부
 function aiChips() {
-  const out = [{ k: 'feed', t: '🍼 오늘 수유량은?' }, { k: 'night', t: '🌙 어젯밤 얼마나 잤어?' }, { k: 'week', t: '📊 이번 주 리포트' }, { k: 'vax', t: '💉 다음 예방접종' }];
-  out.push({ k: 'gov', t: '🎁 받을 수 있는 혜택' }, { k: 'wed', t: '💍 신혼·부부 혜택' }, { k: 'home', t: '🏢 청약 공고' });
-  if (AI.fin) out.push({ k: 'fin', t: '🏦 아이 적금·대출 금리' });
-  { const d = aiDays(); if (d != null && d >= 0 && d < 730) out.push({ k: 'loan', t: '🏠 신생아 특례대출' }); }   // 태어난 지 2년 안
-  if (aiDueLeft() != null) out.push({ k: 'due', t: '📌 부모급여·아동수당 신청' });
-  return aiBaby().born ? out : [{ k: 'gov', t: '🎁 받을 수 있는 혜택' }, { k: 'wed', t: '💍 신혼·부부 혜택' }, { k: 'home', t: '🏢 청약 공고' }, ...(AI.fin ? [{ k: 'fin', t: '🏦 아이 적금·대출 금리' }] : []), { k: 'due', t: '📌 부모급여·아동수당 신청' }, { k: 'help', t: '무엇을 할 수 있어?' }];
+  const b = aiBaby(), d = aiDays(), out = b.born ? [{ k: 'feed', t: '🍼 오늘 수유량은?' }, { k: 'night', t: '🌙 어젯밤 얼마나 잤어?' }, { k: 'week', t: '📊 이번 주 리포트' }] : [];
+  if (AI.prefs && AI.prefs.topics != null) out.unshift({ k: 'digest', t: '✨ 내 맞춤 소식' });
+  if (b.born && aiPicked('vax')) out.push({ k: 'vax', t: '💉 다음 예방접종' });
+  if (aiPicked('gov')) out.push({ k: 'gov', t: '🎁 받을 수 있는 혜택' });
+  if (aiPicked('wed')) out.push({ k: 'wed', t: '💍 신혼·부부 혜택' });
+  if (aiPicked('home')) out.push({ k: 'home', t: '🏢 청약 공고' });
+  if (AI.fin && aiPicked('save')) out.push({ k: 'fin', t: '🏦 아이 적금' });
+  if (AI.fin && aiPicked('loan')) out.push({ k: 'finRent', t: '🏠 대출 금리' });
+  if (aiPicked('loan') && d != null && d >= 0 && d < 730) out.push({ k: 'loan', t: '👶 신생아 특례대출' });   // 태어난 지 2년 안
+  if (!b.born || aiDueLeft() != null) out.push({ k: 'due', t: '📌 부모급여·아동수당 신청' });
+  if (!b.born) out.push({ k: 'help', t: '무엇을 할 수 있어?' });
+  return out;
 }
+
+// ----- 첫인사: 알고 싶은 소식을 고르고, 그에 필요한 것만 하나씩 물어봄 -----
+const AI_TOPICS = [['gov', '🎁', '육아 혜택·지원금'], ['wed', '💍', '신혼·부부 혜택'], ['home', '🏢', '청약·임대 공고'], ['loan', '🏠', '대출 금리'], ['save', '🏦', '아이 적금'], ['vax', '💉', '접종·검진']];
+const AI_STEPS = [   // [이름, 필요한 소식, 이미 아는지, 물어보는 말]
+  ['region', ['gov', 'wed', 'home'], p => !!p.sido, () => '어디에 사세요? 우리 동네 혜택과 공고를 찾아드릴게요.'],
+  ['year', ['gov', 'wed'], p => !!p.birth_year, () => `${S.me.nickname || ''}님은 몇 년생이세요? 나이에 따라 받을 수 있는 것이 달라요.`],
+  ['wed', ['wed', 'home', 'loan'], p => p.married != null, () => '혼인신고는 하셨어요? 신혼 혜택과 특별공급은 신고한 날부터 세요.'],
+  ['spouse', ['gov', 'wed'], p => !!p.spouse_year, () => '배우자가 있으면 몇 년생인지 알려주세요.'],
+  ['kids', ['gov', 'wed', 'home'], p => p.kids != null, () => '마지막이에요! 아이는 모두 몇 명이에요? 뱃속 아기도 같이 세어 주세요.']];
+const aiWait = ms => new Promise(ok => setTimeout(ok, ms));
+async function aiType(ms, doing) { AI.busy = true; AI.doing = doing || ''; aiDraw(true); await aiWait(ms); AI.busy = false; AI.doing = ''; }
+function aiAskRow(body) { const r = aiAdd({ role: 'ai', body, data: { intro: true } }); r.ask = true; return r; }   // 아직 답을 안 한 질문: 답하면 같이 저장
+async function aiIntro() {
+  AI.step = { k: 'wait', p: { ...AI.prefs }, topics: [] };
+  const run = AI.step, met = AI.msgs.some(m => m.role === 'me'); aiRegions();
+  await aiType(1100, '인사말을 쓰는 중'); if (AI.step !== run) return;
+  if (!met) { aiAskRow(`안녕하세요, ${S.me.nickname || ''}님! 저는 지아 AI예요. 👋\n${aiBaby().name}의 기록을 정리하고, 육아 혜택부터 청약, 대출, 적금 소식까지 찾아서 알려드려요.`); aiDraw(true); await aiType(1000); if (AI.step !== run) return; }
+  aiAskRow('어떤 소식이 궁금하세요? 여러 개 골라도 돼요. 고른 소식에 필요한 것만 여쭤볼게요.');
+  run.k = 'topics'; aiDraw(true);
+}
+async function aiIntroSay(text) {   // 내 답을 남기고, 앞의 질문과 같이 저장. intro 표시가 있으면 서버가 자유 대화에 넣지 않음(AI 회사로 안 보냄)
+  const mine = aiAdd({ role: 'me', body: text, data: { intro: true } }), rows = AI.msgs.filter(m => m.ask); rows.forEach(m => { m.ask = false; });
+  aiSeen(); await aiStore([...rows, mine].slice(-4));
+}
+async function aiIntroPick(v) {   // v: { say, patch, topics, later, more }
+  const run = AI.step; if (!run || AI.busy || run.lock) return; run.lock = true;
+  try {
+    if (v.more) { run.k = v.more; return aiDraw(true); }   // 같은 질문의 다음 칸(혼인신고 날짜)
+    if (v.topics) run.topics = v.topics;
+    const last = run.k; run.k = 'wait'; AI.busy = true; aiDraw(true);
+    if (v.patch) { const p = await aiPrefsSave(v.patch); if (!p) { AI.busy = false; run.k = last; return aiDraw(true); } run.p = p; }
+    const saved = aiIntroSay(v.say);
+    if (v.later) { await aiPrefsSave({ topics: [], gov_asked: true }); await aiType(900); AI.step = null; const r = aiAdd({ role: 'ai', body: '좋아요! 궁금할 때 아래 버튼을 누르거나 편하게 물어보세요. 알고 싶은 소식은 오른쪽 위 ⓘ에서 고를 수 있어요.' }); aiDraw(true); saved.then(() => aiStore([r])); return; }
+    if (last === 'region') run.skipR = true; run.done = [...(run.done || []), last === 'wedDate' ? 'wed' : last];
+    const t = run.topics, next = AI_STEPS.find(([k, need, known]) => !run.done.includes(k) && need.some(x => t.includes(x)) && !known(run.p) && !(k === 'spouse' && run.p.married === false) && !(k === 'region' && !(AI.regions && AI.regions.sido.length)));
+    if (next) { await aiType(1000); if (AI.step !== run) return; aiAskRow(next[3]()); run.k = next[0]; return aiDraw(true); }
+    const p = await aiPrefsSave({ topics: t, gov_asked: true }); AI.busy = false; if (!p) { AI.step = null; return aiDraw(true); }
+    AI.step = null; await saved; await aiDigest('고마워요! 잘 적어 뒀어요. 📝\n이제 아침마다 우리 집에 맞는 소식을 몇 개씩 골라 알려드릴게요. 적어 둔 것은 ⓘ에서 언제든 바꾸거나 지울 수 있어요.');
+  } finally { run.lock = false; }
+}
+// 내 맞춤 소식: 고른 소식마다 하나씩만 추려 한 장에. 더 보고 싶은 것은 버튼으로
+const AI_DIG = { gov: 'gov', wed: 'wed', home: 'home', loan: 'finRent', save: 'fin', vax: 'vax' };
+async function aiDigest(first) {
+  const say = async (r, doing, ms) => { AI.busy = true; AI.doing = doing; aiDraw(true); await aiWait(ms); AI.busy = false; AI.doing = ''; const row = aiAdd({ role: 'ai', ...r }); aiDraw(true); await aiStore([row]); };
+  const jobs = AI_TOPICS.filter(([k]) => aiPicked(k) && !(k === 'wed' && !(AI.prefs && AI.prefs.married)) && !(k === 'vax' && !aiBaby().born));
+  const got = Promise.all(jobs.map(async ([k, ic, t]) => { try { const r = await aiAsk(AI_DIG[k]); return [k, ic, t, r && r.data]; } catch (_) { return [k, ic, t, null]; } }));
+  if (first) await say({ body: first }, '', 1000);
+  AI.busy = true; AI.doing = '맞는 소식을 추리는 중'; aiDraw(true); const [all] = await Promise.all([got, aiWait(1000)]);
+  const rows = [], asks = [];
+  all.forEach(([k, ic, t, d]) => { if (!d) return; const h = `${ic} ${t}`;
+    if ((d.rows || []).length) { const n = k === 'gov' ? 3 : 1; rows.push(...d.rows.slice(0, n).map(r => ({ ...r, h }))); if (d.rows.length > n) asks.push({ k: AI_DIG[k], t: `${ic} ${d.rows.length - n}개 더` }); }
+    else if ((d.kpis || []).length) rows.push({ t: d.kpis[0].v, s: d.kpis[0].l, u: '', h }); });
+  await say(rows.length ? { kind: 'stat', body: '내 맞춤 소식', data: { title: '✨ 지금 챙겨 볼 만한 것', rows, asks, note: '먼저 볼 만한 것만 골랐어요. 대상인지와 정확한 조건은 각 안내에서 확인해 주세요. 금리는 금융감독원에 공시된 값이고, 상품을 권하는 것이 아니에요.' } }
+    : { body: '지금은 보여드릴 새 소식이 없어요. 새로 나오면 아침에 알려드릴게요.' }, '맞는 소식을 추리는 중', 300);
+}
+// 읽음 표시: 보내고 조금 뒤에 '읽음', 그다음 입력 중
+function aiSeen() { AI.seen = false; const n = (AI.seenN = (AI.seenN || 0) + 1); setTimeout(() => { if (AI.seenN === n) { AI.seen = true; aiDraw(true); } }, 450); }
+const AI_DOING = { gov: '혜택을 찾는 중', wed: '신혼 혜택을 찾는 중', home: '청약 공고를 찾는 중', fin: '적금을 찾는 중', finRent: '금리를 견줘 보는 중', finMort: '금리를 견줘 보는 중', loan: '안내를 찾는 중', due: '신청 기한을 세는 중', vax: '접종 날짜를 세는 중', week: '일주일을 돌아보는 중', night: '밤사이 기록을 넘겨 보는 중', sleep: '잠 기록을 보는 중', feed: '수유 기록을 세는 중', next: '다음 수유를 세는 중', diaper: '기저귀를 세는 중' };
 function aiModel() {
   const b = aiBaby(), items = []; let day = '';
   AI.msgs.forEach(m => { const k = dkey(new Date(m.at)); if (k !== day) { day = k; items.push({ key: 's' + m.id, sep: fmtDate(k) }); } items.push(aiItem(m)); });
+  { const l = AI.msgs.map(m => m.role).lastIndexOf('me'); if (l >= 0) { const it = items.find(x => x.key === 'a' + AI.msgs[l].id); if (it) it.seen = AI.seen ? '읽음' : '보냄'; } }
   return { key: 'ai', rev: AI.rev, loading: !AI.loaded && !AI.msgs.length, boy: b.boy, av: babyAvatarURI(S.fam.baby_gender),
     hello: `안녕하세요, ${b.name}의 육아 비서예요`, intro: b.born ? '"분유 80 먹었어"처럼 말하면 바로 기록하고, 궁금한 것은 편하게 물어보세요.' : '궁금한 것은 편하게 물어보세요. 아기가 태어나면 수유·수면·기저귀 기록도 도와드릴게요.',
     items, chips: aiChips(), busy: AI.busy,
-    govAsk: AI.loaded && AI.prefs && !AI.prefs.gov_asked && !AI.talked && AI.regions && AI.regions.sido.length ? { say: `${S.me.nickname || ''}님, 하나만 여쭤볼게요.`, prefs: AI.prefs } : null };
+typing: AI.busy && AI.seen, doing: AI.doing,
+    step: AI.step && !AI.busy && AI.step.k !== 'wait' ? { k: AI.step.k, topics: AI_TOPICS, prefs: AI.step.p, regions: AI.regions } : null };
 }
 const aiActions = {
   chip: c => aiSend(c.t, c.k), ask: k => aiSend(k === 'due' ? '부모급여·아동수당 신청 알려줘' : '', k),
   consent: (id, yes) => aiConsentPick(id, yes),
   undo: id => aiUndo(id), confirm: (id, yes) => aiConfirm(id, yes), dueOff: () => aiDueOff(),
-  regions: () => aiRegions(), govSave: v => aiGovSave(v), govSkip: () => aiGovSave(null),
+  regions: () => aiRegions(), intro: v => aiIntroPick(v),
   vaxDone: (id, key) => aiVaxMark(id, key), vaxAdd: key => aiVaxAdd(key),
   go: t => { if (t === 'region') aiSettings(true); else if (t === 'cal') setTab('cal'); else if (t === 'feed') setTab('feed'); else setTab('today'); } };
 function aiDraw(bottom) {
@@ -152,11 +220,15 @@ async function aiSend(text, kind) {
   text = String(text || '').trim();
   if (AI.busy || (!text && !kind)) return !text;
   if (roGuard()) return false;
-  const mine = text ? aiAdd({ role: 'me', body: text.slice(0, 300) }) : null;
-  AI.busy = true; AI.talked = true; aiDraw(true);   // 말을 걸었으면 '사는 곳' 묻는 칸은 답을 가리지 않게 접음(다음에 열 때 다시)
+  if (AI.step) { AI.step = null; AI.msgs = AI.msgs.filter(m => !m.ask); }   // 묻는 중에 다른 말을 하면 그 말에 먼저 답함(첫인사는 다음에 열 때 다시)
+  const mine = text ? aiAdd({ role: 'me', body: text.slice(0, 300) }) : null, t0 = Date.now(); if (mine) aiSeen();
+  const k = kind || aiIntent(text);
+  AI.busy = true; AI.talked = true; AI.doing = AI_DOING[k] || ''; aiDraw(true);
+  if (kind === 'digest') { if (mine) aiStore([mine]); await aiWait(500); AI.busy = false; await aiDigest(); return true; }
   let reply;
   try { reply = kind ? await aiAsk(kind) : await aiAnswer(text); } catch (e) { console.warn('ai', e); reply = { body: '잠깐 문제가 생겼어요. 다시 말해 주세요.' }; }
-  AI.busy = false;
+  await aiWait(Math.max(0, (reply.kind === 'rec' ? 750 : 1100) - (Date.now() - t0)));   // 읽음 → 입력 중이 눈에 보일 만큼만
+  AI.busy = false; AI.doing = ''; AI.seen = true;
   const out = aiAdd({ role: 'ai', ...reply });
   aiDraw(true);
   aiStore(mine ? [mine, out] : [out]);
@@ -216,6 +288,7 @@ async function aiFree(text) {
   if (!AI.consent) { try { const r = await DB.rpc.aiConsent(); if (r.data) AI.consent = r.data; } catch (_) {} }
   if (!AI.consent) return { body: AI_HEALTH.test(text) ? AI_HEALTH_TEXT : '인터넷 연결을 확인하고 다시 물어봐 주세요.' };
   if (!AI.consent.chat) return aiConsentAsk(text);
+  AI.doing = '곰곰이 생각하는 중'; aiDraw();
   let d = null; try { const r = await DB.rpc.giaAi({ text, baby: aiBaby().id }); d = r.error ? null : r.data; } catch (_) {}
   if (d && d.text) return { body: String(d.text).slice(0, 1000), ...(d.fixed ? {} : { data: { ai: true } }) };
   if (d && d.off === 'consent') { AI.consent = { ...AI.consent, chat: false }; return aiConsentAsk(text); }
@@ -239,6 +312,7 @@ async function aiConsentPick(id, yes) {
   AI.busy = false; const out = aiAdd({ role: 'ai', ...reply }); aiDraw(true); aiStore([out]);
 }
 async function aiRecord(text) {
+  AI.doing = '기록하는 중'; aiDraw();
   const r = await voiceSave(text, { card: true });
   if (typeof r === 'string') return { body: r };
   if (!r || !r.ok) return { body: '기록하지 못했어요. 다시 말해 주세요.' };
@@ -269,13 +343,6 @@ async function aiConfirm(id, yes) {
   AI.msgs = AI.msgs.filter(x => x !== m);   // 물어본 카드는 결과 카드로 바뀜
   if (typeof id === 'number') DB.rpc.aiMark({ p_id: id, p_patch: { ask: false, cancel: false, done: true } }).then(() => {}, () => {});
   const out = aiAdd({ role: 'ai', ...reply }); aiDraw(true); aiStore([out]);
-}
-// 사는 곳·태어난 해를 저장(또는 '나중에')하고, 저장했으면 바로 혜택을 보여줌
-async function aiGovSave(v) {
-  if (AI.busy) return;
-  const p = await aiPrefsSave({ ...(v || {}), gov_asked: true }); if (!p) return;
-  aiDraw(true);
-  if (v && (v.sido || v.married != null || v.birth_year)) { await aiSend('', 'gov'); if (v.married === true) aiSend('', 'wed'); } else toast('지아 AI 설정에서 언제든 알려주실 수 있어요');
 }
 // 접종·검진 '받았어요': 캘린더에 완료로 남기고, 그 카드에도 표시
 async function aiVaxMark(id, key) {
@@ -407,6 +474,6 @@ async function aiPrefsSave(patch) {
 async function aiSettings(edit) {
   if (!AI.consent) { try { const r = await DB.rpc.aiConsent(); if (r.data) AI.consent = r.data; } catch (_) {} }
   const b = aiBaby();
-  openReactSheet('aiSet', { key: 'as' + Date.now(), edit: !!edit, chat: !!(AI.consent && AI.consent.chat), prefs: AI.prefs || { talk: true, brief: true, brief_min: 480, due: true, quiet: true }, av: babyAvatarURI(S.fam.baby_gender), boy: b.boy, name: b.name }, { consent: on => aiConsentSet(on), save: p => aiPrefsSave(p), regions: () => aiRegions() }, true);
+  openReactSheet('aiSet', { key: 'as' + Date.now(), edit: !!edit, topics: AI_TOPICS, chat: !!(AI.consent && AI.consent.chat), prefs: AI.prefs || { talk: true, brief: true, brief_min: 480, due: true, quiet: true }, av: babyAvatarURI(S.fam.baby_gender), boy: b.boy, name: b.name }, { consent: on => aiConsentSet(on), save: p => aiPrefsSave(p), regions: () => aiRegions() }, true);
 }
 function aiMic() { openVoiceLog(); }

@@ -204,6 +204,17 @@ Deno.serve(async (req) => {
       const r = await draw(KEY, { ...cfg, quality: "low" }, `A smiling yellow star character waving, ${STYLE.cute}. ${SAFE}`, [], safeId);
       return json({ ok: !!r.b64, why: r.err || null, model: cfg?.model, ms: Date.now() - t0, tok_in: r.tin, tok_out: r.tout, cost: r.cost, image: r.b64 ? `data:image/webp;base64,${r.b64}` : null });
     }
+    // 다 그린 그림은 답하기 전에 먼저 보관 → 앱이 꺼졌다 켜져도 다시 그리지 않음
+    const keep = async (job: unknown, kind: string, items: number[], b64: string) => { const { error } = await admin.from("sticker_ai_keep").insert({ job_id: String(job), kind, items, image: b64 }); if (error) console.error("sticker keep", error.message); };
+    if (body?.action === "lost") {   // 못 받은 그림 찾기: 후보(cand) 또는 표현 i 가 들어 있는 가장 나중 그림
+      if (!/^[0-9a-f-]{36}$/i.test(String(body.job || ""))) return json({ err: "bad" });
+      const { data: j } = await admin.from("sticker_ai_jobs").select("id").eq("id", body.job).eq("user_id", uid).maybeSingle(); if (!j) return json({ err: "job" });
+      let q = admin.from("sticker_ai_keep").select("kind, items, image, created_at").eq("job_id", body.job).not("image", "is", null).order("id", { ascending: false });
+      q = body.kind === "cand" ? q.eq("kind", "cand").limit(2) : q.neq("kind", "cand").contains("items", [Number(body.i) || 0]).limit(1);
+      const { data: k } = await q; const url = (b: string) => `data:image/webp;base64,${b}`;
+      if (body.kind === "cand") return json({ images: (k || []).reverse().map((x: any) => url(x.image)) });
+      return json(k?.length ? { is: k[0].items, kind: k[0].kind, age: Date.now() - Date.parse(k[0].created_at), image: url(k[0].image) } : { none: true });
+    }
     const stylesOf = async (job: unknown): Promise<string[] | null> => { const { data } = await admin.from("sticker_ai_jobs").select("styles").eq("id", String(job)).eq("user_id", uid).maybeSingle(); return data?.styles?.length > 1 ? data!.styles : null; };
     if (!KEY) return json({ err: "nokey" });
     if (!/^[0-9a-f-]{36}$/i.test(fam)) return json({ err: "family" });
@@ -223,6 +234,7 @@ Deno.serve(async (req) => {
         const c = await draw(KEY, b, candPrompt(many || [style], subject === "child"), photos, safeId);
         await admin.rpc("sticker_ai_cand_done", { p_job: b.job, p_tok_in: c.tin, p_tok_out: c.tout, p_cost: c.cost, p_err: c.b64 ? null : c.err || "error" });
         if (!c.b64) return json({ err: c.err === "blocked" ? "blocked" : "draw", retry: !!c.retry });
+        await keep(b.job, "cand", [], c.b64);
         return json({ job: b.job, items: items.map((x, i) => ({ i, text: x.text, src: x.src, st: "todo" })), dropped, cands: `data:image/webp;base64,${c.b64}` });
       }
       const who = subject === "child" ? "the child" : "the person";
@@ -243,6 +255,7 @@ Deno.serve(async (req) => {
       const c = await draw(KEY, t, candPrompt((await stylesOf(body.job)) || [t.style], t.subject === "child"), photos, safeId);
       await admin.rpc("sticker_ai_cand_done", { p_job: body.job, p_tok_in: c.tin, p_tok_out: c.tout, p_cost: c.cost, p_err: c.b64 ? null : c.err || "error" });
       if (!c.b64) return json({ err: c.err === "blocked" ? "blocked" : "draw", retry: !!c.retry });
+      await keep(body.job, "cand", [], c.b64);
       return json({ cands: `data:image/webp;base64,${c.b64}` });
     }
     // 1-2) 캐릭터 고르기: 이 그림을 기준으로 정함 (그림값 없음). 표현을 그리기 시작하면 못 바꿈
@@ -264,6 +277,7 @@ Deno.serve(async (req) => {
       const r = await draw(KEY, t, `Draw a sheet of exactly four separate chat stickers in a 2x2 grid. Each sticker shows the exact same character as in the reference image: same face, hairstyle, outfit, colors and the same drawing style (${(await stylesOf(body.job)) ? MIXED : STYLE[t.style]}).\n${list}\nLayout rules: each sticker stays fully inside its own quarter of the canvas and fills most of it, with its small props close to the character. Leave a wide empty transparent gap along the vertical and horizontal center lines. Stickers must never touch, overlap or share props. No grid lines, frames or panels. Each quarter has one character with a clearly different pose and expression. ${SAFE}${like ? LIKE : ""}`, like ? [base, like] : [base], safeId);
       await admin.rpc("sticker_ai_sheet_done", { p_job: body.job, p_is: is, p_ok: !!r.b64, p_tok_in: r.tin, p_tok_out: r.tout, p_cost: r.cost, p_err: r.b64 ? null : r.err || "error" });
       if (!r.b64) return json({ err: r.err === "blocked" ? "blocked" : "draw", retry: !!r.retry });
+      await keep(body.job, "sheet", is, r.b64);
       return json({ is, image: `data:image/webp;base64,${r.b64}` });
     }
 
@@ -277,6 +291,7 @@ Deno.serve(async (req) => {
       const r = await draw(KEY, t, `Draw one chat sticker of the exact same character as in the reference image: same face, hairstyle, outfit, colors and the same drawing style (${(await stylesOf(body.job)) ? MIXED : STYLE[t.style]}). Scene: ${t.scene}. The pose and facial expression must clearly convey the Korean phrase meaning "${clean(t.text, 16)}" without writing it. Upper body or full body, centered with a little empty space at the top.${two} ${SAFE}${like ? LIKE : ""}`, like ? [base, like] : [base], safeId);
       await admin.rpc("sticker_ai_item_done", { p_job: body.job, p_i: i, p_ok: !!r.b64, p_tok_in: r.tin, p_tok_out: r.tout, p_cost: r.cost, p_err: r.b64 ? null : r.err || "error" });
       if (!r.b64) return json({ err: r.err === "blocked" ? "blocked" : "draw", retry: !!r.retry });
+      await keep(body.job, "item", [i], r.b64);
       return json({ i, image: `data:image/webp;base64,${r.b64}` });
     }
     return json({ err: "bad" });
