@@ -45,6 +45,7 @@ export function createToday(sb) {
       // 지아 AI: 방 열기·목록용 한 줄·말 남기기·표시·읽음·설정·기록 요약
       aiRoom: (a0) => sb().rpc('ai_room', a0), aiPeek: () => sb().rpc('ai_peek'), aiSay: (a0) => sb().rpc('ai_say', a0), aiMark: (a0) => sb().rpc('ai_mark', a0),
       aiRead: () => sb().rpc('ai_read'), aiPrefsSet: (a0) => sb().rpc('ai_prefs_set', a0), aiStats: (a0) => sb().rpc('ai_stats', a0),
+      govList: () => sb().rpc('gov_list'), govRegions: () => sb().rpc('gov_regions'),   // 정부·지자체 혜택
       voiceAi: (a0) => sb().functions.invoke('voice-ai', { body: a0 }),
     },
   };
