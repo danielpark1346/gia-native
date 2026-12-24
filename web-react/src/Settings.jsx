@@ -338,20 +338,24 @@ function WidgetPage({ m }) {
   const [quick, setQuick] = useState(m.quick), [baby, setBaby] = useState(m.baby), [guide, setGuide] = useState(false), [busy, setBusy] = useState(false), [msg, setMsg] = useState('');
   const add = async () => { if (busy) return; setBusy(true); setMsg(''); const r = await act.add(); setBusy(false);
     if (r === 'guide') setGuide(true); else if (r === 'asked') setMsg('휴대폰이 묻는 창에서 ‘추가’를 눌러 주세요.'); else setMsg('위젯을 준비하지 못했어요. 잠시 뒤 다시 해 주세요.'); };
-  useEffect(() => { if (m.auto) add(); }, []);
+  // 아이폰은 앱이 위젯을 대신 붙일 수 없음(애플 제한) → 준비만 조용히 해 두고 붙이는 방법을 바로 보여줌
+  useEffect(() => { if (m.ios ? m.here : m.auto) add(); }, []);
   const can = m.role === 'parent' ? '수유·수면·기저귀를' : '수유를';
   return (
     <>
       <BackHead title="📱 홈 화면 위젯" />
       <div className="sec">
-        <p className="muted" style={{ lineHeight: 1.6, margin: '0 2px 12px' }}>앱을 열지 않아도 홈 화면에서 {m.name}의 수유·수면·기저귀를 볼 수 있어요.</p>
+        <p className="muted" style={{ lineHeight: 1.6, margin: '0 2px 12px' }}>앱을 열지 않아도 {m.ios ? '홈 화면과 잠금화면' : '홈 화면'}에서 {m.name}의 수유·수면·기저귀를 볼 수 있어요.</p>
         {m.here ? null : <div className="wg-note" id="wgOther"><span>지금 위젯은 <b>{m.otherName}</b> 기록을 보여주고 있어요.</span><button className="ghost sm" id="wgHere" onClick={() => act.useHere()}>여기로 바꾸기</button></div>}
-        <button className="primary" id="wgAdd" disabled={busy} onClick={add}>{m.placed ? '위젯 하나 더 추가' : '홈 화면에 위젯 추가'}</button>
+        {m.ios ? <div id="wgIos">
+          <p className="wg-h">🏠 홈 화면에 넣기</p>
+          <ol className="wg-steps"><li>홈 화면 빈 곳을 <b>길게</b> 눌러요.</li><li>왼쪽 위 <b>편집</b> → <b>위젯 추가</b>를 눌러요.</li><li><b>Gia</b>를 찾아 크기를 고르고 <b>위젯 추가</b>를 눌러요.</li></ol>
+          <p className="wg-h">🔒 잠금화면에 넣기</p>
+          <ol className="wg-steps"><li>잠금화면을 <b>길게</b> 누르고 <b>사용자화</b>를 눌러요.</li><li><b>잠금화면</b>을 고르고, 시계 <b>아래 칸</b>을 눌러요.</li><li><b>Gia</b>를 찾아 네모난 위젯을 누르고 <b>완료</b>를 눌러요.</li></ol>
+          <p className="muted" style={{ lineHeight: 1.6, margin: '10px 2px 0' }}>아이폰은 앱에서 위젯을 바로 붙일 수 없어서 직접 넣어야 해요. 잠금화면에는 아기 이름이 안 나와요.</p></div> : <button className="primary" id="wgAdd" disabled={busy} onClick={add}>{m.placed ? '위젯 하나 더 추가' : '홈 화면에 위젯 추가'}</button>}
         {msg ? <p className="muted" id="wgMsg" style={{ textAlign: 'center', margin: '8px 0 0' }}>{msg}</p> : null}
-        {guide ? <ol className="wg-steps" id="wgGuide">{m.ios
-          ? <><li>홈 화면 빈 곳을 <b>길게</b> 눌러요.</li><li>왼쪽 위 <b>편집</b>(또는 <b>＋</b>)에서 <b>위젯 추가</b>를 눌러요.</li><li><b>Gia</b>를 찾아 크기를 고르고 <b>위젯 추가</b>를 눌러요.</li></>
-          : <><li>홈 화면 빈 곳을 <b>길게</b> 눌러요.</li><li><b>위젯</b>을 눌러요.</li><li><b>Gia</b>를 찾아 길게 눌러 원하는 곳에 놓아요.</li></>}</ol> : null}
-        {!guide && !msg ? <button className="wg-how" id="wgHow" onClick={() => setGuide(true)}>직접 추가하는 방법 보기</button> : null}
+        {guide && !m.ios ? <ol className="wg-steps" id="wgGuide"><li>홈 화면 빈 곳을 <b>길게</b> 눌러요.</li><li><b>위젯</b>을 눌러요.</li><li><b>Gia</b>를 찾아 길게 눌러 원하는 곳에 놓아요.</li></ol> : null}
+        {!m.ios && !guide && !msg ? <button className="wg-how" id="wgHow" onClick={() => setGuide(true)}>직접 추가하는 방법 보기</button> : null}
       </div>
       <div className="smlist">
         {m.role === 'view'

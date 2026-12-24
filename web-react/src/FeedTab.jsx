@@ -125,7 +125,8 @@ const LULLABIES = [['brahms', '🎵', '브람스'], ['twinkle', '⭐', '반짝�
   ['canon', '🎶', '캐논'], ['minuet', '🎼', '미뉴에트'], ['white', '🌊', '백색소음'], ['rain', '🌧️', '빗소리'], ['shush', '💗', '쉬~ 소리']];
 export function FeedTab({ m }) {
   const act = useActions();
-  const fo = m.canFeed === false ? ' hidden' : '', nfo = m.canFeed === true ? ' hidden' : '', po = m.parent === false ? ' hidden' : '';
+  const fo = m.canFeed === false ? ' hidden' : '', nfo = m.canFeed === true ? ' hidden' : '', po = m.parent === false ? ' hidden' : '', to = m.canTimer === false ? ' hidden' : '';
+  const where = k => k === 'none' ? <p className="muted tmwhere">⏱ 시간만 재요. 기록은 어디에도 남지 않아요.</p> : k === 'home' && m.home ? <p className="muted tmwhere">여기에는 남지 않고 <b>{m.home.name}</b>에게 기록돼요.{m.home.many ? <> <button type="button" className="lnk" onClick={() => act.homeNext()}>아기 바꾸기</button></> : null}</p> : null;
   const side = (s, cls, label) => { const x = m.sides ? m.sides[s] : null;
     return <button className={cls + (x && x.run ? ' run' : '')} id={'side' + s} onClick={() => act.side(s)}><b>{label}</b><span className="t">{x ? x.t : '00:00'}</span><small>{x ? x.sub : (s === 'B' ? '탭해서 시작 · 분유·ml 선택' : '탭해서 시작')}</small></button>; };
   const t = m.timer;
@@ -133,8 +134,9 @@ export function FeedTab({ m }) {
     <div className="feed-h"><div><b className={'feed-only' + fo}>🍼 오늘의 수유를 기록하세요</b><b className={'nofeed-only' + nfo}>🍼 <span className="js-baby">{m.babyName}</span>의 오늘 맘마 기록</b><small className={'muted feed-only' + fo}>위쪽 ⊕ 버튼이나 아래 타이머로 기록해요</small></div>
       {m.alarm ? <button type="button" className={'feed-alarm' + (m.alarm.on ? '' : ' off')} id="feedAlarmBtn" onClick={() => act.alarm()}><span>{m.alarm.on ? '⏰' : '🔕'}</span>{m.alarm.on ? `${m.alarm.t}마다` : '알림 꺼짐'}</button> : null}</div>
     {m.pet ? <Pet p={m.pet} /> : <div className="pet" id="pet" />}
-    <div className={'box feed-only' + fo}>
+    <div className={'box' + to} id="feedBox">
       <h3>🍼 수유 타이머</h3>
+      {where(m.to)}
       <div className={'hint' + (m.hint ? '' : ' hidden')} id="sideHint">{m.hint || ''}</div>
       <div className="sides">{side('L', 'side', '왼쪽')}{side('R', 'side', '오른쪽')}</div>
       {side('B', 'side side-rect', '🍼 젖병')}
@@ -146,14 +148,15 @@ export function FeedTab({ m }) {
         : t.start ? <>{`${t.startAt} 시작 · 전체 경과 `}<b style={{ color: 'var(--ink)' }}>{t.el}</b>{t.bf ? ` · 모유 시간 ${t.bf}` : ''}<br /><small>모유·젖병 모두 이 시간 안에 기록돼요 · '수유 완료·저장'을 누르면 끝나요</small></>
         : '모유 좌/우 또는 젖병을 누르면 전체 수유 시간이 흘러가요'}</div>
       <button className="primary" id="feedStart" style={{ width: '100%', ...(t && t.start ? { display: 'none' } : {}) }} onClick={() => act.start()}>▶ 수유 시작하기</button>
-      <div className="row" id="feedRunBtns" style={t && t.start ? undefined : { display: 'none' }}><button className="ghost" id="bfReset" onClick={() => act.reset()}>취소</button><button className="primary" id="bfSave" onClick={() => act.save()}>수유 완료 · 저장</button></div>
-      <button className="ghost" id="feedManual" style={{ width: '100%', marginTop: 8 }} onClick={() => act.manual()}>✍️ 시간·양 직접 입력</button>
+      <div className="row" id="feedRunBtns" style={t && t.start ? undefined : { display: 'none' }}><button className="ghost" id="bfReset" onClick={() => act.reset()}>취소</button><button className="primary" id="bfSave" onClick={() => act.save()}>{m.to === 'none' ? '수유 끝내기' : '수유 완료 · 저장'}</button></div>
+      {m.canFeed === false ? null : <button className="ghost" id="feedManual" style={{ width: '100%', marginTop: 8 }} onClick={() => act.manual()}>✍️ 시간·양 직접 입력</button>}
     </div>
-    <div className={'box parent-only' + po}>
+    <div className={'box' + to} id="sleepBox">
       <h3>😴 수면 타이머</h3>
+      {where(m.sleepTo)}
       <div className="row"><div><div className="status"><span className="big" id="sleepT">{m.sleep ? m.sleep.t : '—'}</span></div><div className="muted" id="sleepSub">{m.sleep ? m.sleep.sub : '아기가 잠들면 눌러주세요'}</div></div>
-        <button className="primary" id="sleepBtn" style={{ flex: '0 0 46%' }} onClick={() => act.sleep()}>{m.sleep ? m.sleep.btn : '잠들었어요'}</button></div>
-      <button className="ghost" id="sleepManual" style={{ width: '100%', marginTop: 8 }} onClick={() => act.sleepManual()}>✍️ 시간 직접 입력</button>
+        <button className="primary" id="sleepBtn" style={{ flex: '0 0 46%' }} onClick={() => act.sleep()}>{m.sleep ? (m.sleepTo === 'none' ? m.sleep.btn.replace(' · 저장', '') : m.sleep.btn) : '잠들었어요'}</button></div>
+      {m.parent === false ? null : <button className="ghost" id="sleepManual" style={{ width: '100%', marginTop: 8 }} onClick={() => act.sleepManual()}>✍️ 시간 직접 입력</button>}
       <div className="lulla">
         <div className="lulla-h">🎵 자장가 <small className="muted">재우기 전에 틀어주세요 · 누르면 꺼져요</small></div>
         <div className="lulla-grid" id="lullaGrid">{LULLABIES.map(([id, em, nm]) => <button key={id} type="button" data-l={id} className={m.lullaby === id ? 'on' : undefined} onClick={() => act.lullaby(id)}><span className="em">{m.lullaby === id ? '⏸' : em}</span>{nm}</button>)}</div>

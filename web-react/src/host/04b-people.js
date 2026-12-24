@@ -11,6 +11,12 @@ function whoCanSee(maxChon, visSide) {
 // 👑 개발자 모드 = 읽기 전용: 어떤 쓰기도 막음(실수 전송 방지). 서버 정책도 타 가족 쓰기를 차단함.
 function roGuard() { if (isGod()) { try { toast('👑 보기 전용 모드예요 · 개발자 모드에선 작성·수정·삭제가 불가해요'); } catch (_) {} return true; } return false; }
 // (← 05-feed.js)
+// 타이머: 엄마·아빠·가족 = 여기에 기록 / 친척 = 내가 엄마·아빠인 스페이스가 있으면 그 아기에게, 없으면 기록 안 함 / 친구 = 없음
+function canTimer() { return canFeed() || (!!S.me && myChonEff() < 99); }
+function homeBabies() { const f = new Set((S.spaces || []).filter(x => x.is_parent && x.family_id !== ACTIVE_FAM).map(x => x.family_id)); return (S.allBabies || []).filter(b => f.has(b.family_id)); }
+function homeBaby() { const l = homeBabies(), id = LS.get('gia_home_baby', ''); return l.find(b => b.id === id) || l[0] || null; }
+const babyNm = b => b.baby_first || b.baby_name || '우리 아기';
+function timerTo(sleep) { return (sleep ? isParent() : canFeed()) || isGod() ? 'here' : homeBaby() ? 'home' : 'none'; }
 function canFeed() {
     return isParent() || isGod() || ((S.dev && S.dev.chon !== 'god' ? S.dev.chon : (S.me?.chon ?? 99)) <= 1);   // 엄마·아빠와 '가족'만(서버 규칙과 같음). 친척·친구에게는 수유 타이머가 안 보임
 }

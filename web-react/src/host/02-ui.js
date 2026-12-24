@@ -96,6 +96,7 @@ function setTab(t) {
   if (t === 'cal' && S.me) renderCalTab();
   if (t === 'today') renderTodayR();
   if (t === 'feed') renderFeedR();
+  if ((t === 'feed' || t === 'today') && S.me) btPull();   // 들어올 때마다 엄마·아빠 타이머 맞춤
   renderAppEnv();renderFab(true);
   if (t === 'chat') { renderChatAll(true); markRead?.(); }
   if (S.me) { clearSeenNotis(); const sec = sectionOfTab(t); if (sec) clearSection(sec); renderSectionDots(); }

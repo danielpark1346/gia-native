@@ -280,6 +280,7 @@ async function startApp() {
   renderBottleUI(); renderTimers();
   setInterval(() => { if (!document.hidden) renderTimers(); }, 1000);   // 백그라운드에선 멈춤(배터리) — 수유 시간은 시작 시각 기준이라 돌아오면 바로 맞게 표시
   setInterval(() => { if (!document.hidden) renderFeedStatus(); }, 30000);
+  setInterval(btWatch, 10000); ['pageshow', 'focus', 'online'].forEach(k => window.addEventListener(k, () => { try { btPull(); } catch (_) {} }));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { try { renderTimers(); btPull(); aiPeek(true); if (aiInRoom()) aiLoad(); } catch (_) {} } });
 }
 

@@ -40,6 +40,7 @@ export function createToday(sb) {
       widgetTokenRevoke: (a0) => sb().rpc('widget_token_revoke', a0),
       widgetFlush: () => sb().rpc('widget_flush'),
       // 수유 타이머를 서버와 맞춤 (위젯·다른 폰과 같은 타이머)
+      logHome: (a0) => sb().rpc('log_home', a0),   // 놀러 간 스페이스에서 잰 타이머를 내 스페이스의 아기에게
       feedTimerGet: (a0) => sb().rpc('feed_timer_get', a0),
       feedTimerSet: (a0) => sb().rpc('feed_timer_set', a0),
       // 나모: 방 열기·목록용 한 줄·말 남기기·표시·읽음·설정·기록 요약

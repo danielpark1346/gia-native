@@ -16,18 +16,19 @@ async function loadDay() {
 }
 // 수면 타이머를 서버와 맞춤: 끝 시각이 빈 수면 기록이 있으면 '자는 중'(위젯·다른 폰에서 재운 것 포함), 없어졌으면 타이머도 끔
 async function sleepSync() {
-  if (sleepSync.busy || !S.me || !S.babyId || (SL.start && SL.fam && SL.fam !== ACTIVE_FAM)) return;
+  if (S.me && !isParent()) { if (SL.row) { SL = { start: null }; LS.set('jia_sleep', SL); } return; }   // 재우기를 같이 보는 것도 엄마·아빠만. 다른 사람 타이머는 자기 휴대폰에서만
+  if ((sleepSync.busy && Date.now() - sleepSync.busy < 9000) || !S.me || !S.babyId || (SL.start && SL.fam && SL.fam !== ACTIVE_FAM)) return;
   if (SL.start && SL.baby && SL.baby !== S.babyId) return;   // 다른 아기 타이머가 돌고 있으면 그대로
-  sleepSync.busy = true;
+  sleepSync.busy = Date.now();
   try {
     const was = JSON.stringify(SL), baby = S.babyId;
-    const { data, error } = await byBaby(DB.babyLogs.openSleep(new Date(Date.now() - 864e5).toISOString())); if (error || !Array.isArray(data)) return;
+    const { data, error } = await btWait(byBaby(DB.babyLogs.openSleep(new Date(Date.now() - 864e5).toISOString()))); if (error || !Array.isArray(data)) return;
     if (JSON.stringify(SL) !== was || S.babyId !== baby) return;   // 받아오는 사이에 타이머를 눌렀으면 그쪽이 맞음
     const row = data[0];
     if (row && SL.row !== row.id && !sleepSync.hold) SL = { start: new Date(row.started_at).getTime(), baby: S.babyId, fam: ACTIVE_FAM, row: row.id };
     else if (!row && SL.row && !sleepSync.hold) SL = { start: null };
     if (JSON.stringify(SL) !== was) { LS.set('jia_sleep', SL); try { renderTimers(); } catch (_) {} }
-  } catch (_) {} finally { sleepSync.busy = false; }
+  } catch (_) {} finally { sleepSync.busy = 0; }
 }
 // 재우기 시작을 서버에도 남김(끝 시각은 비워 둠). 안 되면(연결 끊김) 이 폰에서만 타이머가 돎
 async function sleepRowStart(sl) {
@@ -42,9 +43,19 @@ function btState() { const { baby, fam, ...s } = BT; return s; }
 function btOwn() {   // 예전에는 가족도 엄마·아빠 타이머를 같이 돌렸음 → 받아 둔 그 타이머를 한 번만 지움
   if (!S.me || isGod() || S.dev || VFAM || isParent() || LS.get('gia_bt_own', false)) return;
   LS.set('gia_bt_own', true); if (BTS.at || BT.start) { BT = T0(); LS.set('jia_bf', BT); BTS = { at: 0, dirty: false, baby: S.babyId }; LS.set('jia_bf_sv', BTS); try { renderTimers(); renderBottleUI(); } catch (_) {} } }
-function btCan() { btOwn(); const ok = !!(S.me && S.babyId && !S.dev && !VFAM && (isParent() || (myChonEff() ?? 99) <= 1) && !(BT.start && BT.fam && BT.fam !== ACTIVE_FAM) && !(BT.start && BT.baby && BT.baby !== S.babyId));
+// 타이머는 스페이스·아기마다 따로: 다른 곳에서 켜 둔 것이 있으면 잠깐 치워 두고(그곳에 가면 다시 나옴) 지금 아기의 것을 씀
+function btHome() {
+  if (!S.babyId || !ACTIVE_FAM || VFAM) return; const cur = ACTIVE_FAM + ':' + S.babyId, own = BT.start ? (BT.fam || ACTIVE_FAM) + ':' + (BT.baby || S.babyId) : cur;
+  if (own !== cur) { const o = LS.get('jia_bf_x', {}); o[own] = { BT, BTS }; LS.set('jia_bf_x', o); BT = T0(); BTS = { at: 0, dirty: false, baby: S.babyId }; LS.set('jia_bf', BT); LS.set('jia_bf_sv', BTS); }
+  if (!BT.start) { const o = LS.get('jia_bf_x', {}), x = o[cur]; if (x) { delete o[cur]; LS.set('jia_bf_x', o);
+    if (x.BT && x.BT.start && (x.BT.side || Date.now() - (x.BT.lastAt || x.BT.start) < 3 * 3600e3)) { BT = x.BT; BTS = x.BTS || BTS; LS.set('jia_bf', BT); LS.set('jia_bf_sv', BTS); } } }
+}
+// 같이 도는 것은 엄마·아빠끼리만. '가족'은 자기 휴대폰·위젯끼리만(서버가 사람마다 나눠 둠). 친척은 이 휴대폰에서만
+function btCan() { btOwn(); btHome(); const ok = !!(S.me && S.babyId && !(S.dev && S.dev.chon !== 0) && !VFAM && (isParent() || (myChonEff() ?? 99) <= 1));
   if (ok && BTS.baby !== S.babyId) { BTS = { at: 0, dirty: false, baby: S.babyId }; LS.set('jia_bf_sv', BTS); }   // 아기마다 따로 맞춤
   return ok; }
+// 휴대폰이 앱을 재우면 요청이 답 없이 끝날 수 있음 → 8초가 지나면 포기해야 다음 것을 받을 수 있음
+const btWait = p => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 8000))]);
 function btSave() { LS.set('jia_bf', BT); btCan(); BTS = { ...BTS, dirty: true }; LS.set('jia_bf_sv', BTS); clearTimeout(btSave.t); btSave.t = setTimeout(btPush, 350); }
 function btAdopt(d) {   // 서버 것을 이 폰 타이머로
   const st = d && d.state, on = !!(st && st.start);
@@ -56,28 +67,31 @@ function btAdopt(d) {   // 서버 것을 이 폰 타이머로
   LS.set('jia_bf', BT); try { renderTimers(); renderBottleUI(); } catch (_) {}
 }
 async function btPush() {
-  if (btPush.busy) { btPush.again = true; return; }
+  if (btPush.busy && Date.now() - btPush.busy < 9000) { btPush.again = true; return; }
   if (!btCan() || !BTS.dirty) return;
-  btPush.busy = true;
+  const run = btPush.busy = Date.now();
   try {
     const snap = JSON.stringify(btState());
-    const { data, error } = await DB.rpc.feedTimerSet({ p_baby: S.babyId, p_state: BT.start ? btState() : {}, p_base: BTS.at || 0 });
+    const { data, error } = await btWait(DB.rpc.feedTimerSet({ p_baby: S.babyId, p_state: BT.start ? btState() : {}, p_base: BTS.at || 0 }));
     if (error || !data) return;
     if (JSON.stringify(btState()) !== snap) { if (data.ok) { BTS = { ...BTS, at: data.at }; LS.set('jia_bf_sv', BTS); } btPush.again = true; return; }   // 올리는 사이에 또 눌렀음 → 한 번 더
     if (data.ok) { BTS = { at: data.at, dirty: false, baby: S.babyId }; LS.set('jia_bf_sv', BTS); try { wgRefresh(); } catch (_) {} } else btAdopt(data);   // 이 폰의 위젯도 바로 맞춤
-  } catch (_) {} finally { btPush.busy = false; if (btPush.again) { btPush.again = false; setTimeout(btPush, 50); } }
+  } catch (_) {} finally { if (btPush.busy === run) btPush.busy = 0; if (btPush.again) { btPush.again = false; setTimeout(btPush, 50); } }
 }
 async function btPull() {
-  if (btPull.busy || !btCan()) return;
+  if (btPull.busy && Date.now() - btPull.busy < 9000) { btPull.again = true; return; }   // 받는 중에 또 바뀌었으면 끝나고 한 번 더(버리면 멈춘 숫자로 굳음)
+  if (!btCan()) return;
   if (BTS.dirty || (BT.start && !BTS.at)) { if (!BTS.dirty) { BTS = { ...BTS, dirty: true }; LS.set('jia_bf_sv', BTS); } return btPush(); }   // 못 올린 것이 있으면 그것부터
-  btPull.busy = true;
+  const run = btPull.busy = Date.now();
   try {
     const snap = JSON.stringify(btState()), baby = S.babyId;
-    const { data, error } = await DB.rpc.feedTimerGet({ p_baby: baby }); if (error || !data) return;
+    const { data, error } = await btWait(DB.rpc.feedTimerGet({ p_baby: baby })); if (error || !data) return;
     if (JSON.stringify(btState()) !== snap || S.babyId !== baby || BTS.dirty) return;   // 받아오는 사이에 눌렀으면 그쪽이 맞음
-    if ((data.at || 0) > (BTS.at || 0)) btAdopt(data);
-  } catch (_) {} finally { btPull.busy = false; }
+    if ((data.at || 0) >= (BTS.at || 0)) btAdopt(data);   // 같은 시각이라도 이 폰 것과 다르면 서버 것으로
+  } catch (_) {} finally { if (btPull.busy === run) btPull.busy = 0; if (btPull.again) { btPull.again = false; setTimeout(btPull, 60); } }
 }
+// 수유·하루 탭을 보는 동안은 신호를 놓쳐도 10초 안에 맞춰짐
+function btWatch() { if (document.hidden || !['feed', 'today'].includes(S.tab)) return; btPull(); }
 // (← 08-today.js)
 async function loadGrowth() {
   const { data } = await byBaby(DB.babyGrowth.select());

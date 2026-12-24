@@ -101,5 +101,5 @@ async function wgOffer() {
   if (st.placed > 0) return LS.set('gia_wg_asked', true);
   if (document.hidden || document.querySelector('.ask') || !(document.getElementById('modal') || { classList: { contains: () => true } }).classList.contains('hidden') || S.chatView === 'room') return;   // 다른 창이 떠 있으면 다음에
   LS.set('gia_wg_asked', true);
-  if (await ask('홈 화면에서 바로 기록해 보세요\n앱을 안 열어도 수유·수면·기저귀를 남길 수 있어요.', { ok: '위젯 추가', no: '나중에' })) settingsNav('widget', 'add');
+  if (await ask('홈 화면에서 바로 기록해 보세요\n앱을 안 열어도 수유·수면·기저귀를 남길 수 있어요.', { ok: st.ios ? '넣는 방법 보기' : '위젯 추가', no: '나중에' })) settingsNav('widget', 'add');
 }
