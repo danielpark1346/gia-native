@@ -95,6 +95,7 @@ async function aiRegions() {   // 고를 수 있는 지역 (하루에 한 번 �
 function aiChips() {
   const out = [{ k: 'feed', t: '🍼 오늘 수유량은?' }, { k: 'night', t: '🌙 어젯밤 얼마나 잤어?' }, { k: 'week', t: '📊 이번 주 리포트' }, { k: 'vax', t: '💉 다음 예방접종' }];
   out.push({ k: 'gov', t: '🎁 받을 수 있는 혜택' }, { k: 'wed', t: '💍 신혼·부부 혜택' });
+  { const d = aiDays(); if (d != null && d >= 0 && d < 730) out.push({ k: 'loan', t: '🏠 신생아 특례대출' }); }   // 태어난 지 2년 안
   if (aiDueLeft() != null) out.push({ k: 'due', t: '📌 부모급여·아동수당 신청' });
   return aiBaby().born ? out : [{ k: 'gov', t: '🎁 받을 수 있는 혜택' }, { k: 'wed', t: '💍 신혼·부부 혜택' }, { k: 'due', t: '📌 부모급여·아동수당 신청' }, { k: 'help', t: '무엇을 할 수 있어?' }];
 }
@@ -151,6 +152,7 @@ function aiIntent(text) {
   const q = /[?？]|얼마|몇|언제|어때|어땠|알려|보여|정리|요약|뭐야|남았|어떻게돼/.test(s);
   if (/리포트|주간|이번주|일주일|한주/.test(s)) return 'week';
   if (/부모급여|아동수당|신청기한/.test(s)) return 'due';
+  if (/특례|버팀목|디딤돌|대출|전세자금|주택자금/.test(s)) return 'loan';
   if (/신혼|부부|결혼|혼인|특공|특별공급|청약/.test(s)) return 'wed';
   if (/혜택|지원금|첫만남|바우처|장려금|받을수있/.test(s)) return 'gov';
   if (/도움말|뭐할수|무엇을할수|뭘할수|사용법/.test(s)) return 'help';
@@ -244,6 +246,15 @@ const aiFeedText = s => `${s.feeds}회` + (s.ml > 0 ? ` · ${s.ml}ml` : '');
 async function aiAsk(kind) {
   const b = aiBaby(), now = Date.now(), day0 = parseKey(dkey(new Date())).getTime();
   if (kind === 'help') return { body: '이런 걸 할 수 있어요.\n· "분유 80 먹었어", "기저귀 갈았어", "방금 잠들었어"처럼 말하면 바로 기록해요. 잘못 남겼으면 카드의 되돌리기를 누르세요.\n· 오늘 수유량, 어젯밤 잠, 이번 주 리포트, 다음 예방접종을 알려드려요.\n· 아침마다 밤사이 기록을 정리해서 보내드려요. 오른쪽 위 ⓘ에서 시각을 바꾸거나 끌 수 있어요.' };
+  if (kind === 'loan') {   // 신생아 특례대출: 숫자(금리·한도·소득 기준)는 자주 바뀌어서 말하지 않고, 정부 공식 안내로 연결만 함
+    const d = aiDays(), in2y = d != null && d >= 0 && d < 730, M = 'https://www.myhome.go.kr/hws/portal/cont/';
+    const when = in2y ? `${b.name} 기준으로는 태어난 지 2년이 안 돼서 시기 조건에 들어요(${fmtDate(addDays(String(S.fam.baby_birth).slice(0, 10), 729))}까지).` : d == null ? '아기가 태어난 뒤 2년 안에 신청하는 제도예요.' : `${b.name} 기준으로는 태어난 지 2년이 지나서 시기 조건에 들지 않아요. 일반 버팀목·디딤돌은 아래 주택금융 안내에서 볼 수 있어요.`;
+    return { kind: 'stat', body: '신생아 특례대출 안내', data: { title: '🏠 신생아 특례대출 (주택도시기금)',
+      rows: [{ t: '신생아 특례 버팀목대출', s: '전세 자금 · 국토교통부 마이홈 공식 안내', u: M + 'selectBabySpecialCaseCrutchLoneView.do', g: 3 },
+        { t: '신생아 특례 디딤돌대출', s: '집 살 때 · 국토교통부 마이홈 공식 안내', u: M + 'selectBabySpecialCaseStepStoneLoneView.do', g: 3 },
+        { t: '주택금융 전체 안내', s: '버팀목·디딤돌 등 · 국토교통부 마이홈', u: M + 'selectHousingFinanceView.do', g: 3 }],
+      note: `대출을 신청하는 날 기준으로 2년 안에 아기를 낳은 집(2023년 1월 1일 이후 출생)이 대상인 제도예요. ${when} 그 밖에 무주택 여부, 부부 소득, 자산 기준이 있고 금리와 한도는 자주 바뀌어서, 실제로 되는지는 위 공식 안내와 은행 상담에서 꼭 확인해 주세요. 저는 대출을 권하거나 가능 여부를 판단하지 않아요.` } };
+  }
   if (kind === 'wed') {   // 신혼·부부 혜택 (혼인신고를 했다고 알려준 사람에게)
     let g = null; try { const r = await DB.rpc.govList(); g = r.error ? null : r.data; } catch (_) {}
     if (!g) return { body: '혜택 정보를 불러오지 못했어요. 잠시 뒤에 다시 물어봐 주세요.' };

@@ -13,7 +13,7 @@ export function AiFace({ src, size, boy }) {
 const Kpis = ({ rows }) => rows && rows.length ? <div className="ai-kpi">{rows.map((k, i) => <div key={i}><small>{k.l}</small><b>{k.v}</b>{k.d ? <i className={k.up ? 'up' : k.up === false ? 'down' : ''}>{k.d}</i> : null}</div>)}</div> : null;
 
 /* ----- 혜택 목록: 이름 · 어디서 주는지 · 자세히(정부 안내 페이지) ----- */
-const GRP = ['우리 동네', '시·도', '전국'];
+const GRP = ['우리 동네', '시·도', '전국', '공식 안내'];
 function GovRows({ rows }) {
   if (!rows || !rows.length) return null;
   let last = -1;
