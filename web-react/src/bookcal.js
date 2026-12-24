@@ -38,6 +38,25 @@ const MONTH = [
 const cache = [];
 export const monthTheme = m => (m === 12 ? themeBy('xmas') : cache[m] || (cache[m] = themeFrom(MONTH[m - 1])));
 const COVER = R('표지', ['#FFF3E4', '#FFE9EE'], ['#E3557F', '#F2A93B', '#4BA3C7'], '#4A2F38', [S('confetti', 'scatter', 36, 22, '#F7C6D3'), S('🌼', 'corner', 120, 5)], [114, 120, 125], '🌼');
+/* ----- 달력 테마 열 가지: 사계절(달마다 색이 바뀜) + 앨범 테마 아홉 가지 ----- */
+export const CALS = ['season', 'polaroid', 'cloud', 'film', 'magazine', 'garden', 'diary', 'candy', 'gallery', 'moon'];
+export const calName = k => (k && k !== 'season' && themeBy(k) ? themeBy(k).name : '사계절');
+export const calTheme = (k, m) => (k && k !== 'season' && themeBy(k)) || (m ? monthTheme(m) : coverTheme());
+// 다음 달력 테마: 열 가지를 다 볼 때까지 겹치지 않게
+export function nextCal(seen, r = Math.random()) { let u = (Array.isArray(seen) ? seen : []).filter(k => CALS.includes(k)), l = CALS.filter(k => !u.includes(k)); if (!l.length) { u = u.slice(-3); l = CALS.filter(k => !u.includes(k)); } const k = l[Math.min(l.length - 1, Math.floor(r * l.length))]; return [k, [...u, k]]; }
+// 테마마다 사진을 붙이는 모양
+function shot(T, k, p, x, y, w, h, m) {
+  x = Math.round(x); y = Math.round(y); const pic = (o = {}, a = 0) => ({ t: 'pic', p, x: x + a, y: y + a, w: w - a * 2, h: h - a * 2, r: 56, ...o }), sh = { sh: [0.2, 46, 16], shc: T.shc || '60,45,40' }, c = (T.pal || [T.accent])[m % (T.pal || [1]).length];
+  if (k === 'polaroid') return [{ t: 'card', p, x: x + 34, y: y + 30, w: w - 68, h: h - 130, pad: 34, ft: 76, s: '', px: 60, rot: m % 2 ? -2 : 2 }, F(g => { g.save(); g.translate(x + w / 2, y + 6); g.rotate(m % 2 ? -0.05 : 0.05); g.globalAlpha = 0.85; g.fillStyle = T.tapes[m % T.tapes.length]; g.fillRect(-135, -32, 270, 64); g.restore(); })];
+  if (k === 'film') return [F(g => { g.fillStyle = T.strip; g.fillRect(0, y - 74, W, h + 148); g.fillStyle = T.paper; for (let a = 22; a < W; a += 66) { box(g, a, y - 58, 34, 26, 7); g.fill(); box(g, a, y + h + 32, 34, 26, 7); g.fill(); } }), pic({ r: 8 })];
+  if (k === 'magazine') return [pic({ r: 0 })];
+  if (k === 'gallery') return [pic({ r: 0, mat: 46, line: [20, T.frames[m % T.frames.length], 56], sh: [0.28, 46, 22], shc: '60,50,40' }, 66)];
+  if (k === 'garden') return [pic({ ...(h > w * 1.1 ? { shape: 'arch' } : {}), r: 44, line: [5, T.line, 20] }, 20)];
+  if (k === 'diary') return [pic({ r: 12, mat: 22, line: [8, T.on, 22] }, 22)];
+  if (k === 'candy') return [pic({ r: 130, mat: 20, line: [12, c, 20] }, 20)];
+  if (k === 'moon') return [pic({ r: 46, line: [4, T.accent, 18], ...sh }, 18)];
+  return [pic({ mat: 18, ...sh })];
+}
 export const coverTheme = () => cache[0] || (cache[0] = themeFrom(COVER));
 const EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const F = f => ({ t: 'fn', f }), txt = (s, x, y, px, o = {}) => (s ? [{ t: 'txt', s: String(s), x, y, px, f: 'sans', wt: 400, al: 'left', max: 1, ...o }] : []);
@@ -56,14 +75,14 @@ function table(T, y, m, hol, marks, X, Y, w, h) {
         for (const q of ms.slice(0, 3)) line((q.c === 'baby' ? '🎂 ' : '· ') + q.t, q.c === 'baby' ? '#C22F63' : T.on, q.c === 'baby' ? 700 : 500); }); }); });
 }
 // 한 달: 위에는 사진과 달 이름, 아래에는 날짜
-export function monthPage(T, { y, m, p, hol, marks }) {
-  const n = weeks(y, m).length, gh = n > 5 ? 1000 : 930, gy = H - 70 - gh, top = 110, ph = gy - top - 60, it = [], L = m % 2 === 1, st = { r: 56, mat: 18, sh: [0.2, 46, 16], shc: '60,45,40' };
+export function monthPage(T, { y, m, p, hol, marks, key: K = 'season' }) {
+  const n = weeks(y, m).length, gh = n > 5 ? 1000 : 930, gy = H - 70 - gh, top = 110, ph = gy - top - (K === 'film' ? 100 : 60), it = [], L = m % 2 === 1, mg = K === 'magazine', nf = K === 'season' ? 'jua' : T.f1, tf = { f: nf, wt: K === 'season' ? 400 : T.w1 }, num = (T.pal && K === 'candy' ? T.pal[m % T.pal.length] : T.accent);
   const cap = p ? says(p, 40) : '', stkId = stkOf({ l: p ? [p] : [] }, m, T.stk);
-  if (p && tall(p)) { const w = Math.round(Math.min(860, ph * Math.max(0.72, Math.min(0.86, asp(p))))), x = L ? 90 : W - 90 - w, tx = L ? x + w + 70 : x - 70, al = L ? 'left' : 'right', tw = W - w - 90 - 70 - 70;
-    it.push({ t: 'pic', p, x, y: top, w, h: ph, ...st }, ...txt(m, tx, top + 330, 380, { f: 'jua', col: T.accent, al, w: tw }), ...txt(EN[m - 1], tx, top + 440, 96, { f: 'script', col: T.ink, al, w: tw }), ...txt(y, tx, top + 528, 44, { f: 'jua', col: T.mute, al }), ...txt(cap, tx, top + 640, 62, { f: 'pen', col: T.ink, al, w: tw, max: 3 }), { t: 'stk', id: stkId, x: Math.round(L ? Math.min(W - 390, tx + tw / 2 - 150) : Math.max(90, tx - tw / 2 - 150)), y: top + ph - 320, s: 300, rot: L ? 6 : -6 }); }
+  if (p && tall(p) && K !== 'film') { const w = Math.round(Math.min(860, ph * Math.max(0.72, Math.min(0.86, asp(p))))), x = L ? 90 : W - 90 - w, tx = L ? x + w + 70 : x - 70, al = L ? 'left' : 'right', tw = W - w - 90 - 70 - 70;
+    it.push(...(mg ? shot(T, K, p, L ? 0 : W - w - 50, 0, w + 50, top + ph, m) : shot(T, K, p, x, top, w, ph, m)), ...txt(m, tx, top + 330, 380, { ...tf, col: num, al, w: tw }), ...txt(EN[m - 1], tx, top + 440, 96, { f: 'script', col: T.ink, al, w: tw }), ...txt(y, tx, top + 528, 44, { ...tf, col: T.mute, al }), ...txt(cap, tx, top + 640, 62, { f: 'pen', col: T.ink, al, w: tw, max: 3 }), { t: 'stk', id: stkId, x: Math.round(L ? Math.min(W - 390, tx + tw / 2 - 150) : Math.max(90, tx - tw / 2 - 150)), y: top + ph - 320, s: 300, rot: L ? 6 : -6 }); }
   else { const w = W - 180, h = p ? Math.min(ph - 210, Math.round(w / Math.max(1.25, Math.min(1.8, asp(p))))) : 0, py = top + (ph - 210 - h) / 2;
-    if (p) it.push({ t: 'pic', p, x: 90, y: Math.round(py), w, h, ...st }); const by = gy - 62;
-    it.push(...txt(m, 104, by, 230, { f: 'jua', col: T.accent }), ...txt(EN[m - 1], m > 9 ? 400 : 270, by - 84, 100, { f: 'script', col: T.ink, w: 420 }), ...txt(y, m > 9 ? 402 : 274, by + 6, 46, { f: 'jua', col: T.mute }), ...txt(cap, W - 420, by - 30, 64, { f: 'pen', col: T.ink, al: 'right', w: W - 420 - (m > 9 ? 790 : 640), max: 2, lh: 1 }), { t: 'stk', id: stkId, x: W - 390, y: Math.round(by - 238), s: 290, rot: 6 }); }
+    if (p) it.push(...(mg ? shot(T, K, p, 0, 0, W, Math.round(py + h), m) : shot(T, K, p, 90, K === 'film' ? Math.max(py, 130) : py, w, K === 'film' ? h - 30 : h, m))); const by = gy - 62;
+    it.push(...txt(m, 104, by, 230, { ...tf, col: num, w: 290 }), ...txt(EN[m - 1], m > 9 ? 400 : 270, by - 84, 100, { f: 'script', col: T.ink, w: 420 }), ...txt(y, m > 9 ? 402 : 274, by + 6, 46, { ...tf, col: T.mute }), ...txt(cap, W - 420, by - 30, 64, { f: 'pen', col: T.ink, al: 'right', w: W - 420 - (m > 9 ? 790 : 640), max: 2, lh: 1 }), { t: 'stk', id: stkId, x: W - 390, y: Math.round(by - 238), s: 290, rot: 6 }); }
   it.push(table(T, y, m, hol, marks, 90, gy, W - 180, gh)); return { it };
 }
 export function calCover(T, { y, p, name, line }) {

@@ -1,7 +1,7 @@
 // 나모가 만드는 그림과 책(PDF). 모두 이 휴대폰 안에서 그리고, 사진과 기록을 밖으로 보내지 않음
 import { PG, FF, asp, tall, mark, hello, themeBy, nextTheme, themeName, addThemes, THEMES } from './booktheme.js';
-import { calCover, coverTheme, monthPage, monthTheme, holidays, calYears, byMonth } from './bookcal.js';
-export { holidays, calYears };
+import { calCover, calTheme, calName, nextCal, monthPage, holidays, calYears, byMonth } from './bookcal.js';
+export { holidays, calYears, calName, nextCal };
 export { PG, nextTheme, themeName, themeBy, addThemes, THEMES };
 const DAY = 864e5, KST = 9 * 3600e3, FONT = '"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif';
 const C = { bg: '#FBF8F3', card: '#FFFFFF', ink: '#2A2422', mute: '#8A7F78', line: '#E9E1D8', feed: '#EE3F7C', sleep: '#C9BBF5', dia: '#F0A030' };
@@ -163,10 +163,10 @@ async function themed(TH, kit, { photos, cover, title, sub, foot, line, stats, f
     for (const f of fs) { g.fillStyle = Q.tint; rr(g, x, y, w, 124, 24); g.fill(); g.textAlign = 'left'; g.fillStyle = Q.ink; g.font = font(34, 700); g.fillText(wrap(g, f.t, w - 80, 1)[0] || '', x + 40, y + 54); g.fillStyle = Q.mute; g.font = font(27, 500); g.fillText(wrap(g, f.s, w - 80, 1)[0] || '', x + 40, y + 96); y += 142; } await end(c, g, i + 1); }
 }
 // 사진 달력: 표지와 열두 달. 달마다 테마가 달라서 붓도 달마다 새로 (받아 둔 이모티콘은 같이 씀)
-async function calendar({ y, name, line, marks }, kit, { photos, cover, viaImg }) {
+async function calendar({ y, name, line, marks, th = 'season' }, kit, { photos, cover, viaImg }) {
   const imgs = new Map(), hol = holidays(y), put = async (T, i, it) => { const [c, g] = kit.page('#fff'); T.bg(g, i); await painter(T, kit, viaImg, imgs).draw(g, it); await kit.end(c, g); };
-  const T0 = coverTheme(); await put(T0, 0, calCover(T0, { y, p: cover, name, line }).it); const l = byMonth(photos.length > 12 && cover ? photos.filter(p => p.p !== cover.p) : photos);
-  for (let m = 1; m <= 12; m++) { const T = monthTheme(m); await put(T, m, monthPage(T, { y, m, p: l[m - 1], hol, marks }).it); }
+  const T0 = calTheme(th); await put(T0, 0, th === 'season' ? calCover(T0, { y, p: cover, name, line }).it : T0.cover({ p: cover, title: `${name}의 ${y}년 달력`, sub: `${y}년 1월 ~ 12월`, foot: '우리 가족의 달력', line }, th === 'diary' ? { ...T0, hi: String(y) } : T0).it); const l = byMonth(photos.length > 12 && cover ? photos.filter(p => p.p !== cover.p) : photos);
+  for (let m = 1; m <= 12; m++) { const T = calTheme(th, m); await put(T, m, monthPage(T, { y, m, key: th, p: l[m - 1], hol, marks }).it); }
 }
 /* ----- 책 만들기. load(p) → Blob. 사진을 먼저 모두 받아 두고(네 장씩), 한 쪽씩 그려서 바로 줄여 담음(휴대폰 메모리) ----- */
 const EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], SCRIPT = '"Grand Hotel","Nanum Pen Script",cursive', PEN = '"Nanum Pen Script","Grand Hotel",cursive';
@@ -189,7 +189,7 @@ export async function makeBook({ title, sub, foot, line, gender, cover, photos, 
   const shade = (g, y0, a = 0.62) => { const q = g.createLinearGradient(0, y0, 0, H); q.addColorStop(0, 'rgba(24,14,12,0)'); q.addColorStop(1, `rgba(24,14,12,${a})`); g.fillStyle = q; g.fillRect(0, y0, W, H - y0); };
   const blob = (g, x, y, r) => { g.fillStyle = T.tint; g.globalAlpha = 0.75; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.globalAlpha = 1; };
   const kit = { pic, page, end, T, m, W, H, bad: () => { bad++; } };
-  if (cal) { await fontsOf(['jua', 'gowun']); await calendar({ ...cal, line }, kit, { photos: use, cover, viaImg }); return { blob: pdfOf(out, title), pages: out.length, thumb, bad, n: use.length, theme: 'cal', imgs: out.map(p => new Blob([p.bytes], { type: 'image/jpeg' })) }; }
+  if (cal) { await fontsOf(['jua', 'gowun', ...(cal.th === 'diary' ? ['gaegu'] : [])]); await calendar({ ...cal, line }, kit, { photos: use, cover, viaImg }); return { blob: pdfOf(out, title), pages: out.length, thumb, bad, n: use.length, theme: 'cal', imgs: out.map(p => new Blob([p.bytes], { type: 'image/jpeg' })) }; }
   if (H2) { await fontsOf(H2.font); await themed(H2, kit, { photos: use, cover, title, sub, foot, line, stats, facts, logs, days, D, viaImg }); return { blob: pdfOf(out, title), pages: out.length, thumb, bad, n: use.length, theme, imgs: out.map(p => new Blob([p.bytes], { type: 'image/jpeg' })) }; }
   // 표지: 세로 사진이면 한 쪽을 가득, 가로 사진이면 위에 크게
   { const big = cover && tall(cover), [c, g] = page(T.paper);

@@ -381,6 +381,7 @@ async function aiCalMarks(y) {
   let n = 0; try { const { data } = await DB.babyEvents.select(), seen = new Set(); for (const e of devFilterEvents(data)) { const k = dkey(e.starts_at), t = String(e.title || '').trim(); if (e.kind === 'todo' || !t || !k.startsWith(y + '-') || seen.has(k + t) || (/백일|첫돌|생일/.test(t) && (m[k] || []).some(q => q.c === 'baby'))) continue; seen.add(k + t); put(k, t, 'ev'); n++; } } catch (e) { console.warn('cal ev', e); }
   return { m, n };
 }
+function aiCalNext(B) { let seen = []; try { seen = JSON.parse(localStorage.getItem('gia_cal_seen') || '[]'); } catch (_) {} const [k, s] = B.nextCal(seen); try { localStorage.setItem('gia_cal_seen', JSON.stringify(s)); } catch (_) {} return k; }
 async function aiMakeCal(sp) {
   const b = aiBaby(), say = t => { AI.doing = t; aiDraw(); }, now = new Date(), y = sp.cal, B = await GiaReact.book(); if (!B.calYears.includes(y) || y > now.getFullYear() + 1 || y < now.getFullYear()) return { body: `${now.getFullYear() >= B.calYears[0] ? `${now.getFullYear()}년과 ` : ''}${now.getFullYear() + 1}년 달력을 만들 수 있어요. 예: "${now.getFullYear() + 1}년 달력 만들어줘"`, data: { intro: true, card: 'book' } };
   if (!AI.consent) { try { const r = await DB.rpc.aiConsent(); if (r.data) AI.consent = r.data; } catch (_) {} }
@@ -389,10 +390,11 @@ async function aiMakeCal(sp) {
   say('달력에 넣을 사진을 찾는 중'); let r = null; try { const x = await DB.rpc.aiFind({ p_what: 'album', p_from: new Date(from).toISOString(), p_to: new Date(to).toISOString(), p_baby: b.id }); r = x.error ? null : x.data; } catch (_) {}
   if (!r) return { body: '사진을 불러오지 못했어요. 잠시 뒤에 다시 말해 주세요.' }; if (!(r.pics || []).length) return { body: '최근 1년 동안 찍은 사진이 없어서 달력을 만들지 못했어요. 앨범에 사진을 올린 뒤 다시 말해 주세요.', data: { intro: true, card: 'book' } };
   const k = aiBookAgain(sp, r.pics) || await aiBookPick(B, r.pics, 13, say), photos = k.photos, all = r.n || r.pics.length; await signUrls([...photos, k.cover].filter(Boolean).map(p => p.p)); await TAB.load('cal').catch(() => {}); const mk = await aiCalMarks(y), title = `${y}년 ${b.name} 달력`;
-  const o = await B.makeBook({ cal: { y, name: b.name, marks: mk.m }, title, line: k.line, cover: k.cover, photos, dayText: x => [x, ''], load: p => aiPicBlob(p.p) }, (i, n) => say(i < n ? `사진을 받는 중 (${i}/${n})` : '달력을 그리는 중'));
+  let th = sp.th || (Array.isArray(sp.pick) ? 'season' : ''); if (!th) th = aiCalNext(B);
+  const o = await B.makeBook({ cal: { y, th, name: b.name, marks: mk.m }, title, line: k.line, cover: k.cover, photos, dayText: x => [x, ''], load: p => aiPicBlob(p.p) }, (i, n) => say(i < n ? `사진을 받는 중 (${i}/${n})` : '달력을 그리는 중'));
   if (!o.n) return { body: '사진을 하나도 받아 오지 못했어요. 인터넷 연결을 확인하고 다시 말해 주세요.' };
   const how = all > o.n ? (k.ai ? `사진은 ${all}장 가운데 AI가 예쁜 ${o.n}장을 골랐어요.` : `사진은 ${all}장 가운데 ${o.n}장을 골랐어요.`) + (o.n < 12 ? ' 비슷하거나 흐린 사진을 빼고 나니 모자라서 몇 장은 두 번 넣었어요.' : '') : o.n < 12 ? `사진이 ${o.n}장이라 몇 장은 두 번 넣었어요.` : '';
-  return { kind: 'stat', body: `${title} (${o.pages}쪽)`, data: { intro: true, card: 'book', title: `🗓️ ${title}을 만들었어요`, book: { cal: y, from, to, title, pages: o.pages, n: o.n, pick: photos.map(p => [p.p, Math.round(p.x ?? -1), Math.round(p.y ?? -1), p.star ? 1 : 0, p.cap || '']), cv: k.cover ? k.cover.p : '', line: k.line || '', ai: k.ai ? 1 : 0 }, note: `표지와 열두 달, ${o.pages}쪽이에요. 공휴일과 ${b.name} 생일${mk.n ? `, 캘린더 일정 ${mk.n}개를` : '을'} 날짜 칸에 적었어요. ${how}${o.bad ? ` ${o.bad}장은 받아 오지 못해서 뺐어요.` : ''} 나중에 정해지는 임시공휴일은 빠져 있을 수 있어요.` }, keep: { book: o.blob, title, file: `${b.name} 달력 ${y}`, thumb: URL.createObjectURL(o.thumb), imgs: o.imgs.map(x => URL.createObjectURL(x)) } };
+  return { kind: 'stat', body: `${title} (${o.pages}쪽)`, data: { intro: true, card: 'book', title: `🗓️ ${title}을 만들었어요`, book: { cal: y, from, to, title, pages: o.pages, n: o.n, pick: photos.map(p => [p.p, Math.round(p.x ?? -1), Math.round(p.y ?? -1), p.star ? 1 : 0, p.cap || '']), cv: k.cover ? k.cover.p : '', line: k.line || '', ai: k.ai ? 1 : 0, th }, note: `${o.pages}쪽 · ${B.calName(th)} 테마예요. 공휴일과 ${b.name} 생일${mk.n ? `, 캘린더 일정 ${mk.n}개를` : '을'} 날짜 칸에 적었어요. ${how}${o.bad ? ` ${o.bad}장은 받아 오지 못해서 뺐어요.` : ''} 나중에 정해지는 임시공휴일은 빠져 있을 수 있어요.` }, keep: { book: o.blob, title, file: `${b.name} 달력 ${y}`, thumb: URL.createObjectURL(o.thumb), imgs: o.imgs.map(x => URL.createObjectURL(x)) } };
 }
 async function aiMakeBook(sp) {
   if (sp.cal) return aiMakeCal(sp); sp = aiBookYear(sp);
@@ -421,7 +423,7 @@ async function aiPicBlob(p) {
 function aiBookView(k) { if (k && k.imgs && k.imgs.length) openViewer(k.imgs.map(src => ({ src, name: k.title || 'gia', book: k }))); }
 function aiBookKeep(k) { const old = Object.entries(AI.keep).filter(([, x]) => x && x.imgs && x !== k); old.slice(0, Math.max(0, old.length - 1)).forEach(([id, x]) => { [...x.imgs, x.thumb].forEach(u => { try { URL.revokeObjectURL(u); } catch (_) {} }); delete AI.keep[id]; }); }   // 휴대폰 메모리: 최근 두 권만 들고 있음
 async function aiBookTheme(m) {   // 같은 사진으로 테마만 바꿔 다시 엮음 (사진을 다시 고르지 않아 돈이 안 듦)
-  AI.busy = true; AI.seen = true; aiDraw(true); let r; try { const B = await GiaReact.book(); await aiThemes(B); let th = aiThemeNext(B); if (th === (m.data.th || m.data.book.th)) th = aiThemeNext(B); r = await aiMakeBook({ ...m.data.book, cut: false, th }); } finally { AI.busy = false; AI.doing = ''; }
+  AI.busy = true; AI.seen = true; aiDraw(true); let r; try { const B = await GiaReact.book(); const nx = m.data.book.cal ? aiCalNext : aiThemeNext; if (!m.data.book.cal) await aiThemes(B); let th = nx(B); if (th === (m.data.th || m.data.book.th)) th = nx(B); r = await aiMakeBook({ ...m.data.book, cut: false, th }); } finally { AI.busy = false; AI.doing = ''; }
   if (!r.keep) { aiDraw(true); return toast(r.body); } const k = AI.keep[m.id] = r.keep, th = r.data.book.th; aiBookKeep(k); m.data = { ...m.data, th, note: r.data.note }; if (typeof m.id === 'number') DB.rpc.aiMark({ p_id: m.id, p_patch: { th, note: r.data.note } }).then(() => {}, () => {}); aiDraw(true); return aiBookView(k);
 }
 async function aiBookGet(id, how) {   // 카드의 단추. how: save·share·send, 없으면 앱 안에서 보기
