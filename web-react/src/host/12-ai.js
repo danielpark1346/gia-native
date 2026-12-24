@@ -84,7 +84,7 @@ function aiItem(m) {
       sub: c0.dday != null ? '' : c0.days != null ? `${c0.name} ${GiaReact.ageText(c0.days)}이에요.` : '', stage: c0.dday == null ? GiaReact.stageTip(c0.days) : null,
       cards: cards.map(c => aiNightCard(c, cards.length > 1)),
       ...(() => { const home = (Array.isArray(d.home) ? d.home : []).slice(0, (d.gov || d.tip) ? 1 : 3), n = 3 - home.length, tips = d.tip ? [].concat(d.tip).slice(0, n) : [], gov = Array.isArray(d.gov) ? d.gov.slice(0, n - tips.length) : [];   // 소식은 다 합쳐 세 개까지
-        return { home: home.length ? aiHomeRows(home) : null, gov: gov.length ? aiGovRows(gov) : null, tips: tips.length ? tips.map(x => ({ t: x.name, h: '', u: /^https:\/\//.test(x.url || '') ? x.url : '', s: [x.org, x.kind, x.summary, x.period ? '신청: ' + x.period : ''].filter(Boolean).join(' · ') })) : null }; })(),
+        return { home: home.length ? aiHomeRows(home) : null, gov: gov.length ? aiGovRows(gov) : null, tips: tips.length ? tips.slice(0, 1).map(aiBen) : null }; })(),
       vax: Array.isArray(d.vax) && d.vax.length ? d.vax.map(v => ({ key: v.key, t: v.t, done: (d.vaxDone || []).includes(v.key),
         when: v.late ? `권장 시기(${fmtDate(String(v.to).slice(0, 10))}까지)가 지났어요. 받았나요?` : `${fmtDate(String(v.from).slice(0, 10))} ~ ${fmtDate(String(v.to).slice(0, 10))} 사이에 받아요` })) : null,
       due: d.due ? `부모급여·아동수당 신청 ${d.due.left === 0 ? '오늘까지' : 'D-' + d.due.left}` : '' };
@@ -105,7 +105,16 @@ function aiHi(items) {
   const i = td.length ? items.findIndex(x => x.key === 's' + td[0].id) : -1;
   return i >= 0 ? [...items.slice(0, i + 1), it, ...items.slice(i + 1)] : [...items, { key: 'shi', sep: fmtDate(dkey(new Date())) }, it];
 }
-function aiGovRows(items) { return (items || []).slice(0, 12).map(x => ({ t: x.name, s: [x.org, x.kind, x.period].filter(Boolean).join(' · ').slice(0, 70), u: /^https:\/\//.test(x.url || '') ? x.url : '', g: x.grp })); }
+const AI_NTH = ['', '첫째', '둘째', '셋째', '넷째'], aiWon = x => { const b = x.brief; return b && b.won ? b.won * (b.monthly ? 12 : 1) : 0; };
+// 혜택 하나: 무엇을 받는지 먼저, 누르면 조건·기한·신청 방법까지. (brief: 서버가 원문을 정리해 둔 것. 아직 없으면 요약)
+function aiBen(x) {
+  const b = x.brief || {}, n = Math.min(+x.kids || 0, 4), form = (/바우처|이용권|현금|지역화폐|상품권|포인트/.exec(b.get || '') || [])[0], mine = b.per && n && b.per[n] && (n > 1 || /둘째/.test(b.get || '')) ? (/원$/.test(b.per[n]) ? `${AI_NTH[n]}는 ${b.per[n]}을 ${form ? form + (/현금|상품권|이용권/.test(form) ? '으로 ' : '로 ') : ''}받아요` : `${AI_NTH[n]}: ${b.per[n]}`) : '', all = b.per ? Object.entries(b.per).map(([k, v]) => `${AI_NTH[k]} ${v}`).join(', ') : '', ok = v => (v && !/^상시|상관없|제한\s*없|직접\s*입력/.test(v) ? v : '');
+  const d = [['받는 것', b.get ? (mine || b.get) : x.summary || ''], ['아이마다', n ? '' : all], ['조건', ok(b.who)], ['언제까지', ok(b.until)], ['신청 방법', ok(b.how) || ok(b.where)], ['준비물', ok(b.docs)]].filter(r => r[1]);
+  return { t: x.name, b: mine || b.get || '', s: b.get ? [ok(b.who), ok(b.until)].filter(Boolean).join(' · ') : String(x.summary || '').slice(0, 80), d, u: /^https:\/\//.test(x.url || '') ? x.url : '', o: x.org || '' };
+}
+// 큰 도움이 되는 것부터: 받는 돈이 큰 순서, 그다음은 서버가 정한 순서
+const aiKey = t => String(t || '').replace(/[^가-힣0-9A-Za-z]|사업$/g, '');   // 구와 정부에 같은 이름으로 두 번 올라온 것은 하나만
+function aiGovRows(items) { return (items || []).map((x, i) => [x, i]).sort((a, c) => aiWon(c[0]) - aiWon(a[0]) || (c[0].brief && c[0].brief.get ? 1 : 0) - (a[0].brief && a[0].brief.get ? 1 : 0) || a[1] - c[1]).filter((x, i, l) => l.findIndex(y => aiKey(y[0].name) === aiKey(x[0].name)) === i).slice(0, 10).map(x => aiBen(x[0])); }
 // 청약 공고 한 줄: 이름 · 어디·종류·신혼 특별공급 · 접수 날짜
 function aiHomeRows(items) {
   const md = v => fmtDate(String(v).slice(0, 10)), span = (a, z) => a && z && a !== z ? `${md(a)}~${md(z)}` : md(a || z);
@@ -236,6 +245,7 @@ async function aiSend(text, kind) {
   text = String(text || '').trim();
   if (AI.busy || (!text && !kind)) return !text;
   if (roGuard()) return false;
+  if (!kind && /^(?:내|우리|오늘(?:의)?)?맞춤소식(?:보여줘|알려줘)?[?.!]*$/.test(text.replace(/\s+/g, ''))) kind = 'digest';
   if (AI.step) { AI.step = null; AI.msgs = AI.msgs.filter(m => !m.ask); }   // 묻는 중에 다른 말을 하면 그 말에 먼저 답함(첫인사는 다음에 열 때 다시)
   const mine = text ? aiAdd({ role: 'me', body: text.slice(0, 300) }) : null, t0 = Date.now(); if (mine) aiSeen();
   const k = kind || aiIntent(text);
@@ -559,8 +569,8 @@ async function aiAsk(kind, opt = {}) {
     const rows = aiGovRows(g.items), asOf = fmtDate(dkey(new Date(g.as_of))), src = `출처: 행정안전부 공공서비스(혜택) 정보 · ${asOf}에 받아옴`;
     const where = g.sgg || g.sido, ask = where ? '' : ' 사는 곳을 알려주시면 우리 동네 혜택도 찾아드려요.';
     if (!rows.length) return { kind: 'stat', body: '지금 보여드릴 혜택이 없어요', data: { title: '🎁 받을 수 있는 혜택', note: `조건에 맞는 혜택을 찾지 못했어요.${ask} ${src}`, ...(where ? {} : { go: 'region', goText: '사는 곳 알려주기' }) } };
-    return { kind: 'stat', body: `확인해 볼 혜택 ${rows.length}건`, data: { title: `🎁 ${b.name}네가 확인해 볼 혜택`, rows,
-      note: `받을 수 있는지는 각 안내에서 꼭 확인해 주세요.${ask}`, src, ...(where ? {} : { go: 'region', goText: '사는 곳 알려주기' }) } };
+    return { kind: 'stat', body: `확인해 볼 혜택 ${rows.length}건`, data: { title: `🎁 ${b.name}네가 받을 수 있을지 확인해 볼 혜택`, rows,
+      note: `도움이 큰 것부터 골랐어요. 누르면 신청 방법까지 자세히 볼 수 있어요. 조건은 신청할 때 한 번 더 확인해 주세요.${ask}`, src, ...(where ? {} : { go: 'region', goText: '사는 곳 알려주기' }) } };
   }
   if (kind === 'due') {
     const left = aiDueLeft(), d = aiDays();

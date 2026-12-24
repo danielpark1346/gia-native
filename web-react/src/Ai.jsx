@@ -20,8 +20,19 @@ function GovRows({ rows: all0, few = 3 }) {
   let last = null;
   return <div className="ai-gov">{rows.map((r, i) => { const hd = r.h != null ? r.h : GRP[r.g] || '', head = hd && hd !== last; last = hd; return (
     <div key={i}>{head ? <small className="ai-gh">{hd}</small> : null}
-      {r.tel ? <div className="ai-gr"><a className="ai-gt" href={r.u} target="_blank" rel="noopener"><span><b>{r.t}</b><small>{r.s}</small></span></a><a className="ai-tel" href={'tel:' + r.tel} aria-label={r.t + ' 전화하기'}>전화</a></div>
+      {r.d && r.d.length ? <Ben r={r} open={i === 0} /> : r.tel ? <div className="ai-gr"><a className="ai-gt" href={r.u} target="_blank" rel="noopener"><span><b>{r.t}</b><small>{r.s}</small></span></a><a className="ai-tel" href={'tel:' + r.tel} aria-label={r.t + ' 전화하기'}>전화</a></div>
         : r.u ? <a className="ai-gr" href={r.u} target="_blank" rel="noopener"><span><b>{r.t}</b><small>{r.s}</small></span><i>›</i></a> : <div className="ai-gr"><span><b>{r.t}</b><small>{r.s}</small></span></div>}</div>); })}{rest > 0 || (all && n > few) ? <button type="button" className="ai-more" onClick={() => setAll(!all)}>{all ? '접기' : `더 보기 (${rest}개)`}</button> : null}</div>;
+}
+
+/* ----- 혜택 하나: 접으면 '무엇을 받는지', 펼치면 조건·기한·신청 방법 ----- */
+function BenBody({ r }) {
+  return <><dl className="ai-bd">{r.d.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+    {r.u ? <a className="ai-btn on" href={r.u} target="_blank" rel="noopener">신청 안내 보기</a> : null}</>;
+}
+function Ben({ r, open }) {
+  const [on, setOn] = useState(!!open);
+  return <div className={'ai-ben' + (on ? ' on' : '')}><button type="button" className="ai-gr" aria-expanded={on} onClick={() => setOn(!on)}><span><b>{r.t}</b>{r.b && !on ? <em>{r.b}</em> : null}{!on && r.s ? <small>{r.s}</small> : null}</span><i>{on ? '⌃' : '⌄'}</i></button>
+    {on ? <div className="ai-bb"><BenBody r={r} /></div> : null}</div>;
 }
 
 /* ----- 사는 곳(시·도 → 시·군·구)과 태어난 해 고르기 ----- */
@@ -80,9 +91,11 @@ function AiCard({ it }) {
             <button type="button" className="ai-btn on" data-vx={v.key} onClick={() => act.vaxDone(it.id, v.key)}>받았어요</button>
             <button type="button" className="ai-btn" data-vxadd={v.key} onClick={() => act.vaxAdd(v.key)}>캘린더에 넣기</button></span>}</div>)}
         <p className="ai-note">표준 일정으로 계산했어요. 실제 날짜는 병원과 상의해 주세요.</p></div> : null}
-      {it.tips ? <div className="ai-card" id="aiTip"><b className="ai-ct">🎁 오늘의 혜택</b><GovRows rows={it.tips} />
-        <div className="ai-btns"><button type="button" className="ai-btn" data-ask="gov" onClick={() => act.chip({ k: 'gov', t: '🎁 받을 수 있는 혜택' })}>다른 혜택 보기</button></div>
-        <p className="ai-note">대상인지는 각 안내에서 꼭 확인해 주세요.</p></div> : null}
+      {it.tips ? <div className="ai-card" id="aiTip"><small className="ai-gh0">🎁 오늘은 이 혜택을 챙겨 왔어요</small><b className="ai-ct ai-tt">{it.tips[0].t}</b>
+        {it.tips[0].b ? <p className="ai-big">{it.tips[0].b}</p> : null}
+        <dl className="ai-bd">{it.tips[0].d.filter(x => !(x[0] === '받는 것' && it.tips[0].b)).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+        <div className="ai-btns">{it.tips[0].u ? <a className="ai-btn on" href={it.tips[0].u} target="_blank" rel="noopener">신청 안내 보기</a> : null}<button type="button" className="ai-btn" data-ask="gov" onClick={() => act.chip({ k: 'gov', t: '🎁 받을 수 있는 혜택' })}>다른 혜택 보기</button></div>
+        <p className="ai-note">조건은 신청할 때 한 번 더 확인해 주세요.</p></div> : null}
       {it.gov ? <div className="ai-card"><b className="ai-ct">🎁 새로 올라온 혜택</b><GovRows rows={it.gov} /><p className="ai-note">대상인지는 각 안내에서 확인해 주세요.</p></div> : null}
       {it.home ? <div className="ai-card" id="aiHome"><b className="ai-ct">🏢 새로 올라온 청약 공고</b><GovRows rows={it.home} /><p className="ai-note">자격과 일정은 공고문에서 꼭 확인해 주세요.</p></div> : null}
       {it.due ? <button type="button" className="ai-chip due" data-ai="due" onClick={() => act.ask('due')}>📌 {it.due}</button> : null}
