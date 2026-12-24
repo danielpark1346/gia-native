@@ -514,7 +514,7 @@ enum GiaText {
     static func dur(_ sec: TimeInterval) -> String {
         let m = max(1, Int((sec / 60).rounded()))
         if m < 60 { return "\(m)분" }
-        if m < 48 * 60 { return "\(m / 60)시간" + (m % 60 > 0 ? " \(m % 60)분" : "") }
+        if m < 48 * 60 { return "\(m / 60)시간" + (m % 60 > 0 && m < 600 ? " \(m % 60)분" : "") }
         return "\(m / (24 * 60))일"
     }
     static func ago(_ sec: TimeInterval) -> String { sec < 60 ? "방금" : dur(sec) + " 전" }

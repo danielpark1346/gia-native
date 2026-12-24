@@ -114,7 +114,7 @@ public class GiaWidgetPlugin extends Plugin {
         GiaWidget.render(c);
         new Thread(() -> {
             try {
-                GiaWidget.fetch(c, null);
+                if (!GiaWidget.fetch(c, null)) GiaWidget.refresh(c);   // 앱이 막 뒤로 가서 인터넷이 막혔으면 '작업'으로 다시
                 GiaWidget.render(c);
             } catch (Throwable ignored) {
             }

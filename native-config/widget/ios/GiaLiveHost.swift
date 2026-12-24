@@ -44,6 +44,11 @@ enum GiaLiveHost {
         if Card.activities.isEmpty { Task { _ = await call("live_token", ["p_kind": "none"]) } }   // 앱이 꺼진 사이에 손으로 치웠으면 서버도 알게
     }
 
+    /// 서버가 조용히 깨움(다른 폰이나 앱에서 기록이 바뀜): 홈 화면 위젯을 새로 그림
+    static func woke() {
+        WidgetCenter.shared.reloadTimelines(ofKind: "GiaLogWidget")
+    }
+
     /// 떠 있는 카드 하나: 그 카드를 바꾸는 열쇠를 서버에 알리고, 치우면 그것도 알림
     private static func follow(_ card: Card) {
         guard followed.insert(card.id).inserted else { return }

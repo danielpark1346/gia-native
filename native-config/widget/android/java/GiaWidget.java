@@ -13,6 +13,7 @@ import android.net.Network;
 import android.net.Uri;
 import android.os.Build;
 import android.os.SystemClock;
+import android.text.format.DateUtils;
 import android.util.SizeF;
 import android.view.View;
 import android.widget.RemoteViews;
@@ -51,12 +52,12 @@ final class GiaWidget {
 
     private static final String PREFS = "gia_widget";
     private static final long MIN = 60_000L;
-    private static final long STALE_MS = 10 * MIN;    // 이보다 오래된 상태면 다시 받음
+    private static final long STALE_MS = 5 * MIN;     // 이보다 오래된 상태면 다시 받음 (바뀌면 서버가 바로 알려 주므로 이건 신호를 놓쳤을 때를 위한 것)
     private static final long UNDO_MS = 75_000L;      // 되돌리기 단추를 보여주는 시간(서버는 10초~1분 뒤에 확정)
     private static final long QUEUE_MS = 60_000L;     // 누른 뒤 이 시간 안에 못 보내면 버림
     private static final float BIG_DP = 136f;         // 위젯 높이가 이만큼 되면 앱 모양으로 그림
     private static final long PICK_MS = 15_000L;      // '왼쪽·오른쪽·분유' 고르는 줄을 보여주는 시간
-    private static final int JOB_FETCH = 7101, JOB_PICK = 7102, JOB_SEND = 7110;
+    private static final int JOB_FETCH = 7101, JOB_PICK = 7102, JOB_PUSH = 7103, JOB_SEND = 7110;
     private static final Object LOCK = new Object(), SEND = new Object();
 
     private GiaWidget() {}
@@ -231,17 +232,18 @@ final class GiaWidget {
     }
 
     /** 새로 받기 (다른 스레드에서 부름) */
-    static void fetch(Context c, Network net) {
+    static boolean fetch(Context c, Network net) {
         SharedPreferences p = prefs(c);
-        if (p.getString("token", "").isEmpty()) return;
+        if (p.getString("token", "").isEmpty()) return true;
         long had = p.getLong("state_at", 0);
         JSONObject r = rpc(c, net, "widget_state", null);
         synchronized (LOCK) {   // 받는 사이에 눌렀거나 누름의 답을 이미 받았으면 그쪽이 더 새 것 → 덮어쓰지 않음
-            if (r != null && r.optBoolean("ok") && (queue(p).length() > 0 || p.getLong("state_at", 0) != had)) return;
+            if (r != null && r.optBoolean("ok") && (queue(p).length() > 0 || p.getLong("state_at", 0) != had)) return true;
             SharedPreferences.Editor e = p.edit();
             keep(p, e, r);
             e.commit();
         }
+        return r != null;
     }
 
     // ───────── 누름을 줄에 적고 보내기 ─────────
@@ -523,6 +525,11 @@ final class GiaWidget {
         if (js != null && js.getPendingJob(JOB_FETCH) == null) schedule(c, JOB_FETCH, false);
     }
 
+    /** 서버가 '바뀌었어요'라고 알려 줌: 지금 바로 새로 받음 (받던 중이었어도 다시: 그 뒤에 바뀐 것일 수 있음) */
+    static void pushed(Context c) {
+        schedule(c, JOB_PUSH, true);
+    }
+
     private static void schedule(Context c, int id, boolean now) {
         JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
         if (js == null) return;
@@ -540,7 +547,7 @@ final class GiaWidget {
     }
 
     static boolean isFetch(int jobId) {
-        return jobId == JOB_FETCH || jobId == JOB_PICK;
+        return jobId == JOB_FETCH || jobId == JOB_PICK || jobId == JOB_PUSH;
     }
 
     /** 1분마다: 글만 다시 그림. 상태가 오래됐으면 true(새로 받아야 함) */
@@ -667,7 +674,7 @@ final class GiaWidget {
             String bottle = "pumped".equals(timer.optString("botKind")) ? "유축" : "분유";
             v.setTextViewText(R.id.gw_t_label, "L".equals(side) ? "🤱 왼쪽 수유 중" : "R".equals(side) ? "🤱 오른쪽 수유 중" : "B".equals(side) ? "🍼 " + bottle + " 수유 중" : "⏸ 잠깐 멈춤");
             v.setTextColor(R.id.gw_t_label, side.isEmpty() ? subColor : accent);
-            v.setChronometer(R.id.gw_t_clock, SystemClock.elapsedRealtime() - total, null, !side.isEmpty());
+            clockView(v, R.id.gw_t_clock, total, !side.isEmpty());
             side(v, R.id.gw_t_l, "왼쪽", l * 1000 + ("L".equals(side) ? run : 0), "L".equals(side), accent, c);
             side(v, R.id.gw_t_r, "오른쪽", r * 1000 + ("R".equals(side) ? run : 0), "R".equals(side), accent, c);
             side(v, R.id.gw_t_b, bottle, b * 1000 + ("B".equals(side) ? run : 0), "B".equals(side), accent, c);
@@ -822,8 +829,15 @@ final class GiaWidget {
     private static void sideTile(RemoteViews v, int box, int label, int clock, String name, long ms, boolean on, boolean plain, boolean canFeed, boolean boy, int accent, int subColor) {
         v.setTextViewText(label, on ? name + " · 먹이는 중" : plain || !canFeed ? name : name + " · 눌러서 시작");
         v.setTextColor(label, on ? accent : subColor);
-        v.setChronometer(clock, SystemClock.elapsedRealtime() - ms, null, on);
+        clockView(v, clock, ms, on);
         v.setInt(box, "setBackgroundResource", on ? (boy ? R.drawable.gia_widget_tile_on_boy : R.drawable.gia_widget_tile_on) : R.drawable.gia_widget_tile);
+    }
+
+    /** 시계. 도는 중이면 저절로 올라가고, 아니면 그 숫자 그대로.
+     *  안드로이드 시계 부품은 멈춰 있어도 위젯이 화면에 늦게 붙은 만큼 숫자가 커져 보여서(00:00 이 00:05 로) 멈췄을 때는 글로 적어 둠 */
+    private static void clockView(RemoteViews v, int id, long ms, boolean on) {
+        v.setChronometer(id, SystemClock.elapsedRealtime() - ms, null, on);
+        if (!on) v.setTextViewText(id, DateUtils.formatElapsedTime(ms / 1000));
     }
 
     /** 타이머 줄의 쪽 단추: 이름 + 그쪽으로 먹인 시간. 지금 도는 쪽은 강조색 */
@@ -838,11 +852,11 @@ final class GiaWidget {
         v.setViewVisibility(id, text.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
-    /** 걸린 시간: 46분 · 2시간 14분 · 3일 */
+    /** 걸린 시간: 46분 · 2시간 14분 · 28시간(10시간부터는 분을 뺌) · 3일 */
     static String dur(long ms) {
         long m = Math.max(1, Math.round(ms / (double) MIN));
         if (m < 60) return m + "분";
-        if (m < 48 * 60) return (m / 60) + "시간" + (m % 60 > 0 ? " " + (m % 60) + "분" : "");
+        if (m < 48 * 60) return (m / 60) + "시간" + (m % 60 > 0 && m < 600 ? " " + (m % 60) + "분" : "");
         return (m / (24 * 60)) + "일";
     }
 
