@@ -171,7 +171,7 @@ enum GiaCache {
     static func matchConfig(_ cfg: [String: Any]?) {
         let sig = ((cfg?["token"] as? String) ?? "") + "|" + ((cfg?["baby"] as? String) ?? "")
         if d.string(forKey: "sig") != sig {
-            for k in ["state", "stateAt", "msg", "msgAt", "undoAt", "dead", "pickAt"] { d.removeObject(forKey: k) }
+            for k in ["state", "back", "stateAt", "msg", "msgAt", "undoAt", "dead", "pickAt"] { d.removeObject(forKey: k) }
             d.set(sig, forKey: "sig")
         }
     }
@@ -205,6 +205,70 @@ enum GiaCache {
         keep(await call("widget_state"))
     }
 
+    // ───── 누르자마자 먼저 바꿔 그림: 서버 답을 기다리지 않음. 답이 오면 그 값으로 덮어쓰고, 안 되면 원래대로 돌림 ─────
+
+    /// kind = L · R · B · stop · cancel · sleep_start · sleep_end · diaper · bottle
+    static func early(_ kind: String) {
+        guard let old = d.data(forKey: "state"), var j = json() else { return }
+        let nowDate = Date()
+        let now: Double = (nowDate.timeIntervalSince1970 * 1000).rounded()
+        let st = GiaState(json: j)
+        // 다음 수유까지의 간격은 그대로 두고 수유 시각만 옮김
+        func setFeed(_ at: Double) {
+            var f: [String: Any] = ["at": at]
+            if let a = st.feedAt, let n = st.feedNext { f["next"] = at + (n.timeIntervalSince(a) * 1000).rounded() }
+            j["feed"] = f
+        }
+        switch kind {
+        case "L", "R", "B":
+            var t: [String: Any] = [:]
+            if let raw = j["timer"] as? [String: Any] { t = raw }
+            let same = st.timerOn && st.timerSide == kind
+            if !st.timerOn { t["start"] = now }
+            for side in ["L", "R", "B"] {
+                let sec: Double = st.timerOn ? st.timerSec(side, at: nowDate) : 0
+                t[side] = sec.rounded()
+            }
+            if same {
+                t["side"] = NSNull()
+                t["sideAt"] = NSNull()
+            } else {
+                t["side"] = kind
+                t["sideAt"] = now
+            }
+            j["timer"] = t
+        case "stop":
+            guard st.timerOn else { return }
+            if let at = st.timerStart { setFeed((at.timeIntervalSince1970 * 1000).rounded()) }
+            j["timer"] = NSNull()
+        case "cancel":
+            j["timer"] = NSNull()
+        case "bottle":
+            setFeed(now)
+        case "sleep_start", "sleep_end":
+            let sl: [String: Any] = ["on": kind == "sleep_start", "at": now]
+            j["sleep"] = sl
+        case "diaper":
+            let di: [String: Any] = ["at": now]
+            j["diaper"] = di
+        default:
+            return
+        }
+        guard let data = try? JSONSerialization.data(withJSONObject: j) else { return }
+        d.set(old, forKey: "back")
+        d.set(data, forKey: "state")
+        d.set(nowDate.timeIntervalSince1970, forKey: "stateAt")
+        d.removeObject(forKey: "msg")
+        d.removeObject(forKey: "undoAt")
+        WidgetCenter.shared.reloadTimelines(ofKind: "GiaLogWidget")
+    }
+
+    /// 저장이 안 됐음: 누르기 전 모습으로
+    static func rollback() {
+        if !d.bool(forKey: "dead"), let old = d.data(forKey: "back") { d.set(old, forKey: "state") }
+        d.removeObject(forKey: "back")
+    }
+
     /// 젖병 양: 이 기기에서 맞춘 값 → 없으면 지난번에 먹인 양(10ml 단위) → 그것도 없으면 60
     static func bottleMl() -> Int {
         var ml = d.integer(forKey: "botMl")
@@ -226,11 +290,12 @@ enum GiaCache {
         let ml = bottleMl()
         d.set(ml, forKey: "botMl")
         d.removeObject(forKey: "pickAt")
+        early("bottle")
         let body: [String: Any] = ["p_tap": UUID().uuidString.lowercased(), "p_ml": ml]
         var r = await call("widget_bottle", body)
         if r == nil { r = await call("widget_bottle", body) }   // 같은 번호로 한 번 더: 두 번 기록되지 않음
         d.removeObject(forKey: "undoAt")
-        guard let res = r else { say("연결이 안 돼요. 다시 눌러 주세요"); return }
+        guard let res = r else { rollback(); say("연결이 안 돼요. 다시 눌러 주세요"); return }
         if keep(res) {
             if res["did"] as? Bool == true {
                 say(GiaState(json: res).bottleName + " \(ml)ml 기록했어요")
@@ -239,6 +304,7 @@ enum GiaCache {
                 say("이미 기록돼 있어요")
             }
         } else {
+            rollback()
             let why = res["why"] as? String ?? ""
             say(why == "role" ? "기록 권한이 없어요" : why == "rate" ? "잠시 뒤에 다시 눌러 주세요" : "Gia 앱을 한 번 열어 주세요")
         }
@@ -248,12 +314,14 @@ enum GiaCache {
     static func feed(_ act: String) async {
         d.removeObject(forKey: "pickAt")
         if act == "pick_x" { return }
+        early(act)
         let body: [String: Any] = ["p_tap": UUID().uuidString.lowercased(), "p_act": act]
         var r = await call("widget_feed", body)
         if r == nil { r = await call("widget_feed", body) }   // 같은 번호로 한 번 더: 두 번 눌리지 않음
         d.removeObject(forKey: "undoAt")
-        guard let res = r else { say("연결이 안 돼요. 다시 눌러 주세요"); return }
+        guard let res = r else { rollback(); say("연결이 안 돼요. 다시 눌러 주세요"); return }
         guard keep(res) else {
+            rollback()
             say((res["why"] as? String) == "role" ? "기록 권한이 없어요" : "Gia 앱을 한 번 열어 주세요")
             return
         }
@@ -280,11 +348,12 @@ enum GiaCache {
         }
         var k = kind
         if kind == "sleep" { k = GiaState(json: j).sleepOn ? "sleep_end" : "sleep_start" }
+        early(k)
         let body: [String: Any] = ["p_tap": UUID().uuidString.lowercased(), "p_kind": k]
         var r = await call("widget_tap", body)
         if r == nil { r = await call("widget_tap", body) }   // 같은 번호로 한 번 더: 두 번 기록되지 않음
         d.removeObject(forKey: "undoAt")
-        guard let res = r else { say("연결이 안 돼요. 다시 눌러 주세요"); return }
+        guard let res = r else { rollback(); say("연결이 안 돼요. 다시 눌러 주세요"); return }
         if keep(res) {
             if res["did"] as? Bool == true {
                 let what = k == "feed" ? "수유" : k == "diaper" ? "기저귀" : k == "sleep_start" ? "잠든 시각" : "깬 시각"
@@ -294,6 +363,7 @@ enum GiaCache {
                 say("이미 기록돼 있어요")
             }
         } else {
+            rollback()
             let why = res["why"] as? String ?? ""
             say(why == "role" ? "기록 권한이 없어요" : why == "rate" ? "잠시 뒤에 다시 눌러 주세요" : "Gia 앱을 한 번 열어 주세요")
         }
@@ -407,7 +477,8 @@ struct GiaProvider: TimelineProvider {
             let now = Date()
             var dates: [Date] = [now]
             let minute = (now.timeIntervalSince1970 / 60).rounded(.down) * 60
-            for i in 1...30 {   // 앞으로 30분, 1분마다 한 장씩 ('몇 분 전' 글이 바뀜)
+            // 15분 뒤에 새로 받으므로 그때까지만 1분마다, 늦어질 때를 위해 뒤는 드문드문. 장수가 적을수록 누른 뒤 빨리 바뀜
+            for i in Array(1...15) + [20, 25, 30, 45, 60] {
                 dates.append(Date(timeIntervalSince1970: minute + Double(i) * 60))
             }
             if let end = GiaCache.undoEnds, end > now { dates.append(end) }   // 되돌리기 단추가 사라지는 때
@@ -478,6 +549,19 @@ enum GiaText {
         return "\(m / (24 * 60))일"
     }
     static func ago(_ sec: TimeInterval) -> String { sec < 60 ? "방금" : dur(sec) + " 전" }
+}
+
+/// 켜짐·꺼짐 두 모습을 미리 그려 둠 → 누르는 순간 휴대폰이 서버를 기다리지 않고 바로 바꿔 보여줌
+struct GiaFlipStyle: ToggleStyle {
+    let on: AnyView
+    let off: AnyView
+
+    func makeBody(configuration: Configuration) -> some View {
+        ZStack {
+            if configuration.isOn { on } else { off }
+        }
+        .contentShape(Rectangle())
+    }
 }
 
 struct GiaWidgetView: View {
@@ -762,27 +846,28 @@ struct GiaWidgetView: View {
     }
 
     // 수유 타이머의 한 칸: 이름(+안내) · 그쪽으로 먹인 시간. 지금 도는 쪽은 시계가 저절로 올라가고 테두리가 강조색
-    @ViewBuilder
-    private func sideTile(_ name: String, _ side: String, big: Bool) -> some View {
-        let on = e.state.timerOn && e.state.timerSide == side
+    // on = 보여줄 모습, 실제로 도는 중일 때만 시계가 올라감(누르는 순간에는 멈춘 숫자로 먼저 보이고 곧 올라감)
+    private func sideBox(_ name: String, _ side: String, big: Bool, on: Bool) -> some View {
+        let live = e.state.timerOn && e.state.timerSide == side
         let sec = e.state.timerOn ? e.state.timerSec(side, at: e.date) : 0
         let label = on ? name + " · 먹이는 중" : (e.state.timerOn || !canTimer || !big) ? name : name + " · 눌러서 시작"
-        let box = VStack(alignment: .leading, spacing: 1) {
+        let font = Font.system(size: big ? 19 : 15, weight: .bold)
+        return VStack(alignment: .leading, spacing: 1) {
             Text(label)
                 .font(.system(size: 11))
                 .foregroundStyle(on ? pal.accent : pal.sub)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-            if on, let at = e.state.timerSideAt {
+            if on, live, let at = e.state.timerSideAt {
                 Text(at.addingTimeInterval(-(sec - max(0, e.date.timeIntervalSince(at)))), style: .timer)
-                    .font(.system(size: big ? 19 : 15, weight: .bold))
+                    .font(font)
                     .monospacedDigit()
                     .foregroundStyle(pal.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
             } else {
                 Text(String(format: "%02d:%02d", Int(sec) / 60, Int(sec) % 60))
-                    .font(.system(size: big ? 19 : 15, weight: .bold))
+                    .font(font)
                     .monospacedDigit()
                     .foregroundStyle(pal.ink)
                     .lineLimit(1)
@@ -792,17 +877,22 @@ struct GiaWidgetView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(pal.tile))
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(on ? pal.accent : Color.clear, lineWidth: 2))
+    }
+
+    @ViewBuilder
+    private func sideTile(_ name: String, _ side: String, big: Bool) -> some View {
+        let on = e.state.timerOn && e.state.timerSide == side
         if canTimer {
-            Button(intent: GiaTapIntent(kind: side)) { box }.buttonStyle(.plain)
+            Toggle(isOn: on, intent: GiaTapIntent(kind: side)) { Text(name) }
+                .toggleStyle(GiaFlipStyle(on: AnyView(sideBox(name, side, big: big, on: true)), off: AnyView(sideBox(name, side, big: big, on: false))))
         } else {
-            box
+            sideBox(name, side, big: big, on: on)
         }
     }
 
     // 아랫줄 수면·기저귀 칸
-    @ViewBuilder
-    private func infoTile(_ label: String, _ value: String, kind: String, can: Bool) -> some View {
-        let box = VStack(alignment: .leading, spacing: 1) {
+    private func infoBox(_ label: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
             Text(label)
                 .font(.system(size: 11))
                 .foregroundStyle(pal.sub)
@@ -817,10 +907,26 @@ struct GiaWidgetView: View {
         .padding(.horizontal, 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(pal.tile))
+    }
+
+    @ViewBuilder
+    private func infoTile(_ label: String, _ value: String, kind: String, can: Bool) -> some View {
         if can {
-            Button(intent: GiaTapIntent(kind: kind)) { box }.buttonStyle(.plain)
+            Button(intent: GiaTapIntent(kind: kind)) { infoBox(label, value) }.buttonStyle(.plain)
         } else {
-            box
+            infoBox(label, value)
+        }
+    }
+
+    // 수면 칸: 누르는 순간 '자는 중' / '방금 깼어요'로 바뀜
+    @ViewBuilder
+    private func sleepTile(can: Bool) -> some View {
+        let on = e.state.sleepOn
+        if can {
+            Toggle(isOn: on, intent: GiaTapIntent(kind: "sleep")) { Text("수면") }
+                .toggleStyle(GiaFlipStyle(on: AnyView(infoBox("😴 깨우기", on ? sleepValue : "자는 중")), off: AnyView(infoBox("😴 재우기", on ? "방금 깼어요" : sleepValue))))
+        } else {
+            infoBox("😴 수면", sleepValue)
         }
     }
 
@@ -876,7 +982,7 @@ struct GiaWidgetView: View {
                 let w = max(0, g.size.width - 12)
                 HStack(spacing: 6) {
                     bottleTile.frame(width: w * 0.38)
-                    infoTile(canSleep ? (e.state.sleepOn ? "😴 깨우기" : "😴 재우기") : "😴 수면", sleepValue, kind: "sleep", can: canSleep)
+                    sleepTile(can: canSleep)
                         .frame(width: w * 0.31)
                     infoTile("🧷 기저귀", diaperValue, kind: "diaper", can: canDiaper)
                         .frame(width: w * 0.31)
