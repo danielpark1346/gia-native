@@ -1,5 +1,5 @@
 import { Foot } from './Forms.jsx';
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useActions } from './actions.js';
 import { Avatar } from './Feed.jsx';
 import { PersonRow } from './Sheets.jsx';
@@ -121,30 +121,34 @@ export function PollVoters({ m }) {
   );
 }
 
-/* ----- 우리 가족 스티커 묶음 만들기·고치기 ----- */
+/* ----- 이모티콘 묶음을 쓸 수 있는 사람: 누르면 바로 바뀜 (만든 사람에게만 보임) ----- */
+const SHARE = [['all', '친구까지', '친구는 이 스페이스에 들어와 있는 동안만 쓸 수 있어요.'], ['family', '가족·친척까지', '친구로 들어온 사람에게는 이 묶음이 안 보여요.'], ['parents', '엄마·아빠만', '엄마와 아빠만 쓸 수 있어요.'], ['me', '나만', '나에게만 이 묶음이 보여요.']];
+function PackShare() {
+  const act = useActions(), [v, setV] = useState(null), [bad, setBad] = useState(false), [busy, setBusy] = useState(false);
+  useEffect(() => { let on = true; act.share().then(r => { if (on) r ? setV(r) : setBad(true); }); return () => { on = false; }; }, []);
+  const go = async k => { if (busy || k === v) return; const was = v; setV(k); setBusy(true); const r = await act.share(k); setBusy(false); if (!r) setV(was); };
+  if (bad) return null; const cur = SHARE.find(x => x[0] === v);
+  return <div className="spshare" id="spShare" role="radiogroup" aria-label="쓸 수 있는 사람"><b>쓸 수 있는 사람</b>
+    <div>{SHARE.map(([k, t]) => <button key={k} type="button" role="radio" aria-checked={v === k} data-share={k} className={v === k ? 'on' : ''} disabled={!v} onClick={() => go(k)}>{t}</button>)}</div>
+    <small className="muted">{cur ? cur[2] : ' '} 이미 올린 이모티콘은 그대로 보여요.</small></div>;
+}
+/* ----- 내가 만든 이모티콘 묶음: 빼기 · 쓸 수 있는 사람 · 묶음 없애기 (새로 넣기와 이름 바꾸기는 없음) ----- */
 export function StickerPack({ m }) {
   const act = useActions();
-  const [name, setName] = useState(m.name || ''), [items, setItems] = useState(m.items || []), [busy, setBusy] = useState(''), [err, setErr] = useState('');
-  const pick = async e => {
-    const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return;
-    const room = m.max - items.length; setErr(fs.length > room ? `한 묶음에 ${m.max}개까지 넣을 수 있어요. 뒤의 ${fs.length - room}개는 빠졌어요.` : '');
-    setBusy('사진 준비하는 중…'); const add = await act.prep(fs.slice(0, Math.max(0, room))); setBusy('');
-    if (add.bad) setErr(`열 수 없는 파일 ${add.bad}개는 빼고 넣었어요.`);
-    setItems(x => [...x, ...add.list]);
-  };
-  const save = async () => {
-    if (!items.length) return setErr('스티커로 쓸 그림을 골라주세요');
-    setErr(''); setBusy('올리는 중…'); const e = await act.save(name.trim() || '우리 스티커', items, t => setBusy(t)); setBusy(''); if (e) setErr(e);
+  const [out, setOut] = useState([]), [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  const flip = id => { setErr(''); setOut(a => a.includes(id) ? a.filter(x => x !== id) : [...a, id]); };
+  const cut = async () => {
+    if (out.length >= m.items.length) return setErr('하나는 남겨 두어야 해요. 다 지우려면 아래의 "이 묶음 없애기"를 눌러 주세요.');
+    setErr(''); setBusy(true); const e = await act.cut(m.items.filter(x => !out.includes(x.id)).map(x => x.id), out.length); setBusy(false); if (e) setErr(e);
   };
   return <>
-    <div className="sheet-h"><h3>{m.edit ? '스티커 고치기' : '스티커 추가'}</h3><button data-close="" onClick={() => act.close()}>✕</button></div>
-    <p className="muted" style={{ margin: '0 2px 10px' }}>배경이 투명한 그림(PNG)이 가장 예뻐요.</p>
-    <label>묶음 이름</label><input id="spName" value={name} maxLength={20} placeholder="예: 우리 아기 스티커" onChange={e => setName(e.target.value)} />
+    <div className="sheet-h"><h3>'{m.name}' 묶음</h3><button data-close="" onClick={() => act.close()}>✕</button></div>
+    <PackShare />
+    <div className="spcut"><b>이모티콘 빼기</b><small className="muted">뺄 것을 누르세요. 만든 뒤에는 새로 넣을 수 없어요.</small></div>
     <div className="stkpick" id="spList">
-      {items.map(x => <div key={x.id}><img src={x.src} alt="" /><button type="button" aria-label="빼기" onClick={() => setItems(a => a.filter(y => y.id !== x.id))}>✕</button></div>)}
-      {items.length < m.max ? <label className="stkpick-add">＋<input id="spFiles" type="file" accept="image/*" multiple hidden onChange={pick} /></label> : null}
+      {m.items.map(x => <button key={x.id} type="button" className={out.includes(x.id) ? 'out' : ''} aria-pressed={out.includes(x.id)} aria-label="이모티콘 빼기" onClick={() => flip(x.id)}><img src={x.src} alt="" />{out.includes(x.id) ? <i>✕</i> : null}</button>)}
     </div>
-    {m.edit ? <button className="ghost" id="spHide" style={{ width: '100%', marginTop: 8 }} disabled={!!busy} onClick={() => act.hide()}>이 묶음 없애기</button> : null}
-    <Foot errId="spErr" err={err}><button className="primary" id="spSave" disabled={!!busy || !items.length} onClick={save}>{busy || (items.length ? `스티커 ${items.length}개 저장` : '그림을 골라 주세요')}</button></Foot>
+    {out.length ? null : <button className="ghost" id="spHide" style={{ width: '100%', marginTop: 8 }} disabled={busy} onClick={() => act.hide()}>이 묶음 없애기</button>}
+    {out.length || err ? <Foot errId="spErr" err={err}>{out.length ? <button className="primary" id="spCut" disabled={busy} onClick={cut}>{busy ? '빼는 중…' : `이모티콘 ${out.length}개 빼기`}</button> : null}</Foot> : null}
   </>;
 }

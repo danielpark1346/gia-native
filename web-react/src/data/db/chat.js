@@ -62,6 +62,7 @@ export function createChat(sb) {
       myStickerPacks: () => sb().rpc('my_sticker_packs'), stickerOrder: (a0) => sb().rpc('sticker_order', a0 || {}),   // 묶음 순서(사람마다)
       stickerPackSaveTo: (a0) => sb().rpc('sticker_pack_save_to', a0),   // 여러 집의 친척: 고른 가족 것으로
       stickerPackSave: (a0) => sb().rpc('sticker_pack_save', a0),
+      stickerPackShare: (a0) => sb().rpc('sticker_pack_share', a0),   // 쓸 수 있는 사람 보기·바꾸기(만든 사람만)
       stickerPackHide: (a0) => sb().rpc('sticker_pack_hide', a0),
       // 우리 가족 이모티콘 만들기(AI): 상태 · 그림 자리 · 문구 · 끝내기 · 그리기(sticker-ai 함수)
       stickerAiCandBad: (a0) => sb().rpc('sticker_ai_cand_bad', a0),

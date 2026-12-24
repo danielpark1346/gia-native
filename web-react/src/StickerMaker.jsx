@@ -87,7 +87,7 @@ function Result({ mk, homes }) {
   const box = useRef(null), done = mk.items.filter(x => x.st === 'ok').length, fail = mk.items.filter(x => x.st === 'fail').length, use = mk.items.filter(x => x.view && !x.out).length, left = mk.items.length - done - fail;
   const cur = sel == null ? null : mk.items.find(x => x.i === sel);
   const open = x => { setSel(x.i); setTxt(x.text); setErr(''); setTimeout(() => { try { box.current && box.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (_) {} }, 60); };
-  const save = async () => { if (homes.length && !home) return setErr('어느 가족 묶음으로 할지 골라 주세요.'); setErr(''); setBusy('저장하는 중…'); const e = await act.save(name.trim() || '우리 가족 이모티콘', t => setBusy(t), home || null); setBusy(''); if (e) setErr(e); };
+  const save = async () => { if (homes.length && !home) return setErr('어느 집 이모티콘으로 만들지 골라 주세요.'); setErr(''); setBusy('저장하는 중…'); const e = await act.save(name.trim() || '우리 가족 이모티콘', t => setBusy(t), home || null); setBusy(''); if (e) setErr(e); };
   return <>
     <p className="muted" id="mkProg" style={{ margin: '0 2px 8px' }}>{left ? `그리는 중… ${done}/${mk.items.length}개. 창은 닫아도 이어서 그려요. 앱은 켜 두세요.` : `${done}개를 그렸어요. 눌러서 문구를 고치거나 다시 그릴 수 있어요.`}</p>
     {left ? <div className="mk-bar"><i style={{ width: `${done / mk.items.length * 100}%` }} /></div> : null}
@@ -100,8 +100,8 @@ function Result({ mk, homes }) {
         <button type="button" id="mkRe" disabled={cur.busy} onClick={async () => { setErr(''); const e = await act.redraw(cur.i); if (e) setErr(e); }}>{cur.busy ? '그리는 중…' : `이것만 다시 그리기 (${Math.max(0, mk.regen - mk.nRegen)}번 남음)`}</button>
         <button type="button" id="mkOut" disabled={!cur.view} onClick={() => act.toggle(cur.i)}>{cur.out ? '다시 넣기' : '빼기'}</button></div></div> : null}
     {fail && !left ? <button className="ghost" id="mkRetry" style={{ width: '100%', marginTop: 8 }} onClick={() => act.retry()}>못 그린 {fail}개 다시 그리기</button> : null}
-    <label>묶음 이름</label><input id="mkName" value={name} maxLength={20} onChange={e => setName(e.target.value)} />
-    {homes.length ? <><label>어느 가족 묶음으로 할까요?</label><div className="chips" id="mkHome">{homes.map(h => <button key={h.id} type="button" data-h={h.id} className={home === h.id ? 'on' : ''} onClick={() => { setHome(h.id); setErr(''); }}>{h.name}</button>)}</div></> : null}
+    <label>묶음 이름 <small>저장한 뒤에는 이름과 그림을 바꿀 수 없고, 빼기만 돼요</small></label><input id="mkName" value={name} maxLength={20} onChange={e => setName(e.target.value)} />
+    {homes.length ? <><label>어느 집 이모티콘으로 만들까요?</label><div className="chips" id="mkHome">{homes.map(h => <button key={h.id} type="button" data-h={h.id} className={home === h.id ? 'on' : ''} onClick={() => { setHome(h.id); setErr(''); }}>{h.name}</button>)}</div></> : null}
     {left ? null : <button className="ghost" id="mkDrop" style={{ width: '100%', marginTop: 8 }} disabled={!!busy} onClick={() => act.discard()}>저장하지 않고 그만두기</button>}
     <Foot errId="mkErr" err={err || mk.err}><button className="primary" id="mkSave" disabled={!!busy || !use || !!left} onClick={save}>{busy || (left ? '다 그려지면 저장할 수 있어요' : `이모티콘 ${use}개 저장하고 가족과 쓰기`)}</button></Foot>
   </>;

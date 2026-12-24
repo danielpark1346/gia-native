@@ -106,7 +106,7 @@ function useWarm(packs, cur) {
 const PackGrid = memo(function PackGrid({ p, on, box, act }) {
   return <div className={'stkgrid' + (on ? '' : ' off')} ref={on ? box : null}>
     {p.items.map(x => <button key={x.id} type="button" data-s={x.id} onClick={() => act.pick(x.id)}><img src={x.src} alt={'스티커 ' + (/^\d+$/.test(x.id) ? x.id : p.name)} fetchPriority={on ? 'auto' : 'low'} decoding={on ? 'sync' : 'async'} /></button>)}
-    {p.canEdit ? <button type="button" className="stkedit" id={on ? 'stkEdit' : undefined} onClick={() => act.stkEdit(p.id)}>'{p.name}' 스티커 넣고 빼기</button> : null}
+    {p.canEdit ? <button type="button" className="stkedit" id={on ? 'stkEdit' : undefined} onClick={() => act.stkEdit(p.id)}>'{p.name}' 묶음 관리</button> : null}
   </div>;
 }, (a, b) => a.on === b.on && a.act === b.act && a.p.name === b.p.name && a.p.canEdit === b.p.canEdit && a.p.items.length === b.p.items.length && a.p.items.every((x, i) => x.id === b.p.items[i].id && x.src === b.p.items[i].src));
 export function StickerPanel({ m }) {   // 위: 묶음 고르는 줄 + ＋(추가), 아래: 스티커들
