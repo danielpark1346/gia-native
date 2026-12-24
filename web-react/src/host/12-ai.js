@@ -326,17 +326,39 @@ function aiSpan(text, range) {
   const now = Date.now(), birth = S.fam.baby_birth ? String(S.fam.baby_birth).slice(0, 10) : null, d = aiDays(), t = GiaReact.pastOf(text, now, birth) || GiaReact.whenOf(text, now) || range; if (t && t.from < now) return { from: t.from, to: Math.min(t.to, now), label: t.label };
   return birth && d >= 0 && d <= 100 ? { from: parseKey(birth).getTime(), to: now, label: '태어나서 지금까지' } : { from: now - 30 * 864e5, to: now, label: '최근 한 달' };
 }
-async function aiMakeBook(sp) {
-  const b = aiBaby(), say = t => { AI.doing = t; aiDraw(); }; say('앨범에 넣을 사진을 고르는 중'); let r = null; try { const x = await DB.rpc.aiFind({ p_what: 'album', p_from: new Date(sp.from).toISOString(), p_to: new Date(sp.to).toISOString(), p_baby: b.id }); r = x.error ? null : x.data; } catch (_) {}
-  if (!r) return { body: '사진을 불러오지 못했어요. 잠시 뒤에 다시 말해 주세요.' }; if (!(r.pics || []).length) return { body: `${sp.label}에 찍은 사진이 없어서 앨범을 만들지 못했어요. 다른 기간을 말해 주세요. 예: "이번 달 앨범 만들어줘"`, data: { intro: true, card: 'book' } };
-  const B = await GiaReact.book(), photos = B.pickPhotos(r.pics, 40), cover = [...photos].sort((x, y) => (y.l || 0) - (x.l || 0))[0]; await signUrls(photos.map(p => p.p)); let logs = [], days = [], facts = [], stats = [];
-  if (b.born) try { days = aiDaysOf(sp.from, sp.to, 14); logs = await aiLogs(parseKey(days[0]).getTime(), sp.to); if (logs.length < 10) days = []; else { const near = Date.now() - sp.to < 2 * 864e5, i = near ? await DB.rpc.aiInsight({ p_baby: b.id }) : null; facts = i && i.data ? B.facts(i.data, b.name) : []; const s = sp.to - sp.from <= 62 * 864e5 ? await aiStat(sp.from, sp.to) : null; if (s) stats = [['수유', s.feeds + '번'], ...(s.ml > 0 ? [['젖병으로', (s.ml / 1000).toFixed(1) + 'L']] : []), ['기저귀', s.diapers + '번'], ['사진', r.pics.length + '장']].filter(x => !/^0(?:번|장)$/.test(x[1])); } } catch (e) { console.warn('book logs', e); days = []; }
-  const all = sp.label === '태어나서 지금까지', mon = sp.label === '이번 달' || sp.label === '지난달' ? new Date(sp.from).getMonth() + 1 + '월' : sp.label, title = all ? `${b.name}의 앨범` : `${b.name}의 ${mon} 앨범`, Y = k => { const [y, m, d] = k.split('-'); return `${y}년 ${+m}월 ${+d}일`; };
-  const o = await B.makeBook({ title, sub: photos[0].d === photos[photos.length - 1].d ? Y(photos[0].d) : `${Y(photos[0].d)} ~ ${Y(photos[photos.length - 1].d)}`, foot: '우리 가족의 기록 · Gia', cover, photos, logs, days, facts, stats, dayText: k => { const n = S.fam.baby_birth ? Math.round((parseKey(k) - parseKey(String(S.fam.baby_birth).slice(0, 10))) / 864e5) : -1; return [`${+k.slice(5, 7)}월 ${+k.slice(8)}일`, n === 0 ? '태어난 날' : n === 99 ? '백일' : n > 0 ? GiaReact.ageText(n) : '']; },
-    load: p => aiPicBlob(p.p) }, (i, n) => say(i < n ? `사진을 받는 중 (${i}/${n})` : '책으로 엮는 중'));
-  if (o.bad === photos.length) return { body: '사진을 하나도 받아 오지 못했어요. 인터넷 연결을 확인하고 다시 말해 주세요.' };
-  return { kind: 'stat', body: `${title} (${o.pages}쪽)`, data: { intro: true, card: 'book', title: `📕 ${title}을 만들었어요`, book: { from: sp.from, to: sp.to, label: sp.label, title, pages: o.pages, n: photos.length - o.bad }, note: `${o.pages}쪽, 사진 ${photos.length - o.bad}장이에요.${r.pics.length > photos.length ? ` ${r.pics.length}장 가운데 날마다 고르게 골랐어요.` : ''}${o.bad ? ` ${o.bad}장은 받아 오지 못해서 뺐어요.` : ''} 이 휴대폰 안에서만 만들었어요.` }, keep: { book: o.blob, title, thumb: URL.createObjectURL(o.thumb), imgs: o.imgs.map(b => URL.createObjectURL(b)) } };
+// 앨범에 넣을 장수: 한 주 남짓이면 10장, 한 달까지 15장, 그보다 길면 20장
+const aiBookWant = sp => { const d = (sp.to - sp.from) / 864e5; return d <= 10 ? 10 : d <= 32 ? 15 : 20; };
+// 예쁜 사진 고르기. ① 휴대폰에서 흐림·어두움을 재고 같은 장면을 추림 ② 켠 사람은 작게 줄인 사진을 높은 모델이 보고 고름(얼굴 자리·한마디까지) ③ 안 되면 ①만으로
+async function aiBookPick(B, pics, want, say) {
+  const pool = B.pickPhotos(pics, 60), n = pool.length, got = new Map(); let done = 0; await signThumbs(pool.map(p => p.p), 800).catch(() => {}); const q = [...pool];
+  await Promise.all([0, 1, 2, 3, 4, 5].map(async () => { for (let p; (p = q.shift()); ) { try { got.set(p.p, await B.small(await aiPicSmall(p.p))); } catch (_) {} say(`사진을 살펴보는 중 (${++done}/${n})`); } }));
+  const seen = pool.filter(p => got.has(p.p)).map(p => ({ ...p, g: got.get(p.p).g })); if (!seen.length) return { photos: pool.slice(0, want) };
+  const cand = B.sift(seen, want); if (AI.consent && AI.consent.chat && AI.consent.photos && cand.length > 1) { say('예쁜 사진을 고르는 중');
+    try { const r = await DB.rpc.giaAlbum({ photos: cand.map(p => got.get(p.p).b64), want: Math.min(want, cand.length) }), d = r.error ? null : r.data;
+      if (d && Array.isArray(d.picks) && d.picks.length > 1) { const at = new Map(d.picks.map(x => [x.i, x])), photos = cand.map((p, i) => (at.has(i) ? { ...p, ...at.get(i), i: undefined } : null)).filter(Boolean), cv = cand[d.cover]; return { photos, cover: photos.find(p => cv && p.p === cv.p) || (cv ? { ...cv } : null), line: d.line || '', ai: true }; }
+      return { photos: B.pickLocal(cand, want), why: d && d.off }; } catch (_) {} }
+  return { photos: B.pickLocal(cand, want) };
 }
+// 이미 만든 앨범을 다시 펼칠 때: 그때 고른 사진 그대로(다시 고르지 않음). 그사이 지운 사진은 빠짐
+function aiBookAgain(sp, pics) {
+  if (!Array.isArray(sp.pick)) return null; const by = new Map(pics.map(p => [p.p, p])), one = ([p, x, y, s, cap]) => (by.has(p) ? { ...by.get(p), ...(x >= 0 ? { x, y } : {}), star: !!s, cap } : null), photos = sp.pick.map(one).filter(Boolean);
+  return photos.length ? { photos, cover: photos.find(p => p.p === sp.cv) || by.get(sp.cv) || null, line: sp.line || '', ai: !!sp.ai } : null;
+}
+async function aiMakeBook(sp) {
+  const b = aiBaby(), say = t => { AI.doing = t; aiDraw(); }; if (!AI.consent) { try { const r = await DB.rpc.aiConsent(); if (r.data) AI.consent = r.data; } catch (_) {} }
+  if (AI.consent && AI.consent.chat && !AI.consent.photosAsked && !sp.pages) return { kind: 'stat', body: '예쁜 사진을 AI가 골라 드릴까요?', data: { intro: true, card: 'book', consent: true, cpic: true, span: { from: sp.from, to: sp.to, label: sp.label }, cy: '네, 골라 주세요', cn: '그냥 만들어 주세요', title: '📕 예쁜 사진을 AI가 골라 드릴까요?', note: '사진을 작게 줄여 미국의 AI 회사 Anthropic에 보내면, 잘 나온 사진만 골라 앨범을 만들어요. 이름과 날짜는 보내지 않아요.\n한 번만 여쭤보고, 나모 설정에서 언제든 바꿀 수 있어요.' } };
+  say('앨범에 넣을 사진을 찾는 중'); let r = null; try { const x = await DB.rpc.aiFind({ p_what: 'album', p_from: new Date(sp.from).toISOString(), p_to: new Date(sp.to).toISOString(), p_baby: b.id }); r = x.error ? null : x.data; } catch (_) {}
+  if (!r) return { body: '사진을 불러오지 못했어요. 잠시 뒤에 다시 말해 주세요.' }; if (!(r.pics || []).length) return { body: `${sp.label}에 찍은 사진이 없어서 앨범을 만들지 못했어요. 다른 기간을 말해 주세요. 예: "이번 달 앨범 만들어줘"`, data: { intro: true, card: 'book' } };
+  const B = await GiaReact.book(), k = aiBookAgain(sp, r.pics) || await aiBookPick(B, r.pics, aiBookWant(sp), say), photos = k.photos; await signUrls([...photos, k.cover].filter(Boolean).map(p => p.p)); let logs = [], days = [], facts = [], stats = [];
+  if (b.born) try { days = aiDaysOf(sp.from, sp.to, 10); logs = await aiLogs(parseKey(days[0]).getTime(), sp.to); if (logs.length < 10) days = []; else { const near = Date.now() - sp.to < 2 * 864e5, i = near ? await DB.rpc.aiInsight({ p_baby: b.id }) : null; facts = i && i.data ? B.facts(i.data, b.name) : []; const s = sp.to - sp.from <= 62 * 864e5 ? await aiStat(sp.from, sp.to) : null; if (s) stats = [['수유', s.feeds + '번'], ...(s.ml > 0 ? [['젖병으로', (s.ml / 1000).toFixed(1) + 'L']] : []), ['기저귀', s.diapers + '번'], ['찍은 사진', r.pics.length + '장']].filter(x => !/^0(?:번|장)$/.test(x[1])); } } catch (e) { console.warn('book logs', e); days = []; }
+  const all = sp.label === '태어나서 지금까지', mon = sp.label === '이번 달' || sp.label === '지난달' ? new Date(sp.from).getMonth() + 1 + '월' : sp.label, title = all ? `${b.name}의 앨범` : `${b.name}의 ${mon} 앨범`, Y = k => { const [y, m, d] = k.split('-'); return `${y}년 ${+m}월 ${+d}일`; }, D0 = photos[0].d, D1 = photos[photos.length - 1].d, g = (S.babies.find(x => x.id === b.id) || {}).baby_gender || S.fam.baby_gender;
+  const o = await B.makeBook({ title, sub: D0 === D1 ? Y(D0) : `${Y(D0)} ~ ${D0.slice(0, 4) === D1.slice(0, 4) ? Y(D1).replace(/^\d+년 /, '') : Y(D1)}`, foot: '우리 가족의 기록', line: k.line, gender: g, cover: k.cover, photos, logs, days, facts, stats, dayText: k => { const n = S.fam.baby_birth ? Math.round((parseKey(k) - parseKey(String(S.fam.baby_birth).slice(0, 10))) / 864e5) : -1; return [`${+k.slice(5, 7)}월 ${+k.slice(8)}일`, n === 0 ? '태어난 날' : n === 99 ? '백일' : n > 0 ? GiaReact.ageText(n) : '']; },
+    load: p => aiPicBlob(p.p) }, (i, n) => say(i < n ? `사진을 받는 중 (${i}/${n})` : '책으로 엮는 중'));
+  if (!o.n) return { body: '사진을 하나도 받아 오지 못했어요. 인터넷 연결을 확인하고 다시 말해 주세요.' };
+  const how = r.pics.length > o.n ? (k.ai ? `${r.pics.length}장 가운데 AI가 예쁜 ${o.n}장을 골랐어요.` : `${r.pics.length}장 가운데 ${o.n}장을 골랐어요.`) + (k.why === 'daily' ? ' 오늘은 AI로 고르는 횟수를 다 써서 휴대폰이 골랐어요.' : '') : `사진 ${o.n}장이에요.`;
+  return { kind: 'stat', body: `${title} (${o.pages}쪽)`, data: { intro: true, card: 'book', title: `📕 ${title}을 만들었어요`, book: { from: sp.from, to: sp.to, label: sp.label, title, pages: o.pages, n: o.n, pick: photos.map(p => [p.p, Math.round(p.x ?? -1), Math.round(p.y ?? -1), p.star ? 1 : 0, p.cap || '']), cv: k.cover ? k.cover.p : '', line: k.line || '', ai: k.ai ? 1 : 0 }, note: `${o.pages}쪽이에요. ${how}${o.bad ? ` ${o.bad}장은 받아 오지 못해서 뺐어요.` : ''}` }, keep: { book: o.blob, title, thumb: URL.createObjectURL(o.thumb), imgs: o.imgs.map(b => URL.createObjectURL(b)) } };
+}
+async function aiPicSmall(p) { const u = (S.urls['t800:' + p] || {}).url; if (u) try { const f = await fetch(u); if (f.ok) return await f.blob(); } catch (_) {} return aiPicBlob(p); }   // 살펴볼 때는 작은 사진이면 충분
 // 앨범에 넣을 사진 한 장: 원본을 세 번까지(두 번째부터는 주소를 새로 받아 저장해 둔 것 없이), 그래도 안 되면 작은 사진으로라도
 async function aiPicBlob(p) {
   const get = async (u, o) => { if (!u) throw new Error('no url'); const c = new AbortController(), t = setTimeout(() => c.abort(), 25000); try { const f = await fetch(u, { ...o, signal: c.signal }); if (!f.ok) throw new Error('img ' + f.status); const b = await f.blob(); if (b.size < 200 || /^text\//.test(b.type)) throw new Error('img empty'); return b; } finally { clearTimeout(t); } };
@@ -489,7 +511,7 @@ async function aiBrain(text) {
   let d = null; try { const r = await DB.rpc.giaAi({ text, baby: aiBaby().id, v: 2 }); d = r.error ? null : r.data; } catch (_) {}
   if (!d || d.off) { AI.why = d || { off: 'error' }; if (d && d.off === 'consent') AI.consent = { ...AI.consent, chat: false }; return null; }
   const out = [], say = String(d.text || '').trim().slice(0, 1000), acts = Array.isArray(d.acts) ? d.acts : [];
-  if (say) out.push({ body: say, ...(d.fixed ? {} : { data: { ai: true, ...(AI_HEALTH.test(text + say) || /아기|애기|신생아|수유|분유|모유|젖|먹여|먹이|재우|재워|이유식|트림|딸꾹|목욕|개월|기저귀|울어/.test(text) ? {} : { chat: true }) } }) });
+  if (say) out.push({ body: say, ...(d.fixed ? {} : { data: { ai: true, ...(AI_HEALTH.test(text + say) || /접종|백신|검진|소아과/.test(text + say) || /아기|애기|신생아|수유|분유|모유|젖|먹여|먹이|재우|재워|이유식|트림|딸꾹|목욕|개월|기저귀|울어/.test(text) ? {} : { chat: true }) } }) });
   for (const a of acts) { let r = null; try { r = await aiDo(a, acts.length === 1 ? text : '', text); } catch (e) { console.warn('ai act', e); r = { body: '잠깐 문제가 생겨서 하지 못한 것이 있어요. 다시 말해 주세요.' }; } if (r) out.push(...[].concat(r)); }
   return out.length ? out : null;
 }
@@ -510,6 +532,8 @@ async function aiDo(a, solo, all) {
   }
   if (a.do === 'record') { if (GiaReact.voice.isFeel(all)) return null;   // 마음을 말한 것은 AI가 기록하자고 해도 기록하지 않음
     if (!aiBaby().born) return { body: '아기가 태어나면 기록을 남길 수 있어요.' };
+    { const p = [...AI.msgs].reverse().find(x => x.role === 'ai'), l = (Array.isArray(a.sentences) ? a.sentences : []), r1 = l.length === 1 && voiceParse(String(l[0])), it = r1 && r1.items[0];   // "아니 90이야": 방금 남긴 기록을 되돌리고 고친 값으로 다시 남김
+      if (it && !r1.fails.length && p && p.kind === 'rec' && p.data && !p.data.ask && !p.data.undone && p.data.icon === it.icon && AI.undo[p.id] && /^\s*(?:아니|아냐|아 참|잘못|정정|틀렸)|말고|(?:으로|로)\s*(?:고쳐|바꿔|수정)/.test(all)) await aiUndo(p.id); }
     const out = []; for (const x of (Array.isArray(a.sentences) ? a.sentences : []).map(x => String(x || '').trim()).filter(Boolean).slice(0, 5)) {
       const r = voiceParse(x), kept = GiaReact.voice.numbersKept(all, [x]); if (r.items.length && !r.fails.length && !kept) { r.confirm = true; r.why = r.why || '제가 알아들은 것이 맞는지 봐 주세요.'; }
       out.push(r.fails.length || !r.items.length ? { body: r.fails[0] || '무엇을 기록할지 조금만 더 자세히 말해 주세요.' } : aiRecAsk(r, x) || await aiRecord(x)); }
@@ -569,15 +593,20 @@ async function aiDataSet(on) {   // [선택] 일정·기록 내용을 읽고 답
   try { const { data, error } = await DB.rpc.aiConsentData({ p_on: !!on }); if (error || !data) { toast('저장하지 못했어요'); return null; } AI.consent = data; return data; }
   catch (_) { toast('저장하지 못했어요'); return null; }
 }
+async function aiPhotosSet(on) {   // [선택] 앨범에 넣을 예쁜 사진을 AI가 고르기
+  try { const { data, error } = await DB.rpc.aiConsentPhotos({ p_on: !!on }); if (error || !data) { toast('저장하지 못했어요'); return null; } AI.consent = data; return data; }
+  catch (_) { toast('저장하지 못했어요'); return null; }
+}
 async function aiConsentSet(on) {   // 켜기/끄기 (설정과 방에서 같이 씀)
   try { const { data, error } = await DB.rpc.aiConsent({ p_on: !!on }); if (error || !data) { toast('저장하지 못했어요'); return null; } AI.consent = data; return data; }
   catch (_) { toast('저장하지 못했어요'); return null; }
 }
 async function aiConsentPick(id, yes) {
   const m = AI.msgs.find(x => x.id === id); if (!m || !m.data || !m.data.consent || AI.busy || aiConsentPick.busy) return;
-  aiConsentPick.busy = true; const r = m.data.cdata ? await aiDataSet(yes) : await aiConsentSet(yes); aiConsentPick.busy = false; if (!r) return;
+  aiConsentPick.busy = true; const r = m.data.cpic ? await aiPhotosSet(yes) : m.data.cdata ? await aiDataSet(yes) : await aiConsentSet(yes); aiConsentPick.busy = false; if (!r) return;
   const text = m.data.text, patch = { consent: false, picked: yes ? 'y' : 'n' };
   m.data = { ...m.data, ...patch }; if (typeof id === 'number') DB.rpc.aiMark({ p_id: id, p_patch: patch }).then(() => {}, () => {});
+  if (m.data.cpic) { AI.busy = true; aiDraw(true); let x; try { x = await aiMakeBook(m.data.span); } catch (e) { console.warn('book', e); x = { body: '앨범을 만들다가 멈췄어요. 다시 한 번 말해 주세요.' }; } return aiPut(x); }
   if (!yes) return aiDraw();
   AI.busy = true; aiDraw(true);
   let reply; try { reply = (m.data.cdata ? await aiBrain(GiaReact.fixTypo(text)) : null) || await aiAnswer(text); } catch (_) { reply = { body: '답을 받아오지 못했어요. 잠시 뒤에 다시 물어봐 주세요.' }; }
@@ -767,6 +796,6 @@ async function aiPrefsSave(patch) {
 async function aiSettings(edit) {
   if (!AI.consent) { try { const r = await DB.rpc.aiConsent(); if (r.data) AI.consent = r.data; } catch (_) {} }
   const b = aiBaby();
-  openReactSheet('aiSet', { key: 'as' + Date.now(), edit: !!edit, topics: AI_TOPICS, chat: !!(AI.consent && AI.consent.chat), data: !!(AI.consent && AI.consent.data), prefs: AI.prefs || { talk: true, brief: true, brief_min: 480, due: true, quiet: true }, av: GiaReact.NAMO, boy: b.boy, name: b.name }, { consent: on => aiConsentSet(on), cdata: on => aiDataSet(on), save: p => aiPrefsSave(p), regions: () => aiRegions() }, true);
+  openReactSheet('aiSet', { key: 'as' + Date.now(), edit: !!edit, topics: AI_TOPICS, chat: !!(AI.consent && AI.consent.chat), data: !!(AI.consent && AI.consent.data), photos: !!(AI.consent && AI.consent.photos), prefs: AI.prefs || { talk: true, brief: true, brief_min: 480, due: true, quiet: true }, av: GiaReact.NAMO, boy: b.boy, name: b.name }, { consent: on => aiConsentSet(on), cdata: on => aiDataSet(on), cpic: on => aiPhotosSet(on), save: p => aiPrefsSave(p), regions: () => aiRegions() }, true);
 }
 function aiMic() { openVoiceLog(); }

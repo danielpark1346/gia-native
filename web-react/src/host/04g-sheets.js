@@ -124,13 +124,15 @@ async function saveMedia() {
     toast('저장 실패: ' + (e && e.message ? e.message : '다시 시도해주세요'));
   }
 }
-// 휴대폰에서 만든 파일(PDF·그림) 저장·공유: 앱은 공유 창으로(파일에 저장, 카톡, 인쇄), 웹은 내려받기
+// 휴대폰에서 만든 파일(PDF·그림) 저장: 앱은 PDF를 휴대폰에 바로 저장하고 열기(GiaFile), 없는 옛 앱과 그림은 공유 창, 웹은 내려받기
+const fileDirect = () => { try { return isNative() && (!Cap.isPluginAvailable || Cap.isPluginAvailable('GiaFile')); } catch (_) { return false; } };   // 바로 저장하고 여는 부품이 들어 있는 앱인지
 async function fileOut(blob, title, ext = 'pdf') {
   const name = String(title).replace(/[^\p{L}\p{N} _-]/gu, '').trim() + '.' + ext;
   if (isNative()) { const P = Cap.Plugins || {}; if (!P.Filesystem || !P.Share) return toast('저장은 최신 버전 앱에서 돼요. 앱을 업데이트해 주세요.'); const path = 'gia_' + Date.now() + '.' + ext, step = 3 * 512 * 1024; let uri = '';
     for (let i = 0; i < blob.size; i += step) { const data = String(await fileToB64(blob.slice(i, i + step))).split(',')[1]; if (i) await P.Filesystem.appendFile({ path, data, directory: 'CACHE' }); else uri = (await P.Filesystem.writeFile({ path, data, directory: 'CACHE' })).uri; }
+    if (ext === 'pdf' && P.GiaFile && fileDirect()) { try { const r = await P.GiaFile.save({ uri, name, mime: 'application/pdf', open: true }); if (r && r.ok !== false) { P.Filesystem.deleteFile({ path, directory: 'CACHE' }).catch(() => {}); return toast(isIOS() ? '파일 앱의 Gia 폴더에 저장했어요' : '내 파일의 다운로드 › Gia 폴더에 저장했어요'); } } catch (e) { console.warn('file save', e); } }
     try { await P.Share.share({ title: name, files: [uri], dialogTitle: '저장·공유' }); } catch (e) { if (!/cancel|abort/i.test((e && e.message) || '')) throw e; } return; }
-  const f = new File([blob], name, { type: blob.type }); if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({ files: [f] })) { try { return await navigator.share({ files: [f], title: name }); } catch (e) { if (e && e.name === 'AbortError') return; } }
+  const f = new File([blob], name, { type: blob.type }); if (ext !== 'pdf' && matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({ files: [f] })) { try { return await navigator.share({ files: [f], title: name }); } catch (e) { if (e && e.name === 'AbortError') return; } }
   const u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 20000); toast('내려받았어요');
 }
 // (← 05-feed.js)

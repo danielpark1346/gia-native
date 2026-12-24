@@ -131,7 +131,7 @@ function AiCard({ it }) {
       <b className="ai-ct">{d.title || it.body}</b>
       <Kpis rows={d.kpis} />
       {it.chart != null ? <button type="button" className="ai-chart" data-chart="1" disabled={!it.chart} onClick={() => act.chart(it.id)} aria-label="그림 크게 보기">{it.chart ? <img src={it.chart} alt="날마다 언제 먹고 자고 응가했는지 보여주는 그림" /> : <span>그림을 다시 그리는 중…</span>}</button> : null}
-      {it.book ? <div className="ai-book">{it.book.thumb ? <img src={it.book.thumb} alt="앨범 표지" onClick={() => act.book(it.id)} /> : null}<div className="ai-book-b"><button type="button" className="ai-btn on" data-book="1" onClick={() => act.book(it.id)}>{it.book.ready ? '앨범 보기' : '앨범 다시 펼치기'}</button>{it.book.ready ? <button type="button" className="ai-btn" data-pdf="1" onClick={() => act.book(it.id, true)}>PDF 저장·공유</button> : null}</div></div> : null}
+      {it.book ? <div className="ai-book">{it.book.thumb ? <img src={it.book.thumb} alt="앨범 표지" onClick={() => act.book(it.id)} /> : null}<div className="ai-book-b"><button type="button" className="ai-btn on" data-book="1" onClick={() => act.book(it.id)}>{it.book.ready ? '앨범 보기' : '앨범 다시 펼치기'}</button>{it.book.ready ? <button type="button" className="ai-btn" data-pdf="1" onClick={() => act.book(it.id, true)}>PDF로 저장</button> : null}</div></div> : null}
       {it.pics && it.pics.length ? <div className={'ai-pics n' + Math.min(it.pics.length, 4)}>{it.pics.slice(0, 4).map((p, i) => <button key={i} type="button" data-pic={i} aria-label={(p.v ? '영상 ' : '사진 ') + (i + 1) + ' 크게 보기'} onClick={() => act.pic(it.id, i)}>
         {p.src ? <img src={p.src} alt="" loading="lazy" onError={e => { e.currentTarget.style.visibility = 'hidden'; }} /> : null}{p.v ? <i className="ai-pv">▶</i> : null}{i === 3 && it.pics.length > 4 ? <b>+{it.pics.length - 4}</b> : null}</button>)}</div> : null}
       <GovRows rows={it.rows || d.rows} few={d.few} />
@@ -139,8 +139,8 @@ function AiCard({ it }) {
       {d.src ? <small className="ai-src">{d.src}</small> : null}
       {d.ev ? d.evAsk ? <div className="ai-btns"><button type="button" className="ai-btn on" data-ev="yes" onClick={() => act.ev(it.id, 'yes')}>{d.ev.op === 'del' ? '지우기' : d.ev.op === 'move' ? '바꾸기' : '넣기'}</button>{d.ev.op === 'del' ? null : <button type="button" className="ai-btn" data-ev="edit" onClick={() => act.ev(it.id, 'edit')}>고치기</button>}<button type="button" className="ai-btn" data-ev="no" onClick={() => act.ev(it.id, 'no')}>취소</button></div>
         : <p className="ai-note">{d.evDone === 'no' ? '취소했어요.' : d.evDone === 'moved' ? '아래에서 고쳤어요.' : d.evDone === 'form' ? '일정 창에서 저장해 주세요.' : '✓ 했어요.'}</p> : null}
-      {d.picked ? <p className="ai-note">{d.picked === 'y' ? '동의했어요. 나모 설정에서 언제든 끌 수 있어요.' : '보내지 않았어요. 마음이 바뀌면 다시 물어봐 주세요.'}</p> : null}
-      {d.consent ? <div className="ai-btns"><button type="button" className="ai-btn on" data-ai="cy" onClick={() => act.consent(it.id, true)}>동의하고 물어보기</button><button type="button" className="ai-btn" data-ai="cn" onClick={() => act.consent(it.id, false)}>괜찮아요</button></div> : null}
+      {d.picked ? <p className="ai-note">{d.cpic ? (d.picked === 'y' ? 'AI가 골라요. 나모 설정에서 언제든 끌 수 있어요.' : '휴대폰이 스스로 골라요. 나모 설정에서 바꿀 수 있어요.') : d.picked === 'y' ? '동의했어요. 나모 설정에서 언제든 끌 수 있어요.' : '보내지 않았어요. 마음이 바뀌면 다시 물어봐 주세요.'}</p> : null}
+      {d.consent ? <div className="ai-btns"><button type="button" className="ai-btn on" data-ai="cy" onClick={() => act.consent(it.id, true)}>{d.cy || '동의하고 물어보기'}</button><button type="button" className="ai-btn" data-ai="cn" onClick={() => act.consent(it.id, false)}>{d.cn || '괜찮아요'}</button></div> : null}
       {d.go || d.link || d.asks ? <div className="ai-btns">{(d.asks || []).map(a => <button key={a.k} type="button" className="ai-btn" data-ask={a.k} onClick={() => act.chip(a)}>{a.t}</button>)}{d.go ? <button type="button" className="ai-btn" data-ai="go" onClick={() => act.go(d.go)}>{d.goText || '자세히 보기'}</button> : null}
         {d.link && /^https:\/\//.test(d.link.u) ? <a className="ai-btn" href={d.link.u} target="_blank" rel="noopener">{d.link.t}</a> : null}</div> : null}
     </div>);
@@ -203,7 +203,7 @@ export function AiRoom({ model }) {
 const hhmm = n => String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0');
 export function AiSettings({ m }) {
   const act = useActions();
-  const [p, setP] = useState(m.prefs), [busy, setBusy] = useState(false), [edit, setEdit] = useState(!!m.edit), [chat, setChat] = useState(!!m.chat), [cd, setCd] = useState(!!m.data);
+  const [p, setP] = useState(m.prefs), [busy, setBusy] = useState(false), [edit, setEdit] = useState(!!m.edit), [chat, setChat] = useState(!!m.chat), [cd, setCd] = useState(!!m.data), [cp, setCp] = useState(!!m.photos);
   const set = async patch => { const was = p; setP({ ...p, ...patch }); setBusy(true); const r = await act.save(patch); setBusy(false); setP(r || was); };
   const Row = ({ k, ic, t, d, off }) => (
     <label className="nrow" key={k} style={off ? { opacity: .5 } : undefined}><span className="nic">{ic}</span><span className="ntx"><b>{t}</b><small>{d}</small></span>
@@ -223,9 +223,11 @@ export function AiSettings({ m }) {
       </div>
       <div className="nlist" style={{ marginTop: 12 }}>
         <label className="nrow"><span className="nic">💬</span><span className="ntx"><b>자유롭게 묻기 <small>(선택 동의)</small></b><small>앱이 답할 수 없는 질문을 미국의 AI 회사 Anthropic에 보내 답을 받아요. 질문, 최근 대화 몇 줄, 생후 일수, 기록 요약을 보내고 이름과 전화번호는 지워요.</small></span>
-          <input type="checkbox" className="sw" id="aiChatSw" checked={chat} disabled={busy} onChange={async e => { const on = e.target.checked; setChat(on); setBusy(true); const r = await act.consent(on); setBusy(false); setChat(r ? !!r.chat : !on); if (r) setCd(!!r.data); }} /></label>
-        <label className="nrow" style={chat ? undefined : { opacity: .5 }}><span className="nic">📖</span><span className="ntx"><b>일정·기록 읽고 답하기 <small>(선택 동의)</small></b><small>"언제 한가해?"처럼 내용을 읽어야 하는 질문에 필요한 만큼만 Anthropic에 보내요. 일정, 수유·잠·기저귀, 키·몸무게, 날짜별 사진 수예요. 이름은 가리고, 사진·대화·댓글·건강 기록은 보내지 않아요.</small></span>
+          <input type="checkbox" className="sw" id="aiChatSw" checked={chat} disabled={busy} onChange={async e => { const on = e.target.checked; setChat(on); setBusy(true); const r = await act.consent(on); setBusy(false); setChat(r ? !!r.chat : !on); if (r) { setCd(!!r.data); setCp(!!r.photos); } }} /></label>
+        <label className="nrow" style={chat ? undefined : { opacity: .5 }}><span className="nic">📖</span><span className="ntx"><b>일정·기록 읽고 답하기 <small>(선택 동의)</small></b><small>"언제 한가해?"처럼 내용을 읽어야 하는 질문에 필요한 만큼만 Anthropic에 보내요. 일정, 수유·잠·기저귀, 키·몸무게, 날짜별 사진 수예요. 이름은 가리고, 사진 내용·대화·댓글·건강 기록은 보내지 않아요.</small></span>
           <input type="checkbox" className="sw" id="aiDataSw" checked={cd} disabled={busy || !chat} onChange={async e => { const on = e.target.checked; setCd(on); setBusy(true); const r = await act.cdata(on); setBusy(false); setCd(r ? !!r.data : !on); }} /></label>
+        <label className="nrow" style={chat ? undefined : { opacity: .5 }}><span className="nic">📕</span><span className="ntx"><b>앨범 사진 AI로 고르기 <small>(선택 동의)</small></b><small>앨범을 만들 때만, 작게 줄인 사진을 Anthropic에 보내 예쁜 사진을 골라요. 이름과 날짜는 보내지 않아요. 끄면 휴대폰이 스스로 골라요.</small></span>
+          <input type="checkbox" className="sw" id="aiPicSw" checked={cp} disabled={busy || !chat} onChange={async e => { const on = e.target.checked; setCp(on); setBusy(true); const r = await act.cpic(on); setBusy(false); setCp(r ? !!r.photos : !on); }} /></label>
       </div>
       <div className="ai-card" style={{ marginTop: 12 }}><b className="ai-ct">✨ 알고 싶은 소식</b><p className="ai-note">고른 소식 위주로 알려드려요. 하나도 안 고르면 전부 알려드려요.</p>
         <div className="ai-topics" id="setTopics" style={{ marginTop: 10 }}>{(m.topics || []).map(([k, ic, t]) => { const on = (p.topics || []).includes(k); return <button key={k} type="button" data-tp={k} aria-pressed={on} className={on ? 'on' : ''} disabled={busy} onClick={() => set({ topics: on ? p.topics.filter(x => x !== k) : [...(p.topics || []), k] })}><b>{ic}</b>{t}</button>; })}</div></div>
@@ -246,7 +248,7 @@ export function AiConsent({ m }) {
   const go = async on => { setBusy(true); setErr(''); const ok = await act.agree(on); if (!ok) { setErr('저장하지 못했어요. 다시 눌러 주세요.'); setBusy(false); } };
   return <div id="aiAgree"><div className="ai-set-top"><AiFace src={m.av} size={72} boy={m.boy} /><b>나모는 이렇게 답해요</b><small>처음 한 번만 알려드릴게요.</small></div>
     <div className="ai-card"><b className="ai-ct">답을 만들 때 보내는 것</b><p className="ai-note" style={{ whiteSpace: 'pre-line' }}>{'· 질문과 최근 대화 몇 줄, 아기의 생후 일수\n· 답에 필요한 캘린더 일정(병원·접종 포함)\n· 답에 필요한 수유·잠·기저귀·키·몸무게 기록과 날짜별 사진 수'}</p>
-      <p className="ai-note">이름과 전화번호는 가리고, 미국의 AI 회사 Anthropic에 보내 답을 받아요. <b>사진, 가족 대화, 댓글, 건강 기록과 약은 보내지 않아요.</b></p>
+      <p className="ai-note">이름과 전화번호는 가리고, 미국의 AI 회사 Anthropic에 보내 답을 받아요. <b>가족 대화, 댓글, 건강 기록과 약은 보내지 않아요.</b> 사진은 앨범을 만들 때 따로 여쭤보고, 켠 경우에만 작게 줄여 보내요.</p>
       <p className="ai-note">나모 설정(ⓘ)에서 언제든 끌 수 있어요. 꺼도 기록하기와 자료 찾기는 그대로 쓸 수 있어요. <span className="ag-link" onClick={() => act.legal()}>개인정보처리방침 보기</span></p></div>
     <div className="err">{err}</div>
     <button type="button" className="primary" id="aiAgYes" disabled={busy} onClick={() => go(true)}>알겠어요, 시작하기</button>

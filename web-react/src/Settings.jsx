@@ -353,7 +353,9 @@ function WidgetPage({ m }) {
           {m.live != null ? <><p className="wg-h">🔒 잠금화면 큰 카드</p>
             {m.live === -1
               ? <p className="muted" id="wgLiveSay" style={{ lineHeight: 1.6, margin: '0 2px 4px' }}>지금은 꺼져 있어요. 아이폰 <b>설정 → 앱 → Gia → 실시간 현황</b>을 켜면 쓸 수 있어요.</p>
-              : <ol className="wg-steps" id="wgLiveSay"><li>아래 <b>잠금화면 큰 카드</b>를 켜요.</li><li>휴대폰을 잠그면 큰 카드가 떠 있어요. 왼쪽·오른쪽·분유·수면·기저귀를 눌러 기록해요.</li></ol>}</> : <>
+              : <ol className="wg-steps" id="wgLiveSay"><li>아래 <b>잠금화면 큰 카드</b>를 켜요.</li><li>휴대폰을 잠그면 큰 카드가 떠 있어요. 왼쪽·오른쪽·분유·수면·기저귀를 눌러 기록해요.</li></ol>}
+            {m.row ? <><p className="wg-h">🔒 시계 아래 칸에 넣기</p>
+              <ol className="wg-steps" id="wgRow"><li>잠금화면을 <b>길게</b> 누르고 <b>사용자화</b> → <b>잠금화면</b>을 눌러요.</li><li>시계 <b>아래 칸</b>을 누르고 <b>Gia</b>를 찾아요.</li><li><b>수유 (왼쪽 칸)</b>, <b>분유·수면·기저귀 (오른쪽 칸)</b>을 차례로 눌러 둘 다 넣고 <b>완료</b>를 눌러요.</li></ol></> : null}</> : <>
           <p className="wg-h">🔒 잠금화면에 넣기</p>
           <ol className="wg-steps"><li>잠금화면을 <b>길게</b> 누르고 <b>사용자화</b>를 눌러요.</li><li><b>잠금화면</b>을 고르고, 시계 <b>아래 칸</b>을 눌러요.</li><li><b>Gia</b>를 찾아 네모난 위젯을 누르고 <b>완료</b>를 눌러요.</li></ol></>}
           <p className="muted" style={{ lineHeight: 1.6, margin: '10px 2px 0' }}>{m.live != null ? '큰 카드는 위젯 고르는 목록에는 없어요. 여기서 켜면 돼요. 아이폰이 8시간쯤 뒤에 치우는데, 수유를 시작하거나 앱을 열면 다시 떠요.' : '아이폰은 앱에서 위젯을 바로 붙일 수 없어서 직접 넣어야 해요.'} 잠금화면에는 아기 이름이 안 나와요.</p></div> : <button className="primary" id="wgAdd" disabled={busy} onClick={add}>{m.placed ? '위젯 하나 더 추가' : '홈 화면에 위젯 추가'}</button>}

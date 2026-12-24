@@ -11,6 +11,11 @@ export function wrap(g, text, w, max = 3) {
   const out = []; for (const para of String(text || '').split('\n')) { let l = ''; for (const ch of para) { if (g.measureText(l + ch).width > w && l) { out.push(l.trim()); l = ch; if (out.length >= max) break; } else l += ch; } if (out.length >= max) break; if (l.trim()) out.push(l.trim()); }
   if (out.length > max) out.length = max; const all = String(text || '').replace(/\s/g, '').length, got = out.join('').replace(/\s/g, '').length; if (got < all && out.length) out[out.length - 1] = out[out.length - 1].replace(/.$/, '…'); return out;
 }
+// 낱말을 쪼개지 않는 줄바꿈 (한 낱말이 너무 길면 글자로)
+export function wrapWords(g, text, w, max = 2) {
+  const out = []; let l = ''; for (const word of String(text || '').split(/\s+/).filter(Boolean)) { const t = l ? l + ' ' + word : word; if (g.measureText(t).width <= w) l = t; else { if (l) out.push(l); l = word; } } if (l) out.push(l); if (out.length > 1 && [...out[out.length - 1]].length <= 3) { const x = out.pop(); out[out.length - 1] += ' ' + x; return out.slice(0, max); }   // 그림 글자 하나만 다음 줄로 떨어지지 않게
+  if (out.some(x => g.measureText(x).width > w)) return wrap(g, text, w, max); if (out.length > max) { out.length = max; out[max - 1] += '…'; } return out;
+}
 /* ----- 하루 리듬: 한 줄이 하루(0~24시). 동그라미=수유, 막대=잠, 마름모=응가 ----- */
 export function rhythmRows(logs, days) {
   return days.map(k => { const a = dayMs(k), b = a + DAY, f = [], s = [], d = [];
@@ -44,30 +49,58 @@ export function pickPhotos(pics, max = 40) {
   for (let r = 0; got.size < max; r++) { const lay = [...by.values()].filter(a => a[r]).map(a => a[r]); if (!lay.length) break; const room = max - got.size; (lay.length <= room ? lay : lay.filter((_, i) => Math.floor(i * room / lay.length) !== Math.floor((i - 1) * room / lay.length))).slice(0, room).forEach(p => got.add(p)); }
   return l.filter(p => got.has(p));
 }
-/* ----- 쪽 나누기: 사진을 자르지 않고 비율대로 줄을 맞춤 ----- */
-export const PG = { w: 1654, h: 2339, m: 120, gap: 20, top: 150, bot: 150 };
-export function layout(photos) {
-  const W = PG.w - PG.m * 2, B = PG.h - PG.bot, pages = [[]]; let y = PG.top; const next = () => { pages.push([]); y = PG.top; }, put = x => pages[pages.length - 1].push(x);
-  const capH = c => 30 + Math.min(3, Math.ceil(String(c).length / 42)) * 50, solo = photos.length < 2 ? 1500 : 840;   // 하루에 한 장뿐이면 한 쪽에 이틀씩
-  const days = []; for (const p of photos) { const l = days[days.length - 1]; if (l && l.d === p.d) l.a.push(p); else days.push({ d: p.d, a: [p] }); }
-  for (const { d, a } of days) {
-    const rows = []; let r = []; const asp = p => Math.min(2.2, Math.max(0.5, p.w && p.h ? p.w / p.h : 1)), sum = q => q.reduce((t, p) => t + asp(p), 0);
-    for (const p of a) { r.push(p); if (sum(r) >= 1.25) { rows.push(r); r = []; } } if (r.length) { const l = rows[rows.length - 1]; if (l && l.length === 1 && sum(l) < 1.6) l.push(...r); else rows.push(r); }
-    let head = true; const caps = new Set();
-    for (const q of rows) {
-      const inner = W - PG.gap * (q.length - 1), h = Math.min(inner / sum(q), a.length === 1 ? solo : 1000), used = sum(q) * h + PG.gap * (q.length - 1), cap = [...new Set(q.map(p => String(p.c || '').trim()).filter(Boolean))].filter(c => !caps.has(c)).slice(0, 1); cap.forEach(c => caps.add(c));
-      const need = (head ? 104 : 0) + h + (cap.length ? capH(cap[0]) : 0); if (y + need > B && y > PG.top) { next(); }
-      if (head || y === PG.top) { put({ t: 'head', d, y: y + 44, more: !head }); y += 104; head = false; }
-      const hh = Math.min(h, B - y - (cap.length ? capH(cap[0]) : 0)), k = hh / h; let x = PG.m + (W - used * k) / 2; if (sum(q) * h * k + PG.gap >= W - 4) x = PG.m;
-      for (const p of q) { const w = asp(p) * hh; put({ t: 'pic', p, x, y, w, h: hh }); x += w + PG.gap; } y += hh;
-      if (cap.length) { put({ t: 'cap', c: cap[0], y: y + 56 }); y += capH(cap[0]); } y += PG.gap;
-    }
-    y += 44;
+/* ----- 예쁜 사진 고르기(휴대폰 안에서): 흐림·어두움을 재고, 같은 장면은 좋은 한 장만 ----- */
+// 사진을 작게 그려 잰 값. sharp 또렷함, light 밝기(0~255), hash 같은 장면인지 견주는 지문
+export function gauge(px, w, h) {   // px: 회색 값 배열 (w*h)
+  let s = 0, s2 = 0, lap = 0, n = 0; for (const v of px) { s += v; s2 += v * v; } const m = s / px.length, sd = Math.sqrt(Math.max(0, s2 / px.length - m * m));
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x, d = 4 * px[i] - px[i - 1] - px[i + 1] - px[i - w] - px[i + w]; lap += d * d; n++; }
+  let hash = ''; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const at = (a, b) => px[Math.min(h - 1, Math.floor((b + 0.5) * h / 8)) * w + Math.min(w - 1, Math.floor((a + 0.5) * w / 9))]; hash += at(x, y) > at(x + 1, y) ? 1 : 0; }
+  return { sharp: Math.sqrt(lap / n) / Math.max(12, sd), light: m, hash };
+}
+export async function small(blob) {
+  let im; try { im = await createImageBitmap(blob, { imageOrientation: 'from-image' }); } catch (_) { im = await new Promise((ok, no) => { const i = new Image(), u = URL.createObjectURL(blob); i.onload = () => { URL.revokeObjectURL(u); ok(i); }; i.onerror = no; i.src = u; }); }
+  const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, k = Math.min(1, 448 / Math.max(W, H)), w = Math.max(8, Math.round(W * k)), h = Math.max(8, Math.round(H * k)), [c, g] = canvas(w, h); g.drawImage(im, 0, 0, w, h);
+  const q = Math.min(1, 200 / Math.max(w, h)), gw = Math.max(9, Math.round(w * q)), gh = Math.max(8, Math.round(h * q)), [c2, g2] = canvas(gw, gh); g2.drawImage(c, 0, 0, gw, gh); const d = g2.getImageData(0, 0, gw, gh).data, px = new Float32Array(gw * gh); for (let i = 0; i < px.length; i++) px[i] = d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11;
+  const b64 = c.toDataURL('image/jpeg', 0.72).split(',')[1]; if (im.close) im.close(); c.width = c.height = c2.width = c2.height = 0; return { g: gauge(px, gw, gh), b64 };
+}
+const hamming = (a, b) => { let n = 0; for (let i = 0; i < 64; i++) if (a[i] !== b[i]) n++; return n; };
+const worth = p => Math.min(1, (p.g ? p.g.sharp : 0.3) / 0.5) + (p.g && (p.g.light < 45 || p.g.light > 238) ? -1 : 0) + Math.min(1, (p.l || 0) * 0.25);
+// 같은 날 거의 같은 장면이면 나은 것 하나만 남김. 아주 어둡거나 흐린 것은 다른 사진이 넉넉할 때 뺌
+export function sift(list, want) {
+  const keep = []; for (const p of [...list].sort((a, b) => worth(b) - worth(a))) if (!keep.some(q => q.d === p.d && q.g && p.g && hamming(q.g.hash, p.g.hash) <= 9)) keep.push(p);
+  const good = keep.filter(p => !p.g || (p.g.light >= 45 && p.g.light <= 238 && p.g.sharp >= 0.06)), use = good.length >= want ? good : keep; return list.filter(p => use.includes(p));
+}
+// AI 없이 고를 때: 날마다 고르게, 또렷하고 좋아요 받은 것 먼저
+export const pickLocal = (list, want) => pickPhotos(list.map(p => ({ ...p, l: worth(p) })), want).map(p => list.find(q => q.p === p.p));
+/* ----- 쪽 꾸미기: 사진 수와 모양에 맞춰 여섯 가지 쪽을 섞음 ----- */
+export const PG = { w: 1654, h: 2339, m: 110 };
+export const themeOf = g => (g === 'M' ? { paper: '#F6F7F8', tint: '#DFE9F3', accent: '#4A7DBB', pen: '#4D6E93', ink: '#26303B', mute: '#8391A0' } : g === 'F' ? { paper: '#FCF7F3', tint: '#F9E3E1', accent: '#E3557F', pen: '#B25A70', ink: '#3A2B2B', mute: '#9B8883' } : { paper: '#FBF8F1', tint: '#F6E8CC', accent: '#D58A34', pen: '#A17439', ink: '#38301F', mute: '#97896F' });
+const asp = p => (p.w && p.h ? p.w / p.h : 1), tall = p => asp(p) < 0.95;
+const cut = (s, n) => { const t = [...String(s || '').replace(/\s+/g, ' ').trim()]; return t.length > n ? t.slice(0, n - 1).join('') + '…' : t.join(''); };
+const says = (p, n = 22) => cut(p.c || p.cap, n);
+// 고른 사진을 차례대로 쪽에 나눔 → [{ kind, l:[사진] }]
+export function plan(photos) {
+  const out = []; let i = 0, last = '', size = 3; const n = photos.length;
+  while (i < n) { const left = n - i, p = photos[i];
+    if ((p.star && last !== 'solo') || left === 1) { out.push({ kind: p.star || last === 'solo' ? (tall(p) ? 'full' : 'wide') : 'frame', l: [p] }); last = 'solo'; i++; continue; }
+    let k = Math.min(left, left === 4 ? 2 : size); if (left === 3) k = 3; const st = photos.slice(i + 1, i + 4).findIndex(q => q.star) + 1; if (st >= 2 && st < k) k = st;   // 특히 좋은 사진은 다음 쪽을 혼자 쓰게
+    out.push({ kind: k === 2 ? 'duo' : 'trio', l: photos.slice(i, i + k) }); size = size === 3 ? 2 : 3; last = 'group'; i += k; }
+  return out;
+}
+// 쪽 하나에 놓을 것들. t: pic 사진 · shade 아래 그늘 · blob 연한 동그라미 · script 영어 날짜 · ko 한글 날짜 · pen 손글씨
+export function lay(pg, T, D) {
+  const { w: W, h: H, m } = PG, [a, b, c] = pg.l, d = D(a.d, pg.l[pg.l.length - 1].d), pen = (p, x, y, w, al = 'left', px = 66, max = 2) => (says(p, 60) ? [{ t: 'pen', s: says(p, 60), x, y, w, al, px, max }] : []), date = (x, y, al = 'left', px = 120, w = W - m * 2, col) => [{ t: 'script', s: d.en, x, y, px, al, w, col }, { t: 'ko', s: [d.ko, d.age].filter(Boolean).join('  ·  '), x, y: y + 62, px: 34, al, col }];
+  if (pg.kind === 'full') return { bg: '#000', full: true, it: [{ t: 'pic', p: a, x: 0, y: 0, w: W, h: H, r: 0 }, { t: 'shade' }, ...(says(a, 60) ? [{ t: 'pen', s: says(a, 60), x: m, y: H - 260, w: W - m * 2, al: 'left', px: 92, max: 2, col: '#fff', up: true }] : []), { t: 'script', s: d.en, x: m, y: H - 150, px: 88, al: 'left', col: '#fff' }, { t: 'ko', s: [d.ko, d.age].filter(Boolean).join('  ·  '), x: W - m, y: H - 152, px: 34, al: 'right', col: '#fff' }] };
+  if (pg.kind === 'wide') { const h = Math.min(1300, W / Math.max(0.9, asp(a))), y = 620; return { bg: T.tint, it: [...date(m, 380, 'left', 190), { t: 'pic', p: a, x: 0, y, w: W, h, r: 0 }, ...pen(a, W - m, y + h + 150, W - m * 2, 'right', 88)] }; }
+  if (pg.kind === 'frame') { const w = tall(a) ? 1040 : 1240, h = Math.round(w / Math.min(1.45, Math.max(0.76, asp(a)))), x = (W - w) / 2, y = (H - h) / 2 - 120; return { bg: T.tint, it: [{ t: 'card', p: a, x, y, w, h, s: says(a, 26), rot: -1.8 }, ...date(W / 2, H - 230, 'center', 120)] }; }
+  if (pg.kind === 'duo') {
+    if (tall(a) && tall(b)) return { bg: T.paper, it: [{ t: 'blob', x: W - 120, y: 330, r: 470 }, { t: 'pic', p: a, x: m, y: 170, w: 760, h: 1014, r: 18 }, { t: 'pic', p: b, x: W - m - 760, y: 1110, w: 760, h: 1014, r: 18, mat: 20 }, ...date(W - m, 430, 'right', 170, 600), ...pen(a, W - m, 660, 560, 'right', 86), ...pen(b, m, 1500, 560, 'left', 86)] };
+    if (!tall(a) && !tall(b)) return { bg: T.paper, it: [{ t: 'blob', x: 60, y: H - 200, r: 460 }, ...date(m, 230, 'left', 130, 660), { t: 'pic', p: a, x: m, y: 360, w: W - m * 2, h: 850, r: 18 }, { t: 'pic', p: b, x: m, y: 1240, w: W - m * 2, h: 850, r: 18 }, ...pen(b, W - m, 2186, W - m * 2, 'right', 84, 1), ...pen(a, W - m, 292, 720, 'right', 84, 1)] };
+    const L = tall(a) ? b : a, P = tall(a) ? a : b; return { bg: T.paper, it: [{ t: 'pic', p: L, x: 0, y: 0, w: W, h: 1160, r: 0 }, { t: 'pic', p: P, x: W - m - 800, y: 1040, w: 800, h: 1067, r: 6, mat: 24 }, ...date(m, 1420, 'left', 150, 570), ...pen(says(L) ? L : P, m, 1640, 570, 'left', 92, 3)] };
   }
-  // 다듬기: 한 장뿐인 쪽은 사진을 크게, 남는 자리는 위아래로 나눔
-  return pages.filter(p => p.length).map(pg => { const pics = pg.filter(x => x.t === 'pic'), cap = pg.find(x => x.t === 'cap'), head = pg.find(x => x.t === 'head');
-    if (pics.length === 1) { const x = pics[0], a = x.w / x.h, h = Math.min(W / a, B - PG.top - 104 - (cap ? capH(cap.c) : 0)), w = h * a, dy = h - x.h; x.w = w; x.h = h; x.x = PG.m + (W - w) / 2; if (cap) cap.y += dy; if (w < W - 4 && head) head.x = x.x; if (w < W - 4 && cap) cap.x = x.x; }
-    const end = Math.max(...pg.map(x => (x.t === 'pic' ? x.y + x.h : x.t === 'cap' ? x.y - 56 + capH(x.c) : x.y))), off = Math.max(0, Math.min(260, (B - end) / 2)); return pg.map(x => ({ ...x, y: x.y + off })); });
+  const wide = pg.l.find(p => !tall(p));
+  if (wide) { const o = pg.l.filter(p => p !== wide), w = (W - m * 2 - 28) / 2; return { bg: T.paper, it: [{ t: 'pic', p: wide, x: 0, y: 0, w: W, h: 1080, r: 0 }, { t: 'pic', p: o[0], x: m, y: 1108, w, h: 860, r: 18 }, { t: 'pic', p: o[1], x: m + w + 28, y: 1108, w, h: 860, r: 18 }, ...date(m, 2146, 'left', 130, 700), ...pen(pg.l.find(p => says(p)) || a, W - m, 2150, 700, 'right', 92, 1)] }; }
+  return { bg: T.paper, it: [{ t: 'blob', x: W - 200, y: 300, r: 430 }, { t: 'pic', p: a, x: m, y: 170, w: 880, h: 1174, r: 18 }, { t: 'pic', p: b, x: m + 908, y: 642, w: 526, h: 702, r: 18 }, { t: 'pic', p: c, x: m + 354, y: 1372, w: 526, h: 702, r: 18 }, ...date(W - m, 390, 'right', 150, 500), ...pen(pg.l.find(p => says(p)) || a, m + 912, 1480, 520, 'left', 92, 3)] };
 }
 /* ----- JPEG 여러 장 → PDF (A4) ----- */
 export function pdfOf(pages, title = '') {
@@ -80,35 +113,50 @@ export function pdfOf(pages, title = '') {
   return new Blob(parts, { type: 'application/pdf' });
 }
 // 사진에서 잘라 쓸 자리(정수). 아이폰(사파리)은 자리가 사진 밖으로 0.0000001픽셀만 나가도 오류 없이 아무것도 안 그림 → 반드시 사진 안의 정수로
-export function cropOf(iw, ih, w, h, top = 0.4) {
-  const s = Math.max(w / iw, h / ih), sw = Math.max(1, Math.min(iw, Math.round(w / s))), sh = Math.max(1, Math.min(ih, Math.round(h / s)));
-  return [Math.max(0, Math.min(iw - sw, Math.round((iw - sw) / 2))), Math.max(0, Math.min(ih - sh, Math.round((ih - sh) * top))), sw, sh];
+export function cropOf(iw, ih, w, h, fx, fy) {
+  const s = Math.max(w / iw, h / ih), sw = Math.max(1, Math.min(iw, Math.round(w / s))), sh = Math.max(1, Math.min(ih, Math.round(h / s))), cx = fx == null ? iw / 2 : iw * fx / 100, cy = fy == null ? null : ih * fy / 100, fit = (v, max) => Math.max(0, Math.min(max, Math.round(v)));
+  return [fit(cx - sw / 2, iw - sw), fit(cy == null ? (ih - sh) * 0.4 : cy - sh * 0.45, ih - sh), sw, sh];
 }
 /* ----- 책 만들기. load(p) → Blob. 사진을 먼저 모두 받아 두고(네 장씩), 한 쪽씩 그려서 바로 줄여 담음(휴대폰 메모리) ----- */
-export async function makeBook({ title, sub, foot, cover, photos, stats, facts, logs, days, dayText, load }, step = () => {}) {
-  await fonts([title, sub, foot, ...(facts || []).flatMap(f => [f.t, f.s]), ...photos.map(p => p.c || '')].join('')); const out = [], W = PG.w, H = PG.h; let bad = 0, thumb = null, done = 0; const got = new Map();
+const EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], SCRIPT = '"Grand Hotel","Nanum Pen Script",cursive', PEN = '"Nanum Pen Script","Grand Hotel",cursive';
+export async function makeBook({ title, sub, foot, line, gender, cover, photos, stats, facts, logs, days, dayText, load }, step = () => {}) {
+  const words = [title, sub, foot, line, ...photos.flatMap(p => [p.c, p.cap])].filter(Boolean).join('').slice(0, 1200); await fonts([words, ...(facts || []).flatMap(f => [f.t, f.s])].join('')); try { await Promise.all([document.fonts.load(`60px ${PEN}`, words), document.fonts.load(`60px ${SCRIPT}`, EN.join(''))]); } catch (_) {}
+  const T = themeOf(gender), out = [], W = PG.w, H = PG.h, m = PG.m; let bad = 0, thumb = null, done = 0; const got = new Map(), D = (k, k2 = k) => { const [ko, age] = dayText(k), en = x => `${EN[+x.slice(5, 7) - 1]} ${+x.slice(8)}`; if (k2 === k) return { ko, age, en: en(k) }; const same = k.slice(0, 7) === k2.slice(0, 7); return { ko: `${ko} ~ ${same ? dayText(k2)[0].replace(/^.*월 /, '') : dayText(k2)[0]}`, age: '', en: same ? `${en(k)} – ${+k2.slice(8)}` : en(k) }; };
   { const q = [...new Map([...(cover ? [cover] : []), ...photos].map(p => [p.p, p])).values()], n = q.length; await Promise.all([0, 1, 2, 3].map(async () => { for (let p; (p = q.shift()); ) { try { got.set(p.p, await load(p)); } catch (_) {} step(++done, n); } })); }
-  const use = photos.filter(p => got.has(p.p)); bad = photos.length - use.length; if (!cover || !got.has(cover.p)) cover = [...use].sort((a, b) => (b.l || 0) - (a.l || 0))[0] || null;   // 끝내 못 받은 사진은 빈칸으로 두지 않고 뺌
+  const use = photos.filter(p => got.has(p.p)); bad = photos.length - use.length; if (!cover || !got.has(cover.p)) cover = use.find(p => p.star && tall(p)) || use.find(tall) || use[0] || null;   // 끝내 못 받은 사진은 빈칸으로 두지 않고 뺌
   const viaImg = b => new Promise((ok, no) => { const i = new Image(), u = URL.createObjectURL(b); i.onload = () => { ok(i); setTimeout(() => URL.revokeObjectURL(u), 60000); }; i.onerror = () => { URL.revokeObjectURL(u); no(new Error('decode')); }; i.src = u; });
-  const bmp = async (p, plain) => { const b = got.get(p.p); if (!b) return null; if (!plain) try { const m = await createImageBitmap(b, { imageOrientation: 'from-image' }); if (m && m.width > 1) return m; } catch (_) {} try { return await viaImg(b); } catch (_) { return null; } };
-  const seen = (g, x, y, w, h) => { try { return [[0.5, 0.5], [0.25, 0.3], [0.75, 0.3], [0.3, 0.75], [0.7, 0.7]].some(([a, c]) => { const d = g.getImageData(Math.round(x + w * a), Math.round(y + h * c), 1, 1).data; return Math.abs(d[0] - 251) + Math.abs(d[1] - 248) + Math.abs(d[2] - 243) > 3; }); } catch (_) { return true; } };   // 정말 그려졌는지(바탕색만 남아 있지 않은지)
-  const cov = (g, im, x, y, w, h, r) => { const [sx, sy, sw, sh] = cropOf(im.naturalWidth || im.width, im.naturalHeight || im.height, w, h); g.save(); rr(g, x, y, w, h, r); g.clip(); g.drawImage(im, sx, sy, sw, sh, x, y, w, h); g.restore(); };
-  // 사진 한 장 그리기: 그려졌는지 확인하고, 비어 있으면 다른 방법으로 한 번 더. 끝내 안 되면 false
-  const pic = async (g, p, x, y, w, h, r) => { for (const plain of [false, true]) { const im = await bmp(p, plain); if (!im) continue; let ok = false; try { cov(g, im, x, y, w, h, r); ok = seen(g, x, y, w, h); } catch (_) {} if (im.close) im.close(); if (ok) return true; } return false; };
-  const end = async (c, g, no) => { if (no) { g.fillStyle = C.mute; g.font = font(28, 500); g.textAlign = 'center'; g.fillText(String(no), W / 2, H - 66); } const b = await blobOf(c); if (!thumb) { const [t, tg] = canvas(414, 585); tg.drawImage(c, 0, 0, 414, 585); thumb = await blobOf(t, 0.88); } out.push({ bytes: new Uint8Array(await b.arrayBuffer()), w: W, h: H }); c.width = c.height = 0; };
-  const page = () => { const [c, g] = canvas(W, H); g.fillStyle = C.bg; g.fillRect(0, 0, W, H); return [c, g]; };
-  { const [c, g] = page(), r = cover && cover.w && cover.h ? cover.w / cover.h : 1; if (cover) { const w = W - 240, h = Math.min(1500, Math.max(1000, w / r)); await pic(g, cover, 120, 150, w, h, 36); }
-    g.textAlign = 'center'; g.fillStyle = C.ink; g.font = font(104, 800); wrap(g, title, W - 240, 2).forEach((l, i) => g.fillText(l, W / 2, 1850 + i * 120)); g.fillStyle = C.mute; g.font = font(42, 500); g.fillText(sub, W / 2, 2020); g.font = font(30, 500); g.fillText(foot, W / 2, H - 110); await end(c, g); }
-  if (days && days.length && logs && logs.length) { const [c, g] = page(); g.textAlign = 'left'; g.fillStyle = C.ink; g.font = font(64, 800); g.fillText('하루 리듬', 120, 210); let y = 290;
-    if (stats && stats.length) { const n = stats.length, w = (W - 240 - 24 * (n - 1)) / n; stats.forEach(([a, b], i) => { const x = 120 + i * (w + 24); g.fillStyle = C.card; rr(g, x, y, w, 190, 28); g.fill(); g.textAlign = 'center'; g.fillStyle = C.mute; g.font = font(30, 500); g.fillText(a, x + w / 2, y + 66); g.fillStyle = C.ink; g.font = font(48, 800); g.fillText(b, x + w / 2, y + 136); }); y += 190 + 120; }
-    const rh = Math.min(84, 900 / days.length), hh = drawRhythm(g, rhythmRows(logs, days), 120, y, W - 240, rh, 1.25); y += hh + 60; legend(g, 120, y, 1.25); y += 90;
-    for (const f of (facts || []).slice(0, 4)) { if (y > H - 300) break; g.fillStyle = C.card; rr(g, 120, y, W - 240, 138, 26); g.fill(); g.textAlign = 'left'; g.fillStyle = C.ink; g.font = font(36, 700); g.fillText(wrap(g, f.t, W - 330, 1)[0] || '', 164, y + 58); g.fillStyle = C.mute; g.font = font(28, 500); g.fillText(wrap(g, f.s, W - 330, 1)[0] || '', 164, y + 104); y += 158; } await end(c, g, out.length + 1); }
-  for (const pg of use.length ? layout(use) : []) { const [c, g] = page();
-    for (const x of pg) { if (x.t === 'head') { g.textAlign = 'left'; g.fillStyle = C.ink; g.font = font(46, 800); const [a, b] = dayText(x.d); g.fillText(a, x.x || PG.m, x.y); const w = g.measureText(a).width; g.fillStyle = C.feed; g.font = font(32, 700); g.fillText(b || '', (x.x || PG.m) + w + 24, x.y - 2); }
-      else if (x.t === 'cap') { g.textAlign = 'left'; g.fillStyle = C.ink; g.font = font(34, 500); wrap(g, x.c, W - (x.x || PG.m) * 2 - 20, 3).forEach((l, i) => g.fillText(l, (x.x || PG.m) + 6, x.y + i * 50)); }
-      else if (!await pic(g, x.p, x.x, x.y, x.w, x.h, 22)) { bad++; g.fillStyle = C.line; rr(g, x.x, x.y, x.w, x.h, 22); g.fill(); g.textAlign = 'center'; g.fillStyle = C.mute; g.font = font(30, 500); g.fillText('사진을 불러오지 못했어요', x.x + x.w / 2, x.y + x.h / 2 + 10); } }
-    await end(c, g, out.length + 1); }
-  return { blob: pdfOf(out, title), pages: out.length, thumb, bad, imgs: out.map(p => new Blob([p.bytes], { type: 'image/jpeg' })) };
+  const bmp = async (p, plain) => { const b = got.get(p.p); if (!b) return null; if (!plain) try { const x = await createImageBitmap(b, { imageOrientation: 'from-image' }); if (x && x.width > 1) return x; } catch (_) {} try { return await viaImg(b); } catch (_) { return null; } };
+  // 사진 한 장 그리기: 먼저 회색을 깔고 그 위에 그린 뒤, 정말 그려졌는지 보고 비어 있으면 다른 방법으로 한 번 더
+  const seen = (g, x, y, w, h) => { try { return [[0.5, 0.5], [0.25, 0.3], [0.75, 0.3], [0.3, 0.75], [0.7, 0.7]].some(([a, c]) => { const d = g.getImageData(Math.round(x + w * a), Math.round(y + h * c), 1, 1).data; return Math.abs(d[0] - 211) + Math.abs(d[1] - 207) + Math.abs(d[2] - 203) > 3; }); } catch (_) { return true; } };
+  const pic = async (g, p, x, y, w, h, r) => { for (const plain of [false, true]) { const im = await bmp(p, plain); if (!im) continue; let ok = false;
+    try { const [sx, sy, sw, sh] = cropOf(im.naturalWidth || im.width, im.naturalHeight || im.height, w, h, p.x, p.y); g.save(); rr(g, x, y, w, h, r); g.clip(); g.fillStyle = 'rgb(211,207,203)'; g.fillRect(x, y, w, h); g.drawImage(im, sx, sy, sw, sh, x, y, w, h); g.restore(); ok = seen(g, x, y, w, h); } catch (_) {} if (im.close) im.close(); if (ok) return true; } return false; };
+  const page = bg => { const [c, g] = canvas(W, H); g.fillStyle = bg; g.fillRect(0, 0, W, H); return [c, g]; };
+  const end = async (c, g, no) => { if (no) { g.fillStyle = T.mute; g.font = font(26, 500); g.textAlign = 'center'; g.fillText(String(no), W / 2, H - 58); } const b = await blobOf(c); if (!thumb) { const [t, tg] = canvas(414, 585); tg.drawImage(c, 0, 0, 414, 585); thumb = await blobOf(t, 0.88); } out.push({ bytes: new Uint8Array(await b.arrayBuffer()), w: W, h: H }); c.width = c.height = 0; };
+  const script = (g, s, x, y, px, al = 'left', col = T.accent, w = 9999) => { g.textAlign = al; g.fillStyle = col; do { g.font = `400 ${px}px ${SCRIPT}`; px -= 4; } while (g.measureText(s).width > w && px > 40); g.fillText(s, x, y); };
+  const ko = (g, s, x, y, px, al = 'left', col = T.mute, w = 600) => { g.textAlign = al; g.fillStyle = col; g.font = font(px, w); g.fillText(s, x, y); };
+  const penText = (g, { s, x, y, w, al, px, max, col, up }) => { g.textAlign = al; g.fillStyle = col || T.pen; g.font = `400 ${px}px ${PEN}`; const l = wrapWords(g, s, w, max), lh = px * 1.08; l.forEach((t, i) => g.fillText(t, x, y + (up ? i - l.length + 1 : i) * lh)); };
+  const shade = (g, y0, a = 0.62) => { const q = g.createLinearGradient(0, y0, 0, H); q.addColorStop(0, 'rgba(24,14,12,0)'); q.addColorStop(1, `rgba(24,14,12,${a})`); g.fillStyle = q; g.fillRect(0, y0, W, H - y0); };
+  const blob = (g, x, y, r) => { g.fillStyle = T.tint; g.globalAlpha = 0.75; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.globalAlpha = 1; };
+  // 표지: 세로 사진이면 한 쪽을 가득, 가로 사진이면 위에 크게
+  { const big = cover && tall(cover), [c, g] = page(T.paper);
+    if (big) { await pic(g, cover, 0, 0, W, H, 0); shade(g, H * 0.42, 0.74); } else if (cover) { blob(g, 160, H - 160, 520); await pic(g, cover, 0, 0, W, 1420, 0); }
+    const w1 = big ? '#fff' : T.ink, w2 = big ? 'rgba(255,255,255,.88)' : T.mute, y = big ? H - 400 : 1760; script(g, 'Gia', W - m, y + 236, 100, 'right', big ? 'rgba(255,255,255,.95)' : T.accent);
+    if (line) penText(g, { s: line, x: m, y: y - 170, w: W - m * 2, al: 'left', px: 100, max: 1, col: big ? '#fff' : T.pen });
+    g.textAlign = 'left'; g.fillStyle = w1; let px = 124; do { g.font = font(px, 800); px -= 6; } while (g.measureText(title).width > W - m * 2 && px > 60); g.fillText(title, m, y); ko(g, sub, m, y + 92, 42, 'left', w2, 500); g.fillStyle = big ? 'rgba(255,255,255,.5)' : T.accent; g.fillRect(m, y + 150, 90, 5); ko(g, foot, m, y + 230, 30, 'left', w2, 500); await end(c, g); }
+  const inside = use.length > 2 && cover ? use.filter(p => p.p !== cover.p) : use;
+  for (const pg of plan(inside)) { const L = lay(pg, T, D), [c, g] = page(L.bg);
+    for (const x of L.it) {
+      if (x.t === 'blob') blob(g, x.x, x.y, x.r); else if (x.t === 'shade') shade(g, H * 0.6); else if (x.t === 'script') script(g, x.s, x.x, x.y, x.px, x.al, x.col, x.w); else if (x.t === 'ko') ko(g, x.s, x.x, x.y, x.px, x.al, x.col); else if (x.t === 'pen') penText(g, x);
+      else if (x.t === 'pic') { if (x.mat) { g.save(); g.shadowColor = 'rgba(60,40,35,.18)'; g.shadowBlur = 50; g.shadowOffsetY = 16; g.fillStyle = '#fff'; rr(g, x.x - x.mat, x.y - x.mat, x.w + x.mat * 2, x.h + x.mat * 2, x.r + 6); g.fill(); g.restore(); } if (!await pic(g, x.p, x.x, x.y, x.w, x.h, x.r)) { bad++; g.fillStyle = T.tint; rr(g, x.x, x.y, x.w, x.h, x.r); g.fill(); } }
+      else if (x.t === 'card') { const pad = 46, ft = x.s ? 170 : pad, [cc, cg] = canvas(x.w + pad * 2, x.h + pad + ft); cg.fillStyle = '#fff'; cg.fillRect(0, 0, cc.width, cc.height); if (!await pic(cg, x.p, pad, pad, x.w, x.h, 0)) bad++; if (x.s) penText(cg, { s: x.s, x: cc.width / 2, y: pad + x.h + 112, w: x.w, al: 'center', px: 84, max: 1, col: T.ink });
+        g.save(); g.translate(x.x + x.w / 2, x.y + x.h / 2); g.rotate(x.rot * Math.PI / 180); g.shadowColor = 'rgba(60,40,35,.22)'; g.shadowBlur = 70; g.shadowOffsetY = 26; g.drawImage(cc, -cc.width / 2, -cc.height / 2); g.restore(); cc.width = cc.height = 0; } }
+    await end(c, g, L.full ? 0 : out.length + 1); }
+  // 마지막 쪽: 숫자와 하루 리듬
+  if (days && days.length && logs && logs.length) { const [c, g] = page(T.paper); blob(g, W - 80, 160, 420); script(g, 'our little days', m, 290, 170); ko(g, sub, m, 356, 34); let y = 440;
+    if (stats && stats.length) { const n = stats.length, gap = 22, w = (W - m * 2 - gap * (n - 1)) / n; stats.forEach(([a, b], i) => { const x = m + i * (w + gap); g.fillStyle = '#fff'; rr(g, x, y, w, 186, 30); g.fill(); g.strokeStyle = T.tint; g.lineWidth = 4; g.stroke(); ko(g, a, x + w / 2, y + 66, 30, 'center'); ko(g, b, x + w / 2, y + 136, 50, 'center', T.accent, 800); }); y += 186 + 130; }
+    const fs = (facts || []).slice(0, 3), rh = Math.min(118, (H - y - 330 - fs.length * 154) / days.length), hh = drawRhythm(g, rhythmRows(logs, days), m, y, W - m * 2, rh, 1.25); y += hh + 60; legend(g, m, y, 1.25); y += 90;
+    for (const f of fs) { g.fillStyle = T.tint; rr(g, m, y, W - m * 2, 134, 26); g.fill(); g.textAlign = 'left'; g.fillStyle = T.ink; g.font = font(36, 700); g.fillText(wrap(g, f.t, W - 330, 1)[0] || '', m + 44, y + 58); g.fillStyle = T.mute; g.font = font(28, 500); g.fillText(wrap(g, f.s, W - 330, 1)[0] || '', m + 44, y + 102); y += 154; } await end(c, g, out.length + 1); }
+  return { blob: pdfOf(out, title), pages: out.length, thumb, bad, n: use.length, imgs: out.map(p => new Blob([p.bytes], { type: 'image/jpeg' })) };
 }
 /* ----- 기록에서 찾은 재미있는 점: 센 값만 말하고, 좋다·나쁘다를 판단하지 않음 ----- */
 export function facts(r, name, turn = 0) {
