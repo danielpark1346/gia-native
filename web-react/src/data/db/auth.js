@@ -6,8 +6,8 @@ export function createAuth(sb) {
     // 로그인
     auth: {
       getSession: () => sb().auth.getSession(),
-      signInWithOtp: (a0) => sb().auth.signInWithOtp(a0),
-      verifyOtp: (a0) => sb().auth.verifyOtp(a0),
+      signInWithOtp: a0 => sb().auth.signInWithOtp(a0),
+      verifyOtp: a0 => sb().auth.verifyOtp(a0),
       signOut: () => sb().auth.signOut(),
     },
   };

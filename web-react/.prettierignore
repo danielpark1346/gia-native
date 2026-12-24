@@ -1,0 +1,6 @@
+app
+dist
+node_modules
+node_modules_lint
+e2e/fixtures
+src/data/db/catalog.json

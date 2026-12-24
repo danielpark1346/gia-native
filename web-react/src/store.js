@@ -3,15 +3,25 @@
 import { useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 
-const ver = Object.create(null), subs = Object.create(null);
+const ver = Object.create(null),
+  subs = Object.create(null);
 export function bump(topic) {
   ver[topic] = (ver[topic] || 0) + 1;
-  const fns = subs[topic]; if (!fns || !fns.size) return;
+  const fns = subs[topic];
+  if (!fns || !fns.size) return;
   // 본체 코드가 바로 뒤에 화면(DOM)을 읽는 곳이 있어 예전처럼 즉시 그림
-  try { flushSync(() => fns.forEach(f => f())); } catch (_) { fns.forEach(f => f()); }
+  try {
+    flushSync(() => fns.forEach(f => f()));
+  } catch (_) {
+    fns.forEach(f => f());
+  }
 }
 export function useTopic(topic) {
   return useSyncExternalStore(
-    cb => { (subs[topic] ||= new Set()).add(cb); return () => subs[topic].delete(cb); },
-    () => ver[topic] || 0);
+    cb => {
+      (subs[topic] ||= new Set()).add(cb);
+      return () => subs[topic].delete(cb);
+    },
+    () => ver[topic] || 0,
+  );
 }

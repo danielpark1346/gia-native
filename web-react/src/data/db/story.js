@@ -5,27 +5,27 @@ export function createStory(sb) {
   return {
     // 표 stories
     stories: {
-      selectByExpiresAtGt: (a0) => sb().from('stories').select('*').gt('expires_at', a0).order('created_at'),
-      insert: (a0) => sb().from('stories').insert(a0),
-      deleteById: (a0) => sb().from('stories').delete().eq('id', a0),
+      selectByExpiresAtGt: a0 => sb().from('stories').select('*').gt('expires_at', a0).order('created_at'),
+      insert: a0 => sb().from('stories').insert(a0),
+      deleteById: a0 => sb().from('stories').delete().eq('id', a0),
     },
     // 표 story_comments
     storyComments: {
-      selectByStoryIdIn: (a0) => sb().from('story_comments').select('story_id').in('story_id', a0),
-      selectByStoryId: (a0) => sb().from('story_comments').select('*').eq('story_id', a0).order('created_at'),
-      insert: (a0) => sb().from('story_comments').insert(a0),
-      deleteById: (a0) => sb().from('story_comments').delete().eq('id', a0),
+      selectByStoryIdIn: a0 => sb().from('story_comments').select('story_id').in('story_id', a0),
+      selectByStoryId: a0 => sb().from('story_comments').select('*').eq('story_id', a0).order('created_at'),
+      insert: a0 => sb().from('story_comments').insert(a0),
+      deleteById: a0 => sb().from('story_comments').delete().eq('id', a0),
     },
     // 표 story_likes
     storyLikes: {
-      selectByStoryIdIn: (a0) => sb().from('story_likes').select('story_id,user_id').in('story_id', a0),
+      selectByStoryIdIn: a0 => sb().from('story_likes').select('story_id,user_id').in('story_id', a0),
       deleteByStoryIdUserId: (a0, a1) => sb().from('story_likes').delete().eq('story_id', a0).eq('user_id', a1),
-      insert: (a0) => sb().from('story_likes').insert(a0),
+      insert: a0 => sb().from('story_likes').insert(a0),
     },
     // 표 story_views
     storyViews: {
       selectByUserIdStoryIdIn: (a0, a1) => sb().from('story_views').select('story_id').eq('user_id', a0).in('story_id', a1),
-      insert: (a0) => sb().from('story_views').insert(a0),
+      insert: a0 => sb().from('story_views').insert(a0),
     },
   };
 }

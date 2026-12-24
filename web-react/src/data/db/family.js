@@ -4,16 +4,15 @@
 export function createFamily(sb) {
   return {
     // 서버 엣지 함수
-    edge: {
-    },
+    edge: {},
     // 표 invites
     invites: {
-      upsert: (a0) => sb().from('invites').upsert(a0),
+      upsert: a0 => sb().from('invites').upsert(a0),
       deleteByPhoneFamilyId: (a0, a1) => sb().from('invites').delete().eq('phone', a0).eq('family_id', a1),
       selectByPhoneFamilyIdOne: (a0, a1) => sb().from('invites').select('label').eq('phone', a0).eq('family_id', a1).maybeSingle(),
       select: () => sb().from('invites').select('*'),
       updateByPhone: (a0, a1) => sb().from('invites').update(a0).eq('phone', a1),
-      deleteByPhone: (a0) => sb().from('invites').delete().eq('phone', a0),
+      deleteByPhone: a0 => sb().from('invites').delete().eq('phone', a0),
     },
     // 표 members
     members: {
@@ -22,45 +21,45 @@ export function createFamily(sb) {
     },
     // 서버 함수(rpc)
     rpc: {
-      phoneRegistered: (a0) => sb().rpc('phone_registered', a0),
-      joinByCode: (a0) => sb().rpc('join_by_code', a0),
+      phoneRegistered: a0 => sb().rpc('phone_registered', a0),
+      joinByCode: a0 => sb().rpc('join_by_code', a0),
       mySpaces: () => sb().rpc('my_spaces'),
-      joinFamily: (a0) => sb().rpc('join_family', a0),
-      joinInvited: (a0) => sb().rpc('join_invited', a0),
-      setNickname: (a0) => sb().rpc('set_nickname', a0),
+      joinFamily: a0 => sb().rpc('join_family', a0),
+      joinInvited: a0 => sb().rpc('join_invited', a0),
+      setNickname: a0 => sb().rpc('set_nickname', a0),
       claimMyMemberships: () => sb().rpc('claim_my_memberships'),
       reclaimIdentity: () => sb().rpc('reclaim_identity'),
       myPhone: () => sb().rpc('my_phone'),
-      reclaimPhone: (a0) => sb().rpc('reclaim_phone', a0),
+      reclaimPhone: a0 => sb().rpc('reclaim_phone', a0),
       markPhoneVerified: () => sb().rpc('mark_phone_verified'),
-      createFamily: (a0) => sb().rpc('create_family', a0),
-      updateFamily: (a0) => sb().rpc('update_family', a0),
-      setProfile: (a0) => sb().rpc('set_profile', a0),
+      createFamily: a0 => sb().rpc('create_family', a0),
+      updateFamily: a0 => sb().rpc('update_family', a0),
+      setProfile: a0 => sb().rpc('set_profile', a0),
       bumpVisit: () => sb().rpc('bump_visit'),
       getBabies: () => sb().rpc('get_babies'),
       myBabies: () => sb().rpc('my_babies'),
-      addActive: (a0) => sb().rpc('add_active', a0),
+      addActive: a0 => sb().rpc('add_active', a0),
       touchSeen: () => sb().rpc('touch_seen'),
       myPendingInvites: () => sb().rpc('my_pending_invites'),
-      acceptInvite: (a0) => sb().rpc('accept_invite', a0),
-      declineInvite: (a0) => sb().rpc('decline_invite', a0),
+      acceptInvite: a0 => sb().rpc('accept_invite', a0),
+      declineInvite: a0 => sb().rpc('decline_invite', a0),
       getFamily: () => sb().rpc('get_family'),
       allSpaces: () => sb().rpc('all_spaces'),
       uidPhoneMap: () => sb().rpc('uid_phone_map'),
       myBlocks: () => sb().rpc('my_blocks'),
-      unblockUser: (a0) => sb().rpc('unblock_user', a0),
-      blockUser: (a0) => sb().rpc('block_user', a0),
+      unblockUser: a0 => sb().rpc('unblock_user', a0),
+      blockUser: a0 => sb().rpc('block_user', a0),
       setProfile2: () => sb().rpc('set_profile', { p_avatar_path: '', p_bio: null }),
-      setMemberScope: (a0) => sb().rpc('set_member_scope', a0),
+      setMemberScope: a0 => sb().rpc('set_member_scope', a0),
       listInviteCodes: () => sb().rpc('list_invite_codes'),
-      issueInviteCode: (a0) => sb().rpc('issue_invite_code', a0),
-      revokeInviteCode: (a0) => sb().rpc('revoke_invite_code', a0),
+      issueInviteCode: a0 => sb().rpc('issue_invite_code', a0),
+      revokeInviteCode: a0 => sb().rpc('revoke_invite_code', a0),
       deleteAccount: () => sb().rpc('delete_account'),
       memberStats: () => sb().rpc('member_stats'),
     },
     // 표 visit_log
     visitLog: {
-      selectByUserIdIn: (a0) => sb().from('visit_log').select('visited_at').in('user_id', a0).order('visited_at', { ascending: false }).limit(120),
+      selectByUserIdIn: a0 => sb().from('visit_log').select('visited_at').in('user_id', a0).order('visited_at', { ascending: false }).limit(120),
     },
   };
 }

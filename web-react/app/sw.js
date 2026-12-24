@@ -1,6 +1,6 @@
 // 지아 앨범 서비스 워커 — 앱 화면 캐시(오프라인) + 푸시 알림
-const VERSION = 'gia-v522';   // release.sh가 채움
-const SHELL = ['./','./index.html','./react/gia-react.js?v=gia-v522','./host.js?v=gia-v522','./host/album.js?v=gia-v522','./host/cal.js?v=gia-v522','./host/chat.js?v=gia-v522','./host/today.js?v=gia-v522','./react/chunks/Calendar-Dxjz6I_r.js','./react/chunks/Chat-CnDWcUNa.js','./react/chunks/ChatSheets--Ek43EnI.js','./react/chunks/FeedTab-wkybzzOz.js','./react/chunks/Legal-Cy6lLDqo.js','./react/chunks/PhotoEditor-C4wOrs6D.js','./react/chunks/Settings-C1VCFdTV.js','./react/chunks/StickerMaker-BQdZPJVV.js','./react/chunks/Story-OI9pURor.js','./react/chunks/StoryViewer-ljuTeMap.js','./react/chunks/Today-Cs5njZmJ.js','./react/chunks/Upload-BMiQtqWG.js','./react/chunks/VideoTrimmer-dMnrtGYp.js','./react/chunks/core-Cmcy-IM5.js','./vendor/supabase-2.120.1.js','./vendor/tus-4.3.1.min.js','./manifest.json','./icons/gia-192.png','./icons/gia-512.png'];   // release.sh가 채움: 앱 파일 전부(화면별 묶음 포함) — 오프라인에서도 안 열어본 화면이 뜨게   // React 화면 파일도 함께 (index.html의 ?v=와 같게)
+const VERSION = 'gia-v523';   // release.sh가 채움
+const SHELL = ['./','./index.html','./react/gia-react.js?v=gia-v523','./host.js?v=gia-v523','./host/album.js?v=gia-v523','./host/cal.js?v=gia-v523','./host/chat.js?v=gia-v523','./host/today.js?v=gia-v523','./react/chunks/Calendar-BkAbQwlA.js','./react/chunks/Chat-PsK-iHio.js','./react/chunks/ChatSheets-DxET4PDM.js','./react/chunks/FeedTab-DGDHYMNR.js','./react/chunks/Legal-BtknwlnJ.js','./react/chunks/PhotoEditor-Bin_hX2p.js','./react/chunks/Settings-BrZ9JO8z.js','./react/chunks/StickerMaker-CH28miJi.js','./react/chunks/Story-DgZoRwcl.js','./react/chunks/StoryViewer-D5NdjeSA.js','./react/chunks/Today-Dceo65sz.js','./react/chunks/Upload-C5qAfsEs.js','./react/chunks/VideoTrimmer-CUT-04lI.js','./react/chunks/core-antuFfKn.js','./vendor/supabase-2.120.1.js','./vendor/tus-4.3.1.min.js','./manifest.json','./icons/gia-192.png','./icons/gia-512.png'];   // release.sh가 채움: 앱 파일 전부(화면별 묶음 포함) — 오프라인에서도 안 열어본 화면이 뜨게   // React 화면 파일도 함께 (index.html의 ?v=와 같게)
 const VAPID_PUBLIC = 'BDeGadkhm587baex4vs8JORBE9keKFiwt4w9mu5Ixx9dqLqO3T_4pFuf8SW_SOrxFjRWyX1S4Dk08Fhh5r8XF9c';
 const ROTATE_URL = 'https://xrnlmqfcojiupshfuhdc.supabase.co/functions/v1/rotate-sub';
 function b64u8(b) { const pad = '='.repeat((4 - b.length % 4) % 4); const s = (b + pad).replace(/-/g, '+').replace(/_/g, '/'); const raw = atob(s); const u = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) u[i] = raw.charCodeAt(i); return u; }
@@ -44,12 +44,15 @@ self.addEventListener('fetch', e => {
     return; // 그 외 supabase 요청(데이터·영상 스트리밍)은 캐시 안 함
   }
 
-  if (req.mode === 'navigate' || url.origin === location.origin) {
+  if (url.origin === location.origin) {
+    // 앱 화면(/, /app, /index.html)과 앱 파일만 다룸. 약관·초대·블로그·관리자 같은 다른 페이지와 OTA 묶음은 그대로 통과
+    // (예전엔 이런 페이지를 처음 열면 앱 화면이 대신 떴음)
+    if (req.mode === 'navigate' ? !/^\/(app|index\.html)?$/.test(url.pathname) : !/^\/(host|react|vendor|icons|stickers|fonts)\/|^\/(host\.js|manifest\.json|share\.html|favicon\.ico)$/.test(url.pathname)) return;
     // 캐시 우선(stale-while-revalidate): 캐시가 있으면 즉시 반환(앱이 바로 열림) + 백그라운드로 최신 받아 갱신.
     // 새 버전은 새 SW 제어권 획득 시 앱이 자동 새로고침(controllerchange)으로 반영 → 최신성 유지.
     e.respondWith((async () => {
       const cached = await caches.match(req) || (req.mode === 'navigate' ? await caches.match('./index.html') : null);
-      const netP = fetch(req).then(res => { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); return res; }).catch(() => null);
+      const netP = fetch(req).then(res => { if (!res.ok) return cached || res; const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); return res; }).catch(() => null);
       return cached || (await netP) || caches.match('./index.html');
     })());
     return;

@@ -44,12 +44,15 @@ self.addEventListener('fetch', e => {
     return; // 그 외 supabase 요청(데이터·영상 스트리밍)은 캐시 안 함
   }
 
-  if (req.mode === 'navigate' || url.origin === location.origin) {
+  if (url.origin === location.origin) {
+    // 앱 화면(/, /app, /index.html)과 앱 파일만 다룸. 약관·초대·블로그·관리자 같은 다른 페이지와 OTA 묶음은 그대로 통과
+    // (예전엔 이런 페이지를 처음 열면 앱 화면이 대신 떴음)
+    if (req.mode === 'navigate' ? !/^\/(app|index\.html)?$/.test(url.pathname) : !/^\/(host|react|vendor|icons|stickers|fonts)\/|^\/(host\.js|manifest\.json|share\.html|favicon\.ico)$/.test(url.pathname)) return;
     // 캐시 우선(stale-while-revalidate): 캐시가 있으면 즉시 반환(앱이 바로 열림) + 백그라운드로 최신 받아 갱신.
     // 새 버전은 새 SW 제어권 획득 시 앱이 자동 새로고침(controllerchange)으로 반영 → 최신성 유지.
     e.respondWith((async () => {
       const cached = await caches.match(req) || (req.mode === 'navigate' ? await caches.match('./index.html') : null);
-      const netP = fetch(req).then(res => { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); return res; }).catch(() => null);
+      const netP = fetch(req).then(res => { if (!res.ok) return cached || res; const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); return res; }).catch(() => null);
       return cached || (await netP) || caches.match('./index.html');
     })());
     return;

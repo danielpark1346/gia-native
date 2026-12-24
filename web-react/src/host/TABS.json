@@ -1,6 +1,25 @@
 {
-  "album": ["05-feed.js", "06-story.js"],
-  "chat": ["07-chat.js"],
-  "today": ["08-today.js"],
-  "cal": ["09-calendar.js"]
+  "album": [
+    "05a-album.js",
+    "05b-post-edit.js",
+    "05c-post-new.js",
+    "06-story.js"
+  ],
+  "chat": [
+    "07a-chat-room.js",
+    "07b-chat-msg.js",
+    "07c-sticker-make.js",
+    "07d-sticker-pay.js",
+    "07e-sticker-box.js",
+    "07f-chat-view.js"
+  ],
+  "today": [
+    "08a-growth.js",
+    "08b-log-voice.js",
+    "08c-feed-tab.js"
+  ],
+  "cal": [
+    "09a-vaccine.js",
+    "09b-calendar.js"
+  ]
 }

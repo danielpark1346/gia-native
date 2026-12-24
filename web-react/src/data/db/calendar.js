@@ -6,16 +6,21 @@ export function createCalendar(sb) {
     // 표 baby_events
     babyEvents: {
       updateById: (a0, a1) => sb().from('baby_events').update(a0).eq('id', a1),
-      deleteById: (a0) => sb().from('baby_events').delete().eq('id', a0),
+      deleteById: a0 => sb().from('baby_events').delete().eq('id', a0),
       select: () => sb().from('baby_events').select('*').order('starts_at'),
-      insert: (a0) => sb().from('baby_events').insert(a0),
+      insert: a0 => sb().from('baby_events').insert(a0),
     },
     // 표 health_records
     healthRecords: {
-      select: () => sb().from('health_records').select('*').order('record_date', { ascending:false, nullsFirst:false }).order('created_at', { ascending:false }),
+      select: () =>
+        sb()
+          .from('health_records')
+          .select('*')
+          .order('record_date', { ascending: false, nullsFirst: false })
+          .order('created_at', { ascending: false }),
       updateById: (a0, a1) => sb().from('health_records').update(a0).eq('id', a1),
-      insert: (a0) => sb().from('health_records').insert(a0),
-      selectByEventId: (a0) => sb().from('health_records').select('*').eq('event_id', a0).order('created_at'),
+      insert: a0 => sb().from('health_records').insert(a0),
+      selectByEventId: a0 => sb().from('health_records').select('*').eq('event_id', a0).order('created_at'),
     },
   };
 }

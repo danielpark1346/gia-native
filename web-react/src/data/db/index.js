@@ -11,7 +11,18 @@ import { createStory } from './story.js';
 import { createToday } from './today.js';
 export function createDB(sb) {
   const out = {};
-  for (const part of [createAdmin(sb), createAuth(sb), createCalendar(sb), createChat(sb), createFamily(sb), createFeed(sb), createMedia(sb), createPush(sb), createStory(sb), createToday(sb)])
+  for (const part of [
+    createAdmin(sb),
+    createAuth(sb),
+    createCalendar(sb),
+    createChat(sb),
+    createFamily(sb),
+    createFeed(sb),
+    createMedia(sb),
+    createPush(sb),
+    createStory(sb),
+    createToday(sb),
+  ])
     for (const [ns, fns] of Object.entries(part)) out[ns] = Object.assign(out[ns] || {}, fns);
   return out;
 }

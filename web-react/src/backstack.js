@@ -7,20 +7,28 @@ const stack = [];
 let seq = 0;
 
 export function useBack(active, pri, fn) {
-  const ref = useRef(fn); ref.current = fn;
+  const ref = useRef(fn);
+  ref.current = fn;
   useEffect(() => {
     if (!active) return;
     const it = { pri, seq: ++seq, run: () => ref.current() };
     stack.push(it);
-    return () => { const i = stack.indexOf(it); if (i >= 0) stack.splice(i, 1); };
+    return () => {
+      const i = stack.indexOf(it);
+      if (i >= 0) stack.splice(i, 1);
+    };
   }, [active, pri]);
 }
 
 // 열린 화면 하나를 닫았으면 true
 export function runBack() {
   if (!stack.length) return false;
-  const top = stack.reduce((a, b) => (b.pri > a.pri || (b.pri === a.pri && b.seq > a.seq)) ? b : a);
-  try { top.run(); } catch (e) { console.warn('back', e); }
+  const top = stack.reduce((a, b) => (b.pri > a.pri || (b.pri === a.pri && b.seq > a.seq) ? b : a));
+  try {
+    top.run();
+  } catch (e) {
+    console.warn('back', e);
+  }
   return true;
 }
 export const backDepth = () => stack.length;

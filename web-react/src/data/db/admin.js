@@ -5,9 +5,9 @@ export function createAdmin(sb) {
   return {
     // 서버 함수(rpc)
     rpc: {
-      setGod: (a0) => sb().rpc('set_god', a0),
+      setGod: a0 => sb().rpc('set_god', a0),
       setGod2: () => sb().rpc('set_god', { p_on: true }),
-      sendBroadcast: (a0) => sb().rpc('send_broadcast', a0),
+      sendBroadcast: a0 => sb().rpc('send_broadcast', a0),
     },
   };
 }
