@@ -507,7 +507,7 @@ function renderBottleUI() {
 function openBottleModal() {
   let kind = BT.botKind || 'formula', ml = BT.botMl || 60;
   const running = BT.botOn;
-  return openReactSheet('bottle', { key: 'bm' + Date.now(), kind, ml, running }, { go: (k2, m2) => { BT.botKind = k2; BT.botMl = m2; BT.botOn = true; LS.set('jia_bf', BT); closeModal();
+  return openReactSheet('bottle', { key: 'bm' + Date.now(), kind, ml, running }, { go: (k2, m2) => { BT.botKind = k2; BT.botMl = m2; BT.botOn = true; btSave(); closeModal();
     if (!running && BT.side !== 'B') tapSide('B'); else { renderBottleUI(); renderTimers(); } } });
 }
 function petPoke() {
@@ -596,9 +596,9 @@ function renderFeedList() {
 // (← 02-ui.js)
 function renderFeedR() { GiaReact.live(document.getElementById('feedSlot'), 'feedTab', { topic: 'feedTab', get: feedTabModel, isOn: () => S.tab === 'feed' }, FEED_ACT); }
 // (← 05-feed.js)
-function feedStartFn() { if (!BT.start) { BT.start = Date.now(); BT.baby = S.babyId || null; BT.fam = ACTIVE_FAM; BT.lastAt = Date.now(); LS.set('jia_bf', BT); renderTimers(); renderBottleUI(); } }
+function feedStartFn() { if (!BT.start) { BT.start = Date.now(); BT.baby = S.babyId || null; BT.fam = ACTIVE_FAM; BT.lastAt = Date.now(); btSave(); renderTimers(); renderBottleUI(); } }
 // (← 05-feed.js)
-async function feedResetFn() { if (BT.start && !await ask('진행 중인 수유를 취소할까요?', { ok: '수유 취소', no: '계속하기', bad: true })) return; BT = T0(); LS.set('jia_bf', BT); renderTimers(); renderBottleUI(); }
+async function feedResetFn() { if (BT.start && !await ask('진행 중인 수유를 취소할까요?', { ok: '수유 취소', no: '계속하기', bad: true })) return; BT = T0(); btSave(); renderTimers(); renderBottleUI(); }
 // (← 05-feed.js)
 async function feedSaveFn() {
   if (feedSaveFn.busy || timerElsewhere(BT)) return;
@@ -606,7 +606,7 @@ async function feedSaveFn() {
   const total = BT.L + BT.R + BT.B;
   if (total > 2 * 3600 && !await ask(`수유 시간이 ${hm(total / 60)}(으)로 기록돼요.\n타이머 끄는 걸 잊으신 건 아닌가요?\n저장하지 않고 '직접 입력'으로 고쳐 넣을 수도 있어요.`, { ok: '그대로 저장' })) { renderTimers(); renderBottleUI(); return; }
   const hasBreast = BT.L + BT.R >= 5, hasBottle = BT.botOn || BT.B >= 5;
-  if (!hasBreast && !hasBottle) { BT = T0(); LS.set('jia_bf', BT); renderTimers(); renderBottleUI(); openFeedPicker(); return; }
+  if (!hasBreast && !hasBottle) { BT = T0(); btSave(); renderTimers(); renderBottleUI(); openFeedPicker(); return; }
   const started_at = new Date(BT.start).toISOString(), ended_at = new Date().toISOString(), vis = 99; // 수유는 가족 모두 공개(상세만 비공개)
   const rows = [];
   if (hasBreast) rows.push({ max_chon: vis, kind: 'breast', started_at, ended_at, left_sec: Math.round(BT.L), right_sec: Math.round(BT.R), detail: BT.last });
@@ -617,7 +617,7 @@ async function feedSaveFn() {
   try { ({ error } = await DB.babyLogs.insert(rows)); } catch (e) { error = e; } finally { feedSaveFn.busy = false; }
   if (error) return toast('저장 실패: ' + error.message);
   const parts = []; if (hasBreast) parts.push(`모유 ${hm((BT.L + BT.R) / 60)}`); if (hasBottle) parts.push(`${KINDS[BT.botKind || 'formula'].name}${BT.botMl ? ' ' + BT.botMl + 'ml' : ''}`);
-  toast(`수유 완료 · ${parts.join(' + ')} 🍼`); BT = T0(); LS.set('jia_bf', BT); renderTimers(); renderBottleUI(); loadFeeds(); loadDay();
+  toast(`수유 완료 · ${parts.join(' + ')} 🍼`); BT = T0(); btSave(); renderTimers(); renderBottleUI(); loadFeeds(); loadDay();
 }
 // (← 05-feed.js)
 function feedTabModel(...a) {
@@ -677,7 +677,7 @@ function tapSide(s) {
   if (BT.side === s) commitSide();
   else { commitSide(); BT.side = s; BT.sideAt = Date.now(); if (s !== 'B') BT.last = s; BT.lastAt = Date.now(); if (!BT.start) { BT.start = Date.now(); BT.baby = S.babyId || null; BT.fam = ACTIVE_FAM; } }
   if (s === 'B') BT.botOn = true;
-  LS.set('jia_bf', BT); renderTimers(); renderBottleUI();
+  btSave(); renderTimers(); renderBottleUI();
 }
 // (← 04f-daydata.js)
 // (← 08-today.js)

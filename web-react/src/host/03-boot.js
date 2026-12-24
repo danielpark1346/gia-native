@@ -267,7 +267,7 @@ async function startApp() {
   renderBottleUI(); renderTimers();
   setInterval(() => { if (!document.hidden) renderTimers(); }, 1000);   // 백그라운드에선 멈춤(배터리) — 수유 시간은 시작 시각 기준이라 돌아오면 바로 맞게 표시
   setInterval(() => { if (!document.hidden) renderFeedStatus(); }, 30000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { try { renderTimers(); } catch (_) {} } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { try { renderTimers(); btPull(); } catch (_) {} } });
 }
 
 // ===== 멀티 아기 =====
@@ -513,6 +513,7 @@ function onFamPing(fid, p) {
     case 'stories': return _storiesNow();
     case 'story_likes': case 'story_comments': return _storyMetaNow();
     case 'baby_logs': return reloadLogs();
+    case 'feed_timers': return btPull();
     case 'baby_events': return reloadEvents();
     case 'members': return _membersNow();
   }

@@ -312,8 +312,9 @@ let fwEnd = null;   // 보고 있는 주의 마지막 날(dkey)
 let fwShow = { formula: true, pumped: true, breast: true, count: true };
 let fwDays = null, fwFeeds = null;
 let BT = LS.get('jia_bf', T0());
-BT.B = BT.B || 0;BT.L = BT.L || 0;BT.R = BT.R || 0;BT.botMl = BT.botMl ?? 60;BT.botOn = !!BT.botOn;BT.botKind = BT.botKind || 'formula';
+BT.B = BT.B || 0;BT.L = BT.L || 0;BT.R = BT.R || 0;BT.botMl = BT.botOn ? (BT.botMl || null) : (BT.botMl ?? 60);BT.botOn = !!BT.botOn;BT.botKind = BT.botKind || 'formula';
 if (BT.start && !BT.side && Date.now() - (BT.lastAt || BT.start) > 3 * 3600e3) BT = T0(); // 오래 방치된 타이머는 새로 시작
+let BTS = LS.get('jia_bf_sv', { at: 0, dirty: false });   // 수유 타이머: 서버에서 마지막으로 본 시각(at) · 아직 못 올린 변경(dirty)
 let SL = LS.get('jia_sleep', { start: null });
 
 /* ===== 자장가 (저작권 없는 합성음 · 오프라인 재생) ===== */

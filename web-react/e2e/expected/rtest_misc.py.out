@@ -477,6 +477,8 @@ log same: False
  ≠ ∅
      baby_logs.select.eq.is.gte.order.limit.eq(["baby_id","b1"])
  ≠ ∅
+     rpc:feed_timer_get:{"p_baby":"b1"}
+ ≠ ∅
      from:baby_logs
  ≠ ∅
      baby_logs.select(["*"])
