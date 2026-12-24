@@ -574,26 +574,106 @@ struct GiaWidgetView: View {
     var body: some View {
         switch family {
         case .accessoryRectangular: lockBox.containerBackground(for: .widget) { Color.clear }
-        case .accessoryInline: Text(lockLine)
+        case .accessoryInline: lockInline
         default: content.containerBackground(for: .widget) { pal.card }
         }
     }
 
-    // 잠금화면: 보기만. 남이 볼 수 있어 아기 이름은 안 씀
+    // 잠금화면: 남이 볼 수 있어 아기 이름은 안 씀. 수유 중이면 시계가 저절로 올라감. 단추는 잠금을 푼 뒤에 눌림(애플 규칙)
     private var lockLine: String {
         guard e.mode == .ready else { return "Gia 앱을 열어 주세요" }
         return e.state.timerOn ? "🍼 수유 중" : "🍼 " + feedValue
     }
 
-    private var lockBox: some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(lockLine).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
-            if e.mode == .ready {
-                if !subLine.text.isEmpty { Text(subLine.text).font(.caption).lineLimit(1).minimumScaleFactor(0.7) }
-                Text("😴 " + sleepValue).font(.caption).lineLimit(1).minimumScaleFactor(0.7)
-            }
+    private var lockSide: String {
+        switch e.state.timerSide {
+        case "L": return "🍼 왼쪽"
+        case "R": return "🍼 오른쪽"
+        case "B": return "🍼 " + e.state.timerBottle
+        default: return "⏸ 잠깐 멈춤"
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    }
+
+    // 지금까지 먹인 시간: 도는 중이면 저절로 올라가는 시계, 멈췄으면 그 값 그대로
+    private var lockClock: Text {
+        let total = e.state.timerL + e.state.timerR + e.state.timerB
+        if !e.state.timerSide.isEmpty, let at = e.state.timerSideAt {
+            return Text(at.addingTimeInterval(-total), style: .timer)
+        }
+        return Text(String(format: "%d:%02d", Int(total) / 60, Int(total) % 60))
+    }
+
+    // 시계 위 한 줄
+    @ViewBuilder
+    private var lockInline: some View {
+        if e.mode == .ready && e.state.timerOn {
+            Text(lockSide + " ") + lockClock
+        } else {
+            Text(lockLine)
+        }
+    }
+
+    private func lockButton(_ text: String, _ kind: String) -> some View {
+        Button(intent: GiaTapIntent(kind: kind)) {
+            Text(text)
+                .font(.system(size: 12, weight: .semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity)
+                .frame(height: 22)
+                .background(Capsule().fill(Color.white.opacity(0.22)))
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder
+    private var lockBox: some View {
+        if e.mode == .ready && e.state.timerOn {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 4) {
+                    Text(lockSide)
+                        .font(.system(size: 13, weight: .semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                    Spacer(minLength: 2)
+                    lockClock
+                        .font(.system(size: 22, weight: .bold))
+                        .monospacedDigit()
+                        .multilineTextAlignment(.trailing)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                }
+                if canTimer {
+                    HStack(spacing: 5) {
+                        if e.state.timerSide.isEmpty {
+                            lockButton("왼쪽", "L")
+                            lockButton("오른쪽", "R")
+                        } else {
+                            lockButton("멈춤", e.state.timerSide)
+                        }
+                        lockButton("끝", "stop")
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        } else {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(lockLine).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+                if e.mode == .ready {
+                    if canTimer {
+                        Text("😴 " + sleepValue).font(.caption).lineLimit(1).minimumScaleFactor(0.7)
+                        HStack(spacing: 5) {
+                            lockButton("왼쪽 시작", "L")
+                            lockButton("오른쪽 시작", "R")
+                        }
+                    } else {
+                        if !subLine.text.isEmpty { Text(subLine.text).font(.caption).lineLimit(1).minimumScaleFactor(0.7) }
+                        Text("😴 " + sleepValue).font(.caption).lineLimit(1).minimumScaleFactor(0.7)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        }
     }
 
     @ViewBuilder
