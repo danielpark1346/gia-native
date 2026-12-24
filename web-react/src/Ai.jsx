@@ -244,11 +244,11 @@ export function AiSettings({ m }) {
 export function AiConsent({ m }) {
   const act = useActions(), [busy, setBusy] = useState(false), [err, setErr] = useState('');
   const go = async on => { setBusy(true); setErr(''); const ok = await act.agree(on); if (!ok) { setErr('저장하지 못했어요. 다시 눌러 주세요.'); setBusy(false); } };
-  return <div id="aiAgree"><div className="ai-set-top"><AiFace src={m.av} size={72} boy={m.boy} /><b>나모 이용 동의 <small>(선택)</small></b><small>동의하시면 무엇이든 편하게 물어볼 수 있어요. 지금 한 번만 여쭤볼게요.</small></div>
+  return <div id="aiAgree"><div className="ai-set-top"><AiFace src={m.av} size={72} boy={m.boy} /><b>나모는 이렇게 답해요</b><small>처음 한 번만 알려드릴게요.</small></div>
     <div className="ai-card"><b className="ai-ct">답을 만들 때 보내는 것</b><p className="ai-note" style={{ whiteSpace: 'pre-line' }}>{'· 질문과 최근 대화 몇 줄, 아기의 생후 일수\n· 답에 필요한 캘린더 일정(병원·접종 포함)\n· 답에 필요한 수유·잠·기저귀·키·몸무게 기록과 날짜별 사진 수'}</p>
       <p className="ai-note">이름과 전화번호는 가리고, 미국의 AI 회사 Anthropic에 보내 답을 받아요. <b>사진, 가족 대화, 댓글, 건강 기록과 약은 보내지 않아요.</b></p>
-      <p className="ai-note">동의하지 않아도 기록하기와 자료 찾기는 그대로 쓸 수 있고, 나모 설정(ⓘ)에서 언제든 바꿀 수 있어요. <span className="ag-link" onClick={() => act.legal()}>개인정보처리방침 보기</span></p></div>
+      <p className="ai-note">나모 설정(ⓘ)에서 언제든 끌 수 있어요. 꺼도 기록하기와 자료 찾기는 그대로 쓸 수 있어요. <span className="ag-link" onClick={() => act.legal()}>개인정보처리방침 보기</span></p></div>
     <div className="err">{err}</div>
-    <button type="button" className="primary" id="aiAgYes" disabled={busy} onClick={() => go(true)}>동의하고 시작하기</button>
-    <button type="button" className="ghost" id="aiAgNo" style={{ width: '100%', marginTop: 8 }} disabled={busy} onClick={() => go(false)}>동의하지 않고 쓰기</button></div>;
+    <button type="button" className="primary" id="aiAgYes" disabled={busy} onClick={() => go(true)}>알겠어요, 시작하기</button>
+    <button type="button" className="lnk" id="aiAgNo" style={{ display: 'block', margin: '12px auto 0' }} disabled={busy} onClick={() => go(false)}>AI 답변은 끄고 쓰기</button></div>;
 }

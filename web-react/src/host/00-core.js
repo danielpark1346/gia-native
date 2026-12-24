@@ -112,7 +112,7 @@ const SCREEN_ACT = {
       if (!session) return { noSession: true, error: '' };   // verifyOtp로 폰 고정 세션이 생겼어야 함
       if (agree) {   // 가입 화면에서 받은 동의 (시각은 서버가 기록)
         const { data: c, error: ce } = await DB.rpc.setConsents({ p_terms: true, p_privacy: true, p_marketing: !!agree.agAd }); if (ce) throw ce; S.consents = c;
-        if (agree.agAd) { const p = prefs(); p.news = true; LS.set('jia_prefs', p); } await aiAgree(!!agree.agAi); }
+        if (agree.agAd) { const p = prefs(); p.news = true; LS.set('jia_prefs', p); } }
       let joined = false;
       if (code) { const { error: ce } = await DB.rpc.joinByCode({ p_phone: phone, p_code: code }); if (!ce) joined = true; else if (!String(ce.message || ce).includes('bad_code')) throw ce; }
       if (!joined && !code) { try { const { data: sp } = await DB.rpc.mySpaces(); if (Array.isArray(sp) && sp.length) { await afterAuth(); return null; } } catch (_) {} }

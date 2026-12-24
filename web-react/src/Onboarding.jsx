@@ -69,32 +69,32 @@ function AvPick({ id, file, setFile }) {
     <span id={id + 'AvPrev'}>{url ? <img src={url} alt="" /> : '＋'}</span></button><small>프로필 사진 (선택)</small>
     <input type="file" id={id + 'AvFile'} accept="image/*" hidden ref={ref} onChange={e => { const f = e.target.files[0]; if (f) setFile(f); }} /></div>;
 }
-/* 약관 동의 묶음: 전체 동의 + 필수 2개 + 선택 2개(나모 자유 대화, 광고성 정보 수신). 가입 화면과 '처음 들어왔을 때 동의' 창에서 같이 씀
-   v: { agPriv, agTerms, agAi, agAd }, set(patch), legal(doc) */
-export function ConsentBox({ v, set, legal, idp = '', ai = true }) {
-  const all = v.agPriv && v.agTerms && v.agAd && (!ai || v.agAi);
+/* 약관 동의 묶음: 전체 동의 + 필수 2개 + 선택 1개(광고성 정보). 가입 화면과 '처음 들어왔을 때 동의' 창에서 같이 씀
+   나모(AI)는 이용약관 제13조에 있고, 무엇을 보내는지는 나모를 처음 열 때 한 번 알려 줌(Ai.jsx AiConsent)
+   v: { agPriv, agTerms, agAd }, set(patch), legal(doc) */
+export function ConsentBox({ v, set, legal, idp = '' }) {
+  const all = v.agPriv && v.agTerms && v.agAd;
   const row = (id, k, label, doc, need) => <label key={k} className="ag-row">
     <input type="checkbox" id={idp + id} checked={!!v[k]} onChange={e => set({ [k]: e.target.checked })} />
     <span>{need ? <b className="ag-need">[필수]</b> : <b className="ag-opt">[선택]</b>} {doc
       ? <><span id={idp + id + 'Link'} className="ag-link" onClick={e => { e.preventDefault(); e.stopPropagation(); legal(doc); }}>{label}</span>에 동의합니다</>
       : label}</span></label>;
   return <div className="ag-box">
-    <label className="ag-row ag-all"><input type="checkbox" id={idp + 'agAll'} checked={all} onChange={e => { const c = e.target.checked; set({ agPriv: c, agTerms: c, agAd: c, agAi: ai && c }); }} /><span><b>전체 동의</b> <small className="muted">(선택 항목 포함)</small></span></label>
+    <label className="ag-row ag-all"><input type="checkbox" id={idp + 'agAll'} checked={all} onChange={e => { const c = e.target.checked; set({ agPriv: c, agTerms: c, agAd: c }); }} /><span><b>전체 동의</b> <small className="muted">(선택 항목 포함)</small></span></label>
     {row('agPriv', 'agPriv', '개인정보처리방침', 'privacy', true)}
     {row('agTerms', 'agTerms', '이용약관', 'terms', true)}
-    {ai ? row('agAi', 'agAi', <>육아 비서 나모(AI) 이용<small className="muted" style={{ display: 'block' }}>질문과 최근 대화, 아기의 생후 일수, 답에 필요한 캘린더 일정(병원·접종 포함)과 수유·잠·기저귀·키·몸무게 기록, 날짜별 사진 수를 이름을 가리고 미국의 AI 회사 Anthropic에 보내 답을 받아요. 사진, 가족 대화, 댓글, 건강 기록은 보내지 않아요.</small></>, null, false) : null}
-    {row('agAd', 'agAd', '광고성 정보(이벤트·공동구매 소식) 푸시 알림 받기', null, false)}
-    <p className="muted ag-note">선택 항목은 동의하지 않아도 가입할 수 있어요. 광고성 정보는 설정 › 알림에서, 나모는 나모 대화방의 ⓘ에서 언제든 바꿀 수 있어요.</p>
+    {row('agAd', 'agAd', '이벤트·공동구매 광고 알림 받기', null, false)}
+    <p className="muted ag-note">선택 항목은 동의하지 않아도 되고, 설정 › 알림에서 바꿀 수 있어요.</p>
   </div>;
 }
 // 처음 들어왔을 때 동의 기록이 없으면(초대로 들어온 사람·예전 가입자) 한 번 받는 창
 export function ConsentSheet({ m }) {
   const act = useActions();
-  const [v, setV] = useState({ agPriv: false, agTerms: false, agAi: false, agAd: false }), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  const [v, setV] = useState({ agPriv: false, agTerms: false, agAd: false }), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
   const ok = async () => { if (!v.agPriv || !v.agTerms) { setErr('필수 항목에 동의해주세요.'); return; } setBusy(true); const e = await act.save(v); if (e) { setErr(e); setBusy(false); } };
   return <div id="consentBox"><div className="sheet-h"><h3>📄 서비스 이용 동의</h3></div>
     <p className="muted" style={{ marginTop: 0 }}>Gia를 계속 쓰려면 아래 필수 항목에 동의해주세요.</p>
-    <ConsentBox v={v} set={p => setV(o => ({ ...o, ...p }))} legal={act.legal} idp="cs" ai={!!(m && m.ai)} />
+    <ConsentBox v={v} set={p => setV(o => ({ ...o, ...p }))} legal={act.legal} idp="cs" />
     <div className="err">{err}</div>
     <button className="primary" id="csOk" disabled={busy} onClick={ok}>동의하고 계속하기</button></div>;
 }
@@ -108,7 +108,7 @@ const CodeIn = ({ id, v, set }) => <input id={id} type="text" placeholder="예: 
 /* ===== 첫 화면: 번호 인증 → 약관 동의 → (선택) 가족 초대코드 → 가입하고 입장하기 ===== */
 function Gate({ cur }) {
   const act = useActions();
-  const [err, setErr] = useState(''), [busy, setBusy] = useState(false), [code, setCode] = useState(''), [old, setOld] = useState(false), [g, setG] = useState({ agPriv: false, agTerms: false, agAi: false, agAd: false });
+  const [err, setErr] = useState(''), [busy, setBusy] = useState(false), [code, setCode] = useState(''), [old, setOld] = useState(false), [g, setG] = useState({ agPriv: false, agTerms: false, agAd: false });
   const v = usePhoneVerify(setErr, 'gate');
   const enter = async was => {
     setErr(''); setBusy(true);
@@ -135,10 +135,10 @@ function Gate({ cur }) {
     <form id="gateForm" autoComplete="off" onSubmit={submit}>
       <label>전화번호 <span className="muted" style={{ fontWeight: 400 }}>(문자 인증)</span></label>
       <PhoneVerify v={v} ids={{ phone: 'gPhone', send: 'gSend', wrap: 'gCodeWrap', code: 'gCodeNum', verify: 'gVerify', hint: 'gCodeHint' }} />
-      {old ? null : <ConsentBox v={g} set={o => { setErr(''); setG(x => ({ ...x, ...o })); }} legal={act.legal} idp="g" />}
       <label>가족 초대코드 <span className="muted" style={{ fontWeight: 400 }}>(선택)</span></label>
       <CodeIn id="gCode" v={code} set={setCode} />
-      <small className="muted gate-hint" id="gInvHint">코드가 없으면 비워 두세요. 가족이 내 번호로 초대했다면 바로 들어가고, 처음이라면 가입한 뒤에 스페이스를 만들 수 있어요.</small>
+      <small className="muted gate-hint" id="gInvHint">코드가 없으면 비워 두세요. 가입한 뒤에 넣어도 돼요.</small>
+      {old ? null : <ConsentBox v={g} set={o => { setErr(''); setG(x => ({ ...x, ...o })); }} legal={act.legal} idp="g" />}
       <div className="err" id="gErr">{err}</div>
       <button className="primary" id="gGo" style={{ marginTop: 10 }} disabled={busy}>{busy ? '들어가는 중…' : old ? '입장하기' : '가입하고 입장하기'}</button>
     </form>
@@ -171,7 +171,7 @@ function Lost({ cur, phone }) {
 }
 
 /* ===== 새 가족 만들기: 1단계 본인 → 2단계 닉네임·프로필 → 3단계 아기 → 가족 초대 ===== */
-const FRESH = () => ({ real: '', role: null, agPriv: false, agTerms: false, agAi: false, agAd: false, nick: '', av: null, babies: [] });
+const FRESH = () => ({ real: '', role: null, agPriv: false, agTerms: false, agAd: false, nick: '', av: null, babies: [] });
 // acct: 이미 가입한 사람이 '스페이스 만들기'를 누른 경우 { phone, real, nick } → 번호 인증·약관·이름을 다시 묻지 않음
 function CreateFlow({ cur, resetN, acct }) {
   const act = useActions();
@@ -196,7 +196,7 @@ function CreateFlow({ cur, resetN, acct }) {
     if (!acct && !v.st.verified) { setErr2('전화번호 인증을 먼저 해주세요.'); return; }
     if (!f.babies.length) { setErr2('＋ 아기 추가를 눌러 한 명 이상 등록해주세요.'); return; }
     setBusy(true); setErr2('');
-    const r = await act.createFamily({ keep: !!acct, phone: acct ? acct.phone : v.phone(), role: f.role, real: f.real.trim() || null, nick: f.nick.trim(), av: f.av, babies: f.babies, marketing: !!f.agAd, ai: !!f.agAi });
+    const r = await act.createFamily({ keep: !!acct, phone: acct ? acct.phone : v.phone(), role: f.role, real: f.real.trim() || null, nick: f.nick.trim(), av: f.av, babies: f.babies, marketing: !!f.agAd });
     if (r && r.error != null) { const m = String(r.error);
       setErr2(m.includes('already_has_space') ? '이미 내 스페이스가 있어요. 기존 스페이스에서 아기를 추가해주세요.' : m.includes('already_member') ? '이미 가족에 속해 있어요.' :
         m.includes('phone_not_verified') ? '전화번호 인증을 먼저 해주세요.' : m.includes('need_real_name') ? '본인 실명을 입력해주세요.' : m.includes('need_name') ? '아기 이름을 입력해주세요.' : '가족 생성 실패: ' + m);
