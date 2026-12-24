@@ -113,6 +113,15 @@ export function BabyFields({ m, footer }) {
   const small = { fontWeight: 400, fontSize: 'calc(12px*var(--fz,1))' };
   return (
     <>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, margin: '2px 0 14px' }}>
+        <img id="bpAv" className="bp-av" src={avatar} alt="" />
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button type="button" className="ghost" id="bpPick" style={{ padding: '7px 14px' }} onClick={() => fileRef.current?.click()}>📷 사진 {m.isNew ? '선택' : '변경'}</button>
+          {!m.isNew && b.photo ? <button type="button" className="ghost" id="bpReset" style={{ padding: '7px 14px' }} onClick={() => act.resetBabyPhoto(b.id)}>기본 이미지</button> : null}
+        </div>
+        <input type="file" id="bpFile" accept="image/*" hidden ref={fileRef} onChange={e => { const f = e.target.files[0]; if (!f) return;
+          if (m.isNew) { setNewFile(f); try { setAvatar(URL.createObjectURL(f)); } catch (_) {} } else act.uploadBabyPhoto(b.id, f); }} />
+      </div>
       <div className="segpick" id="fBorn">
         <button type="button" data-b="1" className={'spk' + (born === true ? ' on' : '')} aria-pressed={born === true} onClick={() => pickBorn(true)}>👶 태어났어요</button>
         <button type="button" data-b="0" className={'spk' + (born === false ? ' on' : '')} aria-pressed={born === false} onClick={() => pickBorn(false)}>🤰 태어나기 전</button>
@@ -131,15 +140,6 @@ export function BabyFields({ m, footer }) {
         <button type="button" data-g="M" className={'spk boy' + (gender === 'M' ? ' on' : '')} onClick={() => pickGender('M')}>👦 남아</button>
         <button type="button" data-g="F" className={'spk girl' + (gender === 'F' ? ' on' : '')} onClick={() => pickGender('F')}>👧 여아</button>
         {born ? null : <button type="button" data-g="" className={'spk' + (noG ? ' on' : '')} onClick={() => pickGender(null)}>아직 몰라요</button>}
-      </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 14, margin: '14px 0 2px' }}>
-        <img id="bpAv" className="bp-av" src={avatar} alt="" />
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button type="button" className="ghost" id="bpPick" style={{ padding: '7px 14px' }} onClick={() => fileRef.current?.click()}>📷 사진 {m.isNew ? '선택' : '변경'}</button>
-          {!m.isNew && b.photo ? <button type="button" className="ghost" id="bpReset" style={{ padding: '7px 14px' }} onClick={() => act.resetBabyPhoto(b.id)}>기본 이미지</button> : null}
-        </div>
-        <input type="file" id="bpFile" accept="image/*" hidden ref={fileRef} onChange={e => { const f = e.target.files[0]; if (!f) return;
-          if (m.isNew) { setNewFile(f); try { setAvatar(URL.createObjectURL(f)); } catch (_) {} } else act.uploadBabyPhoto(b.id, f); }} />
       </div>
       {born ? <><label>수유 알림 간격</label>
         <select id="fInt" value={intv} onChange={e => setIntv(e.target.value)}>{m.intervals.map(o => <Opt key={o.v} v={o.v} t={o.t} />)}</select></> : null}

@@ -36,13 +36,13 @@ F1 DIFF 355 360
   orig : <div class=pb-row><div class=pb-th><img alt= src=BLOB></img><button aria-label=삭제 data-i=0 type=button>✕</button><button aria-label=꾸미기 class=pb-edit data-ie=0 type=button>✏️</butto
   react: <div class=stkprev><img alt=보낼 스티커 src=stickers/03.webp></img><button aria-label=스티커 빼기 data-s=0 type=button>✕</button></div><div class=pb-row><div class=pb-th><img alt= src=BLOB></
 F2 SAME | pendbar hidden | 
-G0 DIFF 2780 378
+G0 DIFF 2780 2110
   orig : <div class=sheet-h><h3 style=ar=0.0000;flex:110%;>👶 아기 추가</h3><button data-close=>✕</button></div><div class=sec><label>성별<span class=muted style=ar=0.0000;font-weight:400;font-size:12px;>· 선택 시 앱 테마색</span></label><div class=segpick id=fGender><button class=spk boy data-g=M type=but
-  react: <div class=sheet-h><h3 style=ar=0.0000;flex:110%;>👶 아기 추가</h3><button data-close=>✕</button></div><div class=sec><div class=segpick id=fBorn><button aria-pressed=false class=spk data-b=1 type=button>👶 태어났어요</button><button aria-pressed=false class=spk data-b=0 type=button>🤰 태어나기 전</b
+  react: <div class=sheet-h><h3 style=ar=0.0000;flex:110%;>👶 아기 추가</h3><button data-close=>✕</button></div><div class=sec><div style=ar=0.0000;display:flex;flex-direction:column;align-items:center;gap:8px;margin:2px0px14px;><img alt= class=bp-av id=bpAv src=data:image/svg+xml,%3Csvg%20xmlns%3
 Gboy SAME | True | 
-G1 DIFF 2783 3091
+G1 DIFF 2783 3097
   orig : <div class=sheet-h><h3 style=ar=0.0000;flex:110%;>👶 아기 추가</h3><button data-close=>✕</button></div><div class=sec><label>성별<span class=muted style=ar=0.0000;font-weight:400;font-size:12px;>· 선택 시 앱 테마색</span></label><div class=segpick id=fGender><button class=spk boy on data-g=M type=
-  react: <div class=sheet-h><h3 style=ar=0.0000;flex:110%;>👶 아기 추가</h3><button data-close=>✕</button></div><div class=sec><div class=segpick id=fBorn><button aria-pressed=true class=spk on data-b=1 type=button>👶 태어났어요</button><button aria-pressed=false class=spk data-b=0 type=button>🤰 태어나기 전<
+  react: <div class=sheet-h><h3 style=ar=0.0000;flex:110%;>👶 아기 추가</h3><button data-close=>✕</button></div><div class=sec><div style=ar=0.0000;display:flex;flex-direction:column;align-items:center;gap:8px;margin:2px0px14px;><img alt= class=bp-av id=bpAv src=data:image/svg+xml,%3Csvg%20xmlns%3
 Gboy2 SAME | False | 
 errors SAME | [] | 
 log same: False
