@@ -326,7 +326,28 @@ struct GiaWidgetView: View {
     private var pal: GiaPalette { GiaPalette(dark: scheme == .dark, boy: e.boy) }
 
     var body: some View {
-        content.containerBackground(for: .widget) { pal.card }
+        switch family {
+        case .accessoryRectangular: lockBox.containerBackground(for: .widget) { Color.clear }
+        case .accessoryInline: Text(lockLine)
+        default: content.containerBackground(for: .widget) { pal.card }
+        }
+    }
+
+    // 잠금화면: 보기만. 남이 볼 수 있어 아기 이름은 안 씀
+    private var lockLine: String {
+        guard e.mode == .ready else { return "Gia 앱을 열어 주세요" }
+        return "🍼 " + feedValue
+    }
+
+    private var lockBox: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(lockLine).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+            if e.mode == .ready {
+                if !subLine.text.isEmpty { Text(subLine.text).font(.caption).lineLimit(1).minimumScaleFactor(0.7) }
+                Text("😴 " + sleepValue).font(.caption).lineLimit(1).minimumScaleFactor(0.7)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
 
     @ViewBuilder
@@ -473,6 +494,6 @@ struct GiaLogWidget: Widget {
         }
         .configurationDisplayName("Gia 아기 기록")
         .description("수유·수면·기저귀를 홈 화면에서 보고 바로 기록해요")
-        .supportedFamilies([.systemSmall, .systemMedium])
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline])
     }
 }

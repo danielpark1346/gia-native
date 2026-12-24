@@ -69,8 +69,25 @@ workflows:
           cp "$W"/java/*.java "$A/java/com/giafamily/gia/"
           cp -R "$W/res/." "$A/res/"
           M="$A/AndroidManifest.xml"
-          grep -q "GiaWidgetProvider" "$M" || perl -0pi -e 's#</application>#    <receiver android:name=".GiaWidgetProvider" android:exported="false" android:label="\@string/gia_widget_label">\n            <intent-filter>\n                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />\n            </intent-filter>\n            <meta-data android:name="android.appwidget.provider" android:resource="\@xml/gia_widget_info" />\n        </receiver>\n    </application>#' "$M"
-          echo "--- 위젯 등록 확인 ---"; grep -n "GiaWidgetProvider\|gia_widget_info" "$M"
+          python3 - "$M" <<'PY'
+          import sys
+          p = sys.argv[1]; s = open(p, encoding="utf-8").read()
+          def rec(cls, label, info):
+              return f"""    <receiver android:name=".{cls}" android:exported="false" android:label="@string/{label}">
+                      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+                      <meta-data android:name="android.appwidget.provider" android:resource="@xml/{info}" />
+                  </receiver>
+              """
+          if "GiaWidgetProvider" not in s:
+              add = rec("GiaWidgetProvider", "gia_widget_label", "gia_widget_info") + rec("GiaLockWidgetProvider", "gia_widget_lock_label", "gia_widget_lock_info")
+              add += '    <service android:name=".GiaWidgetJob" android:exported="true" android:permission="android.permission.BIND_JOB_SERVICE" />\n'
+              add += '        <meta-data android:name="SamsungBasicInteraction" android:value="SEP10" />\n    '
+              s = s.replace("</application>", add + "</application>", 1)
+          if "ACCESS_NETWORK_STATE" not in s:   # 인터넷이 될 때만 도는 작업에 필요
+              s = s.replace("<application", '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n    <application', 1)
+          open(p, "w", encoding="utf-8").write(s)
+          PY
+          echo "--- 위젯 등록 확인 ---"; grep -n "GiaWidgetProvider\|GiaLockWidgetProvider\|GiaWidgetJob\|ACCESS_NETWORK_STATE" "$M"
           grep -q "GiaWidgetProvider" "$M" || { echo "위젯 등록 실패 → 중단"; exit 1; }
           grep -q "registerPlugin(GiaWidgetPlugin.class)" "$A/java/com/giafamily/gia/MainActivity.java" || { echo "위젯 부품 등록 실패 → 중단"; exit 1; }
           ls "$A/res/layout/gia_widget.xml" "$A/res/xml/gia_widget_info.xml" "$A/res/values-night/gia_widget.xml"

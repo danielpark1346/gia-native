@@ -7,7 +7,7 @@ import android.content.Intent;
 
 /**
  * 홈 화면 위젯이 받는 신호: 휴대폰의 새로 고침(30분마다·붙였을 때), 칸 누름, 되돌리기, 1분 알람.
- * 서버를 부르는 일은 화면을 멈추지 않게 다른 스레드에서 하고, 끝나면 위젯을 다시 그림.
+ * 서버를 부르는 일은 여기서 하지 않고 GiaWidgetJob 이 함(안드로이드 15부터 뒤에 있는 앱은 '작업' 안에서만 인터넷을 쓸 수 있음).
  */
 public class GiaWidgetProvider extends AppWidgetProvider {
 
@@ -16,15 +16,17 @@ public class GiaWidgetProvider extends AppWidgetProvider {
         final Context c = context.getApplicationContext();
         final String act = intent.getAction();
         if (GiaWidget.ACT_TAP.equals(act)) {
-            final String kind = intent.getStringExtra("kind");
-            run(c, () -> GiaWidget.tap(c, kind));
+            GiaWidget.tap(c, intent.getStringExtra("kind"));   // 줄에 적고 보내는 작업(GiaWidgetJob)을 바로 돌림
+            GiaWidget.render(c);                               // 눌렸다는 표시부터
         } else if (GiaWidget.ACT_UNDO.equals(act)) {
-            run(c, () -> GiaWidget.undo(c));
+            GiaWidget.undo(c);
+            GiaWidget.render(c);
         } else if (GiaWidget.ACT_REFRESH.equals(act)) {
-            run(c, () -> GiaWidget.fetch(c));
+            GiaWidget.refresh(c);
         } else if (GiaWidget.ACT_TICK.equals(act)) {
-            if (GiaWidget.stale(c)) run(c, () -> GiaWidget.fetch(c));
-            else GiaWidget.render(c);
+            GiaWidget.expire(c);
+            if (GiaWidget.stale(c)) GiaWidget.refresh(c);
+            GiaWidget.render(c);
         } else {
             super.onReceive(context, intent);
         }
@@ -33,28 +35,12 @@ public class GiaWidgetProvider extends AppWidgetProvider {
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
         final Context c = context.getApplicationContext();
-        GiaWidget.render(c);                      // 저장해 둔 것으로 먼저 그리고
-        run(c, () -> GiaWidget.fetch(c));         // 새로 받아 다시 그림
+        GiaWidget.render(c);    // 저장해 둔 것으로 먼저 그리고
+        GiaWidget.refresh(c);   // 새로 받아 다시 그림
     }
 
     @Override
-    public void onDisabled(Context context) {   // 마지막 위젯을 지움 → 알람도 끔
-        GiaWidget.cancel(context.getApplicationContext(), GiaWidget.ACT_TICK);
-        GiaWidget.cancel(context.getApplicationContext(), GiaWidget.ACT_REFRESH);
-    }
-
-    private void run(final Context c, final Runnable job) {
-        final PendingResult pending = goAsync();
-        new Thread(() -> {
-            try {
-                job.run();
-            } catch (Throwable ignored) {
-            }
-            try {
-                GiaWidget.render(c);
-            } catch (Throwable ignored) {
-            }
-            pending.finish();
-        }, "gia-widget").start();
+    public void onDisabled(Context context) {   // 이 종류의 마지막 위젯을 지움 → 남은 위젯이 없으면 알람도 끔
+        GiaWidget.render(context.getApplicationContext());
     }
 }

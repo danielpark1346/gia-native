@@ -26,7 +26,7 @@ public class GiaWidgetPlugin extends Plugin {
     public void status(PluginCall call) {
         Context c = getContext();
         JSObject r = new JSObject();
-        r.put("placed", GiaWidget.ids(c).length);
+        r.put("placed", GiaWidget.ids(c).length + GiaWidget.lockIds(c).length);
         r.put("canPin", Build.VERSION.SDK_INT >= 26 && AppWidgetManager.getInstance(c).isRequestPinAppWidgetSupported());
         r.put("platform", "android");
         call.resolve(r);
@@ -82,11 +82,11 @@ public class GiaWidgetPlugin extends Plugin {
     }
 
     private static void reload(final Context c) {
-        if (GiaWidget.ids(c).length == 0) return;
+        if (GiaWidget.ids(c).length + GiaWidget.lockIds(c).length == 0) return;
         GiaWidget.render(c);
         new Thread(() -> {
             try {
-                GiaWidget.fetch(c);
+                GiaWidget.fetch(c, null);
                 GiaWidget.render(c);
             } catch (Throwable ignored) {
             }

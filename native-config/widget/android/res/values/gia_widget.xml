@@ -11,4 +11,6 @@
     <color name="gia_widget_pill">#E3DACF</color>
     <string name="gia_widget_label">Gia 아기 기록</string>
     <string name="gia_widget_desc">수유·수면·기저귀를 홈 화면에서 보고 바로 기록해요</string>
+    <string name="gia_widget_lock_label">Gia 잠금화면</string>
+    <string name="gia_widget_lock_desc">마지막 수유와 다음 수유 시각을 잠금화면에서 봐요</string>
 </resources>
