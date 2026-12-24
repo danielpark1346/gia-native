@@ -3,6 +3,7 @@ package com.giafamily.gia;
 import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
 import android.os.Build;
 
 import com.getcapacitor.JSObject;
@@ -18,6 +19,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  *   clear()   나가기·탈퇴: 저장한 것 모두 지움
  *   pin()     휴대폰의 "홈 화면에 추가할까요?" 창 띄움
  *   refresh() 새로 받아 그림
+ *   launch()  위젯의 마이크로 앱을 켰으면 { go: "voice" } (한 번만). 앱이 이미 떠 있었으면 'go' 이벤트로 알려줌
  */
 @CapacitorPlugin(name = "GiaWidget")
 public class GiaWidgetPlugin extends Plugin {
@@ -74,6 +76,31 @@ public class GiaWidgetPlugin extends Plugin {
     public void refresh(PluginCall call) {
         reload(getContext().getApplicationContext());
         call.resolve();
+    }
+
+    @PluginMethod
+    public void launch(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("go", take(getActivity() == null ? null : getActivity().getIntent()));
+        call.resolve(r);
+    }
+
+    @Override
+    protected void handleOnNewIntent(Intent intent) {
+        super.handleOnNewIntent(intent);
+        String go = take(intent);
+        if (go.isEmpty()) return;
+        JSObject r = new JSObject();
+        r.put("go", go);
+        notifyListeners("go", r, true);
+    }
+
+    /** 어디로 갈지 한 번만 꺼냄. '최근 앱'에서 다시 켠 것이면 무시(예전 누름이 되살아나지 않게) */
+    private static String take(Intent i) {
+        if (i == null || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return "";
+        String go = i.getStringExtra(GiaWidget.EXTRA_GO);
+        i.removeExtra(GiaWidget.EXTRA_GO);
+        return go == null ? "" : go;
     }
 
     private static String str(PluginCall call, String k) {

@@ -9,6 +9,7 @@ import Security
 ///   clear()   나가기·탈퇴: 저장한 것 지움
 ///   pin()     아이폰은 못 함 → { ok: false }
 ///   refresh() 새로 그림
+///   launch()  위젯의 마이크로 앱을 켰으면 { go: "voice" }. 떠 있던 중이면 'go' 이벤트
 /// 저장은 앱과 위젯이 함께 쓰는 키체인 묶음(…widgetshare)에 함. 위젯(GiaWidget.swift)의 GiaStore 와 같은 자리.
 @objc(GiaWidgetPlugin)
 public class GiaWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
@@ -19,8 +20,37 @@ public class GiaWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "configure", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "clear", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "pin", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "refresh", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "refresh", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "launch", returnType: CAPPluginReturnPromise)
     ]
+
+    /// 앱을 켠 링크를 이미 썼는지 (같은 누름을 두 번 쓰지 않게)
+    private var used = false
+
+    private static func go(_ url: URL?) -> String {
+        guard let u = url, u.scheme == "gia-widget" else { return "" }
+        return u.host ?? ""
+    }
+
+    public override func load() {
+        NotificationCenter.default.addObserver(self, selector: #selector(opened(_:)), name: .capacitorOpenURL, object: nil)
+    }
+
+    /// 앱이 떠 있는 동안 위젯의 마이크를 누름
+    @objc private func opened(_ n: Notification) {
+        let url = (n.object as? [String: Any])?["url"] as? URL ?? ((n.object as? [String: Any])?["url"] as? NSURL) as URL?
+        let g = GiaWidgetPlugin.go(url)
+        if g.isEmpty { return }
+        used = true
+        notifyListeners("go", data: ["go": g], retainUntilConsumed: true)
+    }
+
+    /// 위젯의 마이크로 앱을 켰으면 { go: "voice" } (한 번만)
+    @objc func launch(_ call: CAPPluginCall) {
+        let g = used ? "" : GiaWidgetPlugin.go(ApplicationDelegateProxy.shared.lastURL)
+        used = true
+        call.resolve(["go": g])
+    }
 
     private static let service = "gia.widget"
     private static let account = "config"

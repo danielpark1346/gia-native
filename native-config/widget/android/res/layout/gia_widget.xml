@@ -59,6 +59,16 @@
                 android:textSize="12sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
+
+            <ImageView
+                android:id="@+id/gw_mic"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:layout_marginStart="7dp"
+                android:background="@drawable/gia_widget_round"
+                android:contentDescription="말로 기록"
+                android:padding="5dp"
+                android:src="@drawable/gia_widget_mic" />
         </LinearLayout>
 
         <LinearLayout

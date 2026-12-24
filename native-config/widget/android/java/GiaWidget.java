@@ -544,6 +544,7 @@ final class GiaWidget {
             v.setViewVisibility(R.id.gw_t_b, b > 0 || "B".equals(side) ? View.VISIBLE : View.GONE);   // 젖병 타이머는 앱에서 켰을 때만 보임
             v.setOnClickPendingIntent(R.id.gw_t_stop, canFeed ? action(c, ACT_TAP, "stop") : open);
             v.setViewVisibility(R.id.gw_t_stop, canFeed ? View.VISIBLE : View.GONE);
+            v.setViewVisibility(R.id.gw_mic, View.GONE);
             v.setTextViewText(R.id.gw_undo, "취소");
             v.setViewVisibility(R.id.gw_undo, canFeed && !sending ? View.VISIBLE : View.GONE);
             if (canFeed) v.setOnClickPendingIntent(R.id.gw_undo, action(c, ACT_TAP, "cancel"));
@@ -556,6 +557,7 @@ final class GiaWidget {
         v.setTextViewText(R.id.gw_undo, "되돌리기");
         v.setViewVisibility(R.id.gw_undo, undo && !picking ? View.VISIBLE : View.GONE);
         if (undo) v.setOnClickPendingIntent(R.id.gw_undo, action(c, ACT_UNDO, "undo"));
+        mic(c, v, R.id.gw_mic, can, !undo && !picking, accent);
         if (picking) {   // 수유를 눌렀음: 어느 쪽으로 시작할지
             v.setTextViewText(R.id.gw_sub, "어느 쪽으로 시작할까요?");
             v.setTextColor(R.id.gw_sub, accent);
@@ -651,6 +653,7 @@ final class GiaWidget {
             v.setOnClickPendingIntent(R.id.gb_stop, action(c, ACT_TAP, "stop"));
         }
         if (undo) v.setOnClickPendingIntent(R.id.gb_undo, action(c, ACT_UNDO, "undo"));
+        mic(c, v, R.id.gb_mic, can, !run && !undo, accent);
 
         // 윗줄 왼쪽·오른쪽, 아랫줄 젖병: 지금 도는 쪽은 시계가 저절로 올라가고 테두리가 강조색
         String side = timer == null || timer.isNull("side") ? "" : timer.optString("side");
@@ -722,6 +725,26 @@ final class GiaWidget {
     }
 
     /** 위젯 → GiaWidgetProvider 로 가는 신호 */
+    /** 마이크: 앱을 열면서 '말로 기록' 창을 바로 띄움. 위젯은 마이크를 쓸 수 없어서 듣는 것은 앱이 함(GiaWidgetPlugin.launch) */
+    static final String EXTRA_GO = "gia_go";
+
+    private static PendingIntent openVoice(Context c) {
+        Intent i = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
+        if (i == null) i = new Intent(c, MainActivity.class);
+        i.putExtra(EXTRA_GO, "voice");
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        return PendingIntent.getActivity(c, 7, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    /** 엄마·아빠에게만(말로 기록은 부모만 됨). 자리가 좁을 때(타이머·되돌리기·고르는 줄)는 감춤 */
+    private static void mic(Context c, RemoteViews v, int id, JSONObject can, boolean room, int accent) {
+        boolean on = room && can != null && can.optBoolean("sleep");
+        v.setViewVisibility(id, on ? View.VISIBLE : View.GONE);
+        if (!on) return;
+        v.setInt(id, "setColorFilter", accent);
+        v.setOnClickPendingIntent(id, openVoice(c));
+    }
+
     private static PendingIntent action(Context c, String act, String kind) {
         Intent i = new Intent(c, GiaWidgetProvider.class).setAction(act).setData(Uri.parse("gia-widget://" + kind)).putExtra("kind", kind);
         return PendingIntent.getBroadcast(c, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);

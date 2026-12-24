@@ -687,6 +687,16 @@ struct GiaWidgetView: View {
                 Button(intent: GiaTapIntent(kind: "stop")) { pill("끝", on: true) }.buttonStyle(.plain)
             } else if e.showUndo {
                 Button(intent: GiaUndoIntent()) { pill("되돌리기") }.buttonStyle(.plain)
+            } else if e.state.canSleep, let url = URL(string: "gia-widget://voice") {
+                // 말로 기록(엄마·아빠만): 위젯은 마이크를 쓸 수 없어서 앱을 열고 바로 듣기 시작 (GiaWidgetPlugin.launch)
+                Link(destination: url) {
+                    Image(systemName: "mic")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(pal.accent)
+                        .frame(width: 26, height: 26)
+                        .background(Circle().fill(pal.pill))
+                }
+                .accessibilityLabel("말로 기록")
             }
         }
     }
