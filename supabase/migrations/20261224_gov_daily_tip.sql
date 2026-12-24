@@ -56,3 +56,18 @@ begin
   t := replace(s, $a$'🎁 ' || left(coalesce(v_tip, v_gov -> 0) ->> 'name', 40);$a$, $a$'🎁 ' || left(coalesce(v_tip -> 0, v_gov -> 0) ->> 'name', 40) || case when jsonb_array_length(coalesce(v_tip, v_gov)) > 1 then ' 외 ' || (jsonb_array_length(coalesce(v_tip, v_gov)) - 1) || '개' else '' end;$a$); if t = s then raise exception 'c5'; end if;
   execute t;
 end $do$;
+
+-- 오늘의 혜택: 시·도와 나라에 같은 이름으로 따로 올라온 것(띄어쓰기만 다름)은 한 번만
+create or replace function private.gov_tips(p ai_prefs, p_stage text, p_years int, p_n int default 3) returns jsonb
+language sql stable security definer set search_path = public, pg_temp as $$
+  with a as (
+    select x.i, x.n, 0 as w from jsonb_array_elements(case when private.ai_topic(p.topics, 'gov') then private.gov_items(p, p_stage, p_years) else '[]'::jsonb end) with ordinality x(i, n)
+    union all
+    select x.i, x.n, 1 from jsonb_array_elements(case when p.married and private.ai_topic(p.topics, 'wed') then private.gov_items(p, 'wed', p_years) else '[]'::jsonb end) with ordinality x(i, n)),
+  r as (select i, w, (i ->> 'grp')::int as g, regexp_replace(i ->> 'name', '[^가-힣0-9A-Za-z]', '', 'g') as nm, row_number() over (partition by w, i ->> 'grp' order by n) as k from a),
+  u as (select r.*, row_number() over (partition by nm order by k, w, g) as same from r
+    where not (i ->> 'id') = any(p.gov_told)
+      and nm not in (select regexp_replace(b.name, '[^가-힣0-9A-Za-z]', '', 'g') from gov_benefits b where b.id = any(p.gov_told))),
+  t as (select i, k, w, g from u where same = 1 order by k, w, g limit p_n)
+  select jsonb_agg(i order by k, w, g) from t
+$$;
