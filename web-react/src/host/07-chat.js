@@ -333,22 +333,6 @@ async function sendChatFiles(files, rfOverride) {
   }
 }
 
-/* ----- 스티커 묶음: 기본 + 가족이 올린 것 (서버 sticker_packs). 고른 스티커는 기본이면 번호, 가족 것이면 파일 경로 ----- */
-function stkPacks() {
-  const mk = (id, name, ids) => ({ id, name, items: ids.map(x => ({ id: x, src: stkSrc(x) })) });
-  const base = mk('base', '기본', stkCommon());
-  return GiaReact.stickerAi.orderPacks([...(S.stkPacks || []).map(p => ({ ...mk(p.id, p.name, p.paths), canEdit: p.can_edit })), base], stkOrder());   // 따로 정하지 않았으면 우리 가족 스티커가 앞, 공용이 맨 뒤
-}
-// 묶음 순서: 사람마다 따로. 서버에 두고, 이 휴대폰에도 적어 둬서 창이 바로 그 순서로 뜸
-function stkOrder() { if (S.stkOrd && S.stkOrd.uid === S.me?.user_id) return S.stkOrd.ids; try { const o = JSON.parse(LS.get('gia_stk_ord', '') || 'null'); if (o && S.me && o.uid === S.me.user_id && Array.isArray(o.ids)) { S.stkOrd = o; return o.ids; } } catch (_) {} return []; }
-function stkOrderKeep(ids) { S.stkOrd = { uid: S.me.user_id, ids }; LS.set('gia_stk_ord', JSON.stringify(S.stkOrd)); }
-let _stkOrdRun = 0;
-async function stkOrderLoad() { const run = _stkOrdRun, uid = S.me.user_id; try { const { data, error } = await DB.rpc.stickerOrder(); if (!error && Array.isArray(data) && run === _stkOrdRun && S.me && S.me.user_id === uid) stkOrderKeep(data); } catch (_) {} }
-async function stkOrderSave(ids) {   // 보이는 묶음의 새 순서. 지금 안 보이는(다른 스페이스) 묶음은 원래 자리 뒤에 이어 둠
-  const run = ++_stkOrdRun, old = stkOrder(); stkOrderKeep([...ids, ...old.filter(x => !ids.includes(x))].slice(0, 200)); renderChatBars();
-  try { const { error } = await DB.rpc.stickerOrder({ p_order: S.stkOrd.ids }); if (error) throw error; } catch (_) { if (run === _stkOrdRun) toast('순서를 저장하지 못했어요. 이 휴대폰에서만 바뀌어요.'); }
-}
-let _stkAt = 0;
 // 스티커 여러 장 올리기: 5장씩 동시에. 올린 그림은 이 휴대폰에 있는 것을 바로 보여줌(다시 받지 않음)
 async function stkUpload(jobs, step) {   // jobs: [{ blob, ext, path, done(path) }]
   let n = 0, next = 0, bad = null; const total = jobs.length; if (total) step(0, total);
@@ -361,17 +345,6 @@ async function stkUpload(jobs, step) {   // jobs: [{ blob, ext, path, done(path)
 let _stkPre = '';
 function stkPreload() { setTimeout(async () => { try { if (!S.me || S.chatView !== 'room') return; await loadStickerPacks(); const ps = stkPacks(), p = ps.find(x => x.id === S.stkPack) || ps[0], k = ACTIVE_FAM + ':' + (p && p.id); if (!p || _stkPre === k) return; _stkPre = k;
   p.items.slice(0, 32).forEach(x => { if (x.src && !x.src.startsWith('blob:')) { const im = new Image(); im.decoding = 'async'; im.src = x.src; } }); } catch (_) {} }, 1500); }
-async function loadStickerPacks(force) {   // 스티커 창을 열 때 받음 (1분에 한 번까지)
-  if (!S.me || isGod() || (!force && Date.now() - _stkAt < 60000)) return;
-  _stkAt = Date.now();
-  // 지난번에 받은 묶음 목록을 먼저 보여주고(창이 바로 뜸) 뒤에서 새로 받음
-  if (!S.stkPacks) try { const o = JSON.parse(LS.get('gia_stk_list', '') || 'null'); if (o && o.uid === S.me.user_id && Array.isArray(o.list)) { await signUrls(o.list.flatMap(p => p.paths).filter(isOwnStk)); if (!S.stkPacks) { S.stkPacks = o.list; renderChatBars(); } } } catch (_) {}
-  try {
-    const [{ data, error }] = await Promise.all([DB.rpc.myStickerPacks(), stkOrderLoad()]); if (error) throw error;
-    const list = Array.isArray(data) ? data.filter(p => p && Array.isArray(p.paths) && p.paths.length) : [];
-    await signUrls(list.flatMap(p => p.paths).filter(isOwnStk)); S.stkPacks = list; LS.set('gia_stk_list', JSON.stringify({ uid: S.me.user_id, list })); renderChatBars();
-  } catch (e) { _stkAt = 0; console.warn('stickers', e); }
-}
 // 올릴 그림 → 384 정사각형 안에 맞춤(투명 배경 유지). 움직이는 그림은 원본 그대로
 async function stickerBlob(f) {
   const head = new TextDecoder('latin1').decode(await f.slice(0, 64).arrayBuffer());
@@ -575,7 +548,7 @@ async function openStickerMaker() {
         const paths = list.map(x => x.up);
         const { data, error } = fam ? await DB.rpc.stickerPackSaveTo({ p_family: fam, p_name: name, p_paths: paths }) : await DB.rpc.stickerPackSave({ p_id: null, p_name: name, p_paths: paths }); if (error) throw error;
         try { await DB.rpc.stickerAiFinish({ p_job: MK.job, p_pack: data }); } catch (_) {}
-        S.stkPack = data; LS.set('gia_stk_pack', data); mkReset(); await loadStickerPacks(true); closeModal(); stkSet(true); toast(`이모티콘 ${list.length}개를 저장했어요. 가족 모두 쓸 수 있어요`); return null;
+        S.stkPack = data; LS.set('gia_stk_pack', data); mkReset(); await loadStickerPacks(true); closeModal(); stkReopen(); toast(`이모티콘 ${list.length}개를 저장했어요. 가족 모두 쓸 수 있어요`); return null;
       } catch (e) { return '저장 실패: ' + (e.message || e); } } }, true);
   } finally { openStickerMaker.busy = false; }
 }
@@ -591,7 +564,7 @@ function openStickerPack(id) {
         await stkUpload(items.filter(x => x.blob && !x.path).map(x => ({ blob: x.blob, ext: x.ext, done: p => { x.path = p; } })), (n, t) => step(`올리는 중… ${n}/${t}`));
         const paths = items.map(x => x.blob ? x.path : x.id);
         const { data, error } = await DB.rpc.stickerPackSave({ p_id: p ? p.id : null, p_name: name, p_paths: paths }); if (error) throw error;
-        S.stkPack = data; LS.set('gia_stk_pack', data); await loadStickerPacks(true); closeModal(); stkSet(true); toast(p ? '스티커를 고쳤어요' : `스티커 ${items.length}개를 추가했어요`); return null;
+        S.stkPack = data; LS.set('gia_stk_pack', data); await loadStickerPacks(true); closeModal(); stkReopen(); toast(p ? '스티커를 고쳤어요' : `스티커 ${items.length}개를 추가했어요`); return null;
       } catch (e) { return '저장 실패: ' + (e.message || e); }
     },
     hide: async () => { if (!await ask(`'${p.name}' 묶음을 없앨까요?\n이미 보낸 스티커는 대화방에 그대로 남아요.`, { ok: '없애기', bad: true })) return;
@@ -674,9 +647,8 @@ function renderChatBars() {
       text: '허용하면 대화하고 사진·영상을 볼 수 있어요. 거절해도 상대에게 알리지 않아요.' };
     else if (wait.length) req = { mode: 'sent', text: grp ? `${wait.map(ph => personByPhone(ph)?.nickname || '가족').slice(0, 3).join(', ')}${wait.length > 3 ? ` 외 ${wait.length - 3}명` : ''}님이 허용하면 들어와요` : '상대가 허용하면 대화가 시작돼요' };
   } } catch (_) {}
-  GiaReact.live($('#chatBarsSlot'), 'chatBars', { get: () => ({ key: 'cb', req, typing, reply, pend, stk: { open: RF.stkOpen, cur: S.stkPack || LS.get('gia_stk_pack', ''), canAdd: !isGod() && (!isFriendMe() || (S.spaces || []).some(x => x.is_parent || (x.chon ?? 99) < 99)), packs: RF.stkReady ? stkPacks() : null } }) }, {
-    stkTab: id => { S.stkPack = id; LS.set('gia_stk_pack', id); renderChatBars(); }, stkOrder: ids => { const ps = stkPacks(), c = S.stkPack || LS.get('gia_stk_pack', ''); if (ps.length && !ps.some(p => p.id === c)) S.stkPack = ps[0].id;   // 보던 묶음은 그대로
-      stkOrderSave(ids); }, stkAdd: () => openStickerMaker(), stkEdit: id => openStickerPack(id),
+  GiaReact.live($('#chatBarsSlot'), 'chatBars', { get: () => ({ key: 'cb', req, typing, reply, pend, stk: { open: RF.stkOpen, ...stkPanelModel() } }) }, {
+    ...stkPanelAct,
     cancel: () => clearReply(), reqAnswer: ok => answerRequest(S.room, ok),
     remove: i => { const f = pendImgs[i]; if (f && f._u) URL.revokeObjectURL(f._u); pendImgs.splice(i, 1); renderPendBar(); },
     edit: i => { const f = pendImgs[i]; if (!f || !f.type.startsWith('image/')) return; openPhotoEditor(f, blob => { const nf = editedFile(blob); if (f._u) URL.revokeObjectURL(f._u); pendImgs[i] = nf; renderPendBar(); }); },

@@ -6,6 +6,7 @@ import { useBack, BACK } from './backstack.js';
 import { Avatar } from './Feed.jsx';
 import { VisPicker } from './Forms.jsx';
 import { Icon } from './Icon.jsx';
+import { useStickers, CmtSticker, STK_ONLY } from './ChatBits.jsx';
 
 // 스토리 보기 (전체 화면): 사람별로 넘기기, 진행 막대, 좋아요·반응·답장, 내 스토리 삭제, 스토리 댓글 창.
 // m.groups: [{ phone, list: [스토리 모델] }], m.pi/m.si: 시작 위치. 스토리 모델은 앱이 만들어 줌.
@@ -15,28 +16,30 @@ function Comments({ s, m, onClose }) {
   const [rows, setRows] = useState(null);
   const [text, setText] = useState('');
   const [vis, setVis] = useState({ max_chon: m.defVis.max_chon, vis_side: m.defVis.vis_side });
-  const list = useRef(null);
+  const list = useRef(null), inRef = useRef(null), stk = useStickers(inRef, BACK.story);
   const load = async () => { const r = await act.loadComments(s.id); setRows(r); };
   useEffect(() => { load(); }, [s.id]);
   useEffect(() => { if (rows && list.current) list.current.scrollTop = list.current.scrollHeight; }, [rows]);
-  const send = async () => { const t = text.trim(); if (!t) return; setText(''); const ok = await act.addComment(s.id, t, vis); if (!ok) { setText(t); return; } load(); };
+  const send = async () => { const t = text.trim(), k = stk.pick; if (!t && !k) return; setText(''); stk.clear(); const ok = await act.addComment(s.id, t || STK_ONLY, vis, k); if (!ok) { setText(t); if (k) stk.put(k); return; } load(); };
   return (
-    <div className="sv-cmts">
+    <div className={'sv-cmts' + (stk.open ? ' stk' : '')}>
       <div className="sc-h"><b>💬 댓글</b><button className="sc-x" onClick={onClose}>✕</button></div>
       <div className="sc-list" id="scList" ref={list}>
         {rows === null ? <p className="muted" style={{ padding: '14px 2px' }}>불러오는 중…</p>
           : rows.length ? rows.map(c => (
             <div key={c.id} className="sc-item"><Avatar uid={c.av.uid} url={c.av.url} name={c.av.name} cls="av-m" />
-              <div className="sc-bd"><b>{c.name}</b> <span className="sc-tx">{c.body}</span><div><small>{c.ago} 전{c.badge ? <> · <span className={'vbadge ' + c.badge.cls}>{c.badge.text}</span></> : null}</small></div></div>
+              <div className="sc-bd"><b>{c.name}</b> {c.stk != null && c.body === STK_ONLY ? null : <span className="sc-tx">{c.body}</span>}{c.stk != null ? <CmtSticker src={c.stk} /> : null}<div><small>{c.ago} 전{c.badge ? <> · <span className={'vbadge ' + c.badge.cls}>{c.badge.text}</span></> : null}</small></div></div>
               {c.canDel ? <button className="sc-del" data-cd={c.id} onClick={async () => { if (await act.delComment(c.id)) load(); }}>🗑</button> : null}
             </div>))
           : <p className="muted" style={{ padding: '14px 2px' }}>아직 댓글이 없어요. 첫 댓글을 남겨보세요!</p>}
       </div>
+      {stk.prev}
       <div className="sc-foot">
         <div className="sc-visrow"><span className="muted" style={{ fontSize: 'calc(12px*var(--fz,1))' }}>공개 범위</span><VisPicker id="sc" env={m.visEnv} max={m.defVis.max_chon} side={m.defVis.vis_side} onChange={setVis} /></div>
-        <div className="sc-inrow"><input id="scIn" placeholder="댓글 달기…" maxLength={300} enterKeyHint="send" value={text} onChange={e => setText(e.target.value)}
-          onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} /><button id="scSend" onClick={send}>게시</button></div>
+        <div className="sc-inrow"><input id="scIn" ref={inRef} onFocus={() => stk.close()} placeholder="댓글 달기…" maxLength={300} enterKeyHint="send" value={text} onChange={e => setText(e.target.value)}
+          onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />{stk.btn}<button id="scSend" onClick={send}>게시</button></div>
       </div>
+      {stk.panel}
     </div>
   );
 }

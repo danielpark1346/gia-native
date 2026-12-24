@@ -84,7 +84,7 @@ function STORY_DATA() { return STORY_DATA.v || (STORY_DATA.v = GiaReact.storyDat
 var _FEED_M = null;   // var: 시작 직후 다른 파일에서 먼저 불려도 되게
 // (← 05-feed.js)
 function FEED_M() { return _FEED_M || (_FEED_M = GiaReact.models.createFeed({
-    get S() { return S; },
+    get S() { return S; }, get stkSrc() { return stkSrc; },
     get reactEnv() { return reactEnv; },
     get FEED_FOCUS() { return FEED_FOCUS; }, set FEED_FOCUS(v) { FEED_FOCUS = v; },
     get ageDays() { return ageDays; },

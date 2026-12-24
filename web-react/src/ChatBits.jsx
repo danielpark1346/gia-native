@@ -1,5 +1,6 @@
-import { useRef, useEffect, useState, useLayoutEffect, memo } from 'react';
-import { useActions } from './actions.js';
+import { useRef, useEffect, useState, useLayoutEffect, useMemo, memo } from 'react';
+import { useActions, ActionsCtx } from './actions.js';
+import { useBack, BACK } from './backstack.js';
 import { profProps } from './profile.js';
 import { RoomAvatar } from './chatShared.jsx';
 import { Icon } from './Icon.jsx';
@@ -121,3 +122,25 @@ export function StickerPanel({ m }) {   // 위: 묶음 고르는 줄 + ＋(추�
     {m.packs.filter(p => p.id === cur.id || _warm.has(p.id)).map(p => <PackGrid key={p.id} p={p} on={p.id === cur.id} box={grid} act={act} />)}
   </>;
 }
+
+/* ----- 댓글창의 이모티콘 (채팅과 같은 방식): 버튼을 누르면 키보드 자리에 창이 뜨고, 고르면 입력칸 위에 크게 미리보기, '게시'로 올림 -----
+   input: 글 쓰는 칸의 ref. 돌려주는 것: btn(버튼) · prev(미리보기) · panel(창) · pick(고른 것) · clear() · put(id) · focused(입력칸을 누름) */
+export const STK_ONLY = '(이모티콘)';   // 이모티콘만 남긴 댓글의 글. 옛 버전 앱에서는 이 글로 보임
+export function useStickers(input, level) {
+  const act = useActions(), live = useRef(act); live.current = act;
+  const [open, setOpen] = useState(false), [pick, setPick] = useState(null), [, bump] = useState(0), tm = useRef(0);
+  const set = v => { clearTimeout(tm.current); setOpen(v); };
+  useEffect(() => { const off = act.stk.sub(() => bump(n => n + 1)), kb = () => set(false); window.addEventListener('gia:kbshown', kb); act.stk.warm(); return () => { off(); clearTimeout(tm.current); window.removeEventListener('gia:kbshown', kb); live.current.stk.state(false); }; }, []);
+  useEffect(() => { act.stk.state(open); }, [open]);
+  useBack(open, level + 5, () => set(false));
+  const panelAct = useMemo(() => ({ pick: id => setPick(id), stkTab: id => live.current.stk.tab(id), stkOrder: ids => live.current.stk.order(ids), stkAdd: () => live.current.stk.add(), stkEdit: id => live.current.stk.edit(id) }), []);
+  const m = act.stk.model(), src = pick ? act.stk.src(pick) : '';
+  return {
+    open, pick, clear: () => setPick(null), put: id => setPick(id), close: () => set(false),
+    focused: () => { if (!open) return; clearTimeout(tm.current); tm.current = setTimeout(() => set(false), 900); },   // 키보드가 실제로 뜰 때(gia:kbshown) 닫고, 안 뜨는 기기는 잠시 뒤
+    btn: <button type="button" className="cstk" title={open ? '키보드' : '이모티콘'} aria-label={open ? '키보드' : '이모티콘'} aria-expanded={open} onClick={() => { if (open) { if (input.current) input.current.focus(); return; } act.stk.show(); set(true); }}><Icon svg={open ? m.kb : m.icon} /></button>,
+    prev: pick ? <div className="pendbar only-stk"><div className="stkprev"><img key={src} src={src} alt="올릴 이모티콘" /><button type="button" aria-label="이모티콘 빼기" onClick={() => setPick(null)}>✕</button></div></div> : null,
+    panel: <div className={'stkpanel' + (open ? '' : ' hidden')}>{m.packs && m.packs.length ? <ActionsCtx.Provider value={panelAct}><StickerPanel m={m} /></ActionsCtx.Provider> : null}</div>,
+  };
+}
+export const CmtSticker = ({ src }) => <img className="cm-stk" src={src || undefined} alt="이모티콘" loading="lazy" />;

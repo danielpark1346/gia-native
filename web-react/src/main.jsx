@@ -145,7 +145,7 @@ export { setProfileOpener } from './profile.js';
 export { parseHash } from './Frame.jsx';
 export { runBack } from './backstack.js';
 export { chatBottom } from './chatShared.jsx';
-export const version = 'react-172';
+export const version = 'react-173';
 export * as chatData from './data/chatSync.js';   // 채팅 데이터 계층 (host.js에서 GiaReact.chatData로 씀)
 export * as feedData from './data/feedData.js';   // 피드 데이터 계층
 export * as familyData from './data/familyData.js';   // 가족 데이터 계층
@@ -164,3 +164,4 @@ export { setFrameHook } from './frames.js';   // 썸네일 없는 영상 고치�
 export * as mediaTime from './data/mediaTime.js';   // 사진·영상 찍은 시각 읽기   // 화면 계산 모듈
 export const book = () => import('./book.js');   // 나모: 기록 그림과 앨범 PDF (쓸 때만 받음)
 export * as brain from './brain.js';   // 나모: 앱이 바로 답할 말인지, AI에게 맡길 말인지
+export { KB_SVG } from './Shell.jsx';

@@ -120,7 +120,7 @@ export function Panes({ m }) {
 }
 
 /* ----- 채팅 입력창 ----- */
-const KB_SVG = '<svg class="i" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M7 9.5h.01M10.3 9.5h.01M13.7 9.5h.01M17 9.5h.01M7 12.5h.01M10.3 12.5h.01M13.7 12.5h.01M17 12.5h.01M9 15.7h6"/></svg>';
+export const KB_SVG = '<svg class="i" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M7 9.5h.01M10.3 9.5h.01M13.7 9.5h.01M17 9.5h.01M7 12.5h.01M10.3 12.5h.01M13.7 12.5h.01M17 12.5h.01M9 15.7h6"/></svg>';
 export function ChatInput({ m }) {
   const act = useActions();
   const [text, setText] = useState('');

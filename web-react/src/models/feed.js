@@ -109,7 +109,7 @@ export function createFeed(deps) {
     const all = [...(p.post_comments || [])].filter(D.devCommentVis).sort((a, b) => a.created_at.localeCompare(b.created_at));
     const ids = new Set(all.map(c => c.id));
     const one = c => { const mine = D.isMyUid(c.created_by) || D.isGod(), restricted = (c.max_chon ?? 99) !== 99 || c.vis_side;
-      return { id: c.id, author: D.personM(c.created_by), body: c.body, ago: D.shortAgo(c.created_at), edited: !!c.edited_at,
+      return { id: c.id, author: D.personM(c.created_by), body: c.body, ...(c.sticker ? { stk: D.stkSrc(c.sticker) } : {}), ago: D.shortAgo(c.created_at), edited: !!c.edited_at,
         badge: restricted && (mine || D.isParent() || D.isGod()) ? D.cmtBadge(c.max_chon, c.vis_side) : null, mine, canDel: mine || D.isParent(), max: c.max_chon ?? 99, side: c.vis_side || null }; };
     const comments = all.filter(c => !c.parent_id || !ids.has(c.parent_id)).map(c => { const rs = all.filter(x => x.parent_id === c.id);
       return { ...one(c), replies: rs.map(one), open: rs.length <= 2 || D.S.openReplies.has(c.id) }; });

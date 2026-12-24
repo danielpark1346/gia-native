@@ -109,10 +109,11 @@ function openStoryViewer(startPhone) {
         try { const { error } = await DB.stories.deleteById(s.id); if (error) throw error; removeUnshared([s.media_path, s.media_poster]); } catch (e) { toast('삭제 실패: ' + (e.message || e)); return null; }
         S.stories = S.stories.filter(x => x.id !== s.id); toast('스토리를 삭제했어요'); return groupsOf(activeStoriesByPhone()); },
       loadComments: async id => { let rows = []; try { const { data } = await DB.storyComments.selectByStoryId(id); rows = data || []; } catch (_) {}
-        S.storyCmtCnt[id] = rows.length;
-        return rows.map(c => ({ id: c.id, av: avModel(c.created_by), name: nameOf(c.created_by), body: c.body, ago: shortAgo(c.created_at), canDel: c.created_by === S.me.user_id || isParent(),
+        S.storyCmtCnt[id] = rows.length; await cmtStkSign(rows.map(c => c.sticker));
+        return rows.map(c => ({ id: c.id, av: avModel(c.created_by), name: nameOf(c.created_by), body: c.body, ...(c.sticker ? { stk: stkSrc(c.sticker) } : {}), ago: shortAgo(c.created_at), canDel: c.created_by === S.me.user_id || isParent(),
           badge: (c.max_chon ?? 99) !== 99 || c.vis_side ? (c.max_chon === -1 ? { cls: 'vb-all', text: '🔐 나만' } : { cls: vbClass(c.vis_side), text: '🔒 ' + visShort(c.max_chon) }) : null })); },
-      addComment: async (id, t, r) => { try { const { error } = await DB.storyComments.insert({ story_id: id, body: t, max_chon: r.max_chon, vis_side: r.vis_side }); if (error) throw error; saveCmtVisDefault(r.max_chon, r.vis_side); return true; }
+      stk: stkShare,
+      addComment: async (id, t, r, sticker) => { try { const { error } = await DB.storyComments.insert({ story_id: id, body: t, ...(sticker ? { sticker } : {}), max_chon: r.max_chon, vis_side: r.vis_side }); if (error) throw error; saveCmtVisDefault(r.max_chon, r.vis_side); return true; }
         catch (err) { toast('댓글 실패: ' + (err.message || err)); return false; } },
       delComment: async cid => { if (!await ask('댓글을 삭제할까요?', { ok: '삭제', bad: true })) return false; const { error } = await DB.storyComments.deleteById(cid); if (error) { toast('삭제 실패: ' + error.message); return false; } return true; } };
     LY.sv = [{ key: 's' + (++_lyN), kind: 'storyViewer', m: svModel, act: svAct }]; renderLayers();

@@ -100,6 +100,7 @@ async function apnsSend(jwt: string, cfg: any, deviceToken: string, m: any, prod
   } catch (e) { console.error("apnsSend ex", String(e)); return 0; }
 }
 
+const cmtText = (r: any) => r.sticker && r.body === "(이모티콘)" ? "😊 이모티콘을 남겼어요" : r.body;   // 이모티콘만 남긴 댓글
 Deno.serve(async (req) => {
   try {
     const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -239,7 +240,7 @@ Deno.serve(async (req) => {
             // 찍은 날(taken_on)은 스토리 올린 날 그대로, 피드 순서(created_at)는 피드로 넘어온 지금 → 피드 맨 위
             const { data: np } = await sb.from("posts").insert({ caption: s.caption, taken_on: kstDay(s.created_at), created_at: new Date().toISOString(), category: s.post_category || "baby", tags: s.post_tags || [], max_chon: s.max_chon ?? 99, vis_side: s.vis_side, created_by: s.created_by, family_id: s.family_id }).select("id").single();
             if (np) await sb.from("post_photos").insert({ post_id: np.id, path: s.media_path, poster: s.media_poster, kind: s.kind, width: s.width, height: s.height, sort: 0, family_id: s.family_id });
-            if (np) { try { const { data: scs } = await sb.from("story_comments").select("*").eq("story_id", s.id); if (scs && scs.length) await sb.from("post_comments").insert(scs.map((sc: any) => ({ post_id: np.id, body: sc.body, created_by: sc.created_by, max_chon: sc.max_chon ?? 99, vis_side: sc.vis_side, created_at: sc.created_at, family_id: s.family_id }))); } catch (e) { console.error("story cmt carry", String(e)); } }
+            if (np) { try { const { data: scs } = await sb.from("story_comments").select("*").eq("story_id", s.id); if (scs && scs.length) await sb.from("post_comments").insert(scs.map((sc: any) => ({ post_id: np.id, body: sc.body, sticker: sc.sticker ?? null, created_by: sc.created_by, max_chon: sc.max_chon ?? 99, vis_side: sc.vis_side, created_at: sc.created_at, family_id: s.family_id }))); } catch (e) { console.error("story cmt carry", String(e)); } }
             await sb.from("stories").delete().eq("id", s.id);
           }
           await sb.from("stories").delete().eq("keep_as_post", false).lte("expires_at", nowIso);
@@ -406,7 +407,7 @@ Deno.serve(async (req) => {
         const { data: cs } = await sb.from("story_comments").select("created_by").eq("story_id", r.story_id);
         const phones = new Set([story.created_by, ...(cs ?? []).map((c: any) => c.created_by)].map((u) => byId[u]?.phone).filter(Boolean));
         return (await send(fam.filter((m: any) => phones.has(m.phone) && notMe(m) && canSeeCmt(m)).map((m: any) => m.user_id), "notify_story", {
-          title: `💬 ${nick}님이 스토리에 댓글을 남겼어요`, body: r.body, url: "./#album", tag: "story-cmt", target: "album" }, false, "album", r.family_id));
+          title: `💬 ${nick}님이 스토리에 댓글을 남겼어요`, body: cmtText(r), url: "./#album", tag: "story-cmt", target: "album" }, false, "album", r.family_id));
       }
       if (table === "post_comments") {
         const { data: post } = await sb.from("posts").select("id,created_by,max_chon,vis_side,allow_phones,family_id").eq("id", r.post_id).maybeSingle();
@@ -418,7 +419,7 @@ Deno.serve(async (req) => {
         const { data: cs } = await sb.from("post_comments").select("created_by").eq("post_id", r.post_id);
         const phones = new Set([post.created_by, ...(cs ?? []).map((c: any) => c.created_by)].map((u) => pById[u]?.phone).filter(Boolean));
         return (await send(pFam.filter((m: any) => phones.has(m.phone) && notMe(m) && canSee(m, post) && canSeeCmt(m)).map((m: any) => m.user_id), "notify_cmt", {
-          title: r.parent_id ? `↪ ${nick}님이 답글을 남겼어요` : `💬 ${nick}님이 댓글을 남겼어요`, body: r.body, url: "./#album", tag: "cmt-" + r.post_id, target: "cmt-" + r.post_id }, false, "album", post.family_id));
+          title: r.parent_id ? `↪ ${nick}님이 답글을 남겼어요` : `💬 ${nick}님이 댓글을 남겼어요`, body: cmtText(r), url: "./#album", tag: "cmt-" + r.post_id, target: "cmt-" + r.post_id }, false, "album", post.family_id));
       }
       if (table === "broadcasts") {
         // 운영 공지 푸시: 대상 가족(family_ids, 비어있으면 전체) × 대상(전체/부모만) × 알림설정 존중(중요공지는 무시)
@@ -464,5 +465,3 @@ Deno.serve(async (req) => {
     return json({ error: String(e) }, 500);
   }
 });
-
-

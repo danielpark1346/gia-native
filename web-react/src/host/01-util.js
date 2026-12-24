@@ -76,16 +76,20 @@ function stkSet(v) {
 // 스티커 버튼: 키보드가 떠 있으면 내리고 그 자리에 스티커
 function stkToggle() {
   renderStk(); if (RF.stkOpen) return stkSet(false);
+  stkKbDown();
+  stkSet(true);
+}
+// 키보드가 떠 있으면 내림 (그 자리에 이모티콘 창을 깖)
+function stkKbDown() {
   if (stkPhone()) {
     const ae = document.activeElement; if (ae && ae.blur) ae.blur();
     // 안드로이드 앱은 키보드가 화면을 덮는 방식 → 앱 높이를 바로 되돌리고 스티커를 깔아 두면 키보드가 내려가며 드러남
     if (document.body.classList.contains('kb-android')) { document.documentElement.style.setProperty('--kb', '0px'); document.body.classList.remove('kb-open', 'kb-sub', 'kb-android'); }
   }
-  stkSet(true);
 }
 // 입력칸을 누름: 키보드가 실제로 뜰 때(kbShown) 스티커를 치움. 키보드가 안 뜨는 기기(외장 키보드)는 잠시 뒤 치움
 function stkFocus() { if (!RF.stkOpen || !stkPhone()) return; clearTimeout(_stkT); _stkT = setTimeout(() => stkSet(false), 900); }
-function kbShown(h) { if (h > 150) { const o = LS.get('gia_kb_h', null) || {}; if (o[innerWidth] !== h) { o[innerWidth] = h; LS.set('gia_kb_h', o); } } if (RF.stkOpen && stkPhone()) stkSet(false); }
+function kbShown(h) { window.dispatchEvent(new Event('gia:kbshown')); if (h > 150) { const o = LS.get('gia_kb_h', null) || {}; if (o[innerWidth] !== h) { o[innerWidth] = h; LS.set('gia_kb_h', o); } } if (RF.stkOpen && stkPhone()) stkSet(false); }
 // 고정 틀의 글자 한 조각: React면 Text 부품으로, 아니면 textContent
 function setText(el, text) {
   if (!el) return;GiaReact.live(el, 'text', { get: () => ({ key: 't', text: String(text ?? '') }) }, {});

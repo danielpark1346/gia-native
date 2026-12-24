@@ -174,3 +174,46 @@ async function sharePostLink(id, pidx) {
 // 갤러리 저장용 앨범: 안드로이드는 저장할 폴더를 꼭 정해야 함 → 앱 미디어 폴더 아래 'Gia' 폴더(없으면 만듦).
 // (플러그인 기본 모드에선 앨범 = getAlbumsPath() 아래 폴더, 저장 후 갤러리에 등록됨). 아이폰은 필요 없음(null)
 let _galleryAlbum = null;
+/* ----- 스티커 묶음: 기본 + 가족이 올린 것 (서버 sticker_packs). 고른 스티커는 기본이면 번호, 가족 것이면 파일 경로 ----- */
+function stkPacks() {
+  const mk = (id, name, ids) => ({ id, name, items: ids.map(x => ({ id: x, src: stkSrc(x) })) });
+  const base = mk('base', '기본', stkCommon());
+  return GiaReact.stickerAi.orderPacks([...(S.stkPacks || []).map(p => ({ ...mk(p.id, p.name, p.paths), canEdit: p.can_edit })), base], stkOrder());   // 따로 정하지 않았으면 우리 가족 스티커가 앞, 공용이 맨 뒤
+}
+// 묶음 순서: 사람마다 따로. 서버에 두고, 이 휴대폰에도 적어 둬서 창이 바로 그 순서로 뜸
+function stkOrder() { if (S.stkOrd && S.stkOrd.uid === S.me?.user_id) return S.stkOrd.ids; try { const o = JSON.parse(LS.get('gia_stk_ord', '') || 'null'); if (o && S.me && o.uid === S.me.user_id && Array.isArray(o.ids)) { S.stkOrd = o; return o.ids; } } catch (_) {} return []; }
+function stkOrderKeep(ids) { S.stkOrd = { uid: S.me.user_id, ids }; LS.set('gia_stk_ord', JSON.stringify(S.stkOrd)); }
+let _stkOrdRun = 0;
+async function stkOrderLoad() { const run = _stkOrdRun, uid = S.me.user_id; try { const { data, error } = await DB.rpc.stickerOrder(); if (!error && Array.isArray(data) && run === _stkOrdRun && S.me && S.me.user_id === uid) stkOrderKeep(data); } catch (_) {} }
+async function stkOrderSave(ids) {   // 보이는 묶음의 새 순서. 지금 안 보이는(다른 스페이스) 묶음은 원래 자리 뒤에 이어 둠
+  const run = ++_stkOrdRun, old = stkOrder(); stkOrderKeep([...ids, ...old.filter(x => !ids.includes(x))].slice(0, 200)); stkChanged();
+  try { const { error } = await DB.rpc.stickerOrder({ p_order: S.stkOrd.ids }); if (error) throw error; } catch (_) { if (run === _stkOrdRun) toast('순서를 저장하지 못했어요. 이 휴대폰에서만 바뀌어요.'); }
+}
+// 이모티콘 창은 채팅·게시물 댓글·스토리 댓글에서 같이 씀. 묶음이 바뀌면 열려 있는 곳을 모두 다시 그림
+const _stkSubs = new Set(); let _stkTell = 0;
+function stkChanged() { if (TAB.ready('chat')) renderChatBars(); if (_stkSubs.size && !_stkTell) _stkTell = setTimeout(() => { _stkTell = 0; _stkSubs.forEach(f => f()); }, 0); }
+const stkPanelModel = () => ({ cur: S.stkPack || LS.get('gia_stk_pack', ''), canAdd: !isGod() && (!isFriendMe() || (S.spaces || []).some(x => x.is_parent || (x.chon ?? 99) < 99)), packs: RF.stkReady ? stkPacks() : null });
+const stkPanelAct = {
+  stkTab: id => { S.stkPack = id; LS.set('gia_stk_pack', id); stkChanged(); }, stkOrder: ids => { const ps = stkPacks(), c = S.stkPack || LS.get('gia_stk_pack', ''); if (ps.length && !ps.some(p => p.id === c)) S.stkPack = ps[0].id;   // 보던 묶음은 그대로
+    stkOrderSave(ids); }, stkAdd: () => openStickerMaker(), stkEdit: id => openStickerPack(id) };
+// 댓글창이 쓰는 묶음 (ChatBits.jsx useStickers)
+const stkShare = { sub: f => { _stkSubs.add(f); return () => _stkSubs.delete(f); }, model: () => ({ ...stkPanelModel(), icon: SHELL_ICONS.chat.stk, kb: GiaReact.KB_SVG }), src: id => stkSrc(id),
+  warm: () => { RF.stkReady = true; loadStickerPacks(); }, show: () => { RF.stkReady = true; loadStickerPacks(); stkKbDown(); document.documentElement.style.setProperty('--stk-h', stkHeight() + 'px'); stkChanged(); }, state: v => { RF.stkOther = !!v; },
+  tab: id => stkPanelAct.stkTab(id), order: ids => stkPanelAct.stkOrder(ids), add: () => stkPanelAct.stkAdd(), edit: id => stkPanelAct.stkEdit(id) };
+// 이모티콘을 만들거나 고친 뒤: 댓글창에서 열었으면 거기 그대로, 아니면 채팅의 이모티콘 창을 엶
+function stkReopen() { if (_stkSubs.size) stkChanged(); else stkSet(true); }
+// 댓글에 붙은 우리 가족 이모티콘의 주소 받기 (받은 것은 다시 안 받음)
+const _cmtStkTry = new Map();
+async function cmtStkSign(list) { const now = Date.now(), need = [...new Set((list || []).filter(p => p && isOwnStk(p) && !(S.urls[p] && S.urls[p].exp > now) && !(_cmtStkTry.get(p) > now)))]; if (!need.length) return false; need.forEach(p => _cmtStkTry.set(p, now + 30000)); try { await signUrls(need); } catch (_) { return false; } return need.some(p => urlOf(p)); }
+let _stkAt = 0;
+async function loadStickerPacks(force) {   // 스티커 창을 열 때 받음 (1분에 한 번까지)
+  if (!S.me || isGod() || (!force && Date.now() - _stkAt < 60000)) return;
+  _stkAt = Date.now();
+  // 지난번에 받은 묶음 목록을 먼저 보여주고(창이 바로 뜸) 뒤에서 새로 받음
+  if (!S.stkPacks) try { const o = JSON.parse(LS.get('gia_stk_list', '') || 'null'); if (o && o.uid === S.me.user_id && Array.isArray(o.list)) { await signUrls(o.list.flatMap(p => p.paths).filter(isOwnStk)); if (!S.stkPacks) { S.stkPacks = o.list; stkChanged(); } } } catch (_) {}
+  try {
+    const [{ data, error }] = await Promise.all([DB.rpc.myStickerPacks(), stkOrderLoad()]); if (error) throw error;
+    const list = Array.isArray(data) ? data.filter(p => p && Array.isArray(p.paths) && p.paths.length) : [];
+    await signUrls(list.flatMap(p => p.paths).filter(isOwnStk)); S.stkPacks = list; LS.set('gia_stk_list', JSON.stringify({ uid: S.me.user_id, list })); stkChanged();
+  } catch (e) { _stkAt = 0; console.warn('stickers', e); }
+}

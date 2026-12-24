@@ -163,7 +163,7 @@ function applyCommentRT(payload) {
   if (payload.eventType === 'DELETE') post.post_comments = post.post_comments.filter(c => c.id !== rec.id);
   else {
     // 내가 방금 올린 낙관적 임시댓글의 에코면 무시(중복 방지) — 서버 응답이 임시댓글을 교체함
-    if (post.post_comments.some(c => c._pending && c.body === rec.body && (c.parent_id || null) === (rec.parent_id || null) && c.created_by === rec.created_by)) return;
+    if (post.post_comments.some(c => c._pending && c.body === rec.body && (c.sticker || null) === (rec.sticker || null) && (c.parent_id || null) === (rec.parent_id || null) && c.created_by === rec.created_by)) return;
     const ex = post.post_comments.find(c => c.id === rec.id); if (ex) Object.assign(ex, rec); else post.post_comments.push(rec);
   }
   rerenderCard(pid);
@@ -178,7 +178,7 @@ async function toggleLike(id, forceOn = false) {
 function cmtActions(pid) {
   const P = () => S.posts.find(x => x.id === pid);
   return {
-    close: () => closeCmtSheet(),
+    close: () => closeCmtSheet(), stk: stkShare,
     visText: (max, side) => cvisText(max, side || null),
     pickVis: o => new Promise(res => {   // 공개범위 시트: 확인하면 새 값, 그냥 닫으면 원래 값
       const cur = { max: o.max, side: o.side || null };
@@ -190,16 +190,16 @@ function cmtActions(pid) {
       const topC = p.post_comments.find(x => x.id === top) || c; S.openReplies.add(top);
       return { parent: top, name: nm, max: Math.min(c.max_chon ?? 99, topC.max_chon ?? 99), side: c.vis_side || topC.vis_side || null, prefill: isMyUid(c.created_by) ? '' : `@${nm} ` }; },
     toggleReplies: t => { S.openReplies.has(t) ? S.openReplies.delete(t) : S.openReplies.add(t); rerenderCard(pid); },
-    submit: async ({ body, parent, max, side }) => {
+    submit: async ({ body, sticker, parent, max, side }) => {
       if (roGuard()) return false;
       let max_chon = max, vis_side = side || null;
       const p = P(); if (p && (p.max_chon ?? 99) >= 0) { max_chon = Math.min(max_chon, p.max_chon ?? 99); if (p.vis_side) vis_side = p.vis_side; }
       if (p && !p._cmtLoaded) await loadPostComments(pid);
       const tempId = 'tmp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
-      if (p) { p.post_comments = p.post_comments || []; p.post_comments.push({ id: tempId, post_id: pid, body, parent_id: parent, max_chon, vis_side, created_by: S.me.user_id, created_at: new Date().toISOString(), _pending: true }); }
+      if (p) { p.post_comments = p.post_comments || []; p.post_comments.push({ id: tempId, post_id: pid, body, ...(sticker ? { sticker } : {}), parent_id: parent, max_chon, vis_side, created_by: S.me.user_id, created_at: new Date().toISOString(), _pending: true }); }
       if (parent) S.openReplies.add(parent);
       rerenderCard(pid);
-      const { data, error } = await DB.postComments.insertSingle({ post_id: pid, body, parent_id: parent, max_chon, vis_side });
+      const { data, error } = await DB.postComments.insertSingle({ post_id: pid, body, ...(sticker ? { sticker } : {}), parent_id: parent, max_chon, vis_side });
       if (error) { if (p) p.post_comments = (p.post_comments || []).filter(c => c.id !== tempId); rerenderCard(pid); toast('댓글 실패: ' + error.message); return false; }
       if (!parent) saveCmtVisDefault(max_chon, vis_side);
       if (p) { p.post_comments = (p.post_comments || []).filter(c => c.id !== tempId); if (!p.post_comments.some(c => c.id === data.id)) p.post_comments.push(data); }
@@ -228,6 +228,7 @@ function openPostComments(pid) {
   return;
 }
 function renderCmtSheet() {
+  { const p = _cmtSheetPid && findPost(_cmtSheetPid); if (p) cmtStkSign((p.post_comments || []).map(c => c.sticker)).then(ok => { if (ok && _cmtSheetPid === p.id) renderCmtSheet(); }); }
   { const it = LY.cmt.find(x => !x.closing); if (!it || !_cmtSheetPid) return; const mdl = cmtModel(_cmtSheetPid); if (mdl) { it.m = mdl; renderLayers(); } return; }
 }
 function closeCmtSheet() {
