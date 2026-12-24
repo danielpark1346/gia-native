@@ -360,6 +360,9 @@ function WidgetPage({ m }) {
         {m.babies ? <div className="smrow smseg-row" id="wgBabyRow"><span className="smic">👶</span><span className="smtx"><b>위젯에 보일 아기</b></span>
           <select id="wgBaby" style={{ width: 'auto', maxWidth: '46%' }} value={baby} onChange={async e => { const v = e.target.value; setBaby(v); await act.setBaby(v); }}>{m.babies.map(b => <Opt key={b.v} v={b.v} t={b.t} />)}</select></div> : null}
       </div>
+      {m.siri && m.role === 'parent' ? <div className="sec" id="wgSiri"><b>🎙️ 시리로 기록하기</b>
+        <ol className="wg-steps"><li><b>“시리야, 지아 기록”</b>이라고 불러요.</li><li>“무엇을 기록할까요?”라고 물으면 <b>“분유 80 먹었어”</b>처럼 말해요.</li></ol>
+        <p className="muted" style={{ lineHeight: 1.6, margin: '8px 2px 0' }}>앱을 안 열어도 {m.name}의 기록에 남아요. 말한 것은 아이폰이 글로 바꿔 주고, Gia는 소리를 저장하지 않아요.</p></div> : null}
       <div className="sec"><p className="muted" style={{ fontSize: 'calc(12px*var(--fz,1))', lineHeight: 1.6, margin: '0 2px' }}>
         위젯을 없애려면 홈 화면에서 위젯을 길게 눌러 지우면 돼요.{m.ios ? ' 아이폰은 iOS 17부터 쓸 수 있어요.' : ''}<br />잘못 눌렀으면 잠깐 동안 위젯에서 되돌릴 수 있어요. 수유는 누른 시각만 남고, 양·시간은 앱에서 고칠 수 있어요.</p></div>
     </>

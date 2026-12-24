@@ -505,7 +505,7 @@ async function reactSettings(page, arg) {
     A.unblock = async ph => { try { const { error } = await DB.rpc.unblockUser({ p_phone: ph }); if (error) throw error; S.blocked.delete(ph); } catch (e) { toast('실패: ' + (e.message || e)); } try { renderAlbum(); renderChatAll(); } catch (_) {} };
   } else if (m.page === 'widget') {
     await wgPull(); const st = await wgStatus(), c = wgCfg(), here = !c.fam || c.fam === ACTIVE_FAM, sp = (S.spaces || []).find(s => s.family_id === c.fam), b0 = S.babies.find(b => b.id === ((here && c.baby) || S.babyId)) || {};
-    Object.assign(m, { ios: !!(st && st.ios), placed: st ? st.placed : 0, role: wgRole(), here, otherName: here ? '' : `${(sp && sp.baby_name) || '다른 가족'}네`, quick: here ? wgQuick(c) : false,
+    Object.assign(m, { ios: !!(st && st.ios), siri: !!(st && st.siri), placed: st ? st.placed : 0, role: wgRole(), here, otherName: here ? '' : `${(sp && sp.baby_name) || '다른 가족'}네`, quick: here ? wgQuick(c) : false,
       name: b0.baby_first || b0.baby_name || '아기', auto: arg === 'add', baby: b0.id || '',
       babies: S.babies.length > 1 ? S.babies.map(b => ({ v: b.id, t: b.baby_first || b.baby_name || '아기' })) : null });
     const mine = async () => { let c = wgCfg(); if (c.fam !== ACTIVE_FAM || !c.tok) { if (!(await wgSync(true))) return null; c = wgCfg(); } return c; };   // 설정을 바꾸려면 먼저 이 가족용으로 준비
