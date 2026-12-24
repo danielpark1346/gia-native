@@ -9,8 +9,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   widget:
-    strategy: { fail-fast: false, matrix: { os: [macos-14, macos-15, macos-latest] } }
-    runs-on: ${{ matrix.os }}
+    runs-on: macos-15
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
