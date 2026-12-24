@@ -47,13 +47,27 @@ export function GovForm({ p, load, onSave, onSkip, busy }) {
     </div>);
 }
 
+/* ----- 물어볼 만한 것: 다섯 개만, 나머지는 펼치기 ----- */
+function Chips({ list, busy }) {
+  const act = useActions(), [all, setAll] = useState(false), few = list.length > 6 && !all;
+  return <>{(few ? list.slice(0, 5) : list).map(c => <button key={c.k} type="button" className="ai-chip" data-ai={c.k} disabled={busy} onClick={() => { setAll(false); act.chip(c); }}>{c.t}</button>)}
+    {list.length > 6 ? <button type="button" className="ai-chip more" id="aiMore" aria-expanded={all} onClick={() => setAll(!all)}>{all ? '접기' : '더 보기'}</button> : null}</>;
+}
+/* ----- 생후 시기에 맞는 한마디 ----- */
+function Stage({ s }) {
+  if (!s) return null;
+  return <div className="ai-card ai-stage"><b className="ai-ct">🌱 {s.t}</b><p className="ai-note">{s.s}{s.soft ? ' 아기마다 속도는 달라요.' : ''}</p>{s.src ? <small className="ai-src">출처: {s.src}</small> : null}</div>;
+}
+
 /* ----- AI가 보낸 것 하나 ----- */
 function AiCard({ it }) {
   const act = useActions();
   const d = it.data || {};
+  if (it.kind === 'hi') return <><div className="ai-say">{it.hello}<br /><em>{it.sub}</em></div><Stage s={it.stage} /></>;
   if (it.kind === 'brief') return (
     <>
       <div className="ai-say">{it.hello}{it.sub ? <><br /><em>{it.sub}</em></> : null}</div>
+      <Stage s={it.stage} />
       {(it.cards || []).map((c, i) => (
         <div className="ai-card" key={i}>
           <b className="ai-ct">{c.title}</b>
@@ -159,7 +173,7 @@ export function AiRoom({ model }) {
           : <div key={it.key} className="ai-turn" data-aid={it.id}><AiCard it={it} /></div>)}
       {model.step ? <Step key={model.step.k} m={model.step} /> : null}
       {model.typing ? <Typing doing={model.doing} av={model.av} boy={model.boy} /> : null}
-      {model.step ? null : <div className="ai-chips" id="aiChips">{model.chips.map(c => <button key={c.k} type="button" className="ai-chip" data-ai={c.k} disabled={model.busy} onClick={() => act.chip(c)}>{c.t}</button>)}</div>}
+      {model.step ? null : <div className="ai-chips" id="aiChips"><Chips list={model.chips} busy={model.busy} /></div>}
     </div>
   );
 }

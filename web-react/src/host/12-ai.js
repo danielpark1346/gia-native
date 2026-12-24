@@ -81,9 +81,10 @@ function aiItem(m) {
   if (m.kind === 'brief') {
     const cards = d.cards || [], c0 = cards[0] || {}, h = new Date(m.at).getHours();
     return { ...base, hello: `${h < 11 ? '좋은 아침이에요' : '안녕하세요'}, ${S.me.nickname || ''}${h < 11 ? '! ☀️' : '!'}`,
-      sub: c0.dday != null ? '' : c0.days != null ? `${c0.name} 생후 ${c0.days}일이에요.` : '',
+      sub: c0.dday != null ? '' : c0.days != null ? `${c0.name} ${GiaReact.ageText(c0.days)}이에요.` : '', stage: c0.dday == null ? GiaReact.stageTip(c0.days) : null,
       cards: cards.map(c => aiNightCard(c, cards.length > 1)),
-      gov: Array.isArray(d.gov) && d.gov.length ? aiGovRows(d.gov) : null, home: Array.isArray(d.home) && d.home.length ? aiHomeRows(d.home) : null, tips: d.tip ? [].concat(d.tip).map(x => ({ t: x.name, h: '', u: /^https:\/\//.test(x.url || '') ? x.url : '', s: [x.org, x.kind, x.summary, x.period ? '신청: ' + x.period : ''].filter(Boolean).join(' · ') })) : null,
+      ...(() => { const home = (Array.isArray(d.home) ? d.home : []).slice(0, (d.gov || d.tip) ? 1 : 3), n = 3 - home.length, tips = d.tip ? [].concat(d.tip).slice(0, n) : [], gov = Array.isArray(d.gov) ? d.gov.slice(0, n - tips.length) : [];   // 소식은 다 합쳐 세 개까지
+        return { home: home.length ? aiHomeRows(home) : null, gov: gov.length ? aiGovRows(gov) : null, tips: tips.length ? tips.map(x => ({ t: x.name, h: '', u: /^https:\/\//.test(x.url || '') ? x.url : '', s: [x.org, x.kind, x.summary, x.period ? '신청: ' + x.period : ''].filter(Boolean).join(' · ') })) : null }; })(),
       vax: Array.isArray(d.vax) && d.vax.length ? d.vax.map(v => ({ key: v.key, t: v.t, done: (d.vaxDone || []).includes(v.key),
         when: v.late ? `권장 시기(${fmtDate(String(v.to).slice(0, 10))}까지)가 지났어요. 받았나요?` : `${fmtDate(String(v.from).slice(0, 10))} ~ ${fmtDate(String(v.to).slice(0, 10))} 사이에 받아요` })) : null,
       due: d.due ? `부모급여·아동수당 신청 ${d.due.left === 0 ? '오늘까지' : 'D-' + d.due.left}` : '' };
@@ -91,8 +92,18 @@ function aiItem(m) {
   if (m.kind === 'due') return { ...base, title: `부모급여·아동수당 신청 ${d.left === 0 ? '오늘까지' : d.left != null ? 'D-' + d.left : '안내'}`,
     body: (d.until ? `신청 기한은 ${fmtDate(String(d.until).slice(0, 10))}까지예요. ` : '') + AI_DUE_TEXT, link: AI_LINK, canOff: !!(AI.prefs && AI.prefs.due) && d.left != null };
   if (m.kind === 'rec') return { ...base, sub: d.sub || '', canUndo: !!AI.undo[m.id] && !d.undone && !d.ask && !d.cancel };
+  if (m.kind === 'stat' && m.body === '내 맞춤 소식' && Array.isArray(d.rows)) return { ...base, rows: GiaReact.pickFew(d.rows) };
   if (m.kind === 'stat' && Array.isArray(d.gov)) return { ...base, rows: aiGovRows(d.gov), data: { ...d, note: d.note || '대상인지는 각 안내에서 확인해 주세요.' } };   // 서버가 보낸 '새 혜택'
   return base;
+}
+// 오늘 아침 브리핑이 없는 날에도 방을 열면 시기에 맞는 인사가 먼저 (저장하지 않음)
+function aiHi(items) {
+  const b = aiBaby(), d = aiDays(), t0 = parseKey(dkey(new Date())).getTime(); if (!AI.loaded || !b.born || d == null || d < 0 || AI.step || !AI.prefs || AI.prefs.topics == null) return items;
+  const td = AI.msgs.filter(m => m.at >= t0); if (td.some(m => m.kind === 'brief' || (m.role === 'ai' && m.data && m.data.intro && !m.data.app))) return items;
+  const h = new Date().getHours(), hi = h < 5 ? '아직 깨어 계시네요' : h < 11 ? '좋은 아침이에요' : h < 18 ? '안녕하세요' : '오늘도 고생 많으셨어요';
+  const it = { key: 'hi', role: 'ai', kind: 'hi', hello: `${hi}, ${S.me.nickname || ''}${h < 11 && h >= 5 ? '! ☀️' : h < 5 || h >= 18 ? '. 🌙' : '!'}`, sub: `${b.name} ${GiaReact.ageText(d)}이에요.`, stage: GiaReact.stageTip(d) };
+  const i = td.length ? items.findIndex(x => x.key === 's' + td[0].id) : -1;
+  return i >= 0 ? [...items.slice(0, i + 1), it, ...items.slice(i + 1)] : [...items, { key: 'shi', sep: fmtDate(dkey(new Date())) }, it];
 }
 function aiGovRows(items) { return (items || []).slice(0, 12).map(x => ({ t: x.name, s: [x.org, x.kind, x.period].filter(Boolean).join(' · ').slice(0, 70), u: /^https:\/\//.test(x.url || '') ? x.url : '', g: x.grp })); }
 // 청약 공고 한 줄: 이름 · 어디·종류·신혼 특별공급 · 접수 날짜
@@ -121,7 +132,9 @@ function aiChips() {
   if (aiPicked('loan') && d != null && d >= 0 && d < 730) out.push({ k: 'loan', t: '👶 신생아 특례대출' });   // 태어난 지 2년 안
   if (!b.born || aiDueLeft() != null) out.push({ k: 'due', t: '📌 부모급여·아동수당 신청' });
   if (!b.born) out.push({ k: 'help', t: '무엇을 할 수 있어?' });
-  return out;
+  out.push({ k: 'f:photo', t: '📷 오늘 올라온 사진' }, { k: 'f:event', t: '📅 이번 주 일정' });
+  const h = new Date().getHours(), first = ['digest', h >= 5 && h < 12 ? 'night' : 'feed', 'f:photo', 'f:event', 'hosp'], at = c => { const i = first.indexOf(c.k); return i < 0 ? 99 : i; };   // 지금 쓸 만한 것 먼저, 나머지는 '더 보기'
+  return out.map((c, i) => [c, i]).sort((x, y) => at(x[0]) - at(y[0]) || x[1] - y[1]).map(x => x[0]);
 }
 
 // ----- 첫인사: 알고 싶은 소식을 고르고, 그에 필요한 것만 하나씩 물어봄 -----
@@ -171,10 +184,12 @@ async function aiDigest(first) {
   const got = Promise.all(jobs.map(async ([k, ic, t]) => { try { const r = await aiAsk(AI_DIG[k]); return [k, ic, t, r && r.data]; } catch (_) { return [k, ic, t, null]; } }));
   if (first) await say({ body: first }, '', 1000);
   AI.busy = true; AI.doing = '맞는 소식을 추리는 중'; aiDraw(true); const [all] = await Promise.all([got, aiWait(1000)]);
-  const rows = [], asks = [];
-  all.forEach(([k, ic, t, d]) => { if (!d) return; const h = `${ic} ${t}`;
-    if ((d.rows || []).length) { const n = k === 'gov' ? 3 : 1; rows.push(...d.rows.slice(0, n).map(r => ({ ...r, h }))); if (d.rows.length > n) asks.push({ k: AI_DIG[k], t: `${ic} ${d.rows.length - n}개 더` }); }
-    else if ((d.kpis || []).length) rows.push({ t: d.kpis[0].v, s: d.kpis[0].l, u: '', h }); });
+  // 다 합쳐 세 개. 혜택과 청약 먼저, 남은 한 자리는 날마다 돌아가며. 나머지는 버튼으로
+  const pool = [], asks = []; all.forEach(([k, ic, t, d]) => { if (!d) return; const h = `${ic} ${t}`;
+    if ((d.rows || []).length) pool.push(...d.rows.slice(0, 3).map(r => ({ ...r, h, k }))); else if ((d.kpis || []).length) pool.push({ t: d.kpis[0].v, s: d.kpis[0].l, u: '', h, k }); });
+  const ks = [...new Set(pool.map(r => r.k))], head = ks.filter(k => k === 'gov' || k === 'home'), tail = ks.filter(k => !head.includes(k)), dn = Math.floor(Date.now() / 864e5), ord = [...head, ...tail.map((_, i) => tail[(i + dn) % tail.length])];
+  const rows = GiaReact.pickFew([...pool].sort((a, b) => ord.indexOf(a.k) - ord.indexOf(b.k)));
+  AI_TOPICS.forEach(([k, ic, t]) => { if (ks.includes(k)) asks.push({ k: AI_DIG[k], t: `${ic} ${t.split('·')[0]} 더` }); });
   await say(rows.length ? { kind: 'stat', body: '내 맞춤 소식', data: { title: '✨ 지금 챙겨 볼 만한 것', rows, asks, note: '먼저 볼 만한 것만 골랐어요. 대상인지와 정확한 조건은 각 안내에서 확인해 주세요. 금리는 금융감독원에 공시된 값이고, 상품을 권하는 것이 아니에요.' } }
     : { body: '지금은 보여드릴 새 소식이 없어요. 새로 나오면 아침에 알려드릴게요.' }, '맞는 소식을 추리는 중', 300);
 }
@@ -187,7 +202,7 @@ function aiModel() {
   { const l = AI.msgs.map(m => m.role).lastIndexOf('me'); if (l >= 0) { const it = items.find(x => x.key === 'a' + AI.msgs[l].id); if (it) it.seen = AI.seen ? '읽음' : '보냄'; } }
   return { key: 'ai', rev: AI.rev, loading: !AI.loaded && !AI.msgs.length, boy: b.boy, av: GiaReact.NAMO,
     hello: `안녕하세요, ${b.name}의 육아 비서예요`, intro: b.born ? '"분유 80 먹었어"처럼 말하면 바로 기록하고, 궁금한 것은 편하게 물어보세요.' : '궁금한 것은 편하게 물어보세요. 아기가 태어나면 수유·수면·기저귀 기록도 도와드릴게요.',
-    items, chips: aiChips(), busy: AI.busy,
+    items: aiHi(items), chips: aiChips(), busy: AI.busy,
 typing: AI.busy && AI.seen, doing: AI.doing,
     step: AI.step && !AI.busy && AI.step.k !== 'wait' ? { k: AI.step.k, topics: AI_TOPICS, prefs: AI.step.p, regions: AI.regions } : null };
 }
@@ -197,7 +212,7 @@ const aiActions = {
   undo: id => aiUndo(id), confirm: (id, yes) => aiConfirm(id, yes), dueOff: () => aiDueOff(),
   regions: () => aiRegions(), intro: v => aiIntroPick(v),
   vaxDone: (id, key) => aiVaxMark(id, key), vaxAdd: key => aiVaxAdd(key),
-  go: t => { if (t === 'region') aiSettings(true); else if (t === 'cal') setTab('cal'); else if (t === 'feed') setTab('feed'); else setTab('today'); } };
+  go: t => { if (t === 'region') aiSettings(true); else if (t === 'album') setTab('album'); else if (t === 'cal') setTab('cal'); else if (t === 'feed') setTab('feed'); else setTab('today'); } };
 function aiDraw(bottom) {
   if (!aiInRoom()) return;
   if (bottom) AI.rev++;
@@ -261,9 +276,42 @@ function aiIntent(text) {
   if (/기저귀|소변|대변|응가/.test(s)) return 'diaper';
   return null;
 }
+// ----- 우리 앱 자료 찾아 답하기 -----
+const AI_FIND = { photo: '사진첩을 살펴보는 중', comment: '댓글을 살펴보는 중', like: '좋아요를 세는 중', event: '캘린더를 넘겨 보는 중', growth: '성장 기록을 찾는 중', visit: '누가 다녀갔는지 보는 중', health: '건강 기록을 찾는 중' };
+async function aiFind(what, text) {
+  const b = aiBaby(), now = Date.now(), ev = what === 'event', d0 = parseKey(dkey(new Date())).getTime(), data = x => ({ intro: true, app: true, ...x });   // intro: 가족 자료가 든 답은 AI 회사로 보내는 대화에서 빠짐
+  if (what === 'age') { const d = aiDays(); return { body: d == null ? '아직 태어난 날이 적혀 있지 않아요.' : d < 0 ? '아직 태어나기 전이에요.' : `${b.name}${(b.name.charCodeAt(b.name.length - 1) - 44032) % 28 > 0 ? '이는' : '는'} 오늘로 ${GiaReact.ageText(d)}이에요.`, data: data() }; }
+  const w = GiaReact.whenOf(text, now, ev) || (ev ? { from: d0, to: d0 + 31 * 864e5, label: '앞으로 한 달' } : { from: d0, to: d0 + 864e5, label: '오늘', one: true });
+  AI.doing = AI_FIND[what] || ''; aiDraw();
+  let r = null; try { const x = await DB.rpc.aiFind({ p_what: what, p_from: new Date(w.from).toISOString(), p_to: new Date(w.to).toISOString(), p_baby: b.id }); r = x.error ? null : x.data; } catch (_) {}
+  if (!r) return { body: '지금은 자료를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 물어봐 주세요.' };
+  const ago = t => { const a = shortAgo(t); return a === '방금' ? '방금' : a + ' 전'; }, hm2 = t => new Date(t).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Seoul' }), dayT = t => fmtDate(dkey(new Date(t))), topic = w.label + (/^(?:오늘|내일)$/.test(w.label) ? '은' : /^(?:어제|그제|모레)$/.test(w.label) ? '는' : '에는');
+  if (what === 'photo') {
+    const n = r.photos + r.videos, cnt = [r.photos ? `사진 ${r.photos}장` : '', r.videos ? `영상 ${r.videos}개` : ''].filter(Boolean).join(', '), L = r.last, who = (r.by || []).map(x => `${x.name} ${x.n}개`).join(', ');
+    if (!n) return { kind: 'stat', body: `${w.label} 새로 올라온 사진이 없어요`, data: data({ title: `📷 ${topic} 새로 올라온 사진이 없어요`, note: L ? `가장 최근에는 ${ago(L.at)}에 ${L.by}님이 ${L.n}개를 올렸어요.` : '아직 올라온 사진이 없어요.', go: 'album', goText: '앨범 보기' }) };
+    return { kind: 'stat', body: `네, ${w.label} ${cnt} 올라왔어요`, data: data({ title: `📷 네, ${w.label} ${cnt} 올라왔어요`, note: `올린 사람: ${who}` + (L && L.at >= new Date(w.from).toISOString() ? `\n마지막은 ${ago(L.at)}에 올라왔어요.` : ''), go: 'album', goText: '앨범 보기' }) };
+  }
+  if (what === 'comment') return r.n ? { kind: 'stat', body: `${w.label} 댓글 ${r.n}개`, data: data({ title: `💬 ${w.label} 댓글이 ${r.n}개 달렸어요`, rows: r.items.map(x => ({ h: '', t: x.body, s: `${x.by} · ${ago(x.at)}`, u: '' })), go: 'album', goText: '앨범 보기' }) }
+    : { body: `${topic} 새 댓글이 없어요.${r.last ? ` 마지막 댓글은 ${ago(r.last)}에 달렸어요.` : ''}`, data: data() };
+  if (what === 'like') return { body: r.n ? `${w.label} 좋아요를 ${r.n}개 받았어요.\n${r.by.map(x => `${x.name} ${x.n}개`).join(', ')}` : `${topic} 새 좋아요가 없어요.`, data: data() };
+  if (ev) { const it = r.items || [];
+    if (!it.length) return { kind: 'stat', body: `${w.label} 일정이 없어요`, data: data({ title: `📅 ${topic} 적어 둔 일정이 없어요`, go: 'cal', goText: '캘린더 보기' }) };
+    return { kind: 'stat', body: `${w.label} 일정 ${r.n}개`, data: data({ title: `📅 ${w.label} 일정 ${r.n}개`, rows: it.map(x => ({ h: '', t: x.t, s: dayT(x.at) + (x.all ? '' : ' ' + hm2(x.at)) + (x.done ? ' · 완료' : ''), u: '' })), go: 'cal', goText: '캘린더 보기' }) }; }
+  if (what === 'growth') {
+    const one = (l, ic, a, u, dg) => { if (!a || !a.length) return null; const p = a[1], df = p ? Math.round((a[0].v - p.v) * 100) / 100 : 0; return aiKpi(`${ic} ${l}`, `${a[0].v}${u}`, `${fmtDate(String(a[0].on))}${df ? ` · ${fmtDate(String(p.on))}보다 ${dg(Math.abs(df))} ${df > 0 ? '늘었어요' : '줄었어요'}` : ''}`, null); };
+    const k = [one('몸무게', '⚖️', r.w, 'kg', x => x < 1 ? Math.round(x * 1000) + 'g' : x + 'kg'), one('키', '📏', r.h, 'cm', x => x + 'cm')].filter(Boolean);
+    return k.length ? { kind: 'stat', body: `${b.name} 성장: ${k.map(x => x.v).join(', ')}`, data: data({ title: `🌱 ${b.name}의 가장 최근 성장 기록`, kpis: k, go: 'today', goText: '성장 기록 보기' }) } : { body: '아직 적어 둔 몸무게와 키가 없어요. 오늘 화면의 성장 기록에서 남길 수 있어요.', data: data() }; }
+  if (what === 'visit') { const all = r.items || [], nm = all.filter(x => String(text).replace(/\s+/g, '').includes(String(x.name).replace(/\s+/g, '')) || (/할머니|할아버지|이모|고모|삼촌|엄마|아빠/.exec(text) || []).some(z => String(x.name).includes(z))), one = nm.length > 0 && nm.length < all.length;
+    const l = one ? nm : all.filter(x => +new Date(x.at) >= w.from && +new Date(x.at) < w.to);
+    if (one) return { body: l.slice(0, 4).map(x => `${x.name}님은 ${ago(x.at)}에 마지막으로 다녀갔어요.`).join('\n'), data: data() };
+    return { kind: 'stat', body: l.length ? `${w.label} ${l.length}명이 다녀갔어요` : `${topic} 아직 다녀간 가족이 없어요`, data: data({ title: l.length ? `👀 ${w.label} ${l.length}명이 다녀갔어요` : `👀 ${topic} 아직 다녀간 가족이 없어요`, rows: (l.length ? l : all.slice(0, 1)).slice(0, 8).map(x => ({ h: '', t: x.name, s: `마지막 ${ago(x.at)}`, u: '' })) }) }; }
+  if (what === 'health') { const it = r.items || []; return it.length ? { kind: 'stat', body: `건강 기록 ${it.length}개`, data: data({ title: '🏥 최근 건강 기록', rows: it.map(x => ({ h: '', t: x.t, s: x.on ? fmtDate(String(x.on)) : '', u: '' })), go: 'cal', goText: '캘린더 보기' }) } : { body: '아직 남겨 둔 건강 기록이 없어요.', data: data() }; }
+  return { body: '아직 그 자료는 찾아볼 수 없어요.' };
+}
 async function aiAnswer(text) {
   if (AI_CRISIS.test(text)) return { body: AI_CRISIS_TEXT };
   if (AI_URGENT.test(text)) return { body: AI_URGENT_TEXT };
+  const f = GiaReact.findIntent(text); if (f) return aiFind(f, text);   // 우리 앱 자료를 묻는 말
   const q = aiIntent(text);
   if (q) return aiAsk(q);
   if (aiQuestion(text) || !aiBaby().born) return aiFree(text);   // 질문은 기록으로 읽지 않고 바로 물어봄
@@ -292,6 +340,7 @@ async function aiFree(text) {
   if (!AI.consent.chat) return aiConsentAsk(text);
   AI.doing = '곰곰이 생각하는 중'; aiDraw();
   let d = null; try { const r = await DB.rpc.giaAi({ text, baby: aiBaby().id }); d = r.error ? null : r.data; } catch (_) {}
+  if (d && d.app) { const w = GiaReact.appWhat(d.app.what); if (w) return AI_FIND[w] || w === 'age' ? aiFind(w, `${d.app.when || ''} ${text}`) : aiAsk(w); }   // AI는 '무엇을 찾을지'만 알려주고, 자료는 앱이 직접 찾음
   if (d && d.text) return { body: String(d.text).slice(0, 1000), ...(d.fixed ? {} : { data: { ai: true } }) };
   if (d && d.off === 'consent') { AI.consent = { ...AI.consent, chat: false }; return aiConsentAsk(text); }
   if (AI_HEALTH.test(text)) return { body: AI_HEALTH_TEXT };
@@ -369,8 +418,9 @@ async function aiStat(from, to) {
 }
 const aiFeedText = s => `${s.feeds}회` + (s.ml > 0 ? ` · ${s.ml}ml` : '');
 async function aiAsk(kind) {
+  if (kind.startsWith('f:')) return aiFind(kind.slice(2), kind === 'f:event' ? '이번 주' : '오늘');
   const b = aiBaby(), now = Date.now(), day0 = parseKey(dkey(new Date())).getTime();
-  if (kind === 'help') return { body: '이런 걸 할 수 있어요.\n· "분유 80 먹었어", "기저귀 갈았어", "방금 잠들었어"처럼 말하면 바로 기록해요. 잘못 남겼으면 카드의 되돌리기를 누르세요.\n· 오늘 수유량, 어젯밤 잠, 이번 주 리포트, 다음 예방접종을 알려드려요.\n· 육아하다 궁금한 것은 편하게 물어보세요(진단이나 약 용량은 알려드리지 않아요).\n· 지금 문 연 동네 소아과를 찾아드려요.\n· 정부 혜택, 청약 공고, 아이 적금과 대출 금리를 찾아드려요.\n· 아침마다 밤사이 기록을 정리해서 보내드려요. 오른쪽 위 ⓘ에서 시각을 바꾸거나 끌 수 있어요.' };
+  if (kind === 'help') return { body: '이런 걸 할 수 있어요.\n· "분유 80 먹었어", "기저귀 갈았어", "방금 잠들었어"처럼 말하면 바로 기록해요. 잘못 남겼으면 카드의 되돌리기를 누르세요.\n· 오늘 수유량, 어젯밤 잠, 이번 주 리포트, 다음 예방접종을 알려드려요.\n· 육아하다 궁금한 것은 편하게 물어보세요(진단이나 약 용량은 알려드리지 않아요).\n· "오늘 사진 올라왔어?", "내일 일정 뭐야?", "몸무게 몇이야?"처럼 우리 앱에 있는 것도 물어보세요.\n· 지금 문 연 동네 소아과를 찾아드려요.\n· 정부 혜택, 청약 공고, 아이 적금과 대출 금리를 찾아드려요.\n· 아침마다 밤사이 기록을 정리해서 보내드려요. 오른쪽 위 ⓘ에서 시각을 바꾸거나 끌 수 있어요.' };
   if (kind === 'loan') {   // 신생아 특례대출: 숫자(금리·한도·소득 기준)는 자주 바뀌어서 말하지 않고, 정부 공식 안내로 연결만 함
     const d = aiDays(), in2y = d != null && d >= 0 && d < 730, M = 'https://www.myhome.go.kr/hws/portal/cont/';
     const when = in2y ? `${b.name} 기준으로는 태어난 지 2년이 안 돼서 시기 조건에 들어요(${fmtDate(addDays(String(S.fam.baby_birth).slice(0, 10), 729))}까지).` : d == null ? '아기가 태어난 뒤 2년 안에 신청하는 제도예요.' : `${b.name} 기준으로는 태어난 지 2년이 지나서 시기 조건에 들지 않아요. 일반 버팀목·디딤돌은 아래 주택금융 안내에서 볼 수 있어요.`;
@@ -385,6 +435,7 @@ async function aiAsk(kind) {
     if (!g) return { body: '혜택 정보를 불러오지 못했어요. 잠시 뒤에 다시 물어봐 주세요.' };
     if (!g.as_of) return { body: '혜택 정보를 아직 받아오지 못했어요. 준비되면 여기서 바로 보여드릴게요.' };
     const asks = [{ k: 'home', t: '🏢 청약 공고 보기' }];
+    if (AI.prefs && AI.prefs.married === false) return { kind: 'stat', body: '혼인신고 전이라고 적어 두셨어요', data: { title: '💍 신혼·부부 혜택', note: '혼인신고는 아직 안 하셨다고 적어 두셨어요. 부부 혜택은 대부분 신고한 뒤에 받을 수 있어서, 지금은 아이 기준 혜택과 청약 공고를 보시는 게 좋아요. 신고하셨다면 바꿔 주세요.', go: 'region', goText: '혼인신고 했어요', asks: [{ k: 'gov', t: '🎁 아이 혜택 보기' }, ...asks] } };
     if (!(AI.prefs && AI.prefs.married === true)) return { kind: 'stat', body: '혼인신고 여부를 알려주세요', data: { title: '💍 신혼·부부 혜택', note: '혼인신고를 했는지, 언제 했는지 알려주시면 신혼·부부에게 해당할 수 있는 혜택을 골라 드려요.', go: 'region', goText: '우리 집 정보 알려주기', asks } };
     const rows = aiGovRows(g.wed), asOf = fmtDate(dkey(new Date(g.as_of))), src = `출처: 행정안전부 공공서비스(혜택) 정보 · ${asOf}에 받아옴`;
     const where = g.sgg || g.sido, ask = where ? '' : ' 사는 곳을 알려주시면 우리 동네 혜택도 찾아드려요.';

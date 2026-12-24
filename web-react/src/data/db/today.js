@@ -48,6 +48,7 @@ export function createToday(sb) {
       homeList: () => sb().rpc('home_list'), finList: (a0) => sb().rpc('fin_list', a0),   // 청약 공고 · 은행 상품 공시
       aiConsent: (a0) => sb().rpc('ai_consent', a0 || {}), giaAi: (a0) => sb().functions.invoke('gia-ai', { body: a0 }),   // 자유 대화: 선택 동의 · 묻기
       giaHosp: () => sb().functions.invoke('gia-hosp', { body: {} }),   // 동네 소아과(지금 여는 곳)
+      aiFind: (a0) => sb().rpc('ai_find', a0),   // 앱 자료 찾기(사진·댓글·일정…): 묻는 사람이 볼 수 있는 것만
       govList: () => sb().rpc('gov_list'), govRegions: () => sb().rpc('gov_regions'),   // 정부·지자체 혜택
       voiceAi: (a0) => sb().functions.invoke('voice-ai', { body: a0 }),
     },
