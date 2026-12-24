@@ -321,10 +321,10 @@ function uuid4() {
   const h = [...b].map(x => x.toString(16).padStart(2, '0')).join('');
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
-function openVoiceLog() {
+function openVoiceLog(opt) {
   if (!(isParent() || isGod())) return;
   VX.res = new Map(); VX.ticked = new Set(); VX.last = null; VX.dupAsk = null; voiceRulesLoad();
-  return openReactSheet('voiceLog', { key: 'vl' + Date.now(), autoMs: 1600, touch: !(window.matchMedia && matchMedia('(hover:hover) and (pointer:fine)').matches),
+  return openReactSheet('voiceLog', { key: 'vl' + Date.now(), autoMs: 1600, mic: !!(opt && opt.mic === true), touch: !(window.matchMedia && matchMedia('(hover:hover) and (pointer:fine)').matches),
     examples: ['분유 120 먹었어', '방금 응가했어', '30분 전에 쉬했어', '왼쪽 10분 오른쪽 15분 먹였어', '2시간 잤어', '체온 37.5도', '응가했어 변이 좀 묽어'] },
     { parse: t => voiceParse(t), parseAlts: a => GiaReact.voice.parseBest(a, voiceOpts()), save: async t => {   // 나모 방에서 연 창이면 결과를 그 방에 카드로 남김
       if (!(S.tab === 'chat' && S.chatView === 'room' && S.room === 'ai')) return voiceSave(t);

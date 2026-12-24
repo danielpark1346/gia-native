@@ -248,7 +248,7 @@ const VL_STATE = { ask: '마이크를 준비하고 있어요…', listening: '�
 export function VoiceLog({ m }) {
   const act = useActions();
   const [kind] = useState(() => speechKind());                       // 'native' | 'web' | null
-  const [mode, setMode] = useState(() => { const pf = vlPref(); return kind && pf !== 'type' && (kind === 'native' || m.touch || pf === 'mic') ? 'mic' : 'type'; });   // 지난번에 고른 쪽부터. 처음이면 휴대폰은 마이크, PC 브라우저는 글 입력 칸
+  const [mode, setMode] = useState(() => { const pf = vlPref(); return kind && (m.mic || pf !== 'type') && (m.mic || kind === 'native' || m.touch || pf === 'mic') ? 'mic' : 'type'; });   // 지난번에 고른 쪽부터. 처음이면 휴대폰은 마이크, PC 브라우저는 글 입력 칸
   const [t, setT] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [hold, setHold] = useState(false);   // hold: 예문을 눌렀거나 고치는 중이면 자동 기록 안 함
   const [st, setSt] = useState('idle'), [live, setLive] = useState(''), [micMsg, setMicMsg] = useState(''), [fromMic, setFromMic] = useState(false);
   const [look, setLook] = useState(false), [, setAiN] = useState(0), [alt, setAlt] = useState(false);   // alt: 음성 인식의 첫 번째 후보가 아닌 문장을 골랐음 → 바로 저장하지 않고 확인받음   // look: 2단계(AI)가 살펴보는 중

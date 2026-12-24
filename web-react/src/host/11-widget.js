@@ -56,7 +56,27 @@ async function wgAdd() {
 }
 function wgRefresh() { const P = wgPlugin(); if (P && wgCfg().tok) { try { P.refresh(); } catch (_) {} } }
 // 앱을 켰을 때: 설정 맞추기 + 위젯에서 방금 누른 기록을 바로 확정(앱에서 안 보이는 일이 없게) + 엄마·아빠에게 한 번만 안내
+// 위젯의 마이크를 눌러 앱이 열림 → '말로 기록' 창을 바로 띄우고 듣기 시작. 위젯이 보여주는 가족·아기 기준으로 기록
+let _wgGoAt = 0;
+function wgGo(go) {
+  if (go !== 'voice' || Date.now() - _wgGoAt < 2500) return; _wgGoAt = Date.now();   // 같은 누름이 두 길로 와도 한 번만
+  const c = wgCfg();
+  if (c.fam && c.fam !== ACTIVE_FAM && (S.spaces || []).some(s => s.family_id === c.fam)) return navTarget({ fam: c.fam, target: 'voice' });   // 다른 스페이스를 보던 중 → 옮긴 뒤 이어서
+  wgVoice();
+}
+function wgVoice() {
+  if (VFAM) restoreVFAM();
+  const c = wgCfg(); if (c.fam === ACTIVE_FAM && c.baby && c.baby !== S.babyId && S.babies.some(b => b.id === c.baby)) selectBaby(c.baby);
+  if (!isParent()) return toast('말로 기록은 엄마·아빠만 할 수 있어요');
+  setTab('today'); openVoiceLog({ mic: true });
+}
+async function wgLaunch() {
+  const P = wgPlugin(); if (!P || wgLaunch.on) return; wgLaunch.on = true;
+  try { if (P.addListener) P.addListener('go', d => wgGo(d && d.go)); } catch (_) {}
+  try { if (P.launch) { const r = await P.launch(); if (r && r.go) wgGo(r.go); } } catch (_) {}   // 예전 앱 빌드에는 없음
+}
 async function wgBoot() {
+  wgLaunch();
   if (!wgPlugin() || !(await wgStatus())) return;
   await wgSync();
   wgFlush();
