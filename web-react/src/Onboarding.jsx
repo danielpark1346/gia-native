@@ -101,28 +101,27 @@ export function ConsentSheet({ m }) {
 
 const Sec = ({ id, cur, children }) => <section id={'s-' + id} className={'screen' + (cur === id ? '' : ' hidden')}>{children}</section>;
 
-/* ===== 초대 입장 (로그인) ===== */
-function Gate({ cur, onCreate, codeN }) {
+const joinErr = (r, c) => { const m = String(r.error); return r.noSession || m.includes('phone_not_verified') ? '전화번호 인증을 먼저 해주세요.' : m.includes('bad_code') ? '초대코드가 맞지 않아요. 코드를 다시 확인해주세요.' :
+  m.includes('not_invited') ? (c ? '이 코드로는 들어갈 수 없어요. 가족에게 새 초대코드를 받아 주세요.' : '이 번호로 온 초대가 없어요.') : m.includes('too_many') ? '시도가 너무 많아요. 10분 후 다시 시도해주세요.' : '접속에 실패했어요: ' + m; };
+// 가족 초대코드 칸 (가입 화면·스페이스가 없는 화면에서 같이 씀)
+const CodeIn = ({ id, v, set }) => <input id={id} type="text" placeholder="예: 835CF6" autoCapitalize="characters" autoCorrect="off" autoComplete="off" spellCheck="false" maxLength={6} style={{ textTransform: 'uppercase' }} value={v} onChange={e => set(e.target.value)} />;
+/* ===== 첫 화면: 번호 인증 → 약관 동의 → (선택) 가족 초대코드 → 가입하고 입장하기 ===== */
+function Gate({ cur }) {
   const act = useActions();
-  const [err, setErr] = useState(''), [busy, setBusy] = useState(false), [code, setCode] = useState(''), [showCode, setShowCode] = useState(false);
-  useEffect(() => { if (codeN) setShowCode(true); }, [codeN]);
+  const [err, setErr] = useState(''), [busy, setBusy] = useState(false), [code, setCode] = useState(''), [old, setOld] = useState(false), [g, setG] = useState({ agPriv: false, agTerms: false, agAi: false, agAd: false });
   const v = usePhoneVerify(setErr, 'gate');
-  const enter = async () => {
+  const enter = async was => {
     setErr(''); setBusy(true);
-    const c = code.trim().toUpperCase() || null;
-    const r = await act.join({ phone: v.phone(), code: c });
-    if (r && r.error != null) { const m = String(r.error);
-      if (m.includes('not_invited') && !c) setShowCode(true);   // 번호로 온 초대가 없을 때만 코드 칸을 보여줌
-      setErr(r.noSession || m.includes('phone_not_verified') ? '전화번호 인증을 먼저 해주세요.' : m.includes('bad_code') ? '초대코드가 맞지 않아요. 코드를 다시 확인해주세요.' :
-        m.includes('not_invited') ? (c ? '초대되지 않은 번호예요. 가족에게 초대를 요청해주세요.' : '이 번호로 온 초대를 찾지 못했어요. 가족에게 받은 초대코드를 넣거나, 내 번호로 초대해 달라고 해주세요.') : m.includes('too_many') ? '시도가 너무 많아요. 10분 후 다시 시도해주세요.' :
-        m.includes('need_real_name') ? '본인 실명을 입력해주세요.' : m.startsWith('anon:') ? 'Supabase에서 익명 로그인(Anonymous sign-ins)을 켜주세요.' : '접속에 실패했어요: ' + m);
-      setBusy(false); return; }
+    const c = code.trim().toUpperCase() || null, r = await act.join({ phone: v.phone(), code: c, agree: was ? null : g });
+    if (r && r.error != null) setErr(joinErr(r, c));
     setBusy(false);   // 들어간 뒤 로그아웃해서 이 화면으로 돌아와도 버튼이 잠겨 있지 않게
   };
-  const submit = e => { e.preventDefault(); setErr(''); if (!v.st.verified) { setErr('전화번호 인증을 먼저 해주세요.'); return; } enter(); };
-  // 문자 인증이 끝나면 버튼을 안 눌러도 바로 들어감 (번호로 초대받은 사람은 초대코드가 필요 없음)
+  const submit = e => { e.preventDefault(); setErr(''); if (!v.st.verified) return setErr('전화번호 인증을 먼저 해주세요.');
+    if (!old && (!g.agPriv || !g.agTerms)) return setErr('필수 항목(개인정보처리방침·이용약관)에 동의해주세요.'); enter(old); };
+  // 이미 가입한(동의한) 사람은 문자 인증만 하면 바로 들어감
   const tried = useRef(false);
-  useEffect(() => { if (!v.st.verified) { tried.current = false; return; } if (!tried.current) { tried.current = true; enter(); } }, [v.st.verified]);
+  useEffect(() => { if (!v.st.verified) { tried.current = false; return; } if (tried.current) return; tried.current = true;
+    (async () => { setBusy(true); const k = await act.known(); setBusy(false); if (k && k.agreed) { setOld(true); if (!code.trim()) enter(true); } })(); }, [v.st.verified]);
   return <Sec id="gate" cur={cur}>
     <div className="gate-side desk-only" aria-hidden="true">
       <div className="gs-brand"><img src="icons/gia-192.png" alt="" /><b className="wordmark">Gia</b></div>
@@ -136,49 +135,57 @@ function Gate({ cur, onCreate, codeN }) {
     <form id="gateForm" autoComplete="off" onSubmit={submit}>
       <label>전화번호 <span className="muted" style={{ fontWeight: 400 }}>(문자 인증)</span></label>
       <PhoneVerify v={v} ids={{ phone: 'gPhone', send: 'gSend', wrap: 'gCodeWrap', code: 'gCodeNum', verify: 'gVerify', hint: 'gCodeHint' }} />
-      {showCode ? null : <small className="muted gate-hint" id="gInvHint">가족이 내 번호로 초대해 뒀다면 <b>인증만 하면 바로</b> 들어가요. 초대코드는 없어도 돼요.</small>}
-      {showCode ? <>
-        <label>가족 초대코드 <span className="muted" style={{ fontWeight: 400 }}>(선택)</span></label>
-        <input id="gCode" type="text" placeholder="예: 835CF6" autoCapitalize="characters" autoCorrect="off" spellCheck="false" maxLength={6} style={{ textTransform: 'uppercase' }} value={code} onChange={e => setCode(e.target.value)} />
-      </> : <button type="button" className="gate-code" id="gHaveCode" onClick={() => setShowCode(true)}>초대코드로 들어가기</button>}
+      {old ? null : <ConsentBox v={g} set={o => { setErr(''); setG(x => ({ ...x, ...o })); }} legal={act.legal} idp="g" />}
+      <label>가족 초대코드 <span className="muted" style={{ fontWeight: 400 }}>(선택)</span></label>
+      <CodeIn id="gCode" v={code} set={setCode} />
+      <small className="muted gate-hint" id="gInvHint">코드가 없으면 비워 두세요. 가족이 내 번호로 초대했다면 바로 들어가고, 처음이라면 가입한 뒤에 스페이스를 만들 수 있어요.</small>
       <div className="err" id="gErr">{err}</div>
-      <button className="primary" style={{ marginTop: 10 }} disabled={busy}>{busy ? '들어가는 중…' : '들어가기'}</button>
+      <button className="primary" id="gGo" style={{ marginTop: 10 }} disabled={busy}>{busy ? '들어가는 중…' : old ? '입장하기' : '가입하고 입장하기'}</button>
     </form>
-    <div className="gate-or"><span>또는</span></div>
-    <button type="button" className="ghost gate-create" id="goCreate" onClick={onCreate}>✨ 새 가족 시작하기</button>
     <div style={{ marginTop: 20, textAlign: 'center', fontSize: 'calc(11px*var(--fz,1))', color: 'var(--sub)', opacity: .5, lineHeight: 1.6 }}>
       {' © BONDI · '}<span id="lgPriv" style={{ textDecoration: 'underline', cursor: 'pointer' }} onClick={() => act.legal('privacy')}>개인정보처리방침</span> <span style={{ opacity: .5 }}>|</span> <span id="lgTerms" style={{ textDecoration: 'underline', cursor: 'pointer' }} onClick={() => act.legal('terms')}>이용약관</span>
     </div>
   </div></Sec>;
 }
 
-/* ===== 회원이지만 들어갈 스페이스가 없는 사람 (내보내졌거나 아직 초대를 못 받음) ===== */
-function Lost({ cur, phone, onCreate }) {
-  const act = useActions(), [busy, setBusy] = useState(false);
+/* ===== 회원이지만 들어갈 스페이스가 없는 사람 (방금 가입했거나, 내보내졌거나, 아직 초대를 못 받음) ===== */
+function Lost({ cur, phone }) {
+  const act = useActions(), [busy, setBusy] = useState(''), [code, setCode] = useState(''), [err, setErr] = useState('');
+  const go = async e => { e.preventDefault(); const c = code.trim().toUpperCase(); if (!c) return setErr('가족에게 받은 초대코드를 넣어 주세요.');
+    setErr(''); setBusy('code'); const r = await act.enterCode(c); setBusy(''); if (r && r.error != null) setErr(joinErr(r, c)); };
   return <Sec id="lost" cur={cur}><div className="gate">
-    <h1>들어갈 스페이스가 없어요</h1>
-    <p>{phone ? <><b>{phone}</b> 번호로 가입되어 있어요.<br /></> : null}<span className="muted">스페이스에서 나왔거나 아직 초대를 받지 않으면 이 화면이 보여요. 새로 만들거나 초대를 받아 들어갈 수 있어요.</span></p>
-    <button type="button" className="primary" id="loCreate" onClick={onCreate}>내 스페이스 만들기</button>
-    <button type="button" className="ghost" id="loCode" style={{ width: '100%', marginTop: 8 }} onClick={() => act.withCode()}>초대코드로 들어가기</button>
-    <button type="button" className="ghost" id="loAgain" style={{ width: '100%', marginTop: 8 }} disabled={busy} onClick={async () => { setBusy(true); await act.recheck(); setBusy(false); }}>{busy ? '확인하는 중…' : '초대받았어요 (다시 확인)'}</button>
-    <div className="lostlinks"><button type="button" id="loOther" onClick={() => act.otherPhone()}>다른 번호로 로그인</button><button type="button" id="loDel" onClick={() => act.deleteAccount()}>회원 탈퇴</button></div>
+    <div className="hero">🏡</div>
+    <h1>스페이스가 없습니다</h1>
+    <p>스페이스를 새로 만들거나<br />가족에게 받은 초대코드로 들어갈 수 있어요.</p>
+    <form id="lostForm" autoComplete="off" onSubmit={go}>
+      <button type="button" className="primary" id="loCreate" disabled={!!busy} onClick={() => act.newSpace()}>스페이스 만들기</button>
+      <div className="gate-or"><span>또는</span></div>
+      <label>가족 초대코드</label>
+      <CodeIn id="loCodeIn" v={code} set={x => { setCode(x); setErr(''); }} />
+      <div className="err" id="loErr">{err}</div>
+      <button className="ghost" id="loCode" style={{ width: '100%', marginTop: 8 }} disabled={!!busy}>{busy === 'code' ? '들어가는 중…' : '가족코드로 입장하기'}</button>
+    </form>
+    <div className="lostlinks"><button type="button" id="loAgain" disabled={!!busy} onClick={async () => { setBusy('again'); await act.recheck(); setBusy(''); }}>{busy === 'again' ? '확인하는 중…' : '받은 초대 확인'}</button><button type="button" id="loOther" onClick={() => act.otherPhone()}>다른 번호로 로그인</button><button type="button" id="loDel" onClick={() => act.deleteAccount()}>회원 탈퇴</button></div>
+    {phone ? <small className="muted">{phone} 번호로 가입되어 있어요</small> : null}
   </div></Sec>;
 }
 
 /* ===== 새 가족 만들기: 1단계 본인 → 2단계 닉네임·프로필 → 3단계 아기 → 가족 초대 ===== */
 const FRESH = () => ({ real: '', role: null, agPriv: false, agTerms: false, agAi: false, agAd: false, nick: '', av: null, babies: [] });
-function CreateFlow({ cur, resetN }) {
+// acct: 이미 가입한 사람이 '스페이스 만들기'를 누른 경우 { phone, real, nick } → 번호 인증·약관·이름을 다시 묻지 않음
+function CreateFlow({ cur, resetN, acct }) {
   const act = useActions();
   const [f, setF] = useState(FRESH), set = o => setF(s => ({ ...s, ...o }));
   const [err, setErr] = useState(''), [wcErr, setWcErr] = useState(''), [err2, setErr2] = useState(''), [busy, setBusy] = useState(false);
   const v = usePhoneVerify(setErr, 'create');
   const first = useRef(true);
-  useEffect(() => { if (first.current) { first.current = false; return; } setF(FRESH()); setErr(''); setWcErr(''); setErr2(''); setBusy(false); v.reset(); }, [resetN]);   // 새 스페이스 만들기: 처음부터
+  useEffect(() => { if (first.current) { first.current = false; return; } setF({ ...FRESH(), real: (acct && acct.real) || '', nick: (acct && acct.nick) || '' }); setErr(''); setWcErr(''); setErr2(''); setBusy(false); v.reset(); }, [resetN]);   // 새 스페이스 만들기: 처음부터
   const next1 = e => {
     e.preventDefault(); setErr('');
     const real = f.real.trim();
     if (!real) { setErr('본인 실명을 입력해주세요.'); return; }
     if (!f.role) { setErr('엄마·아빠 중에서 선택해주세요.'); return; }
+    if (acct) return act.show(acct.nick ? 'baby' : 'welcome');
     if (!v.st.verified) { setErr('전화번호 인증을 먼저 해주세요.'); return; }
     if (!f.agPriv || !f.agTerms) { setErr('필수 항목(개인정보처리방침·이용약관)에 동의해주세요.'); return; }
     act.show('welcome');
@@ -186,37 +193,37 @@ function CreateFlow({ cur, resetN }) {
   const next2 = e => { e.preventDefault(); if (!f.nick.trim()) { setWcErr('닉네임을 입력해주세요.'); return; } setWcErr(''); act.show('baby'); };
   const create = async e => {
     e.preventDefault();
-    if (!v.st.verified) { setErr2('전화번호 인증을 먼저 해주세요.'); return; }
+    if (!acct && !v.st.verified) { setErr2('전화번호 인증을 먼저 해주세요.'); return; }
     if (!f.babies.length) { setErr2('＋ 아기 추가를 눌러 한 명 이상 등록해주세요.'); return; }
     setBusy(true); setErr2('');
-    const r = await act.createFamily({ phone: v.phone(), role: f.role, real: f.real.trim() || null, nick: f.nick.trim(), av: f.av, babies: f.babies, marketing: !!f.agAd, ai: !!f.agAi });
+    const r = await act.createFamily({ keep: !!acct, phone: acct ? acct.phone : v.phone(), role: f.role, real: f.real.trim() || null, nick: f.nick.trim(), av: f.av, babies: f.babies, marketing: !!f.agAd, ai: !!f.agAi });
     if (r && r.error != null) { const m = String(r.error);
       setErr2(m.includes('already_has_space') ? '이미 내 스페이스가 있어요. 기존 스페이스에서 아기를 추가해주세요.' : m.includes('already_member') ? '이미 가족에 속해 있어요.' :
         m.includes('phone_not_verified') ? '전화번호 인증을 먼저 해주세요.' : m.includes('need_real_name') ? '본인 실명을 입력해주세요.' : m.includes('need_name') ? '아기 이름을 입력해주세요.' : '가족 생성 실패: ' + m);
       setBusy(false); return; }
     setBusy(false);
   };
-  const ok = !!(f.role && v.st.verified && f.babies.length);
+  const ok = !!(f.role && (acct || v.st.verified) && f.babies.length);
   const regNote = n => <p className="muted" style={{ fontSize: 'calc(12px*var(--fz,1))', marginTop: 6, color: '#E8893B' }}>{n === 'space'
     ? <>이미 이 번호로 만든 가족이 있어요. 새로 만들면 또 다른 가족이 생겨요. 기존 가족으로 들어가려면 <b>‹ 이미 초대받았어요(참여하기)</b>를 눌러주세요.</>
     : <>이미 가입된 번호예요. 초대받은 가족으로 들어가려면 <b>‹ 참여하기</b>를 눌러주세요.</>}</p>;
   return <>
     <Sec id="create" cur={cur}><div className="gate">
       <img src="icons/gia-192.png" alt="Gia" style={{ width: 84, height: 84, borderRadius: 21, marginBottom: 14, boxShadow: '0 10px 36px rgba(255,79,139,.34)' }} />
-      <p style={{ marginTop: 0 }}><b style={PEN(28)}>우리 가족 SNS를 시작해요</b><br /><span style={{ color: 'var(--sub)' }}>먼저 본인 정보를 입력해주세요.</span></p>
+      <p style={{ marginTop: 0 }}><b style={PEN(28)}>우리 가족 SNS를 시작해요</b><br /><span style={{ color: 'var(--sub)' }}>{acct ? '아기에게 나는 누구인가요?' : '먼저 본인 정보를 입력해주세요.'}</span></p>
       <form id="createForm" autoComplete="off" onSubmit={next1}>
-        <label>본인 실명</label>
-        <input id="cReal" maxLength={20} placeholder="홍길동" required value={f.real} onChange={e => set({ real: e.target.value })} />
+        {acct && acct.real ? null : <><label>본인 실명</label>
+        <input id="cReal" maxLength={20} placeholder="홍길동" required value={f.real} onChange={e => set({ real: e.target.value })} /></>}
         <label>나는</label>
         <div className="segpick" id="cRole">
           {[['mom', '🤱 엄마'], ['dad', '🧑 아빠']].map(([r, t]) => <button key={r} type="button" data-r={r} className={'spk' + (f.role === r ? ' on' : '')} onClick={() => set({ role: r })}>{t}</button>)}
         </div>
-        <label>내 전화번호 <span className="muted" style={{ fontWeight: 400 }}>(인증 필요)</span></label>
+        {acct ? null : <><label>내 전화번호 <span className="muted" style={{ fontWeight: 400 }}>(인증 필요)</span></label>
         <PhoneVerify v={v} ids={{ phone: 'cPhone', send: 'cSend', wrap: 'cCodeWrap', code: 'cCode', verify: 'cVerify', hint: 'cCodeHint' }} notes={regNote} />
-        <ConsentBox v={f} set={set} legal={act.legal} />
+        <ConsentBox v={f} set={set} legal={act.legal} /></>}
         <div className="err" id="cErr">{err}</div>
         <button className="primary" id="cNext1" style={{ marginTop: 12 }}>다음</button>
-        <button type="button" className="ghost" id="cBack" style={{ marginTop: 8 }} onClick={() => act.show('gate')}>← 이미 초대받았어요 (참여하기)</button>
+        <button type="button" className="ghost" id="cBack" style={{ marginTop: 8 }} onClick={() => act.show(acct ? 'lost' : 'gate')}>{acct ? '← 이전' : '← 이미 초대받았어요 (참여하기)'}</button>
       </form>
     </div></Sec>
     <Sec id="welcome" cur={cur}><div className="gate">
@@ -245,7 +252,7 @@ function CreateFlow({ cur, resetN }) {
         <button type="button" className="ghost" id="obAddBaby" style={{ width: '100%', marginTop: 4 }} onClick={() => act.addBaby(b => setF(s => ({ ...s, babies: [...s.babies, b] })))}>＋ 아기 추가 <span className="muted" style={{ fontWeight: 400, fontSize: 'calc(12px*var(--fz,1))' }}>(쌍둥이·형제자매는 더 추가)</span></button>
         <div className="err" id="cErr2">{err2}</div>
         <button className="primary" id="cGo" style={{ marginTop: 12 }} disabled={busy || !ok}>가족 만들기</button>
-        <button type="button" className="ghost" id="cBabyBack" style={{ marginTop: 8 }} onClick={() => act.show('welcome')}>← 이전</button>
+        <button type="button" className="ghost" id="cBabyBack" style={{ marginTop: 8 }} onClick={() => act.show(acct && acct.nick ? 'create' : 'welcome')}>← 이전</button>
       </form>
     </div></Sec>
   </>;
@@ -299,12 +306,12 @@ function Nick({ cur, nk }) {
     const n = nick.trim(); if (!n) return;
     const r = real.trim(); if (!r) { setErr('본인 실명을 입력해주세요.'); return; }
     const res = await act.saveNick({ nick: n, real: r, av }, () => setErr('프로필 사진 올리는 중...'));
-    if (res) setErr('저장 실패: ' + res);
+    setErr(res ? '저장 실패: ' + res : '');
   };
   return <Sec id="nick" cur={cur}><div className="gate">
     <div className="hero">🙌</div>
     <h1>환영해요!</h1>
-    <p>가족들이 알아볼 수 있게<br />닉네임을 입력해주세요.<br /><b style={{ color: 'var(--accent)' }} id="nickChon">{nk ? nk.chonText : ''}</b></p>
+    <p>가족들이 알아볼 수 있게<br />이름과 닉네임을 알려주세요.<br /><b style={{ color: 'var(--accent)' }} id="nickChon">{nk ? nk.chonText : ''}</b></p>
     <form id="nickForm" onSubmit={submit}>
       <AvPick id="nck" file={av} setFile={setAv} />
       <label>본인 실명</label>
@@ -313,7 +320,7 @@ function Nick({ cur, nk }) {
       <input id="nickIn" maxLength={20} placeholder={(nk && nk.label) || '예: 외할머니, 큰삼촌'} required value={nick} onChange={e => setNick(e.target.value)} />
       <div className="chips" id="nickChips" />
       <div className="err" id="nErr">{err}</div>
-      <button className="primary" style={{ marginTop: 10 }}>시작하기</button>
+      <button className="primary" id="nickGo" style={{ marginTop: 10 }}>{nk && nk.solo ? '다음' : '시작하기'}</button>
     </form>
   </div></Sec>;
 }
@@ -322,44 +329,14 @@ export function Screens({ m }) {
   const act = useActions();
   // 앱 본 화면(#s-app)은 로그인 화면들과 번갈아 보임
   useLayoutEffect(() => { const app = document.getElementById('s-app'); if (app) app.classList.toggle('hidden', m.cur !== 'app'); }, [m.cur]);
-  const [createN, setCreateN] = useState(0);
   return <>
     <Sec id="setup" cur={m.cur}><div className="gate"><div className="hero">🔧</div><h1>설정이 필요해요</h1>
       <p>index.html 상단의 <b>SUPABASE_ANON_KEY</b> 에<br />Supabase 대시보드 → Project Settings → API 의<br /><b>anon / publishable key</b> 를 붙여넣어 주세요.</p></div></Sec>
-    <Gate cur={m.cur} codeN={m.codeN} onCreate={() => { setCreateN(n => n + 1); act.show('create'); }} />
-    <Lost cur={m.cur} phone={(m.lost || {}).phone} onCreate={() => { setCreateN(n => n + 1); act.show('create'); }} />
-    <CreateFlow cur={m.cur} resetN={(m.reset || 0) + createN} />
+    <Gate key={'g' + (m.gateN || 0)} cur={m.cur} />
+    <Lost cur={m.cur} phone={(m.lost || {}).phone} />
+    <CreateFlow cur={m.cur} resetN={m.reset || 0} acct={m.acct || null} />
     <Invite cur={m.cur} n={m.inviteN} />
     <Nick cur={m.cur} nk={m.nick} />
   </>;
 }
 
-/* ===== 약관 · 개인정보처리방침 (바텀시트) ===== */
-export function Legal({ m }) {
-  const act = useActions();
-  const head = t => <div className="sheet-h"><h3>{t}</h3><button data-close="" onClick={() => act.close()}>✕</button></div>;
-  const box = { fontSize: 'calc(13px*var(--fz,1))', lineHeight: 1.7, color: 'var(--ink)' };
-  if (m.which === 'privacy') return <>{head('개인정보처리방침')}<div className="sec" style={box}>
-    <p className="muted">Gia(이하 "서비스")는 이용자의 개인정보를 소중히 다루며, 아래와 같이 개인정보처리방침을 둡니다.</p>
-    <p><b>1. 수집하는 항목</b><br />· 휴대전화번호(본인 인증용)<br />· 닉네임·실명, 가족 관계·호칭<br />· 아기 이름(태명)·생년월일 또는 출산 예정일·성별<br />· 프로필 사진, 아기 사진, 이용자가 올린 사진·영상·육아 기록·대화 내용<br />· 푸시 알림 발송을 위한 기기 토큰</p>
-    <p><b>2. 이용 목적</b><br />· 가족 앨범 서비스 제공 및 본인 확인<br />· 가족 간 사진·기록 공유 및 알림 발송<br />· 서비스 운영·개선 및 문의 응대</p>
-    <p><b>3. 보관 및 파기</b><br />개인정보는 서비스 이용 기간 동안 보관하며, 회원탈퇴 시 관련 데이터(가족 공간의 사진·기록·대화 등)를 지체 없이 삭제합니다. 관계 법령에 따라 보관이 필요한 경우 해당 기간 동안 보관 후 파기합니다.</p>
-    <p><b>4. 제3자 제공·처리 위탁</b><br />서비스 제공을 위해 데이터 저장(클라우드 인프라) 및 푸시 알림 발송(FCM·APNs)에 한해 처리를 위탁하며, 그 외 이용자의 개인정보를 제3자에게 판매하거나 제공하지 않습니다.</p>
-    <p><b>5. 이용자의 권리</b><br />이용자는 언제든 자신의 정보를 조회·수정하거나, 설정 내 회원탈퇴를 통해 삭제를 요청할 수 있습니다.</p>
-    <p><b>6. 공개 범위</b><br />업로드한 사진·기록은 이용자가 설정한 공개 단계(가족·친척·친구) 및 아빠쪽/엄마쪽 범위에 따라 초대된 가족에게만 공개됩니다.</p>
-    <p><b>7. 문의</b><br />개인정보 관련 문의는 앱 내 피드백 또는 운영자 이메일로 접수할 수 있습니다.</p>
-    <p className="muted" style={{ marginTop: 10 }}>{`시행일: ${m.date} · © BONDI`}</p>
-  </div></>;
-  return <>{head('이용약관')}<div className="sec" style={box}>
-    <p><b>제1조 (목적)</b><br />본 약관은 Gia(이하 "서비스")의 이용과 관련하여 서비스와 이용자 간의 권리·의무 및 책임사항을 규정합니다.</p>
-    <p><b>제2조 (서비스 내용)</b><br />서비스는 아기의 사진·영상·육아 기록을 가족과 함께 보관하고 공유하는 가족 앨범·대화 기능을 제공합니다.</p>
-    <p><b>제3조 (이용 계정)</b><br />이용자는 휴대전화번호 인증을 통해 서비스를 이용하며, 본인의 번호와 계정을 안전하게 관리할 책임이 있습니다.</p>
-    <p><b>제4조 (이용자의 의무)</b><br />① 이용자는 본인이 권리를 가지거나 공유 동의를 받은 콘텐츠만 업로드해야 합니다.<br />② 타인의 사진·초상권·저작권을 침해하거나, 불법·유해·타인에게 피해를 주는 콘텐츠를 올려서는 안 됩니다.<br />③ 가족에게 공유된 콘텐츠를 무단으로 외부에 유포해서는 안 됩니다.</p>
-    <p><b>제5조 (금지 콘텐츠 무관용 원칙)</b><br />서비스는 욕설·혐오·괴롭힘·선정적이거나 불법적인 콘텐츠 및 그런 행위를 하는 이용자에 대해 <b>무관용 원칙</b>을 적용합니다. 이용자는 콘텐츠·댓글·메시지를 <b>신고</b>하거나 상대를 <b>차단</b>할 수 있으며, 서비스는 신고된 콘텐츠를 <b>24시간 이내</b> 검토하여 부적절한 콘텐츠를 삭제하고 해당 이용자의 이용을 제한할 수 있습니다.</p>
-    <p><b>제6조 (콘텐츠의 권리)</b><br />이용자가 올린 콘텐츠의 권리는 이용자에게 있으며, 서비스는 서비스 제공(저장·표시·전송)에 필요한 범위에서만 이를 이용합니다.</p>
-    <p><b>제7조 (서비스 변경·중단)</b><br />서비스는 운영상·기술상 필요에 따라 내용을 변경하거나 중단할 수 있으며, 중요한 변경은 사전 고지합니다.</p>
-    <p><b>제8조 (면책)</b><br />서비스는 천재지변, 이용자 귀책, 제3자의 불법행위 등 합리적으로 통제할 수 없는 사유로 발생한 손해에 대해 책임을 지지 않습니다. 이용자가 올린 콘텐츠로 인한 분쟁의 책임은 해당 이용자에게 있습니다.</p>
-    <p><b>제9조 (준거법)</b><br />본 약관은 대한민국 법령에 따라 해석되며, 분쟁은 관계 법령이 정한 절차에 따릅니다.</p>
-    <p className="muted" style={{ marginTop: 10 }}>{`시행일: ${m.date} · © BONDI`}</p>
-  </div></>;
-}

@@ -104,28 +104,33 @@ const SCREEN_ACT = {
       if (kind === 'create') { try { const { data: reg } = await DB.rpc.phoneRegistered({ p_phone: phone }); note = reg && reg.has_space ? 'space' : reg && reg.registered ? 'reg' : null; } catch (_) {} }
       return { note };
     } catch (err) { return { error: String(err.message || err) }; } },
-  join: async ({ phone, code }) => {
+  known: async () => { try { const { data } = await DB.rpc.myConsents(); return { agreed: !!(data && data.terms_at && data.privacy_at) }; } catch (_) { return null; } },   // 이미 약관에 동의한(가입한) 사람인지
+  join: async ({ phone, code, agree }) => {
     try {
       phone = localPhone(phone);
       const { data: { session } } = await DB.auth.getSession();
       if (!session) return { noSession: true, error: '' };   // verifyOtp로 폰 고정 세션이 생겼어야 함
+      if (agree) {   // 가입 화면에서 받은 동의 (시각은 서버가 기록)
+        const { data: c, error: ce } = await DB.rpc.setConsents({ p_terms: true, p_privacy: true, p_marketing: !!agree.agAd }); if (ce) throw ce; S.consents = c;
+        if (agree.agAd) { const p = prefs(); p.news = true; LS.set('jia_prefs', p); } await aiAgree(!!agree.agAi); }
       let joined = false;
       if (code) { const { error: ce } = await DB.rpc.joinByCode({ p_phone: phone, p_code: code }); if (!ce) joined = true; else if (!String(ce.message || ce).includes('bad_code')) throw ce; }
       if (!joined && !code) { try { const { data: sp } = await DB.rpc.mySpaces(); if (Array.isArray(sp) && sp.length) { await afterAuth(); return null; } } catch (_) {} }
       if (!joined && !code) {   // 번호로 초대받은 사람: 코드 없이 바로 (어느 가족이든). 초대가 없으면 화면이 코드 칸을 보여줌
         const { error: je } = await DB.rpc.joinInvited({ p_phone: phone });
-        if (!je) joined = true; else if (String(je.message || je).includes('not_invited')) throw je;
+        if (!je) joined = true; else if (String(je.message || je).includes('not_invited')) { await afterAuth(); return null; }   // 가입만 됨 → 내 정보 → '스페이스가 없습니다'
       }
       if (!joined) { const { error } = await DB.rpc.joinFamily({ p_phone: phone, p_code: code }); if (error) throw error; }
-      await afterAuth(); return null;
+      SCR.fresh = true; await afterAuth(); return null;
     } catch (err) { return { error: String(err.message || err) }; } },
   legal: w => openLegal(w),
   recheck: async () => { try { await afterAuth(); } catch (_) {} if (SCR.cur === 'lost') toast('아직 받은 초대가 없어요'); },
-  otherPhone: async () => { try { await DB.auth.signOut(); } catch (_) {} clearActiveFam(); show('gate'); },
-  withCode: () => { SCR.codeN = (SCR.codeN || 0) + 1; show('gate'); },
+  otherPhone: async () => { try { await DB.auth.signOut(); } catch (_) {} clearActiveFam(); SCR.gateN = (SCR.gateN || 0) + 1; show('gate'); },
+  enterCode: async code => { try { await DB.rpc.markPhoneVerified(); } catch (_) {} return SCREEN_ACT.join({ phone: SCR.lost.raw, code }); },   // 이미 인증한 번호라 문자를 또 받지 않음
+  newSpace: () => { const o = onbGet() || {}; SCR.acct = { phone: SCR.lost.raw, real: o.real || '', nick: o.nick || '' }; SCR.reset++; show('create'); },
   deleteAccount: () => accountDelete(),
   addBaby: cb => openOnbBabyModal(cb),
-  createFamily: async f => { try { await createFamilyFlow(f); SCR.inviteN++; show('invite'); return null; } catch (err) { return { error: String(err.message || err) }; } },
+  createFamily: async f => { try { if (f.keep) { await DB.rpc.markPhoneVerified(); if (!f.av) f.av = await onbPhoto(); } await createFamilyFlow(f); onbClear(); SCR.acct = null; SCR.inviteN++; show('invite'); return null; } catch (err) { return { error: String(err.message || err) }; } },
   addInvite: async v => { const { error } = await DB.invites.upsert(
     { phone: v.phone, label: v.label, chon: v.chon, side: v.side, role: v.chon === 0 ? 'parent' : 'family', parent_kind: v.chon === 0 ? (v.kind || null) : null }
   ); return error ? error.message : null; },
@@ -134,6 +139,7 @@ const SCREEN_ACT = {
   fmtPhone: p => fmtPhone(p), chonName: c => CHON[c] ? CHON[c].n : '친척',
   finish: () => { S.tab = 'album'; startApp(); setTab('album'); },
   saveNick: async ({ nick, real, av }, uploading) => {
+    if (SCR.nick && SCR.nick.solo) { let a = ''; if (av) try { uploading(); a = await blobUrl(await cropSquare(av, 400)); } catch (_) {} LS.set('gia_onb', { uid: MY_UID, nick, real, av: a }); show('lost'); return null; }
     const { error } = await DB.rpc.setNickname({ p_nickname: nick, p_real_name: real }); if (error) return error.message;
     S.me.nickname = nick;
     if (av) { uploading(); await uploadOnbAvatar(av); }

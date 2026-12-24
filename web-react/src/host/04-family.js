@@ -120,7 +120,7 @@ function selectBaby(id) {
   toast(`${shortName()} 보는 중`, 1400);
 }
 function startNewSpace() {
-  SCR.reset++;return show('create');
+  SCR.acct = null; SCR.reset++;return show('create');
 }
 // React 아기 칩·전환 메뉴 (web-react/src/Album.jsx BabyNav) — renderBabyNav·buildBabyMenu와 같은 계산
 function renderBabyNav() {
@@ -489,7 +489,7 @@ async function reactSettings(page, arg) {
     };
   } else if (m.page === 'invitecode') {
     m.sideOpts = sideOptsM;
-    const msg = c => `우리 아기 가족 앨범 "Gia"에 초대할게요! 👶\n\n① 앱 받기 (내 폰에 맞는 스토어로 열려요)\n${WEB_ORIGIN}/join?c=${c}\n\n② 번호 인증 후 '초대코드로 참여'에 아래 코드 입력\n${c}`;
+    const msg = c => `우리 아기 가족 앨범 "Gia"에 초대할게요! 👶\n\n① 앱 받기 (내 폰에 맞는 스토어로 열려요)\n${WEB_ORIGIN}/join?c=${c}\n\n② 번호 인증 후 '가족 초대코드' 칸에 아래 코드 입력\n${c}`;
     A.loadCodes = async () => { const { data } = await DB.rpc.listInviteCodes(); const list = Array.isArray(data) ? data : [];
       return list.map(c => ({ code: c.code, sub: `${CHON[c.chon] ? CHON[c.chon].n : '친구'}${c.chon === 0 ? '' : ' · ' + sideLabel(c.side)}${c.label ? ' · ' + c.label : ''}` })); };
     A.issueCode = async (chon, side, label) => {

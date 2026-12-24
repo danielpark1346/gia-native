@@ -11,7 +11,7 @@ import * as Album from './Album.jsx';
 import * as Shell from './Shell.jsx';
 import * as Frame from './Frame.jsx';
 import { Install } from './Install.jsx';
-import { Screens, Legal, ConsentSheet } from './Onboarding.jsx';
+import { Screens, ConsentSheet } from './Onboarding.jsx';
 import * as ChatBits from './ChatBits.jsx';
 import { Viewer } from './Viewer.jsx';
 import { ActionsCtx } from './actions.js';
@@ -24,7 +24,7 @@ const LOADED = Object.create(null);   // 이미 받아 둔 화면 묶음 → 다
 const once = (load, g) => { let p; return () => (p ||= load().then(m => (LOADED[g] = m))); };
 const LAZY = {
   settings: once(() => import('./Settings.jsx'), 'settings'), story: once(() => import('./Story.jsx'), 'story'), storyViewer: once(() => import('./StoryViewer.jsx'), 'storyViewer'),
-  photoEditor: once(() => import('./PhotoEditor.jsx'), 'photoEditor'), videoTrimmer: once(() => import('./VideoTrimmer.jsx'), 'videoTrimmer'), chatSheets: once(() => import('./ChatSheets.jsx'), 'chatSheets'), stickerMaker: once(() => import('./StickerMaker.jsx'), 'stickerMaker'),
+  photoEditor: once(() => import('./PhotoEditor.jsx'), 'photoEditor'), videoTrimmer: once(() => import('./VideoTrimmer.jsx'), 'videoTrimmer'), chatSheets: once(() => import('./ChatSheets.jsx'), 'chatSheets'), stickerMaker: once(() => import('./StickerMaker.jsx'), 'stickerMaker'), legal: once(() => import('./Legal.jsx'), 'legal'),
   calendar: once(() => import('./Calendar.jsx'), 'calendar'), upload: once(() => import('./Upload.jsx'), 'upload'),
   chat: once(() => import('./Chat.jsx'), 'chat'),   // 채팅 화면: 처음 열 때 (켜자마자 뒤에서 먼저 받아 둠)
   today: once(() => import('./Today.jsx'), 'today'), feedTab: once(() => import('./FeedTab.jsx'), 'feedTab'),   // 오늘·수유 탭: 처음 열 때
@@ -75,7 +75,7 @@ const SHEETS = { profile: Profile, settings: L('settings', 'Settings'), postMenu
   text: Shell.Text, chatBadge: Shell.ChatBadge, addBtn: Shell.AddBtn, wordmark: Shell.Wordmark,
   tabs: Shell.Tabs, topRight: Shell.TopRight, albumBar: Shell.AlbumBar, fab: Shell.Fab, panes: Shell.Panes, chatInput: Shell.ChatInput,
   modalFrame: Frame.ModalFrame, viewerFrame: Frame.ViewerFrame, chatBars: Frame.ChatBars, toasts: Frame.Toasts, appEnv: Frame.AppEnv,
-  screens: Screens, legal: Legal, consent: ConsentSheet, install: Install,
+  screens: Screens, legal: L('legal', 'Legal'), consent: ConsentSheet, install: Install,
   todayTab: L('today', 'TodayTab'), todayCal: L('today', 'TodayCal'), growthHistory: L('today', 'GrowthHistory'), growthForm: L('today', 'GrowthForm'), weekPattern: L('today', 'WeekPattern'), logForm: L('today', 'LogForm'), logPicker: L('today', 'LogPicker'), voiceLog: L('today', 'VoiceLog'),
   feedTab: L('feedTab', 'FeedTab'), feedPicker: L('feedTab', 'FeedPicker'), feedAlarm: L('feedTab', 'FeedAlarm'), bottle: L('feedTab', 'Bottle'), calTab: L('calendar', 'CalTab'), calTodo: L('calendar', 'TodoForm'), calDetail: L('calendar', 'EventDetail'), calEvent: L('calendar', 'EventForm'), healthAdd: L('calendar', 'HealthAdd'), healthDetail: L('calendar', 'HealthDetail') };
 // 화면 위에 뜨는 층들: 개발자 바 · 올리기 진행 바 · 스토리 보기 · 댓글 시트 · 사진/영상 편집기.
@@ -145,7 +145,7 @@ export { setProfileOpener } from './profile.js';
 export { parseHash } from './Frame.jsx';
 export { runBack } from './backstack.js';
 export { chatBottom } from './chatShared.jsx';
-export const version = 'react-176';
+export const version = 'react-177';
 export * as chatData from './data/chatSync.js';   // 채팅 데이터 계층 (host.js에서 GiaReact.chatData로 씀)
 export * as feedData from './data/feedData.js';   // 피드 데이터 계층
 export * as familyData from './data/familyData.js';   // 가족 데이터 계층

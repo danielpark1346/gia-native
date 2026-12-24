@@ -523,7 +523,7 @@ async function openStickerMaker() {
     if (MK.fam && MK.fam !== ACTIVE_FAM) mkReset(); MK.fam = ACTIVE_FAM; MK.regen = st.regen || 0;
     if (!MK.job && !MK.busy && st.job && (st.job.base_path || st.job.id)) { try { await mkResume(st.job); } catch (e) { mkReset(); console.warn('stk resume', e); return toast('만들던 이모티콘을 불러오지 못했어요. 연결을 확인하고 다시 눌러 주세요', 4000); } }
     openReactSheet('stickerMaker', { key: 'mk' + Date.now(), allowChild: !!st.allow_child, left: st.left, homes: stkHomes() }, {
-      payOk: () => ask('결제하기 전에 꼭 확인해 주세요.\n\n• 캐릭터가 나온 뒤에는 마음에 안 들어 취소해도 환불되지 않아요.\n• 캐릭터를 그리지 못하면 이용권을 돌려드려요.\n• 만들기 전이면 결제 후 7일 안에 환불받을 수 있어요.', { ok: '결제하기' }),
+      payOk: () => ask('결제하기 전에 꼭 확인해 주세요.\n\n• 캐릭터가 나온 뒤에는 마음에 안 들어 취소해도 환불되지 않아요.\n• 만든 이모티콘을 빼거나 삭제하거나 선물해도 환불되지 않아요.\n• 캐릭터를 그리지 못하면 이용권을 돌려드려요.\n• 만들기 전이면 결제 후 7일 안에 환불받을 수 있어요.\n\n자세한 내용은 이용약관 제11조에 있어요.', { ok: '결제하기' }),
       state: () => MK, sub: f => { MK.subs.add(f); return () => MK.subs.delete(f); },
       photos: async fs => { const list = []; let bad = 0; for (const f of fs) { const u = URL.createObjectURL(f); try { const im = await mkImg(u), r = Math.min(1, 1024 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * r); c.height = Math.round(im.naturalHeight * r);
         c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); list.push({ id: crypto.randomUUID(), url: c.toDataURL('image/jpeg', 0.88) }); } catch (_) { bad++; } finally { URL.revokeObjectURL(u); } } return { list, bad }; },

@@ -95,6 +95,11 @@ async function boot() {
   await afterAuth();
 }
 
+// 가입은 했지만 아직 스페이스가 없는 사람의 이름·사진: 이 휴대폰에만 두었다가 스페이스에 들어가면 올리고 지움
+const onbGet = () => { const o = LS.get('gia_onb', null); return o && o.uid === MY_UID && o.nick ? o : null; };
+const onbClear = () => { try { localStorage.removeItem('gia_onb'); } catch (_) {} };
+const blobUrl = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); });
+const onbPhoto = async () => { const o = onbGet(); if (!o || !o.av) return null; try { const [h, d] = o.av.split(','), b = atob(d), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Blob([u], { type: (h.match(/:(.*?);/) || [])[1] || 'image/jpeg' }); } catch (_) { return null; } };
 async function afterAuth() {
   const { data: { session } } = await DB.auth.getSession();
   const uid = session?.user?.id;
@@ -118,7 +123,11 @@ async function afterAuth() {
   if (!S.spaces.length) {   // 문자 인증까지만 하고 가족 연결이 안 끝난 사람: 번호로 초대돼 있으면 여기서 바로 연결
     try { const ph = localPhone(session.user && session.user.phone); if (ph) { const { error: je } = await DB.rpc.joinInvited({ p_phone: ph });
       if (!je) { const r2 = await DB.rpc.mySpaces(); S.spaces = Array.isArray(r2.data) ? r2.data : []; } else noInv = String(je.message || je).includes('not_invited'); } } catch (_) {}
-    if (!S.spaces.length) { if (!spErr && noInv) { SCR.lost = { phone: fmtPhone(localPhone(session.user.phone)) }; return show('lost'); } return show('gate'); }
+    if (!S.spaces.length) { if (spErr || !noInv) return show('gate');
+      const raw = localPhone(session.user.phone); SCR.lost = { raw, phone: fmtPhone(raw) }; SCR.fresh = false;
+      let c = null; try { c = (await DB.rpc.myConsents()).data; } catch (_) {} if (!c || !c.terms_at) return show('gate');   // 문자 인증만 하고 약관 동의 전
+      if (!onbGet() && uidChanged) { SCR.nick = { solo: true, label: '', chonText: '', n: (SCR.nick ? SCR.nick.n : 0) + 1 }; return show('nick'); }   // 방금 가입: 내 정보 먼저
+      return show('lost'); }
   }
   let fid = localStorage.getItem('jia_familyId');
   if (!fid || !S.spaces.find(s => s.family_id === fid)) fid = (S.spaces.find(s => s.is_parent) || S.spaces[0]).family_id;
@@ -141,11 +150,14 @@ async function afterAuth() {
       S.me = { ...me, family_id: godFam };
     }
   } catch (_) {}
-  if (!me.nickname) {
+  const onb = onbGet();   // 가입할 때 적어 둔 이름·사진
+  if (onb && !S.godView) { try { const { error } = await DB.rpc.setNickname({ p_nickname: onb.nick, p_real_name: onb.real }); if (!error) { me.nickname = onb.nick; me.real_name = onb.real; const ph = me.avatar_path ? null : await onbPhoto(); if (ph) await uploadOnbAvatar(ph); onbClear(); } } catch (_) {} }
+  const isNew = SCR.fresh; SCR.fresh = false;
+  if (!me.nickname || (isNew && !me.real_name)) {
     let invLabel = '';
     try { const { data: inv } = await DB.invites.selectByPhoneFamilyIdOne(me.phone, me.family_id); invLabel = (inv?.label || '').trim(); } catch (e) {}
     const chonText = `${CHON[me.chon ?? 99].n} (${CHON[me.chon ?? 99].who})로 초대되었어요`;
-    SCR.nick = { label: invLabel, chonText, n: (SCR.nick ? SCR.nick.n : 0) + 1 };return show('nick');
+    SCR.nick = { label: me.nickname || invLabel, chonText, n: (SCR.nick ? SCR.nick.n : 0) + 1 };return show('nick');
   }
   startApp();
 }
@@ -161,7 +173,7 @@ async function otpVerify(phone, code) { const { data, error } = await DB.auth.ve
   { phone: toE164(phone), token: (code || '').replace(/\D/g, ''), type: 'sms' }
 ); if (error) throw error; try { await DB.rpc.markPhoneVerified(); } catch (_) {}  /* OTP 인증 번호를 서버 join 체크용으로 기록 */ return { verified: !!(data && data.session) }; }
 // 가족 만들기 (서버): 첫 아기로 가족 생성 → 닉네임·실명 → 본인 프로필 사진 → 아기 사진 → 추가 아기들. 실패하면 throw
-async function createFamilyFlow({ phone, role, real, nick, av, babies: list, marketing, ai }) {
+async function createFamilyFlow({ keep, phone, role, real, nick, av, babies: list, marketing, ai }) {
   const uploadBabyPhoto = async (file, apply) => { try {
     const blob = await cropSquare(file, 400);
     const path = `${(await DB.auth.getSession()).data.session.user.id}/baby/${crypto.randomUUID()}.jpg`;
@@ -180,8 +192,8 @@ async function createFamilyFlow({ phone, role, real, nick, av, babies: list, mar
     const { data: me } = await DB.members.selectByUserIdFamilyIdOne(session.user.id, cf && cf.family_id);
     S.me = me; await loadFamily(); await loadBabies();
     // 가입 화면에서 받은 동의 저장 (필수 2개 + 선택 광고 수신). 동의 시각은 서버가 기록
-    try { const { data: c } = await DB.rpc.setConsents({ p_terms: true, p_privacy: true, p_marketing: !!marketing }); S.consents = c; if (marketing) setPref('news', true).catch(() => {}); } catch (_) {}
-    await aiAgree(!!ai);   // [선택] 나모(AI) 이용
+    if (!keep) try { const { data: c } = await DB.rpc.setConsents({ p_terms: true, p_privacy: true, p_marketing: !!marketing }); S.consents = c; if (marketing) setPref('news', true).catch(() => {}); } catch (_) {}
+    if (!keep) await aiAgree(!!ai);   // [선택] 나모(AI) 이용
     // 2단계에서 정한 닉네임·실명 저장
     try { const nk = nick || (first.first + ' ' + (role === 'dad' ? '아빠' : '엄마'));
       await DB.rpc.setNickname({ p_nickname: nk, p_real_name: real || null }); if (S.me) S.me.nickname = nk; } catch (_) {}
