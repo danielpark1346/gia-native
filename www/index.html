@@ -918,6 +918,20 @@ aside:not(.inbox-mode) .inbox{display:none}
 .b.sticker{background:none!important;padding:0!important;border-radius:0!important}
 .b.sticker img{width:132px;height:132px;object-fit:contain;border-radius:22px;display:block}
 .stkpanel{border-top:1px solid var(--line);background:var(--s1)}
+/* 댓글창의 이모티콘: 채팅처럼 입력칸 아래, 키보드 자리에 */
+.cmt-sheet .stkpanel,.sv-cmts .stkpanel{flex:none;box-sizing:border-box;height:max(0px,calc(var(--stk-h,340px) - var(--stk-gap,0px)));display:flex;flex-direction:column;overflow:hidden;padding-bottom:var(--safe-b)}
+.cmt-sheet .stkpanel.hidden,.sv-cmts .stkpanel.hidden{display:none!important}
+.cmt-sheet .stkhead,.sv-cmts .stkhead{flex:none}
+.cmt-sheet .stkgrid,.sv-cmts .stkgrid{flex:1;min-height:0;max-height:none;align-content:start}
+@media (min-width:601px){.cmt-sheet .stkgrid,.sv-cmts .stkgrid{grid-template-columns:repeat(auto-fill,96px)}}
+.cmt-sheet.stk .cs-foot,.sv-cmts.stk .sc-foot{padding-bottom:8px}
+.sv-cmts.stk{max-height:92%}
+.sv-cmts.stk .sc-visrow{display:none}
+.cmt-sheet .stkpanel button,.sv-cmts .stkpanel button{border:0}
+.cmt-f .cstk,.sc-inrow .cstk{flex:none;width:34px;height:34px;padding:0;display:grid;place-items:center;background:none;color:var(--sub);border-radius:50%}
+.cstk svg{width:25px;height:25px}
+.cm-stk{display:block;width:104px;height:104px;object-fit:contain;margin:4px 0 2px;border-radius:16px}
+.cm.reply .cm-stk{width:88px;height:88px}
 .stkhead{display:flex;align-items:center;border-bottom:1px solid var(--line)}
 .stktabs{flex:1;min-width:0;display:flex;gap:4px;padding:6px 4px 6px 12px;overflow-x:auto;scrollbar-width:none}.stktabs::-webkit-scrollbar{display:none}
 .stktabs button{flex:none;width:44px;height:44px;padding:5px;border-radius:12px;background:none;opacity:.55}.stktabs button.on{background:var(--s3);opacity:1}
@@ -1760,7 +1774,7 @@ body.boy .home-tab.on .home-ic{box-shadow:0 0 0 2px var(--accent),0 3px 10px rgb
 <span id="viewerSlot" style="display:contents"><div id="viewer" class="viewer hidden"><div class="viewer-box" id="viewerBox"></div><div id="viewerNav"></div><div class="viewer-bar"><button id="viewerSave">⬇ 저장</button><button id="viewerShare"><svg class="i" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-4px;width:18px;height:18px;margin-right:5px"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4"/></svg>공유</button></div><button id="viewerX" class="viewer-x">✕</button></div></span>
 
 <span id="toastSlot" style="display:contents"></span><span id="appEnvSlot" hidden></span><span id="layerSlot" style="display:contents"></span>
-<script type="module" src="react/gia-react.js?v=gia-v501"></script>
+<script type="module" src="react/gia-react.js?v=gia-v502"></script>
 <script>
 // React 화면 파일을 못 불러왔으면 빈 화면 대신 안내 (앱 OTA는 '정상 실행' 신호를 안 보내서 이전 버전으로 자동 되돌아감)
 // 화면 파일(모듈)은 문서를 다 읽은 뒤 실행되므로, 확인도 그 뒤(DOMContentLoaded)에 함
@@ -1772,6 +1786,6 @@ document.addEventListener('DOMContentLoaded', () => {
   document.body.appendChild(d);
 });
 </script>
-<script defer src="host.js?v=gia-v501"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
+<script defer src="host.js?v=gia-v502"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
 </body>
 </html>
