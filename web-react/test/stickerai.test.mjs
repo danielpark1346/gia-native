@@ -22,3 +22,8 @@ test('스타일 여러 개: 후보 4개가 어떻게 나뉘는지 안내', async
   assert.match(styleTip([], STYLES), /4가지 스타일을 섞어서/); assert.match(styleTip(['cute'], STYLES), /모두 귀여운/);
   assert.match(styleTip(['cute', '3d'], STYLES), /귀여운 캐릭터 2개, 3D 캐릭터 2개/); assert.match(styleTip(['cute', 'hand', '3d'], STYLES), /귀여운 캐릭터 2개, 손그림 1개, 3D 캐릭터 1개/);
 });
+test('묶음 순서: 내가 정한 차례 · 새 묶음은 앞 · 기본은 뒤', async () => {
+  const { orderPacks } = await import('../src/stickerai.js'), P = ids => ids.map(id => ({ id })), O = (p, o) => orderPacks(P(p), o).map(x => x.id);
+  assert.deepEqual(O(['a', 'b', 'base'], []), ['a', 'b', 'base']); assert.deepEqual(O(['a', 'b', 'base'], ['base', 'b', 'a']), ['base', 'b', 'a']);
+  assert.deepEqual(O(['new', 'a', 'b', 'base'], ['b', 'base', 'a']), ['new', 'b', 'base', 'a']); assert.deepEqual(O(['a', 'base'], ['gone', 'a']), ['a', 'base']);
+});

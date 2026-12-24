@@ -59,7 +59,7 @@ export function createChat(sb) {
     rpc: {
       sideRoomSet: (a0) => sb().rpc('side_room_set', a0),
       sideRoomAdd: (a0) => sb().rpc('side_room_add', a0),
-      myStickerPacks: () => sb().rpc('my_sticker_packs'),
+      myStickerPacks: () => sb().rpc('my_sticker_packs'), stickerOrder: (a0) => sb().rpc('sticker_order', a0 || {}),   // 묶음 순서(사람마다)
       stickerPackSaveTo: (a0) => sb().rpc('sticker_pack_save_to', a0),   // 여러 집의 친척: 고른 가족 것으로
       stickerPackSave: (a0) => sb().rpc('sticker_pack_save', a0),
       stickerPackHide: (a0) => sb().rpc('sticker_pack_hide', a0),

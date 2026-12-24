@@ -15,7 +15,7 @@ function openViewer(src, opt = {}) {
 // 사진 꾸미기에서 쓰는 스티커 묶음: 우리 가족이 만든 묶음(이모티콘 만들기 포함) + 기본. 채팅 스티커 창과 같은 차례
 function pedPackList() {
   const mk = (id, name, ids) => ({ id, name, items: ids.map(x => ({ id: x, src: stkSrc(x), own: isOwnStk(x) })).filter(x => x.src) });
-  return [...(S.stkPacks || []).map(p => mk(p.id, p.name, p.paths)).filter(p => p.items.length), mk('base', '기본', stkCommon())];
+  return GiaReact.stickerAi.orderPacks([...(S.stkPacks || []).map(p => mk(p.id, p.name, p.paths)).filter(p => p.items.length), mk('base', '기본', stkCommon())], stkOrder());
 }
 async function pedPacksLoad() {
   if (S.me && !isGod()) { try { const { data, error } = await DB.rpc.myStickerPacks(); if (!error) { const list = (Array.isArray(data) ? data : []).filter(p => p && Array.isArray(p.paths) && p.paths.length); await signUrls(list.flatMap(p => p.paths).filter(isOwnStk)); S.stkPacks = list; } } catch (e) { console.warn('ped packs', e); } }

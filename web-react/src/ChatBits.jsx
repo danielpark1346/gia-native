@@ -1,4 +1,4 @@
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, useState, useLayoutEffect } from 'react';
 import { useActions } from './actions.js';
 import { profProps } from './profile.js';
 import { RoomAvatar } from './chatShared.jsx';
@@ -54,6 +54,39 @@ export function Typing({ m }) {
   return <><span className="td"><i /><i /><i /></span> {m.names.slice(0, 2).join(', ')}{m.names.length > 2 ? ` 외 ${m.names.length - 2}명` : ''}님이 입력 중</>;
 }
 
+/* ----- 묶음 고르는 줄: 옆으로 밀어서 보고, 꾹 눌러 끌면 순서가 바뀜(나에게만) ----- */
+const HOLD = 380, EDGE = 40;
+function PackTabs({ packs, cur }) {
+  const act = useActions(), box = useRef(null), st = useRef({}), [ord, setOrd] = useState(null), [drag, setDrag] = useState(null);
+  const list = ord ? [...ord.map(id => packs.find(p => p.id === id)).filter(Boolean), ...packs.filter(p => !ord.includes(p.id))] : packs;
+  const live = useRef(null); live.current = { ids: list.map(p => p.id), act };
+  const btn = id => [...box.current.children].find(b => b.dataset.pack === id);
+  // 끄는 것은 손가락을 따라가고, 나머지는 자리를 비켜 줌
+  const place = () => { const s = st.current, el = s.id && btn(s.id); if (!el) return; const r = box.current.getBoundingClientRect(); el.style.transform = `translateX(${s.x - r.left + box.current.scrollLeft - (el.offsetLeft - box.current.offsetLeft) - el.offsetWidth / 2}px) scale(1.18)`; };
+  const settle = () => {
+    const s = st.current, r = box.current.getBoundingClientRect(), x = s.x - r.left + box.current.scrollLeft + box.current.offsetLeft, ids = live.current.ids.filter(i => i !== s.id);
+    let n = 0; for (const id of ids) { const el = btn(id), mid = el.offsetLeft + el.offsetWidth / 2; if (x > mid) n++; }
+    ids.splice(n, 0, s.id); if (ids.join() !== live.current.ids.join()) setOrd(ids); place();
+  };
+  useLayoutEffect(() => { if (drag) place(); }, [ord, drag]);
+  useEffect(() => {
+    const el = box.current, s = st.current;
+    const stop = () => { clearTimeout(s.t); cancelAnimationFrame(s.raf); s.t = 0; };
+    const roll = () => { if (!s.id) return; const r = el.getBoundingClientRect(), d = s.x < r.left + EDGE ? -6 : s.x > r.right - EDGE ? 6 : 0; if (d) { const was = el.scrollLeft; el.scrollLeft += d; if (el.scrollLeft !== was) settle(); } s.raf = requestAnimationFrame(roll); };
+    const down = (id, x, y) => { stop(); s.x = s.x0 = x; s.y0 = y; s.t = setTimeout(() => { s.t = 0; if (live.current.ids.length < 2) return; s.id = id; s.moved = true; navigator.vibrate?.(15); setDrag(id); setOrd(live.current.ids); s.raf = requestAnimationFrame(roll); }, HOLD); };
+    const move = (x, y, e) => { if (s.id) { if (e.cancelable) e.preventDefault(); s.x = x; settle(); } else if (s.t && Math.hypot(x - s.x0, y - s.y0) > 8) stop(); };
+    const up = ok => { stop(); if (!s.id) return; const b = btn(s.id); if (b) b.style.transform = ''; s.id = null; setDrag(null); if (ok) live.current.act.stkOrder(live.current.ids); setOrd(null); setTimeout(() => { s.moved = false; }, 350); };
+    const of = e => { const b = e.target.closest && e.target.closest('[data-pack]'); return b && b.dataset.pack; };
+    const ts = e => { if (e.touches.length > 1) return up(false); s.moved = false; const id = of(e); if (id) down(id, e.touches[0].clientX, e.touches[0].clientY); };
+    const tm = e => move(e.touches[0].clientX, e.touches[0].clientY, e), te = e => { if (s.id && e.cancelable) e.preventDefault(); up(true); }, tc = () => up(false);
+    const md = e => { if (e.button || e.sourceCapabilities?.firesTouchEvents) return; s.moved = false; const id = of(e); if (id) down(id, e.clientX, e.clientY); }, mm = e => { if (s.t || s.id) move(e.clientX, e.clientY, e); }, mu = () => up(true);
+    const cm = e => e.preventDefault();
+    el.addEventListener('touchstart', ts, { passive: true }); el.addEventListener('touchmove', tm, { passive: false }); el.addEventListener('touchend', te); el.addEventListener('touchcancel', tc);
+    el.addEventListener('mousedown', md); addEventListener('mousemove', mm); addEventListener('mouseup', mu); el.addEventListener('contextmenu', cm);
+    return () => { stop(); s.id = null; el.removeEventListener('touchstart', ts); el.removeEventListener('touchmove', tm); el.removeEventListener('touchend', te); el.removeEventListener('touchcancel', tc); el.removeEventListener('mousedown', md); removeEventListener('mousemove', mm); removeEventListener('mouseup', mu); el.removeEventListener('contextmenu', cm); };
+  }, []);
+  return <div className={'stktabs' + (drag ? ' sorting' : '')} ref={box}>{list.map(p => <button key={p.id} type="button" data-pack={p.id} className={[p.id === cur ? 'on' : '', p.id === drag ? 'drag' : ''].filter(Boolean).join(' ') || undefined} title={p.name} onClick={() => { if (!st.current.moved) act.stkTab(p.id); }}><img src={p.items[0] ? p.items[0].src : ''} alt={p.name} draggable={false} /></button>)}</div>;
+}
 /* ----- 스티커 패널 ----- */
 export function StickerPanel({ m }) {   // 위: 묶음 고르는 줄 + ＋(추가), 아래: 스티커들
   const act = useActions();
@@ -61,9 +94,10 @@ export function StickerPanel({ m }) {   // 위: 묶음 고르는 줄 + ＋(추�
   useEffect(() => { if (grid.current) grid.current.scrollTop = 0; }, [cur.id]);
   return <>
     <div className="stkhead">
-      <div className="stktabs">{m.packs.map(p => <button key={p.id} type="button" data-pack={p.id} className={p.id === cur.id ? 'on' : undefined} title={p.name} onClick={() => act.stkTab(p.id)}><img src={p.items[0] ? p.items[0].src : ''} alt={p.name} /></button>)}</div>
+      <PackTabs packs={m.packs} cur={cur.id} />
       {m.canAdd ? <button type="button" className="stkadd" id="stkAdd" title="스티커 추가" aria-label="스티커 추가" onClick={() => act.stkAdd()}>＋</button> : null}
     </div>
+    {m.hint && m.packs.length > 1 ? <p className="stkhint" id="stkHint">위의 묶음을 꾹 눌러 끌면 순서를 바꿀 수 있어요</p> : null}
     <div className="stkgrid" ref={grid}>
       {cur.items.map((x, i) => <button key={x.id} type="button" data-s={x.id} onClick={() => act.pick(x.id)}><img src={x.src} alt={'스티커 ' + (/^\d+$/.test(x.id) ? x.id : cur.name)} loading={i < 32 ? 'eager' : 'lazy'} decoding="async" /></button>)}
       {cur.canEdit ? <button type="button" className="stkedit" id="stkEdit" onClick={() => act.stkEdit(cur.id)}>'{cur.name}' 스티커 넣고 빼기</button> : null}

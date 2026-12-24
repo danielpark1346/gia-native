@@ -56,3 +56,9 @@ export function splitSheet(alpha, n) {
   }
   return { own, cells: out.map(o => (o.bad || o.main < n * n * 0.02 ? null : { box: o.box })) };
 }
+
+// 묶음을 내가 정한 순서로. 순서에 없는 것: 새로 생긴 가족 묶음은 맨 앞, 기본 묶음은 맨 뒤
+export function orderPacks(packs, order) {
+  const at = new Map((order || []).map((id, i) => [String(id), i])), rank = p => at.has(p.id) ? at.get(p.id) : p.id === 'base' ? 1e9 : -1;
+  return packs.map((p, i) => [rank(p), i, p]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
+}

@@ -337,7 +337,16 @@ async function sendChatFiles(files, rfOverride) {
 function stkPacks() {
   const mk = (id, name, ids) => ({ id, name, items: ids.map(x => ({ id: x, src: stkSrc(x) })) });
   const base = mk('base', '기본', stkCommon());
-  return [...(S.stkPacks || []).map(p => ({ ...mk(p.id, p.name, p.paths), canEdit: p.can_edit })), base];   // 우리 가족 스티커가 앞, 공용이 맨 뒤
+  return GiaReact.stickerAi.orderPacks([...(S.stkPacks || []).map(p => ({ ...mk(p.id, p.name, p.paths), canEdit: p.can_edit })), base], stkOrder());   // 따로 정하지 않았으면 우리 가족 스티커가 앞, 공용이 맨 뒤
+}
+// 묶음 순서: 사람마다 따로. 서버에 두고, 이 휴대폰에도 적어 둬서 창이 바로 그 순서로 뜸
+function stkOrder() { if (S.stkOrd && S.stkOrd.uid === S.me?.user_id) return S.stkOrd.ids; try { const o = JSON.parse(LS.get('gia_stk_ord', '') || 'null'); if (o && S.me && o.uid === S.me.user_id && Array.isArray(o.ids)) { S.stkOrd = o; return o.ids; } } catch (_) {} return []; }
+function stkOrderKeep(ids) { S.stkOrd = { uid: S.me.user_id, ids }; LS.set('gia_stk_ord', JSON.stringify(S.stkOrd)); }
+let _stkOrdRun = 0;
+async function stkOrderLoad() { const run = _stkOrdRun, uid = S.me.user_id; try { const { data, error } = await DB.rpc.stickerOrder(); if (!error && Array.isArray(data) && run === _stkOrdRun && S.me && S.me.user_id === uid) stkOrderKeep(data); } catch (_) {} }
+async function stkOrderSave(ids) {   // 보이는 묶음의 새 순서. 지금 안 보이는(다른 스페이스) 묶음은 원래 자리 뒤에 이어 둠
+  const run = ++_stkOrdRun, old = stkOrder(); stkOrderKeep([...ids, ...old.filter(x => !ids.includes(x))].slice(0, 200)); renderChatBars();
+  try { const { error } = await DB.rpc.stickerOrder({ p_order: S.stkOrd.ids }); if (error) throw error; } catch (_) { if (run === _stkOrdRun) toast('순서를 저장하지 못했어요. 이 휴대폰에서만 바뀌어요.'); }
 }
 let _stkAt = 0;
 // 스티커 여러 장 올리기: 5장씩 동시에. 올린 그림은 이 휴대폰에 있는 것을 바로 보여줌(다시 받지 않음)
@@ -356,7 +365,7 @@ async function loadStickerPacks(force) {   // 스티커 창을 열 때 받음 (1
   if (!S.me || isGod() || (!force && Date.now() - _stkAt < 60000)) return;
   _stkAt = Date.now();
   try {
-    const { data, error } = await DB.rpc.myStickerPacks(); if (error) throw error;
+    const [{ data, error }] = await Promise.all([DB.rpc.myStickerPacks(), stkOrderLoad()]); if (error) throw error;
     const list = Array.isArray(data) ? data.filter(p => p && Array.isArray(p.paths) && p.paths.length) : [];
     await signUrls(list.flatMap(p => p.paths).filter(isOwnStk)); S.stkPacks = list; renderChatBars();
   } catch (e) { _stkAt = 0; console.warn('stickers', e); }
@@ -648,8 +657,9 @@ function renderChatBars() {
       text: '허용하면 대화하고 사진·영상을 볼 수 있어요. 거절해도 상대에게 알리지 않아요.' };
     else if (wait.length) req = { mode: 'sent', text: grp ? `${wait.map(ph => personByPhone(ph)?.nickname || '가족').slice(0, 3).join(', ')}${wait.length > 3 ? ` 외 ${wait.length - 3}명` : ''}님이 허용하면 들어와요` : '상대가 허용하면 대화가 시작돼요' };
   } } catch (_) {}
-  GiaReact.live($('#chatBarsSlot'), 'chatBars', { get: () => ({ key: 'cb', req, typing, reply, pend, stk: { open: RF.stkOpen, cur: S.stkPack || LS.get('gia_stk_pack', ''), canAdd: !isGod() && (!isFriendMe() || (S.spaces || []).some(x => x.is_parent || (x.chon ?? 99) < 99)), packs: RF.stkReady ? stkPacks() : null } }) }, {
-    stkTab: id => { S.stkPack = id; LS.set('gia_stk_pack', id); renderChatBars(); }, stkAdd: () => openStickerMaker(), stkEdit: id => openStickerPack(id),
+  GiaReact.live($('#chatBarsSlot'), 'chatBars', { get: () => ({ key: 'cb', req, typing, reply, pend, stk: { open: RF.stkOpen, cur: S.stkPack || LS.get('gia_stk_pack', ''), canAdd: !isGod() && (!isFriendMe() || (S.spaces || []).some(x => x.is_parent || (x.chon ?? 99) < 99)), hint: !LS.get('gia_stk_drag', ''), packs: RF.stkReady ? stkPacks() : null } }) }, {
+    stkTab: id => { S.stkPack = id; LS.set('gia_stk_pack', id); renderChatBars(); }, stkOrder: ids => { LS.set('gia_stk_drag', '1'); const ps = stkPacks(), c = S.stkPack || LS.get('gia_stk_pack', ''); if (ps.length && !ps.some(p => p.id === c)) S.stkPack = ps[0].id;   // 보던 묶음은 그대로
+      stkOrderSave(ids); }, stkAdd: () => openStickerMaker(), stkEdit: id => openStickerPack(id),
     cancel: () => clearReply(), reqAnswer: ok => answerRequest(S.room, ok),
     remove: i => { const f = pendImgs[i]; if (f && f._u) URL.revokeObjectURL(f._u); pendImgs.splice(i, 1); renderPendBar(); },
     edit: i => { const f = pendImgs[i]; if (!f || !f.type.startsWith('image/')) return; openPhotoEditor(f, blob => { const nf = editedFile(blob); if (f._u) URL.revokeObjectURL(f._u); pendImgs[i] = nf; renderPendBar(); }); },
