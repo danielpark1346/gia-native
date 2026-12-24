@@ -13,9 +13,12 @@ function openViewer(src, opt = {}) {
   return;
 }
 // 사진 꾸미기에서 쓰는 스티커 묶음: 우리 가족이 만든 묶음(이모티콘 만들기 포함) + 기본. 채팅 스티커 창과 같은 차례
+// 내가 가족·친척인 스페이스의 묶음은 어디서나, 친구로 간 스페이스의 묶음은 그 스페이스에 있는 동안만 씀 (서버 my_sticker_packs·can_see_photo 와 같은 규칙)
+const stkHere = () => VFAM || ACTIVE_FAM;
+function stkMine() { return (S.stkPacks || []).filter(p => { const sp = p.family_id && (S.spaces || []).find(x => x.family_id === p.family_id); return !sp || sp.is_parent || (sp.chon ?? 99) < 99 || p.family_id === stkHere(); }); }
 function pedPackList() {
   const mk = (id, name, ids) => ({ id, name, items: ids.map(x => ({ id: x, src: stkSrc(x), own: isOwnStk(x) })).filter(x => x.src) });
-  return GiaReact.stickerAi.orderPacks([...(S.stkPacks || []).map(p => mk(p.id, p.name, p.paths)).filter(p => p.items.length), mk('base', '기본', stkCommon())], stkOrder());
+  return GiaReact.stickerAi.orderPacks([...stkMine().map(p => mk(p.id, p.name, p.paths)).filter(p => p.items.length), mk('base', '기본', stkCommon())], stkOrder());
 }
 async function pedPacksLoad() {
   if (S.me && !isGod()) { try { const { data, error } = await DB.rpc.myStickerPacks(); if (!error) { const list = (Array.isArray(data) ? data : []).filter(p => p && Array.isArray(p.paths) && p.paths.length); await signUrls(list.flatMap(p => p.paths).filter(isOwnStk)); S.stkPacks = list; } } catch (e) { console.warn('ped packs', e); } }
@@ -178,7 +181,7 @@ let _galleryAlbum = null;
 function stkPacks() {
   const mk = (id, name, ids) => ({ id, name, items: ids.map(x => ({ id: x, src: stkSrc(x) })) });
   const base = mk('base', '기본', stkCommon());
-  return GiaReact.stickerAi.orderPacks([...(S.stkPacks || []).map(p => ({ ...mk(p.id, p.name, p.paths), canEdit: p.can_edit })), base], stkOrder());   // 따로 정하지 않았으면 우리 가족 스티커가 앞, 공용이 맨 뒤
+  return GiaReact.stickerAi.orderPacks([...stkMine().map(p => ({ ...mk(p.id, p.name, p.paths), canEdit: p.can_edit })), base], stkOrder());   // 따로 정하지 않았으면 우리 가족 스티커가 앞, 공용이 맨 뒤
 }
 // 묶음 순서: 사람마다 따로. 서버에 두고, 이 휴대폰에도 적어 둬서 창이 바로 그 순서로 뜸
 function stkOrder() { if (S.stkOrd && S.stkOrd.uid === S.me?.user_id) return S.stkOrd.ids; try { const o = JSON.parse(LS.get('gia_stk_ord', '') || 'null'); if (o && S.me && o.uid === S.me.user_id && Array.isArray(o.ids)) { S.stkOrd = o; return o.ids; } } catch (_) {} return []; }
@@ -205,15 +208,16 @@ function stkReopen() { if (_stkSubs.size) stkChanged(); else stkSet(true); }
 // 댓글에 붙은 우리 가족 이모티콘의 주소 받기 (받은 것은 다시 안 받음)
 const _cmtStkTry = new Map();
 async function cmtStkSign(list) { const now = Date.now(), need = [...new Set((list || []).filter(p => p && isOwnStk(p) && !(S.urls[p] && S.urls[p].exp > now) && !(_cmtStkTry.get(p) > now)))]; if (!need.length) return false; need.forEach(p => _cmtStkTry.set(p, now + 30000)); try { await signUrls(need); } catch (_) { return false; } return need.some(p => urlOf(p)); }
-let _stkAt = 0;
+let _stkAt = 0, _stkFor = '';   // _stkFor: 어느 스페이스에서 받은 목록인지. 스페이스를 옮기면 바로 다시 받음
 async function loadStickerPacks(force) {   // 스티커 창을 열 때 받음 (1분에 한 번까지)
-  if (!S.me || isGod() || (!force && Date.now() - _stkAt < 60000)) return;
-  _stkAt = Date.now();
+  const here = stkHere(), sgn = l => signUrls(l.flatMap(p => p.paths).filter(isOwnStk), VFAM || undefined);
+  if (!S.me || isGod() || (!force && _stkFor === here && Date.now() - _stkAt < 60000)) return;
+  _stkAt = Date.now(); _stkFor = here;
   // 지난번에 받은 묶음 목록을 먼저 보여주고(창이 바로 뜸) 뒤에서 새로 받음
-  if (!S.stkPacks) try { const o = JSON.parse(LS.get('gia_stk_list', '') || 'null'); if (o && o.uid === S.me.user_id && Array.isArray(o.list)) { await signUrls(o.list.flatMap(p => p.paths).filter(isOwnStk)); if (!S.stkPacks) { S.stkPacks = o.list; stkChanged(); } } } catch (_) {}
+  if (!S.stkPacks) try { const o = JSON.parse(LS.get('gia_stk_list', '') || 'null'); if (o && o.uid === S.me.user_id && Array.isArray(o.list)) { await sgn(o.list); if (!S.stkPacks) { S.stkPacks = o.list; stkChanged(); } } } catch (_) {}
   try {
-    const [{ data, error }] = await Promise.all([DB.rpc.myStickerPacks(), stkOrderLoad()]); if (error) throw error;
+    const [{ data, error }] = await Promise.all([DB.rpc.myStickerPacks(), stkOrderLoad()]); if (error) throw error; if (here !== stkHere()) return;   // 받는 사이에 스페이스를 옮김
     const list = Array.isArray(data) ? data.filter(p => p && Array.isArray(p.paths) && p.paths.length) : [];
-    await signUrls(list.flatMap(p => p.paths).filter(isOwnStk)); S.stkPacks = list; LS.set('gia_stk_list', JSON.stringify({ uid: S.me.user_id, list })); stkChanged();
+    await sgn(list); S.stkPacks = list; LS.set('gia_stk_list', JSON.stringify({ uid: S.me.user_id, list })); stkChanged();
   } catch (e) { _stkAt = 0; console.warn('stickers', e); }
 }
