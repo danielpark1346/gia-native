@@ -100,6 +100,27 @@ async function apnsSend(jwt: string, cfg: any, deviceToken: string, m: any, prod
   } catch (e) { console.error("apnsSend ex", String(e)); return 0; }
 }
 
+// v55: 아이폰 잠금화면 큰 카드(실시간 현황). 1 보냄 · -1 치워진 카드(다시 안 보냄) · 0 실패
+async function apnsLive(jwt: string, cfg: any, x: any, prod: boolean): Promise<number> {
+  const now = Math.floor(Date.now() / 1000);
+  const aps: any = { timestamp: now, event: x.event, "content-state": x.state, "relevance-score": 100 };
+  if (x.event === "start") {
+    aps["attributes-type"] = "GiaLiveAttributes"; aps.attributes = { baby: x.baby };
+    if (Number(x.os) >= 18) aps["input-push-token"] = 1;
+    aps.alert = { title: "🍼 수유를 시작했어요", body: "잠금화면에서 바로 기록할 수 있어요" };
+  }
+  try {
+    const res = await fetch(`https://${prod ? "api.push.apple.com" : "api.sandbox.push.apple.com"}/3/device/${x.apns}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${jwt}`, "apns-topic": (cfg.apns_bundle_id || "com.giafamily.gia") + ".push-type.liveactivity", "apns-push-type": "liveactivity", "apns-priority": "10", "Content-Type": "application/json" },
+      body: JSON.stringify({ aps }),
+    });
+    if (res.ok) return 1;
+    const t = await res.text(); console.error("apnsLive", x.event, res.status, t.slice(0, 160));
+    return res.status === 410 || /Unregistered|BadDeviceToken|ExpiredToken|DeviceTokenNotForTopic/i.test(t) ? -1 : 0;
+  } catch (e) { console.error("apnsLive ex", String(e)); return 0; }
+}
+
 const cmtText = (r: any) => r.sticker && r.body === "(이모티콘)" ? "😊 이모티콘을 남겼어요" : r.body;   // 이모티콘만 남긴 댓글
 Deno.serve(async (req) => {
   try {
@@ -292,6 +313,14 @@ Deno.serve(async (req) => {
         return (await send([r.user_id], "", { title: String(r.title || "지아 AI"), body: String(r.body || ""), url: "./#chat", tag: "ai-" + r.user_id, target: "ai" }, false, "", r.family_id));
       }
 
+      if (table === "live") {   // v55: 잠금화면 큰 카드. 누구에게 무엇을 보낼지는 DB(live_plan)가 정함
+        const { data: plan, error } = await sb.rpc("live_plan", { p_family: r.family_id, p_baby: r.baby_id });
+        if (error) throw new Error("live_plan " + error.message);
+        if (!plan?.length) return ({ table, sent: 0 });
+        const jwt = await apnsAuthJwt(cfg); if (!jwt) return ({ table, skipped: "no_apns" });
+        const res = await Promise.all(plan.map(async (x: any) => { const n = await apnsLive(jwt, cfg, x, cfg.apns_production !== false); if (n === -1) await sb.rpc("live_gone", { p_apns: x.apns }); return n; }));
+        return ({ table, sent: res.filter((n: number) => n === 1).length, of: res.length });
+      }
       if (table === "sticker_gift") {   // v54: 이모티콘 선물 → 받은 스페이스의 엄마·아빠에게
         return (await send(fam.filter((m: any) => notMe(m) && m.role === "parent").map((m: any) => m.user_id), "", {
           title: `🎁 ${nick}님이 이모티콘을 선물했어요`, body: `'${r.name}' ${r.n}개`, url: "./#chat", tag: "stk-" + r.id, target: "stk-" + r.id }, false, "chat", r.family_id));

@@ -12,7 +12,7 @@ function wgPlugin() {
 const wgCfg = () => LS.get('gia_wg', null) || {};
 const wgSave = c => LS.set('gia_wg', c);
 function wgRole() { const me = S.me || {}; return isParent() ? 'parent' : (me.chon ?? 99) <= 1 ? 'family' : (me.chon ?? 99) < 99 ? 'view' : 'none'; }   // 부모: 전부 / 가족(1촌): 수유만 / 친척: 보기만 / 친구: 없음
-async function wgStatus() { const P = wgPlugin(); if (!P) return null; try { const s = await P.status(); if (s.supported === false) { wgPlugin.off = true; return null; } return { placed: +s.placed || 0, canPin: !!s.canPin, ios: s.platform === 'ios', baby: s.baby || '', siri: !!s.siri }; } catch (_) { return null; } }
+async function wgStatus() { const P = wgPlugin(); if (!P) return null; try { const s = await P.status(); if (s.supported === false) { wgPlugin.off = true; return null; } return { placed: +s.placed || 0, canPin: !!s.canPin, ios: s.platform === 'ios', baby: s.baby || '', siri: !!s.siri, live: s.live == null ? null : +s.live }; } catch (_) { return null; } }
 // 위젯에 지금 설정을 알려줌. setup=true: 위젯을 아직 안 붙였어도 미리 준비(추가 버튼을 눌렀을 때)
 // 위젯에서 이름을 눌러 아기를 바꿨으면 앱의 설정도 그 아기로 (앱을 켰을 때 위젯이 예전 아기로 돌아가지 않게)
 async function wgPull() {

@@ -335,7 +335,7 @@ function Install({ m }) {
 /* ----- 홈 화면 위젯 ----- */
 function WidgetPage({ m }) {
   const act = useActions();
-  const [quick, setQuick] = useState(m.quick), [baby, setBaby] = useState(m.baby), [guide, setGuide] = useState(false), [busy, setBusy] = useState(false), [msg, setMsg] = useState('');
+  const [quick, setQuick] = useState(m.quick), [live, setLive] = useState(m.live === 1), [baby, setBaby] = useState(m.baby), [guide, setGuide] = useState(false), [busy, setBusy] = useState(false), [msg, setMsg] = useState('');
   const add = async () => { if (busy) return; setBusy(true); setMsg(''); const r = await act.add(); setBusy(false);
     if (r === 'guide') setGuide(true); else if (r === 'asked') setMsg('휴대폰이 묻는 창에서 ‘추가’를 눌러 주세요.'); else setMsg('위젯을 준비하지 못했어요. 잠시 뒤 다시 해 주세요.'); };
   // 아이폰은 앱이 위젯을 대신 붙일 수 없음(애플 제한) → 준비만 조용히 해 두고 붙이는 방법을 바로 보여줌
@@ -350,7 +350,11 @@ function WidgetPage({ m }) {
         {m.ios ? <div id="wgIos">
           <p className="wg-h">🏠 홈 화면에 넣기</p>
           <ol className="wg-steps"><li>홈 화면 빈 곳을 <b>길게</b> 눌러요.</li><li>왼쪽 위 <b>편집</b> → <b>위젯 추가</b>를 눌러요.</li><li><b>Gia</b>를 찾아 크기를 고르고 <b>위젯 추가</b>를 눌러요.</li></ol>
-          <p className="wg-h">🔒 잠금화면에 넣기</p>
+          {m.live != null ? <><p className="wg-h">🔒 잠금화면 큰 카드</p>
+            <p className="muted" id="wgLiveSay" style={{ lineHeight: 1.6, margin: '0 2px 4px' }}>{m.live === -1
+              ? <>지금은 꺼져 있어요. 아이폰 <b>설정 → 앱 → Gia → 실시간 현황</b>을 켜면 쓸 수 있어요.</>
+              : <>따로 넣지 않아도 돼요. 수유 타이머를 시작하면 엄마·아빠 잠금화면에 단추가 있는 큰 카드가 저절로 떠요.</>}</p></> : null}
+          <p className="wg-h">{m.live != null ? '🔒 잠금화면 작은 칸에 넣기 (보기만)' : '🔒 잠금화면에 넣기'}</p>
           <ol className="wg-steps"><li>잠금화면을 <b>길게</b> 누르고 <b>사용자화</b>를 눌러요.</li><li><b>잠금화면</b>을 고르고, 시계 <b>아래 칸</b>을 눌러요.</li><li><b>Gia</b>를 찾아 네모난 위젯을 누르고 <b>완료</b>를 눌러요.</li></ol>
           <p className="muted" style={{ lineHeight: 1.6, margin: '10px 2px 0' }}>아이폰은 앱에서 위젯을 바로 붙일 수 없어서 직접 넣어야 해요. 잠금화면에는 아기 이름이 안 나와요.</p></div> : <button className="primary" id="wgAdd" disabled={busy} onClick={add}>{m.placed ? '위젯 하나 더 추가' : '홈 화면에 위젯 추가'}</button>}
         {msg ? <p className="muted" id="wgMsg" style={{ textAlign: 'center', margin: '8px 0 0' }}>{msg}</p> : null}
@@ -361,6 +365,7 @@ function WidgetPage({ m }) {
         {m.role === 'view'
           ? <p className="muted" id="wgView" style={{ lineHeight: 1.6, margin: '4px 10px' }}>위젯에서는 나에게 공개된 기록을 볼 수 있어요. 기록은 엄마·아빠와 가까운 가족만 할 수 있어요.</p>
           : <Toggle id="wgQuick" ic="👆" label="위젯에서 바로 기록하기" sub={quick ? `${can} 눌러서 바로 남겨요` : '지금은 누르면 앱이 열려요'} on={quick} onChange={async v => { setQuick(v); const r = await act.setQuick(v); setQuick(r); }} />}
+        {m.live != null && m.live !== -1 ? <Toggle id="wgLive" ic="🔒" label="수유할 때 잠금화면 큰 카드" sub={live ? '수유를 시작하면 저절로 떠요' : '잠금화면에 카드를 띄우지 않아요'} on={live} onChange={async v => { setLive(v); const r = await act.setLive(v); setLive(r); }} /> : null}
         {m.babies ? <div className="smrow smseg-row" id="wgBabyRow"><span className="smic">👶</span><span className="smtx"><b>위젯에 보일 아기</b></span>
           <select id="wgBaby" style={{ width: 'auto', maxWidth: '46%' }} value={baby} onChange={async e => { const v = e.target.value; setBaby(v); await act.setBaby(v); }}>{m.babies.map(b => <Opt key={b.v} v={b.v} t={b.t} />)}</select></div> : null}
       </div>
