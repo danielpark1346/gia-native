@@ -501,7 +501,7 @@ async function aiAsk(kind, opt = {}) {
       rows: [{ t: '신생아 특례 버팀목대출', s: '전세 자금 · 국토교통부 마이홈 공식 안내', u: M + 'selectBabySpecialCaseCrutchLoneView.do', g: 3 },
         { t: '신생아 특례 디딤돌대출', s: '집 살 때 · 국토교통부 마이홈 공식 안내', u: M + 'selectBabySpecialCaseStepStoneLoneView.do', g: 3 },
         { t: '주택금융 전체 안내', s: '버팀목·디딤돌 등 · 국토교통부 마이홈', u: M + 'selectHousingFinanceView.do', g: 3 }],
-      note: `대출을 신청하는 날 기준으로 2년 안에 아기를 낳은 집(2023년 1월 1일 이후 출생)이 대상인 제도예요. ${when} 그 밖에 무주택 여부, 부부 소득, 자산 기준이 있고 금리와 한도는 자주 바뀌어서, 실제로 되는지는 위 공식 안내와 은행 상담에서 꼭 확인해 주세요. 저는 대출을 권하거나 가능 여부를 판단하지 않아요.` } };
+      note: `대출을 신청하는 날 기준으로 2년 안에 아기를 낳은 집(2023년 1월 1일 이후 출생)이 대상인 제도예요. ${when} 소득·자산 기준도 있으니 되는지는 공식 안내와 은행에서 꼭 확인해 주세요. 저는 대출을 권하거나 가능 여부를 판단하지 않아요.` } };
   }
   if (kind === 'wed') {   // 신혼·부부 혜택 (혼인신고를 했다고 알려준 사람에게)
     let g = null; try { const r = await DB.rpc.govList(); g = r.error ? null : r.data; } catch (_) {}
@@ -514,7 +514,7 @@ async function aiAsk(kind, opt = {}) {
     const where = g.sgg || g.sido, ask = where ? '' : ' 사는 곳을 알려주시면 우리 동네 혜택도 찾아드려요.';
     if (!rows.length) return { kind: 'stat', body: '지금 보여드릴 신혼·부부 혜택이 없어요', data: { title: '💍 신혼·부부 혜택', note: `조건에 맞는 혜택을 찾지 못했어요.${ask} ${src}`, asks, ...(where ? {} : { go: 'region', goText: '사는 곳 알려주기' }) } };
     return { kind: 'stat', body: `신혼·부부 혜택 ${rows.length}건`, data: { title: '💍 확인해 볼 신혼·부부 혜택', rows,
-      note: `해당할 수 있는 것을 고른 거예요. 혼인 기간·소득·무주택 같은 조건은 각 안내에서 꼭 확인해 주세요.${ask} ${src}`, asks, ...(where ? {} : { go: 'region', goText: '사는 곳 알려주기' }) } };
+      note: `혼인 기간·소득 같은 조건은 각 안내에서 꼭 확인해 주세요.${ask}`, src, asks, ...(where ? {} : { go: 'region', goText: '사는 곳 알려주기' }) } };
   }
   if (kind === 'hosp') {   // 동네 소아과: 공공 자료의 진료시간으로 지금 여는 곳, 늦게까지 하는 곳 먼저. 후기는 네이버 지도로 연결만 함(점수·순위를 매기지 않음)
     const rg = opt.region || null, on = opt.day && opt.day !== dkey(new Date()) ? opt.day : null; let g = null;
@@ -538,7 +538,7 @@ async function aiAsk(kind, opt = {}) {
     if (!g.sido) return { kind: 'stat', body: '사는 곳을 알려주세요', data: { title: '🏢 청약 공고', note: '사는 시·도를 알려주시면 지금 열려 있는 아파트 청약과 LH 분양·임대 공고를 찾아드려요. 새 공고가 나오면 아침 브리핑에서도 알려드려요.', go: 'region', goText: '사는 곳 알려주기', link: links } };
     const src = `출처: LH 분양임대공고${g.ah ? ' · 한국부동산원 청약홈' : ''}${g.as_of ? ' · ' + fmtDate(dkey(new Date(g.as_of))) + '에 받아옴' : ''}`, rows = aiHomeRows(g.items);
     if (!rows.length) return { kind: 'stat', body: '지금 열려 있는 청약 공고가 없어요', data: { title: `🏢 ${g.sido} 청약 공고`, note: `지금 접수 중이거나 예정인 공고를 찾지 못했어요. ${src}`, link: links } };
-    return { kind: 'stat', body: `${g.sido} 청약 공고 ${rows.length}건`, data: { title: `🏢 ${g.sido} 청약 공고`, rows, note: `청약 자격(혼인 기간·소득·무주택·거주 기간)과 정확한 일정은 꼭 공고문에서 확인해 주세요. 정정되거나 취소될 수 있어요. ${src}`, link: links } };
+    return { kind: 'stat', body: `${g.sido} 청약 공고 ${rows.length}건`, data: { title: `🏢 ${g.sido} 청약 공고`, rows, note: '자격과 일정은 공고문에서 꼭 확인해 주세요. 바뀌거나 취소될 수 있어요.', src, link: links } };
   }
   if (kind === 'fin' || kind === 'finRent' || kind === 'finMort') {   // 은행 상품: 금융감독원에 공시된 값만 보여줌(추천·판단·신청 연결 없음)
     const pk = kind === 'fin' ? 'saving' : kind === 'finRent' ? 'rent' : 'mortgage', title = { saving: '🏦 아이·출산 우대가 있는 적금', rent: '🏦 은행 전세자금대출 금리', mortgage: '🏦 은행 주택담보대출 금리' }[pk];
@@ -550,7 +550,7 @@ async function aiAsk(kind, opt = {}) {
     if (!items.length) return { kind: 'stat', body: '금리 정보를 아직 받아오지 못했어요', data: { title, note: '준비되면 여기서 보여드릴게요. 그 전에는 금융감독원 금융상품한눈에에서 볼 수 있어요.', link } };
     const rows = items.map(x => ({ t: `${x.bank} · ${x.name}`, h: '', u: '', s: pk === 'saving' ? [`${x.term ? x.term + '개월 ' : ''}기본 ${pct(x.rate_lo)}`, x.rate_hi > x.rate_lo ? `우대 조건을 모두 채우면 ${pct(x.rate_hi)}` : '', x.detail ? '대상: ' + x.detail : ''].filter(Boolean).join(' · ') : `${pct(x.rate_lo)} ~ ${pct(x.rate_hi)}` }));
     const src = `출처: 금융감독원 금융상품한눈에${g.as_of ? ' · ' + fmtDate(dkey(new Date(g.as_of))) + '에 받아옴' : ''}`;
-    return { kind: 'stat', body: title.slice(3), data: { title, rows, asks, link, note: (pk === 'saving' ? '아이·가족 대상 적금을 우대까지 받은 금리가 높은 순서로 보여드려요. 우대 금리는 조건이 많고 매달 넣을 수 있는 돈이 적을 수 있어요.' : '은행마다 공시된 최저 금리가 가장 낮은 상품을 하나씩, 낮은 순서로 보여드려요. 실제 금리와 한도는 소득·신용·담보에 따라 달라요.') + ` 가입 전에 꼭 은행에서 확인해 주세요. 저는 상품을 권하거나 가능 여부를 판단하지 않고, 은행에서 돈을 받지 않아요. ${src}` } };
+    return { kind: 'stat', body: title.slice(3), data: { title, rows, asks, link, note: (pk === 'saving' ? '우대 조건까지 채웠을 때 금리가 높은 순서예요.' : '은행별 최저 금리가 낮은 순서예요. 실제 금리는 사람마다 달라요.') + ' 가입 전에 은행에서 꼭 확인해 주세요. 상품을 권하는 것은 아니에요.', src } };
   }
   if (kind === 'gov') {
     let g = null; try { const r = await DB.rpc.govList(); g = r.error ? null : r.data; } catch (_) {}
@@ -560,7 +560,7 @@ async function aiAsk(kind, opt = {}) {
     const where = g.sgg || g.sido, ask = where ? '' : ' 사는 곳을 알려주시면 우리 동네 혜택도 찾아드려요.';
     if (!rows.length) return { kind: 'stat', body: '지금 보여드릴 혜택이 없어요', data: { title: '🎁 받을 수 있는 혜택', note: `조건에 맞는 혜택을 찾지 못했어요.${ask} ${src}`, ...(where ? {} : { go: 'region', goText: '사는 곳 알려주기' }) } };
     return { kind: 'stat', body: `확인해 볼 혜택 ${rows.length}건`, data: { title: `🎁 ${b.name}네가 확인해 볼 혜택`, rows,
-      note: `해당할 수 있는 것을 고른 거예요. 실제로 받을 수 있는지는 각 안내에서 꼭 확인해 주세요.${ask} ${src}`, ...(where ? {} : { go: 'region', goText: '사는 곳 알려주기' }) } };
+      note: `받을 수 있는지는 각 안내에서 꼭 확인해 주세요.${ask}`, src, ...(where ? {} : { go: 'region', goText: '사는 곳 알려주기' }) } };
   }
   if (kind === 'due') {
     const left = aiDueLeft(), d = aiDays();

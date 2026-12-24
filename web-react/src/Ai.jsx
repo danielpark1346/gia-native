@@ -14,14 +14,14 @@ const Kpis = ({ rows }) => rows && rows.length ? <div className="ai-kpi">{rows.m
 
 /* ----- 혜택 목록: 이름 · 어디서 주는지 · 자세히(정부 안내 페이지) ----- */
 const GRP = ['우리 동네', '시·도', '전국', '공식 안내'];
-function GovRows({ rows: all0, few }) {
-  const [all, setAll] = useState(false), n = (all0 || []).length, rows = few && !all && n > few + 1 ? all0.slice(0, few) : all0, rest = n - (rows || []).length;
+function GovRows({ rows: all0, few = 3 }) {
+  const [all, setAll] = useState(false), n = (all0 || []).length, rows = few && !all && n > few ? all0.slice(0, few) : all0, rest = n - (rows || []).length;
   if (!rows || !rows.length) return null;
   let last = null;
   return <div className="ai-gov">{rows.map((r, i) => { const hd = r.h != null ? r.h : GRP[r.g] || '', head = hd && hd !== last; last = hd; return (
     <div key={i}>{head ? <small className="ai-gh">{hd}</small> : null}
       {r.tel ? <div className="ai-gr"><a className="ai-gt" href={r.u} target="_blank" rel="noopener"><span><b>{r.t}</b><small>{r.s}</small></span></a><a className="ai-tel" href={'tel:' + r.tel} aria-label={r.t + ' 전화하기'}>전화</a></div>
-        : r.u ? <a className="ai-gr" href={r.u} target="_blank" rel="noopener"><span><b>{r.t}</b><small>{r.s}</small></span><i>›</i></a> : <div className="ai-gr"><span><b>{r.t}</b><small>{r.s}</small></span></div>}</div>); })}{rest > 0 || (few && all) ? <button type="button" className="ai-more" onClick={() => setAll(!all)}>{all ? '접기' : `더 보기 (${rest}곳)`}</button> : null}</div>;
+        : r.u ? <a className="ai-gr" href={r.u} target="_blank" rel="noopener"><span><b>{r.t}</b><small>{r.s}</small></span><i>›</i></a> : <div className="ai-gr"><span><b>{r.t}</b><small>{r.s}</small></span></div>}</div>); })}{rest > 0 || (all && n > few) ? <button type="button" className="ai-more" onClick={() => setAll(!all)}>{all ? '접기' : `더 보기 (${rest}개)`}</button> : null}</div>;
 }
 
 /* ----- 사는 곳(시·도 → 시·군·구)과 태어난 해 고르기 ----- */
