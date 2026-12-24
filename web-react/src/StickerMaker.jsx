@@ -18,11 +18,15 @@ export function StickerGift() {   // 가입 축하: 새 가족의 부모에게 �
 export function StickerMaker({ m }) {
   const act = useActions(), [, tick] = useState(0);
   useEffect(() => act.sub(() => tick(n => n + 1)), []);
-  const mk = act.state();
+  const mk = act.state(), homes = m.homes || [], [where, setW] = useState(mk.job && homes.some(h => h.id === mk.where) ? mk.where : ''), at = homes.find(h => h.id === where), setWhere = id => { setW(id); act.where(id); };
   return <>
     <div className="sheet-h"><h3>우리 가족 이모티콘 만들기</h3><button data-close="" onClick={() => act.close()}>✕</button></div>
-    {mk.job && !mk.base ? <Pick mk={mk} /> : mk.job ? <Result mk={mk} homes={m.homes || []} /> : <Setup m={m} busy={mk.busy} mk={mk} />}
+    {mk.job && !mk.base ? <Pick mk={mk} /> : mk.job ? <Result mk={mk} homes={homes} home={where} setHome={setWhere} /> : homes.length && !at && !mk.busy ? <Where homes={homes} on={setWhere} /> : <>{at && !mk.busy ? <p className="mk-at" id="mkAt"><b>{at.name}</b><button type="button" onClick={() => setWhere('')}>바꾸기</button></p> : null}<Setup m={m} busy={mk.busy} mk={mk} /></>}
   </>;
+}
+/* 먼저: 누가 쓸 이모티콘인지 */
+function Where({ homes, on }) {
+  return <><h4 className="mk-h">누가 쓸 이모티콘인가요?</h4><div className="mk-where" id="mkWhere">{homes.map(h => <button key={h.id} type="button" data-h={h.id} onClick={() => on(h.id)}><b>{h.name}</b><small>{h.sub}</small></button>)}</div></>;
 }
 function Setup({ m, busy, mk }) {
   const needPay = !mk.free && !(mk.credits > 0);
@@ -82,12 +86,12 @@ function Pick({ mk }) {
     <Foot errId="mkErr" err={err}><button className="primary" id="mkPick" disabled={wait || sel < 0} onClick={async () => { setErr(''); const e = await act.pick(mk.cands[sel]); if (e) setErr(e); }}>{mk.wait === 'pick' ? '시작하는 중…' : sel < 0 ? '캐릭터를 골라 주세요' : '이 캐릭터로 28개 만들기'}</button></Foot>
   </>;
 }
-function Result({ mk, homes }) {
-  const act = useActions(), [sel, setSel] = useState(null), [txt, setTxt] = useState(''), [name, setName] = useState(mk.who ? `${mk.who}티콘`.slice(0, 20) : '우리 가족 이모티콘'), [busy, setBusy] = useState(''), [err, setErr] = useState(''), [home, setHome] = useState('');
+function Result({ mk, homes, home, setHome }) {
+  const act = useActions(), [sel, setSel] = useState(null), [txt, setTxt] = useState(''), [name, setName] = useState(mk.who ? `${mk.who}티콘`.slice(0, 20) : '우리 가족 이모티콘'), [busy, setBusy] = useState(''), [err, setErr] = useState('');
   const box = useRef(null), done = mk.items.filter(x => x.st === 'ok').length, fail = mk.items.filter(x => x.st === 'fail').length, use = mk.items.filter(x => x.view && !x.out).length, left = mk.items.length - done - fail;
   const cur = sel == null ? null : mk.items.find(x => x.i === sel);
   const open = x => { setSel(x.i); setTxt(x.text); setErr(''); setTimeout(() => { try { box.current && box.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (_) {} }, 60); };
-  const save = async () => { if (homes.length && !home) return setErr('어느 집 이모티콘으로 만들지 골라 주세요.'); setErr(''); setBusy('저장하는 중…'); const e = await act.save(name.trim() || '우리 가족 이모티콘', t => setBusy(t), home || null); setBusy(''); if (e) setErr(e); };
+  const save = async () => { if (homes.length && !home) return setErr('누가 쓸 이모티콘인지 골라 주세요.'); setErr(''); setBusy('저장하는 중…'); const e = await act.save(name.trim() || '우리 가족 이모티콘', t => setBusy(t), homes.find(h => h.id === home) || null); setBusy(''); if (e) setErr(e); };
   return <>
     <p className="muted" id="mkProg" style={{ margin: '0 2px 8px' }}>{left ? `그리는 중… ${done}/${mk.items.length}개. 창은 닫아도 이어서 그려요. 앱은 켜 두세요.` : `${done}개를 그렸어요. 눌러서 문구를 고치거나 다시 그릴 수 있어요.`}</p>
     {left ? <div className="mk-bar"><i style={{ width: `${done / mk.items.length * 100}%` }} /></div> : null}
@@ -101,8 +105,8 @@ function Result({ mk, homes }) {
         <button type="button" id="mkOut" disabled={!cur.view} onClick={() => act.toggle(cur.i)}>{cur.out ? '다시 넣기' : '빼기'}</button></div></div> : null}
     {fail && !left ? <button className="ghost" id="mkRetry" style={{ width: '100%', marginTop: 8 }} onClick={() => act.retry()}>못 그린 {fail}개 다시 그리기</button> : null}
     <label>묶음 이름 <small>저장한 뒤에는 이름과 그림을 바꿀 수 없고, 빼기만 돼요</small></label><input id="mkName" value={name} maxLength={20} onChange={e => setName(e.target.value)} />
-    {homes.length ? <><label>어느 집 이모티콘으로 만들까요?</label><div className="chips" id="mkHome">{homes.map(h => <button key={h.id} type="button" data-h={h.id} className={home === h.id ? 'on' : ''} onClick={() => { setHome(h.id); setErr(''); }}>{h.name}</button>)}</div></> : null}
+    {homes.length ? <><label>누가 쓸 이모티콘인가요?</label><div className="chips" id="mkHome">{homes.map(h => <button key={h.id} type="button" data-h={h.id} className={home === h.id ? 'on' : ''} onClick={() => { setHome(h.id); setErr(''); }}>{h.name}</button>)}</div></> : null}
     {left ? null : <button className="ghost" id="mkDrop" style={{ width: '100%', marginTop: 8 }} disabled={!!busy} onClick={() => act.discard()}>저장하지 않고 그만두기</button>}
-    <Foot errId="mkErr" err={err || mk.err}><button className="primary" id="mkSave" disabled={!!busy || !use || !!left} onClick={save}>{busy || (left ? '다 그려지면 저장할 수 있어요' : `이모티콘 ${use}개 저장하고 가족과 쓰기`)}</button></Foot>
+    <Foot errId="mkErr" err={err || mk.err}><button className="primary" id="mkSave" disabled={!!busy || !use || !!left} onClick={save}>{busy || (left ? '다 그려지면 저장할 수 있어요' : home.startsWith('gift') ? `이모티콘 ${use}개 선물하기` : home === 'me' ? `이모티콘 ${use}개 저장하기` : `이모티콘 ${use}개 저장하고 가족과 쓰기`)}</button></Foot>
   </>;
 }

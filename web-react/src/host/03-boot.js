@@ -114,10 +114,11 @@ async function afterAuth() {
   const { data: spaces, error: spErr } = await DB.rpc.mySpaces();
   if (spErr && isNetErr(spErr)) return bootFail(spErr);   // 연결 문제면 로그인 화면이 아니라 "다시 시도"
   S.spaces = Array.isArray(spaces) ? spaces : [];
+  let noInv = false;
   if (!S.spaces.length) {   // 문자 인증까지만 하고 가족 연결이 안 끝난 사람: 번호로 초대돼 있으면 여기서 바로 연결
     try { const ph = localPhone(session.user && session.user.phone); if (ph) { const { error: je } = await DB.rpc.joinInvited({ p_phone: ph });
-      if (!je) { const r2 = await DB.rpc.mySpaces(); S.spaces = Array.isArray(r2.data) ? r2.data : []; } } } catch (_) {}
-    if (!S.spaces.length) return show('gate');
+      if (!je) { const r2 = await DB.rpc.mySpaces(); S.spaces = Array.isArray(r2.data) ? r2.data : []; } else noInv = String(je.message || je).includes('not_invited'); } } catch (_) {}
+    if (!S.spaces.length) { if (!spErr && noInv) { SCR.lost = { phone: fmtPhone(localPhone(session.user.phone)) }; return show('lost'); } return show('gate'); }
   }
   let fid = localStorage.getItem('jia_familyId');
   if (!fid || !S.spaces.find(s => s.family_id === fid)) fid = (S.spaces.find(s => s.is_parent) || S.spaces[0]).family_id;

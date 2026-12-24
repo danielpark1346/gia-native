@@ -120,6 +120,10 @@ const SCREEN_ACT = {
       await afterAuth(); return null;
     } catch (err) { return { error: String(err.message || err) }; } },
   legal: w => openLegal(w),
+  recheck: async () => { try { await afterAuth(); } catch (_) {} if (SCR.cur === 'lost') toast('아직 받은 초대가 없어요'); },
+  otherPhone: async () => { try { await DB.auth.signOut(); } catch (_) {} clearActiveFam(); show('gate'); },
+  withCode: () => { SCR.codeN = (SCR.codeN || 0) + 1; show('gate'); },
+  deleteAccount: () => accountDelete(),
   addBaby: cb => openOnbBabyModal(cb),
   createFamily: async f => { try { await createFamilyFlow(f); SCR.inviteN++; show('invite'); return null; } catch (err) { return { error: String(err.message || err) }; } },
   addInvite: async v => { const { error } = await DB.invites.upsert(
@@ -143,7 +147,7 @@ const SCREEN_ACT = {
 let ACTIVE_FAM = localStorage.getItem('jia_familyId') || '';
 /* 다른 스페이스의 방을 열어 둔 동안(VFAM) 그 스페이스로 보내야 하는 요청 = 대화 관련만. 나머지(게시물·기록·일정 등)는 항상 지금 스페이스로
    (예전엔 전부 VFAM으로 나가서, PC에서 옆에 다른 집 방을 띄운 채 올린 글이 그 집으로 갈 수 있었음) */
-const CHAT_REQ = /\/rest\/v1\/(?:(?:messages|message_reactions|msg_votes|chat_reads|chat_rooms|chat_room_members|chat_state|family_room_out|side_room_out|members)(?:\?|$)|rpc\/(?:msgs_\w+|chat_answer|my_chat_consents|my_room_spaces|uid_phone_map|create_room|add_room_members|clear_chat|family_room_\w+|side_room_set|leave_room|remove_room_member|rename_room|room_\w+|my_sticker_packs)(?:\?|$))/;
+const CHAT_REQ = /\/rest\/v1\/(?:(?:messages|message_reactions|msg_votes|chat_reads|chat_rooms|chat_room_members|chat_state|family_room_out|side_room_out|members)(?:\?|$)|rpc\/(?:msgs_\w+|chat_answer|my_chat_consents|my_room_spaces|uid_phone_map|create_room|add_room_members|clear_chat|family_room_\w+|side_room_set|leave_room|remove_room_member|rename_room|room_\w+|my_sticker_packs|sticker_space_hidden)(?:\?|$))/;
 let VFAM = null, XSAVE = null;   // 다른 스페이스 방을 내 스페이스 유지한 채 열 때 임시 뷰 가족
 let MY_UID = '';
 /* 앱 시작 실패 화면: 라이브러리를 못 불러왔거나 서버에 연결이 안 될 때 로그인 화면 대신 "다시 시도"를 보여줌 */

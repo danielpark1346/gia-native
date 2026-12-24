@@ -292,6 +292,10 @@ Deno.serve(async (req) => {
         return (await send([r.user_id], "", { title: String(r.title || "지아 AI"), body: String(r.body || ""), url: "./#chat", tag: "ai-" + r.user_id, target: "ai" }, false, "", r.family_id));
       }
 
+      if (table === "sticker_gift") {   // v54: 이모티콘 선물 → 받은 스페이스의 엄마·아빠에게
+        return (await send(fam.filter((m: any) => notMe(m) && m.role === "parent").map((m: any) => m.user_id), "", {
+          title: `🎁 ${nick}님이 이모티콘을 선물했어요`, body: `'${r.name}' ${r.n}개`, url: "./#chat", tag: "stk-" + r.id, target: "stk-" + r.id }, false, "chat", r.family_id));
+      }
       if (table === "invites") {
         const phone = String(r.phone || "").replace(/\D/g, "");
         const fid = r.family_id;

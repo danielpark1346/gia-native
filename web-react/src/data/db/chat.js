@@ -60,9 +60,11 @@ export function createChat(sb) {
       sideRoomSet: (a0) => sb().rpc('side_room_set', a0),
       sideRoomAdd: (a0) => sb().rpc('side_room_add', a0),
       myStickerPacks: () => sb().rpc('my_sticker_packs'), stickerOrder: (a0) => sb().rpc('sticker_order', a0 || {}),   // 묶음 순서(사람마다)
+      stickerPackMake: (a0) => sb().rpc('sticker_pack_make', a0), stickerPackGift: (a0) => sb().rpc('sticker_pack_gift', a0),   // 새 묶음(추가·선물·나만) / 내 묶음 선물하기
       stickerPackSaveTo: (a0) => sb().rpc('sticker_pack_save_to', a0),   // 여러 집의 친척: 고른 가족 것으로
       stickerPackSave: (a0) => sb().rpc('sticker_pack_save', a0),
       stickerPackShare: (a0) => sb().rpc('sticker_pack_share', a0),   // 쓸 수 있는 사람 보기·바꾸기(만든 사람만)
+      stickerPackInfo: (a0) => sb().rpc('sticker_pack_info', a0), stickerSpaceHide: (a0) => sb().rpc('sticker_pack_space_hide', a0), stickerSpaceHidden: () => sb().rpc('sticker_space_hidden'),   // 부모가 우리 스페이스에서 숨기기·다시 보이기
       stickerPackHide: (a0) => sb().rpc('sticker_pack_hide', a0),
       // 우리 가족 이모티콘 만들기(AI): 상태 · 그림 자리 · 문구 · 끝내기 · 그리기(sticker-ai 함수)
       stickerAiCandBad: (a0) => sb().rpc('sticker_ai_cand_bad', a0),

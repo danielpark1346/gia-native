@@ -39,6 +39,14 @@ async function babyInfoAsk() {
   if (await ask(b.due_date ? `${nm}, 태어났나요?\n생년월일을 넣으면 개월 수에 맞춰 예방접종과 성장을 알려드려요.` : `${nm} 생일을 넣어 주세요\n개월 수에 맞춰 예방접종과 성장을 알려드려요.`, { ok: b.due_date ? '네, 생일 넣기' : '생일 넣기', no: b.due_date ? '아직이에요' : '나중에' })) settingsNav('baby', b.id);
 }
 function setActiveFam(fid) { ACTIVE_FAM = fid || ''; if (fid) { localStorage.setItem('jia_familyId', fid); if (MY_UID) localStorage.setItem('jia_fam_uid', MY_UID); } }
+async function accountDelete() {   // 설정과 '들어갈 스페이스가 없어요' 화면에서 같이 씀
+        if (!await ask('정말 회원탈퇴 하시겠어요?\n\n내가 만든 가족 공간의 사진·기록·스토리·대화가 모두 영구 삭제되고 되돌릴 수 없어요.', { ok: '계속', bad: true })) return;
+        if (!await ask('확인을 위해 "탈퇴"라고 써 주세요', { ok: '회원탈퇴', bad: true, type: '탈퇴' })) return;
+        try { toast('계정을 삭제하는 중…'); await wgClear(); const { error } = await DB.rpc.deleteAccount(); if (error) throw error;
+          try { ['jia_familyId', 'jia_fam_uid', 'jia_babyId', 'jia_openRoom'].forEach(k => localStorage.removeItem(k)); } catch (_) {}
+          await msgStoreClear(); await DB.auth.signOut(); toast('회원탈퇴가 완료됐어요', 3000); setTimeout(() => location.reload(), 800);
+        } catch (err) { toast('탈퇴 실패: ' + (err.message || err), 5000); }
+}
 function clearActiveFam() { ACTIVE_FAM = ''; ['jia_familyId', 'jia_fam_uid', 'jia_babyId'].forEach(k => localStorage.removeItem(k)); }
 
 /* =========================================================
@@ -532,13 +540,7 @@ async function reactSettings(page, arg) {
         try { const reg = await navigator.serviceWorker?.getRegistration(); if (reg) await reg.update(); } catch (_) {}
         toast('업데이트를 확인했어요. 새 버전이 있으면 잠시 후 자동 적용돼요. 안 되면 앱을 완전히 닫았다 다시 열어주세요.', 4000); },
       logout: async () => { if (!await ask('이 기기에서 나갈까요?\n다시 들어오려면 번호 인증이 필요해요.', { ok: '나가기', bad: true })) return; await wgClear(); await msgStoreClear(); clearActiveFam(); localStorage.setItem('jia_relog', '1'); setTimeout(() => location.reload(), 120); },
-      deleteAccount: async () => {
-        if (!await ask('정말 회원탈퇴 하시겠어요?\n\n내가 만든 가족 공간의 사진·기록·스토리·대화가 모두 영구 삭제되고 되돌릴 수 없어요.', { ok: '계속', bad: true })) return;
-        if (!await ask('확인을 위해 "탈퇴"라고 써 주세요', { ok: '회원탈퇴', bad: true, type: '탈퇴' })) return;
-        try { toast('계정을 삭제하는 중…'); await wgClear(); const { error } = await DB.rpc.deleteAccount(); if (error) throw error;
-          try { ['jia_familyId', 'jia_fam_uid', 'jia_babyId', 'jia_openRoom'].forEach(k => localStorage.removeItem(k)); } catch (_) {}
-          await msgStoreClear(); await DB.auth.signOut(); toast('회원탈퇴가 완료됐어요', 3000); setTimeout(() => location.reload(), 800);
-        } catch (err) { toast('탈퇴 실패: ' + (err.message || err), 5000); } },
+      deleteAccount: () => accountDelete(),
     });
   }
   openReactSheet('settings', m, A);

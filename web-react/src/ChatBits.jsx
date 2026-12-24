@@ -103,12 +103,16 @@ function useWarm(packs, cur) {
     t = setTimeout(next, 350); return () => clearTimeout(t);
   }, [key, cur]);
 }
-const PackGrid = memo(function PackGrid({ p, on, box, act }) {
+const PackGrid = memo(function PackGrid({ p, on, box, act, hid }) {
   return <div className={'stkgrid' + (on ? '' : ' off')} ref={on ? box : null}>
     {p.items.map(x => <button key={x.id} type="button" data-s={x.id} onClick={() => act.pick(x.id)}><img src={x.src} alt={'스티커 ' + (/^\d+$/.test(x.id) ? x.id : p.name)} fetchPriority={on ? 'auto' : 'low'} decoding={on ? 'sync' : 'async'} /></button>)}
-    {p.canEdit ? <button type="button" className="stkedit" id={on ? 'stkEdit' : undefined} onClick={() => act.stkEdit(p.id)}>'{p.name}' 묶음 관리</button> : null}
+    {p.canEdit || p.canHide ? <div className="stkrow"><span>'{p.name}'</span>
+      {p.canEdit ? <button type="button" className="stkedit" id={on ? 'stkEdit' : undefined} onClick={() => act.stkEdit(p.id)}>관리</button> : null}
+      <button type="button" className="stkedit" data-hide={p.id} onClick={() => act.stkHide(p.id)}>{p.canEdit ? '숨기기' : '우리 스페이스에서 숨기기'}</button>
+      {p.canEdit ? <button type="button" className="stkedit" data-drop={p.id} onClick={() => act.stkDrop(p.id)}>삭제</button> : null}</div> : null}
+    {hid ? <button type="button" className="stkedit" data-hid="" onClick={() => act.stkHid()}>숨긴 묶음 {hid}개 보기</button> : null}
   </div>;
-}, (a, b) => a.on === b.on && a.act === b.act && a.p.name === b.p.name && a.p.canEdit === b.p.canEdit && a.p.items.length === b.p.items.length && a.p.items.every((x, i) => x.id === b.p.items[i].id && x.src === b.p.items[i].src));
+}, (a, b) => a.on === b.on && a.act === b.act && a.p.name === b.p.name && a.p.canEdit === b.p.canEdit && a.p.canHide === b.p.canHide && a.hid === b.hid && a.p.items.length === b.p.items.length && a.p.items.every((x, i) => x.id === b.p.items[i].id && x.src === b.p.items[i].src));
 export function StickerPanel({ m }) {   // 위: 묶음 고르는 줄 + ＋(추가), 아래: 스티커들
   const act = useActions();
   const cur = m.packs.find(p => p.id === m.cur) || m.packs[0], grid = useRef(null);
@@ -119,7 +123,7 @@ export function StickerPanel({ m }) {   // 위: 묶음 고르는 줄 + ＋(추�
       <PackTabs packs={m.packs} cur={cur.id} />
       {m.canAdd ? <button type="button" className="stkadd" id="stkAdd" title="스티커 추가" aria-label="스티커 추가" onClick={() => act.stkAdd()}>＋</button> : null}
     </div>
-    {m.packs.filter(p => p.id === cur.id || _warm.has(p.id)).map(p => <PackGrid key={p.id} p={p} on={p.id === cur.id} box={grid} act={act} />)}
+    {m.packs.filter(p => p.id === cur.id || _warm.has(p.id)).map(p => <PackGrid key={p.id} p={p} on={p.id === cur.id} box={grid} act={act} hid={m.hid || 0} />)}
   </>;
 }
 
@@ -133,7 +137,7 @@ export function useStickers(input, level) {
   useEffect(() => { const off = act.stk.sub(() => bump(n => n + 1)), kb = () => set(false); window.addEventListener('gia:kbshown', kb); act.stk.warm(); return () => { off(); clearTimeout(tm.current); window.removeEventListener('gia:kbshown', kb); live.current.stk.state(false); }; }, []);
   useEffect(() => { act.stk.state(open); }, [open]);
   useBack(open, level + 5, () => set(false));
-  const panelAct = useMemo(() => ({ pick: id => setPick(id), stkTab: id => live.current.stk.tab(id), stkOrder: ids => live.current.stk.order(ids), stkAdd: () => live.current.stk.add(), stkEdit: id => live.current.stk.edit(id) }), []);
+  const panelAct = useMemo(() => ({ pick: id => setPick(id), stkTab: id => live.current.stk.tab(id), stkOrder: ids => live.current.stk.order(ids), stkAdd: () => live.current.stk.add(), stkEdit: id => live.current.stk.edit(id), stkHide: id => live.current.stk.hide(id), stkDrop: id => live.current.stk.drop(id), stkHid: () => live.current.stk.hid() }), []);
   const m = act.stk.model(), src = pick ? act.stk.src(pick) : '';
   return {
     open, pick, clear: () => setPick(null), put: id => setPick(id), close: () => set(false),

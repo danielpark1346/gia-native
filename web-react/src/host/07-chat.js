@@ -499,14 +499,23 @@ async function stickerGift() {
   if (fam !== ACTIVE_FAM || LS.get(k, false)) return; LS.set(k, true);
   openReactSheet('stickerGift', { key: 'sg' }, { make: () => { closeModal(); setTimeout(openStickerMaker, 50); } });
 }
-// 새 묶음을 어느 가족 것으로 할지 물어볼 집들: 부모인 가족이 있으면 언제나 내 가족이라 묻지 않음. 가족·친척으로 두 집 넘게 들어가 있을 때만
-// 이모티콘을 어느 집 것으로 할지: 부모이거나 친척인 집이 둘 이상이면 물어봄 (친척이면서 자기 집 부모인 사람도)
-function stkHomes() { const l = (S.spaces || []).filter(x => x.is_parent || (x.chon ?? 99) < 99), own = l.filter(x => x.is_parent).length; return l.length > 1 ? l.map(x => ({ id: x.family_id, name: (x.baby_name || '우리') + '네' + (x.is_parent && own < l.length ? ' (우리 집)' : '') })) : []; }
+// 이모티콘을 어디에 쓸지: 부모·친척인 집에 추가(내 것) · 지금 보고 있는 남의 스페이스에 선물 · 나만 쓰기. 자기 집 하나뿐이면 묻지 않음
+const stkNm = f => { const x = (S.spaces || []).find(y => y.family_id === f); return ((x && x.baby_name) || '우리') + '네'; };
+const stkGiftFam = () => { const f = stkHere(), x = (S.spaces || []).find(y => y.family_id === f); return x && !x.is_parent ? f : ''; };
+function stkHomes() {
+  const sp = S.spaces || [], l = [], here = stkHere(), g = stkGiftFam(); if (sp.length === 1 && sp[0].is_parent) return [];
+  sp.filter(x => x.is_parent).forEach(x => l.push({ id: 'space:' + x.family_id, fam: x.family_id, mode: 'space', name: stkNm(x.family_id) + '에 추가', sub: '내 스페이스 가족이 같이 써요' }));
+  if (g) l.push({ id: 'gift:' + g, fam: g, mode: 'gift', name: '🎁 ' + stkNm(g) + '에 선물하기', sub: '그 스페이스 것이 돼요. 되돌릴 수 없어요' });
+  sp.filter(x => !x.is_parent && (x.chon ?? 99) < 99).forEach(x => l.push({ id: 'space:' + x.family_id, fam: x.family_id, mode: 'space', name: stkNm(x.family_id) + '에 추가', sub: '같이 쓰지만 내 것이에요. 내가 나가면 거기서는 사라져요' }));
+  const me = sp.some(x => x.family_id === here) ? here : (sp[0] || {}).family_id; if (me) l.push({ id: 'me', fam: me, mode: 'me', name: '나만 쓰기', sub: '어느 스페이스에서든 나만 쓸 수 있어요' });
+  return l;
+}
+const giftAsk = f => ask(`${stkNm(f)}에 선물할까요?\n선물하면 그 스페이스의 이모티콘이 되고, 되돌릴 수 없어요.`, { ok: '선물하기' });
 async function openStickerMaker() {
   if (roGuard()) return; if (openStickerMaker.busy) return; openStickerMaker.busy = true;
   try {
     const V = GiaReact.stickerAi, { data: st, error } = await DB.rpc.stickerAiStatus(); if (error) return toast('연결을 확인하고 다시 눌러 주세요');
-    if (!st || !st.ok) return toast(st && st.why === 'member' ? V.stickerErr('member') : '준비 중인 기능이에요');
+    if (!st || !st.ok) return toast(st && st.why === 'member' ? V.stickerErr('member') : st && st.why === 'paid' ? '이모티콘 만들기 결제는 아직 준비 중이에요' : '준비 중인 기능이에요');
     const pf = payPf(), hasJob = !!(MK.job || st.job); MK.free = !!st.free; MK.credits = st.credits || 0; MK.gift = !!st.gift; MK.krw = (st.pay && st.pay.krw) || 0; MK.full = !!st.full;
     if (!st.free && st.pay) { const on = pf && st.pay[pf];
       if (on && window.CdvPurchase) payInit(st.pay.product);
@@ -530,27 +539,55 @@ async function openStickerMaker() {
       text: (i, t) => { const it = MK.items.find(x => x.i === i); it.text = t; if (it.art) mkView(it); clearTimeout(it.tm); const job = MK.job; it.tm = setTimeout(() => { DB.rpc.stickerAiText({ p_job: job, p_i: i, p_text: t }).then(() => {}, () => {}); }, 900); },
       toggle: i => { const it = MK.items.find(x => x.i === i); it.out = !it.out; mkEmit(); },
       discard: async () => { if (!await ask(MK.base ? '그린 이모티콘을 저장하지 않고 그만둘까요?' + (MK.free ? '' : '\n\n지금 취소해도 환불되지 않고, 쓴 이용권도 돌아오지 않아요.') : MK.free ? '캐릭터를 고르지 않고 그만둘까요?' : '캐릭터를 고르지 않고 그만둘까요?\n\n이미 캐릭터를 봤기 때문에 지금 취소해도 환불되지 않고, 쓴 이용권도 돌아오지 않아요.', { ok: '그만두기', no: '계속하기', bad: true })) return; try { await DB.rpc.stickerAiFinish({ p_job: MK.job, p_pack: null, p_discard: true }); } catch (_) {} mkReset(); closeModal(); },
-      save: async (name, step, fam) => { try {
+      where: id => { MK.where = id; },
+      save: async (name, step, h) => { try {
+        if (h && h.mode === 'gift' && !await giftAsk(h.fam)) return null;
         const list = MK.items.filter(x => x.blob && !x.out);
         await stkUpload(list.filter(x => x.upBlob !== x.blob).map(x => { const b = x.blob; return { blob: b, ext: b.type === 'image/webp' ? 'webp' : 'png', done: p => { x.upBlob = b; x.up = p; } }; }), (n, t) => step(`저장하는 중… ${n}/${t}`));
         const paths = list.map(x => x.up);
-        const { data, error } = fam ? await DB.rpc.stickerPackSaveTo({ p_family: fam, p_name: name, p_paths: paths }) : await DB.rpc.stickerPackSave({ p_id: null, p_name: name, p_paths: paths }); if (error) throw error;
+        const { data, error } = h ? await DB.rpc.stickerPackMake({ p_family: h.fam, p_name: name, p_paths: paths, p_mode: h.mode }) : await DB.rpc.stickerPackSave({ p_id: null, p_name: name, p_paths: paths }); if (error) throw error;
         try { await DB.rpc.stickerAiFinish({ p_job: MK.job, p_pack: data }); } catch (_) {}
-        S.stkPack = data; LS.set('gia_stk_pack', data); mkReset(); await loadStickerPacks(true); closeModal(); stkReopen(); toast(`이모티콘 ${list.length}개를 저장했어요. 쓸 수 있는 사람은 묶음 관리에서 바꿀 수 있어요`); return null;
+        S.stkPack = data; LS.set('gia_stk_pack', data); mkReset(); await loadStickerPacks(true); closeModal(); stkReopen(); toast(h && h.mode === 'gift' ? `🎁 ${stkNm(h.fam)}에 선물했어요` : `이모티콘 ${list.length}개를 저장했어요`); return null;
       } catch (e) { return '저장 실패: ' + (e.message || e); } } }, true);
   } finally { openStickerMaker.busy = false; }
+}
+// 엄마·아빠: 다른 사람이 만든 묶음을 우리 스페이스에서 숨기기·다시 보이기. 만든(구매한) 사람은 숨겨져도 계속 쓸 수 있음
+async function stkSpaceHide(id, on) {
+  try { const { error } = await DB.rpc.stickerSpaceHide({ p_id: id, p_on: on }); if (error) throw error; } catch (_) { toast(on ? '숨기지 못했어요. 다시 눌러 주세요.' : '바꾸지 못했어요. 다시 눌러 주세요.'); return false; }
+  await loadStickerPacks(true); toast(on ? '묶음을 숨겼어요' : '다시 보이게 했어요'); return true;
+}
+async function hideStickerPack(id) {
+  if (roGuard()) return; const p = (S.stkPacks || []).find(x => x.id === id); if (!p) return;
+  if (p.can_edit) { if (await ask(`'${p.name}' 묶음을 숨길까요?\n모두의 이모티콘 창에서 사라져요. '숨긴 묶음'에서 언제든 다시 보이게 할 수 있어요.`, { ok: '숨기기' })) await stkSpaceHide(id, true); return; }
+  if (!await ask(`'${p.name}' 묶음을 우리 스페이스에서 숨길까요?\n만든 사람만 계속 쓸 수 있고, 다른 가족과 친구에게는 안 보여요. 이미 올린 이모티콘은 그대로 보여요. 언제든 다시 보이게 할 수 있어요.`, { ok: '숨기기' })) return;
+  await stkSpaceHide(id, true);
+}
+async function dropStickerPack(id) {
+  if (roGuard()) return; const p = (S.stkPacks || []).find(x => x.id === id); if (!p) return;
+  if (!await ask(`'${p.name}' 묶음을 삭제할까요?\n되돌릴 수 없어요. 잠깐 안 보이게만 하려면 숨기기를 눌러 주세요. 이미 올린 이모티콘은 그대로 보여요.`, { ok: '삭제', bad: true })) return;
+  const { error } = await DB.rpc.stickerPackHide({ p_id: id }); if (error) return toast('삭제하지 못했어요. 다시 눌러 주세요.');
+  await loadStickerPacks(true); toast('묶음을 삭제했어요');
+}
+// 선물 알림을 누르면: 선물받은 묶음을 바로 보여 줌
+async function openStickerGot(id) { await loadStickerPacks(true); if ((S.stkPacks || []).some(x => x.id === id && x.can_edit)) openStickerPack(id); else toast('지금은 볼 수 없는 이모티콘이에요'); }
+async function openStickerHidden() {
+  const l = S.stkHid || []; if (!l.length) return; try { await signUrls(l.map(x => x.path).filter(isOwnStk)); } catch (_) {}
+  const many = new Set(l.map(x => x.family_id)).size > 1;
+  openReactSheet('stickerHidden', { key: 'sh' + Date.now(), items: l.map(x => ({ id: x.id, name: x.name, src: stkSrc(x.path), sub: [many && x.space, x.mine ? '내가 만듦' : x.by && `${x.by} ${x.gift ? '선물' : '만듦'}`, `${x.n}개`].filter(Boolean).join(' · ') })) }, { back: id => stkSpaceHide(id, false) });
 }
 function openStickerPack(id) {   // 만든 사람만: 빼기 · 쓸 수 있는 사람 · 없애기
   if (roGuard()) return;
   const p = (S.stkPacks || []).find(x => x.id === id); if (!p) return;
-  openReactSheet('stickerPack', { key: 'sp' + Date.now(), name: p.name, items: p.paths.map(x => ({ id: x, src: stkSrc(x) })) }, {
+  const gf = stkGiftFam(), mine = !(S.spaces || []).some(x => x.family_id === p.family_id && x.is_parent) || p.paths[0].startsWith(S.me.user_id + '/');
+  openReactSheet('stickerPack', { key: 'sp' + Date.now(), name: p.name, giftTo: gf && mine ? stkNm(gf) : '', items: p.paths.map(x => ({ id: x, src: stkSrc(x) })) }, {
     cut: async (paths, n) => { if (!await ask(`이모티콘 ${n}개를 뺄까요?\n다시 넣을 수 없어요. 이미 보낸 것은 그대로 보여요.`, { ok: '빼기', bad: true })) return null;
       try { const { error } = await DB.rpc.stickerPackSave({ p_id: p.id, p_name: p.name, p_paths: paths }); if (error) throw error; await loadStickerPacks(true); closeModal(); stkReopen(); toast(`이모티콘 ${n}개를 뺐어요`); return null; }
       catch (e) { return '빼지 못했어요. 다시 눌러 주세요.'; } },
-    share: async v => { try { const { data, error } = await DB.rpc.stickerPackShare({ p_id: p.id, ...(v ? { p_share: v } : {}) }); if (error) throw error; if (v) toast('쓸 수 있는 사람을 바꿨어요'); return data; } catch (_) { if (v) toast('바꾸지 못했어요. 다시 눌러 주세요.'); return null; } },
-    hide: async () => { if (!await ask(`'${p.name}' 묶음을 없앨까요?\n이미 보낸 스티커는 대화방에 그대로 남아요.`, { ok: '없애기', bad: true })) return;
-      const { error } = await DB.rpc.stickerPackHide({ p_id: p.id }); if (error) return toast('실패: ' + error.message);
-      S.stkPack = ''; LS.set('gia_stk_pack', ''); await loadStickerPacks(true); closeModal(); toast('묶음을 없앴어요'); } });
+    info: async () => { try { const { data, error } = await DB.rpc.stickerPackInfo({ p_id: p.id }); if (error) throw error; return data; } catch (_) { return null; } },
+    back: () => stkSpaceHide(p.id, false),
+    share: async v => { try { const { data, error } = await DB.rpc.stickerPackShare({ p_id: p.id, p_share: v }); if (error) throw error; toast('쓸 수 있는 사람을 바꿨어요'); return data; } catch (_) { toast('바꾸지 못했어요. 다시 눌러 주세요.'); return null; } },
+    gift: async () => { if (!gf || !await giftAsk(gf)) return; const { error } = await DB.rpc.stickerPackGift({ p_id: p.id, p_family: gf }); if (error) return toast(/꽉 찼어요/.test(error.message) ? error.message : '선물하지 못했어요. 다시 눌러 주세요.');
+      await loadStickerPacks(true); closeModal(); toast(`🎁 ${stkNm(gf)}에 선물했어요`); } });
 }
 
 // React 채팅 보내기 (기존 제출 처리와 같은 순서). 실패하면 false → 입력창에 글을 되돌림

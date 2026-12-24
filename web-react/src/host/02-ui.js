@@ -204,7 +204,7 @@ async function renderBell() {
 function navTarget(d) {   // 알림 데이터로 해당 화면 이동
   if (d.fam && !d.inv && d.fam !== ACTIVE_FAM && (S.spaces || []).some(s => s.family_id === d.fam)) {   /* 다른 스페이스에서 온 알림 */
     if (d.room) { setTab('chat'); openXRoom(d.fam, d.room, ((S.overview || []).find(o => o.family_id === d.fam) || {}).space_name); return; }
-    if (/^(post-|cmt-|log-|cal-|album-)/.test(d.target || '') || ['album', 'today', 'feed', 'cal', 'voice'].includes(d.target || '')) {   // 그 스페이스로 옮긴 뒤 이어서 이동
+    if (/^(post-|cmt-|log-|cal-|album-|stk-)/.test(d.target || '') || ['album', 'today', 'feed', 'cal', 'voice'].includes(d.target || '')) {   // 그 스페이스로 옮긴 뒤 이어서 이동
       LS.set('jia_nav_after', { fam: d.fam, target: d.target, ts: Date.now() }); try { localStorage.removeItem('jia_babyId'); } catch (_) {} setActiveFam(d.fam); location.reload(); return; }
   }
   if (VFAM && !d.inv) { restoreVFAM(); S.chatView = 'inbox'; renderChatAll(); }
@@ -213,6 +213,7 @@ function navTarget(d) {   // 알림 데이터로 해당 화면 이동
   if (d.room) { setTab('chat'); openRoom(d.room); return; }
   const t = d.target || '';
   if (t === 'voice') return wgVoice();   // 위젯의 마이크
+  if (t.startsWith('stk-')) return openStickerGot(t.slice(4));   // 이모티콘 선물 알림
   if (t.startsWith('post-')) return goToPost(t.slice(5));
   if (/^album-\d{4}-\d\d-\d\d$/.test(t)) return goToAlbumDay(t.slice(6));   // 앨범에 한꺼번에 추가 알림 → 앨범 보기의 그 날
   if (t.startsWith('cmt-')) return goToPost(t.slice(4), true);

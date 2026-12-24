@@ -102,9 +102,10 @@ export function ConsentSheet({ m }) {
 const Sec = ({ id, cur, children }) => <section id={'s-' + id} className={'screen' + (cur === id ? '' : ' hidden')}>{children}</section>;
 
 /* ===== 초대 입장 (로그인) ===== */
-function Gate({ cur, onCreate }) {
+function Gate({ cur, onCreate, codeN }) {
   const act = useActions();
   const [err, setErr] = useState(''), [busy, setBusy] = useState(false), [code, setCode] = useState(''), [showCode, setShowCode] = useState(false);
+  useEffect(() => { if (codeN) setShowCode(true); }, [codeN]);
   const v = usePhoneVerify(setErr, 'gate');
   const enter = async () => {
     setErr(''); setBusy(true);
@@ -148,6 +149,19 @@ function Gate({ cur, onCreate }) {
     <div style={{ marginTop: 20, textAlign: 'center', fontSize: 'calc(11px*var(--fz,1))', color: 'var(--sub)', opacity: .5, lineHeight: 1.6 }}>
       {' © BONDI · '}<span id="lgPriv" style={{ textDecoration: 'underline', cursor: 'pointer' }} onClick={() => act.legal('privacy')}>개인정보처리방침</span> <span style={{ opacity: .5 }}>|</span> <span id="lgTerms" style={{ textDecoration: 'underline', cursor: 'pointer' }} onClick={() => act.legal('terms')}>이용약관</span>
     </div>
+  </div></Sec>;
+}
+
+/* ===== 회원이지만 들어갈 스페이스가 없는 사람 (내보내졌거나 아직 초대를 못 받음) ===== */
+function Lost({ cur, phone, onCreate }) {
+  const act = useActions(), [busy, setBusy] = useState(false);
+  return <Sec id="lost" cur={cur}><div className="gate">
+    <h1>들어갈 스페이스가 없어요</h1>
+    <p>{phone ? <><b>{phone}</b> 번호로 가입되어 있어요.<br /></> : null}<span className="muted">스페이스에서 나왔거나 아직 초대를 받지 않으면 이 화면이 보여요. 새로 만들거나 초대를 받아 들어갈 수 있어요.</span></p>
+    <button type="button" className="primary" id="loCreate" onClick={onCreate}>내 스페이스 만들기</button>
+    <button type="button" className="ghost" id="loCode" style={{ width: '100%', marginTop: 8 }} onClick={() => act.withCode()}>초대코드로 들어가기</button>
+    <button type="button" className="ghost" id="loAgain" style={{ width: '100%', marginTop: 8 }} disabled={busy} onClick={async () => { setBusy(true); await act.recheck(); setBusy(false); }}>{busy ? '확인하는 중…' : '초대받았어요 (다시 확인)'}</button>
+    <div className="lostlinks"><button type="button" id="loOther" onClick={() => act.otherPhone()}>다른 번호로 로그인</button><button type="button" id="loDel" onClick={() => act.deleteAccount()}>회원 탈퇴</button></div>
   </div></Sec>;
 }
 
@@ -312,7 +326,8 @@ export function Screens({ m }) {
   return <>
     <Sec id="setup" cur={m.cur}><div className="gate"><div className="hero">🔧</div><h1>설정이 필요해요</h1>
       <p>index.html 상단의 <b>SUPABASE_ANON_KEY</b> 에<br />Supabase 대시보드 → Project Settings → API 의<br /><b>anon / publishable key</b> 를 붙여넣어 주세요.</p></div></Sec>
-    <Gate cur={m.cur} onCreate={() => { setCreateN(n => n + 1); act.show('create'); }} />
+    <Gate cur={m.cur} codeN={m.codeN} onCreate={() => { setCreateN(n => n + 1); act.show('create'); }} />
+    <Lost cur={m.cur} phone={(m.lost || {}).phone} onCreate={() => { setCreateN(n => n + 1); act.show('create'); }} />
     <CreateFlow cur={m.cur} resetN={(m.reset || 0) + createN} />
     <Invite cur={m.cur} n={m.inviteN} />
     <Nick cur={m.cur} nk={m.nick} />
