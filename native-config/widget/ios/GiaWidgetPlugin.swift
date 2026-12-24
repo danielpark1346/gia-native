@@ -124,7 +124,7 @@ public class GiaWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
             // live = 잠금화면 큰 카드: 1 켜짐 · 0 끔 · -1 휴대폰 설정에서 막힘 (iOS 17.2 부터 저절로 뜸)
             let placed = n
             Task { @MainActor in
-                var res: [String: Any] = ["placed": placed, "canPin": false, "platform": "ios", "supported": true, "siri": true, "baby": GiaWidgetPlugin.picked()]
+                var res: [String: Any] = ["placed": placed, "canPin": false, "platform": "ios", "supported": true, "siri": true, "now": true, "baby": GiaWidgetPlugin.picked()]   // now = 잠금화면 현황판이 들어 있는 앱
                 if #available(iOS 17.2, *) { res["live"] = !GiaLiveHost.allowed ? -1 : GiaLiveHost.off ? 0 : 1 }
                 call.resolve(res)
             }

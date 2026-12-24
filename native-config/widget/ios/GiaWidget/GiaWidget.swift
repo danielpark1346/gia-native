@@ -1058,7 +1058,7 @@ struct GiaLogWidget: Widget {
     }
 }
 
-// MARK: - 잠금화면 시계 아래 칸 (네모 둘을 나란히 넣으면 한 줄이 꽉 참)
+// MARK: - 잠금화면 시계 아래 칸 (네모 둘을 나란히 넣으면 한 줄이 꽉 참. 셋 가운데 골라 넣음)
 //   왼쪽 칸 GiaLockFeed: 수유 시간 + 왼쪽 · 오른쪽 · 끝
 //   오른쪽 칸 GiaLockLog: 분유 · 수면 · 기저귀
 // 이 칸은 휴대폰이 색을 빼고 배경에 맞춰 그림 → 색 대신 진하기로 구별. 남이 볼 수 있어 아기 이름은 안 씀
@@ -1264,6 +1264,112 @@ struct GiaLockLogWidget: Widget {
     }
 }
 
+// 현황판(GiaLockNow): 보기만 하는 칸. 마지막 수유 · 다음 수유 · 수면을 한눈에. 수유 중이면 시계가 저절로 올라감.
+// 시계 아래 네모 칸과, 시계 위 한 줄(날짜 옆)에 넣을 수 있음 → 아래 칸 둘과 함께 셋을 한 화면에 다 둘 수 있음
+struct GiaLockNowView: View {
+    @Environment(\.widgetFamily) private var family
+    let e: GiaEntry
+
+    var body: some View {
+        if family == .accessoryInline {
+            line
+        } else {
+            board.containerBackground(for: .widget) { Color.clear }
+        }
+    }
+
+    private var fed: String {
+        guard e.mode == .ready else { return "Gia 앱을 열어 주세요" }
+        if e.state.timerOn { return "🍼 수유 중" }
+        guard let at = e.state.feedAt else { return "🍼 기록 없음" }
+        return "🍼 " + GiaText.ago(e.date.timeIntervalSince(at))
+    }
+
+    private var next: String {
+        guard let at = e.state.feedNext else { return "" }
+        let left = at.timeIntervalSince(e.date)
+        if left >= 0 { return "다음 수유까지 " + GiaText.dur(left) }
+        if left > -12 * 3600 { return "수유 시간 " + GiaText.dur(-left) + " 지남" }
+        return ""
+    }
+
+    private var slept: String {
+        guard let at = e.state.sleepAt else { return "기록 없음" }
+        let t = GiaText.dur(e.date.timeIntervalSince(at))
+        return e.state.sleepOn ? "자는 중 " + t : "깬 지 " + t
+    }
+
+    private var side: String {
+        switch e.state.timerSide {
+        case "L": return "🍼 왼쪽"
+        case "R": return "🍼 오른쪽"
+        case "B": return "🍼 " + e.state.timerBottle
+        default: return "⏸ 잠깐 멈춤"
+        }
+    }
+
+    // 지금까지 먹인 시간: 도는 중이면 저절로 올라가는 시계, 멈췄으면 그 값 그대로
+    private var clock: Text {
+        let total = e.state.timerL + e.state.timerR + e.state.timerB
+        if !e.state.timerSide.isEmpty, let at = e.state.timerSideAt {
+            return Text(at.addingTimeInterval(-total), style: .timer)
+        }
+        return Text(String(format: "%d:%02d", Int(total) / 60, Int(total) % 60))
+    }
+
+    // 시계 위 한 줄
+    @ViewBuilder
+    private var line: some View {
+        if e.mode == .ready && e.state.timerOn {
+            Text(side + " ") + clock
+        } else {
+            Text(fed)
+        }
+    }
+
+    // 시계 아래 네모 칸
+    @ViewBuilder
+    private var board: some View {
+        if e.mode == .ready && e.state.timerOn {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(e.state.timerSide.isEmpty ? side : side + " 수유 중")
+                    .font(.system(size: 14, weight: .semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                clock
+                    .font(.system(size: 28, weight: .bold))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                if let at = e.state.timerStart {
+                    Text(GiaText.clock(at) + "에 시작").font(.caption).lineLimit(1).minimumScaleFactor(0.7)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        } else {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(fed).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+                if e.mode == .ready {
+                    if !next.isEmpty { Text(next).font(.caption).lineLimit(1).minimumScaleFactor(0.7) }
+                    Text("😴 " + slept).font(.caption).lineLimit(1).minimumScaleFactor(0.7)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        }
+    }
+}
+
+struct GiaLockNowWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: GiaKinds.lockNow, provider: GiaProvider()) { entry in
+            GiaLockNowView(e: entry)
+        }
+        .configurationDisplayName("현황판")
+        .description("마지막 수유, 다음 수유, 수면을 한눈에 봐요. 시계 위 한 줄에도 넣을 수 있어요")
+        .supportedFamilies([.accessoryRectangular, .accessoryInline])
+    }
+}
+
 // MARK: - 잠금화면 큰 카드 (실시간 현황)
 
 extension GiaEntry {
@@ -1372,6 +1478,7 @@ struct GiaWidgets: WidgetBundle {
         GiaLogWidget()
         GiaLockFeedWidget()
         GiaLockLogWidget()
+        GiaLockNowWidget()
         GiaLiveWidget()
     }
 }

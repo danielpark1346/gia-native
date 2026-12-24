@@ -1,0 +1,18 @@
+name: 아이폰 위젯 코드 확인 (굽기 전에 글자 틀린 곳이 없는지만)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['native-config/widget/ios/**', '.github/workflows/widget-check.yml']
+jobs:
+  widget:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: 위젯 (홈 화면 · 잠금화면 셋 · 큰 카드)
+        run: |
+          xcodebuild -version
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          xcrun swiftc -typecheck -swift-version 5 -sdk "$SDK" -target arm64-apple-ios17.0 -application-extension -parse-as-library \
+            native-config/widget/ios/GiaLive.swift native-config/widget/ios/GiaWidget/GiaWidget.swift
