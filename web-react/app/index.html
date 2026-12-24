@@ -829,6 +829,7 @@ body.nosel,body.nosel *{-webkit-user-select:none!important;user-select:none!impo
 .ai-room>.ai-turn:last-of-type,.ai-step{animation:ai-in .24s ease-out}
 .ai-topics{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.ai-topics button{display:flex;align-items:center;gap:7px;padding:12px 10px;border-radius:14px;border:1.5px solid var(--line);background:var(--s2);color:var(--ink);font-size:calc(13.5px*var(--fz,1));font-weight:700;text-align:left}.ai-topics button b{font-size:18px;font-weight:400}.ai-topics button.on{border-color:var(--accent);color:var(--accent)}
 @media(prefers-reduced-motion:reduce){.ai-typing,.ai-typing .ai-ring,.ai-dots i,.ai-room>.ai-turn:last-of-type,.ai-step{animation:none}}
+.ai-gt{flex:1;min-width:0;display:flex;color:inherit;text-decoration:none}.ai-tel{flex:none;padding:8px 13px;border-radius:12px;background:var(--s3);color:var(--ink);font-size:calc(13px*var(--fz,1));font-weight:700;text-decoration:none}
 .ai-by{display:block;margin-top:6px;color:var(--muted);font-size:calc(12px*var(--fz,1))}
 .ai-note{margin:6px 0 0;color:var(--muted);font-size:calc(13.5px*var(--fz,1));line-height:1.55}
 .ai-kpi{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}.ai-kpi>div{flex:1 1 30%;min-width:88px;background:var(--s2);border-radius:13px;padding:8px 10px}
@@ -908,7 +909,7 @@ aside:not(.inbox-mode) .inbox{display:none}
 .stkhead{display:flex;align-items:center;border-bottom:1px solid var(--line)}
 .stktabs{flex:1;min-width:0;display:flex;gap:4px;padding:6px 4px 6px 12px;overflow-x:auto;scrollbar-width:none}.stktabs::-webkit-scrollbar{display:none}
 .stktabs button{flex:none;width:44px;height:44px;padding:5px;border-radius:12px;background:none;opacity:.55}.stktabs button.on{background:var(--s3);opacity:1}
-.stktabs button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:pan-x}.stktabs.sorting{overflow-x:hidden}.stktabs button.drag{opacity:1;position:relative;z-index:2;background:var(--s3);box-shadow:0 6px 18px rgba(0,0,0,.22)}.stkhint{margin:0;padding:7px 14px 0;color:var(--muted);font-size:calc(12px*var(--fz,1))}
+.stktabs button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:pan-x}.stktabs.sorting{overflow-x:hidden}.stktabs button.drag{opacity:1;position:relative;z-index:2;background:var(--s3);box-shadow:0 6px 18px rgba(0,0,0,.22)}
 .stktabs img{width:100%;pointer-events:none;height:100%;object-fit:contain;border-radius:8px;display:block}
 .stkadd{flex:none;width:48px;height:44px;margin-right:6px;background:none;color:var(--ink);font-size:26px;font-weight:300;line-height:1}
 .stkgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:10px 12px;max-height:36dvh;overflow-y:auto}

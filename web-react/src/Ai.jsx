@@ -19,7 +19,8 @@ function GovRows({ rows }) {
   let last = null;
   return <div className="ai-gov">{rows.map((r, i) => { const hd = r.h != null ? r.h : GRP[r.g] || '', head = hd && hd !== last; last = hd; return (
     <div key={i}>{head ? <small className="ai-gh">{hd}</small> : null}
-      {r.u ? <a className="ai-gr" href={r.u} target="_blank" rel="noopener"><span><b>{r.t}</b><small>{r.s}</small></span><i>›</i></a> : <div className="ai-gr"><span><b>{r.t}</b><small>{r.s}</small></span></div>}</div>); })}</div>;
+      {r.tel ? <div className="ai-gr"><a className="ai-gt" href={r.u} target="_blank" rel="noopener"><span><b>{r.t}</b><small>{r.s}</small></span></a><a className="ai-tel" href={'tel:' + r.tel} aria-label={r.t + ' 전화하기'}>전화</a></div>
+        : r.u ? <a className="ai-gr" href={r.u} target="_blank" rel="noopener"><span><b>{r.t}</b><small>{r.s}</small></span><i>›</i></a> : <div className="ai-gr"><span><b>{r.t}</b><small>{r.s}</small></span></div>}</div>); })}</div>;
 }
 
 /* ----- 사는 곳(시·도 → 시·군·구)과 태어난 해 고르기 ----- */

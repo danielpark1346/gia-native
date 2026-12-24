@@ -73,17 +73,20 @@ function PackTabs({ packs, cur }) {
     const el = box.current, s = st.current;
     const stop = () => { clearTimeout(s.t); cancelAnimationFrame(s.raf); s.t = 0; };
     const roll = () => { if (!s.id) return; const r = el.getBoundingClientRect(), d = s.x < r.left + EDGE ? -6 : s.x > r.right - EDGE ? 6 : 0; if (d) { const was = el.scrollLeft; el.scrollLeft += d; if (el.scrollLeft !== was) settle(); } s.raf = requestAnimationFrame(roll); };
-    const down = (id, x, y) => { stop(); s.x = s.x0 = x; s.y0 = y; s.t = setTimeout(() => { s.t = 0; if (live.current.ids.length < 2) return; s.id = id; s.moved = true; navigator.vibrate?.(15); setDrag(id); setOrd(live.current.ids); s.raf = requestAnimationFrame(roll); }, HOLD); };
+    const pick = id => { clearTimeout(s.t); s.t = 0; s.m = null; if (live.current.ids.length < 2) return; s.id = id; s.moved = true; setDrag(id); setOrd(live.current.ids); s.raf = requestAnimationFrame(roll); };
+    const down = (id, x, y) => { stop(); s.x = s.x0 = x; s.y0 = y; s.t = setTimeout(() => { navigator.vibrate?.(15); pick(id); }, HOLD); };
     const move = (x, y, e) => { if (s.id) { if (e.cancelable) e.preventDefault(); s.x = x; settle(); } else if (s.t && Math.hypot(x - s.x0, y - s.y0) > 8) stop(); };
     const up = ok => { stop(); if (!s.id) return; const b = btn(s.id); if (b) b.style.transform = ''; s.id = null; setDrag(null); if (ok) live.current.act.stkOrder(live.current.ids); setOrd(null); setTimeout(() => { s.moved = false; }, 350); };
     const of = e => { const b = e.target.closest && e.target.closest('[data-pack]'); return b && b.dataset.pack; };
     const ts = e => { if (e.touches.length > 1) return up(false); s.moved = false; const id = of(e); if (id) down(id, e.touches[0].clientX, e.touches[0].clientY); };
     const tm = e => move(e.touches[0].clientX, e.touches[0].clientY, e), te = e => { if (s.id && e.cancelable) e.preventDefault(); up(true); }, tc = () => up(false);
-    const md = e => { if (e.button || e.sourceCapabilities?.firesTouchEvents) return; s.moved = false; const id = of(e); if (id) down(id, e.clientX, e.clientY); }, mm = e => { if (s.t || s.id) move(e.clientX, e.clientY, e); }, mu = () => up(true);
+    const md = e => { if (e.button || e.sourceCapabilities?.firesTouchEvents) return; s.moved = false; const id = of(e); if (!id) return; s.x = s.x0 = e.clientX; s.y0 = e.clientY; s.m = id; e.preventDefault(); },   // 마우스는 기다리지 않고 끌면 바로
+      mm = e => { if (s.m && Math.abs(e.clientX - s.x0) > 5) { s.x = e.clientX; pick(s.m); } if (s.id) move(e.clientX, e.clientY, e); }, mu = () => { s.m = null; up(true); };
+    const wh = e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && el.scrollWidth > el.clientWidth) { e.preventDefault(); el.scrollLeft += e.deltaY; } };   // 마우스 휠로 옆으로
     const cm = e => e.preventDefault();
     el.addEventListener('touchstart', ts, { passive: true }); el.addEventListener('touchmove', tm, { passive: false }); el.addEventListener('touchend', te); el.addEventListener('touchcancel', tc);
-    el.addEventListener('mousedown', md); addEventListener('mousemove', mm); addEventListener('mouseup', mu); el.addEventListener('contextmenu', cm);
-    return () => { stop(); s.id = null; el.removeEventListener('touchstart', ts); el.removeEventListener('touchmove', tm); el.removeEventListener('touchend', te); el.removeEventListener('touchcancel', tc); el.removeEventListener('mousedown', md); removeEventListener('mousemove', mm); removeEventListener('mouseup', mu); el.removeEventListener('contextmenu', cm); };
+    el.addEventListener('mousedown', md); addEventListener('mousemove', mm); addEventListener('mouseup', mu); el.addEventListener('wheel', wh, { passive: false }); el.addEventListener('contextmenu', cm);
+    return () => { stop(); s.id = null; el.removeEventListener('touchstart', ts); el.removeEventListener('touchmove', tm); el.removeEventListener('touchend', te); el.removeEventListener('touchcancel', tc); el.removeEventListener('mousedown', md); el.removeEventListener('wheel', wh); removeEventListener('mousemove', mm); removeEventListener('mouseup', mu); el.removeEventListener('contextmenu', cm); };
   }, []);
   return <div className={'stktabs' + (drag ? ' sorting' : '')} ref={box}>{list.map(p => <button key={p.id} type="button" data-pack={p.id} className={[p.id === cur ? 'on' : '', p.id === drag ? 'drag' : ''].filter(Boolean).join(' ') || undefined} title={p.name} onClick={() => { if (!st.current.moved) act.stkTab(p.id); }}><img src={p.items[0] ? p.items[0].src : ''} alt={p.name} draggable={false} /></button>)}</div>;
 }
@@ -115,7 +118,6 @@ export function StickerPanel({ m }) {   // 위: 묶음 고르는 줄 + ＋(추�
       <PackTabs packs={m.packs} cur={cur.id} />
       {m.canAdd ? <button type="button" className="stkadd" id="stkAdd" title="스티커 추가" aria-label="스티커 추가" onClick={() => act.stkAdd()}>＋</button> : null}
     </div>
-    {m.hint && m.packs.length > 1 ? <p className="stkhint" id="stkHint">위의 묶음을 꾹 눌러 끌면 순서를 바꿀 수 있어요</p> : null}
     {m.packs.filter(p => p.id === cur.id || _warm.has(p.id)).map(p => <PackGrid key={p.id} p={p} on={p.id === cur.id} box={grid} act={act} />)}
   </>;
 }
