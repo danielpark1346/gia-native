@@ -76,6 +76,8 @@ function aiItem(m) {
       sub: c0.dday != null ? '' : c0.days != null ? `${c0.name} 생후 ${c0.days}일이에요.` : '',
       cards: cards.map(c => aiNightCard(c, cards.length > 1)),
       gov: Array.isArray(d.gov) && d.gov.length ? aiGovRows(d.gov) : null,
+      vax: Array.isArray(d.vax) && d.vax.length ? d.vax.map(v => ({ key: v.key, t: v.t, done: (d.vaxDone || []).includes(v.key),
+        when: v.late ? `권장 시기(${fmtDate(String(v.to).slice(0, 10))}까지)가 지났어요. 받았나요?` : `${fmtDate(String(v.from).slice(0, 10))} ~ ${fmtDate(String(v.to).slice(0, 10))} 사이에 받아요` })) : null,
       due: d.due ? `부모급여·아동수당 신청 ${d.due.left === 0 ? '오늘까지' : 'D-' + d.due.left}` : '' };
   }
   if (m.kind === 'due') return { ...base, title: `부모급여·아동수당 신청 ${d.left === 0 ? '오늘까지' : d.left != null ? 'D-' + d.left : '안내'}`,
@@ -92,9 +94,9 @@ async function aiRegions() {   // 고를 수 있는 지역 (하루에 한 번 �
 }
 function aiChips() {
   const out = [{ k: 'feed', t: '🍼 오늘 수유량은?' }, { k: 'night', t: '🌙 어젯밤 얼마나 잤어?' }, { k: 'week', t: '📊 이번 주 리포트' }, { k: 'vax', t: '💉 다음 예방접종' }];
-  out.push({ k: 'gov', t: '🎁 받을 수 있는 혜택' });
+  out.push({ k: 'gov', t: '🎁 받을 수 있는 혜택' }, { k: 'wed', t: '💍 신혼·부부 혜택' });
   if (aiDueLeft() != null) out.push({ k: 'due', t: '📌 부모급여·아동수당 신청' });
-  return aiBaby().born ? out : [{ k: 'gov', t: '🎁 받을 수 있는 혜택' }, { k: 'due', t: '📌 부모급여·아동수당 신청' }, { k: 'help', t: '무엇을 할 수 있어?' }];
+  return aiBaby().born ? out : [{ k: 'gov', t: '🎁 받을 수 있는 혜택' }, { k: 'wed', t: '💍 신혼·부부 혜택' }, { k: 'due', t: '📌 부모급여·아동수당 신청' }, { k: 'help', t: '무엇을 할 수 있어?' }];
 }
 function aiModel() {
   const b = aiBaby(), items = []; let day = '';
@@ -108,6 +110,7 @@ const aiActions = {
   chip: c => aiSend(c.t, c.k), ask: k => aiSend(k === 'due' ? '부모급여·아동수당 신청 알려줘' : '', k),
   undo: id => aiUndo(id), confirm: (id, yes) => aiConfirm(id, yes), dueOff: () => aiDueOff(),
   regions: () => aiRegions(), govSave: v => aiGovSave(v), govSkip: () => aiGovSave(null),
+  vaxDone: (id, key) => aiVaxMark(id, key), vaxAdd: key => aiVaxAdd(key),
   go: t => { if (t === 'region') aiSettings(true); else if (t === 'cal') setTab('cal'); else if (t === 'feed') setTab('feed'); else setTab('today'); } };
 function aiDraw(bottom) {
   if (!aiInRoom()) return;
@@ -148,6 +151,7 @@ function aiIntent(text) {
   const q = /[?？]|얼마|몇|언제|어때|어땠|알려|보여|정리|요약|뭐야|남았|어떻게돼/.test(s);
   if (/리포트|주간|이번주|일주일|한주/.test(s)) return 'week';
   if (/부모급여|아동수당|신청기한/.test(s)) return 'due';
+  if (/신혼|부부|결혼|혼인|특공|특별공급|청약/.test(s)) return 'wed';
   if (/혜택|지원금|첫만남|바우처|장려금|받을수있/.test(s)) return 'gov';
   if (/도움말|뭐할수|무엇을할수|뭘할수|사용법/.test(s)) return 'help';
   if (!q) return null;
@@ -213,7 +217,17 @@ async function aiGovSave(v) {
   if (AI.busy) return;
   const p = await aiPrefsSave({ ...(v || {}), gov_asked: true }); if (!p) return;
   aiDraw(true);
-  if (v && v.sido) aiSend('', 'gov'); else toast('지아 AI 설정에서 언제든 알려주실 수 있어요');
+  if (v && (v.sido || v.married != null || v.birth_year)) { await aiSend('', 'gov'); if (v.married === true) aiSend('', 'wed'); } else toast('지아 AI 설정에서 언제든 알려주실 수 있어요');
+}
+// 접종·검진 '받았어요': 캘린더에 완료로 남기고, 그 카드에도 표시
+async function aiVaxMark(id, key) {
+  const m = AI.msgs.find(x => x.id === id); if (!m || aiVaxMark.busy) return;
+  aiVaxMark.busy = true;
+  try { const err = await aiVaxDone(key); if (err) { toast('남기지 못했어요: ' + err); return; }
+    const done = [...new Set([...((m.data && m.data.vaxDone) || []), key])]; m.data = { ...(m.data || {}), vaxDone: done };
+    if (typeof id === 'number') DB.rpc.aiMark({ p_id: id, p_patch: { vaxDone: done } }).then(() => {}, () => {});
+    toast('캘린더에 완료로 남겼어요'); aiDraw(); }
+  catch (e) { toast('남기지 못했어요'); } finally { aiVaxMark.busy = false; }
 }
 async function aiDueOff() {
   if (!await ask('신청 기한 알림을 끌까요?\n지아 AI 설정에서 다시 켤 수 있어요.', { ok: '알림 끄기', no: '그대로 두기' })) return;
@@ -230,6 +244,18 @@ const aiFeedText = s => `${s.feeds}회` + (s.ml > 0 ? ` · ${s.ml}ml` : '');
 async function aiAsk(kind) {
   const b = aiBaby(), now = Date.now(), day0 = parseKey(dkey(new Date())).getTime();
   if (kind === 'help') return { body: '이런 걸 할 수 있어요.\n· "분유 80 먹었어", "기저귀 갈았어", "방금 잠들었어"처럼 말하면 바로 기록해요. 잘못 남겼으면 카드의 되돌리기를 누르세요.\n· 오늘 수유량, 어젯밤 잠, 이번 주 리포트, 다음 예방접종을 알려드려요.\n· 아침마다 밤사이 기록을 정리해서 보내드려요. 오른쪽 위 ⓘ에서 시각을 바꾸거나 끌 수 있어요.' };
+  if (kind === 'wed') {   // 신혼·부부 혜택 (혼인신고를 했다고 알려준 사람에게)
+    let g = null; try { const r = await DB.rpc.govList(); g = r.error ? null : r.data; } catch (_) {}
+    if (!g) return { body: '혜택 정보를 불러오지 못했어요. 잠시 뒤에 다시 물어봐 주세요.' };
+    if (!g.as_of) return { body: '혜택 정보를 아직 받아오지 못했어요. 준비되면 여기서 바로 보여드릴게요.' };
+    const home = { u: 'https://www.applyhome.co.kr', t: '청약홈 열기' }, homeNote = ' 신혼부부 특별공급처럼 실제 분양·청약 일정은 여기 없어요. 청약홈에서 확인해 주세요.';
+    if (!(AI.prefs && AI.prefs.married === true)) return { kind: 'stat', body: '혼인신고 여부를 알려주세요', data: { title: '💍 신혼·부부 혜택', note: '혼인신고를 했는지, 언제 했는지 알려주시면 신혼·부부에게 해당할 수 있는 혜택을 골라 드려요.' + homeNote, go: 'region', goText: '우리 집 정보 알려주기', link: home } };
+    const rows = aiGovRows(g.wed), asOf = fmtDate(dkey(new Date(g.as_of))), src = `출처: 행정안전부 공공서비스(혜택) 정보 · ${asOf}에 받아옴`;
+    const where = g.sgg || g.sido, ask = where ? '' : ' 사는 곳을 알려주시면 우리 동네 혜택도 찾아드려요.';
+    if (!rows.length) return { kind: 'stat', body: '지금 보여드릴 신혼·부부 혜택이 없어요', data: { title: '💍 신혼·부부 혜택', note: `조건에 맞는 혜택을 찾지 못했어요.${ask}${homeNote} ${src}`, link: home, ...(where ? {} : { go: 'region', goText: '사는 곳 알려주기' }) } };
+    return { kind: 'stat', body: `신혼·부부 혜택 ${rows.length}건`, data: { title: '💍 확인해 볼 신혼·부부 혜택', rows,
+      note: `해당할 수 있는 것을 고른 거예요. 혼인 기간·소득·무주택 같은 조건은 각 안내에서 꼭 확인해 주세요.${ask}${homeNote} ${src}`, link: home, ...(where ? {} : { go: 'region', goText: '사는 곳 알려주기' }) } };
+  }
   if (kind === 'gov') {
     let g = null; try { const r = await DB.rpc.govList(); g = r.error ? null : r.data; } catch (_) {}
     if (!g) return { body: '혜택 정보를 불러오지 못했어요. 잠시 뒤에 다시 물어봐 주세요.' };

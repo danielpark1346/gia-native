@@ -14,9 +14,14 @@ const RX = {
   preg: /임신|임산부|임부|산모|난임|태아|산전/,
   birth: /출산|출생|첫만남|산후|신생아|해산|분만/,
   infant: /영아|영유아|유아|기저귀|분유|부모급여|양육수당|가정양육|아동수당|보육료|어린이집|아이돌봄|아이돌보미|육아|예방접종|이유식|돌봄.*영|장난감/,
+  wed: /신혼|혼인신고|결혼|예비부부|(?:^|[^일])부부(?!담)/,   // 신혼부부·부부 (주거·결혼 지원 등). '본인일부부담'의 '부부'는 아님
 };
 const STRONG = /부모급여|아동수당|첫만남|출산지원금|출산장려금|출산축하|산후조리|기저귀|분유|산모.*신생아|양육수당|출생축하/;
-const NOT_BABY = /초등|중학|고등|대학|청소년|청년|노인|어르신|경로|장병|군인|농업인|어업인|소상공인|중소기업|창업|귀농|귀어|노숙|장례|화장장려/;
+const NOT_BABY = /초등|중학|고등|대학|청소년|노인|어르신|경로|65세|HPV|성인|장병|군인|농업인|어업인|소상공인|중소기업|창업|귀농|귀어|노숙|장례|화장장려/;
+const YOUTH = /청년/;   // 청년 대상은 아기 혜택에서는 빼고, 신혼부부 혜택에서는 둠(청년·신혼부부 주거 지원처럼 함께 묶인 것이 많음)
+// 일부 가정만 해당하는 것(뒤로 보냄) / 아기 키우는 집이면 대부분 해당하는 것(앞으로)
+const TARGETED = /장애|입양|건설노동자|건설근로자|공무원|교직원|선원|다문화|한부모|위기|의료급여|예술인|미적용자|보호출산|북한이탈|난청|미숙아|저소득|기초생활|기초수급|차상위|조손|미혼모|미혼부|이주|외국인|보훈|결혼이민|국제결혼|저체중|선천성|희귀|암환자|고위험|난임|유산|사산|다태아|쌍둥이|셋째|넷째|다자녀/;
+const COMMON = /부모급여|아동수당|첫만남|산모.{0,3}신생아\s*건강관리|임신.{0,3}출산\s*진료비|출산전후|육아휴직|가정양육수당|양육수당|보육료|아이돌봄|출산\\S{0,4}지원금|양육지원금|출산장려금|출산축하|출생축하|산후조리|영유아\s*건강검진|국가예방접종/;
 
 function classify(r: any) {
   const name = String(r["서비스명"] || ""), field = String(r["서비스분야"] || "");
@@ -26,14 +31,21 @@ function classify(r: any) {
     const inHead = RX[k].test(head), inBody = RX[k].test(body);
     if (inHead || (inBody && /임신·출산|보육·교육/.test(field))) { st.push(k); score += inHead ? 3 : 1; }
   }
-  if (!st.length) return null;
-  if (NOT_BABY.test(name) && !/영아|영유아|신생아|임산부|부모급여|아동수당|첫만남/.test(name)) return null;   // 이름이 다른 대상(청년·어르신·농업인 등)을 가리키면 뺌
+  const baby = st.length > 0 && !(NOT_BABY.test(name) || YOUTH.test(name)) || (st.length > 0 && /영아|영유아|신생아|임산부|부모급여|아동수당|첫만남/.test(name));
+  // 신혼부부·부부: 이름이나 요약에 나올 때만 (본문에만 스치듯 나오는 것은 뺌)
+  const wed = RX.wed.test(head) && !/결혼이민|국제결혼|이혼|부부싸움|가정폭력/.test(head) && !NOT_BABY.test(name);
+  if (!baby && !wed) return null;
+  const stages = baby ? st.slice() : [];
+  // 가장 뚜렷한 시기를 맨 앞에
+  stages.sort((a, b) => Number(RX[b as keyof typeof RX].test(name)) - Number(RX[a as keyof typeof RX].test(name)));
+  if (wed) { stages.push("wed"); score += RX.wed.test(name) ? 3 : 1; }
   if (STRONG.test(head)) score += 5;
+  if (COMMON.test(head)) score += 6;
+  if (TARGETED.test(name)) score -= 10; else if (TARGETED.test(head)) score -= 5;   // 일부 가정만 해당 → 뒤로
   if (/현금|이용권|바우처/.test(String(r["지원유형"] || ""))) score += 2;
   if (/임신·출산/.test(field)) score += 2;
-  // 가장 뚜렷한 시기를 맨 앞에
-  st.sort((a, b) => Number(RX[b as keyof typeof RX].test(name)) - Number(RX[a as keyof typeof RX].test(name)));
-  return { stages: st, score };
+  if (wed && /주거|주택|전세|월세|대출|이자|특별공급|행복주택|임대/.test(head)) score += 3;
+  return { stages, score };
 }
 const cut = (v: unknown, n: number) => { const s = String(v ?? "").replace(/\s+/g, " ").trim(); return s ? s.slice(0, n) : null; };
 

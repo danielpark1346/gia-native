@@ -25,17 +25,21 @@ function GovRows({ rows }) {
 /* ----- 사는 곳(시·도 → 시·군·구)과 태어난 해 고르기 ----- */
 export function GovForm({ p, load, onSave, onSkip, busy }) {
   const [reg, setReg] = useState(null), [sido, setSido] = useState(p.sido || ''), [sgg, setSgg] = useState(p.sgg || ''), [year, setYear] = useState(p.birth_year ? String(p.birth_year) : '');
+  const [wed, setWed] = useState(p.married === true ? 'y' : p.married === false ? 'n' : ''), [wedYear, setWedYear] = useState(p.married_year ? String(p.married_year) : ''), [spouse, setSpouse] = useState(p.spouse_year ? String(p.spouse_year) : '');
   useEffect(() => { let on = true; Promise.resolve(load()).then(r => { if (on) setReg(r || { sido: [], sgg: [] }); }); return () => { on = false; }; }, []);
   if (!reg) return <p className="ai-note">지역 목록을 불러오는 중…</p>;
   if (!reg.sido.length) return <p className="ai-note">지역 목록을 아직 준비하고 있어요. 준비되면 여기서 고를 수 있어요.</p>;
-  const sggs = reg.sgg.filter(x => !sido || x.sido === sido || !x.sido), now = new Date().getFullYear(), years = []; for (let y = now - 16; y >= now - 60; y--) years.push(y);
+  const sggs = reg.sgg.filter(x => !sido || x.sido === sido || !x.sido), now = new Date().getFullYear(), years = [], wyears = []; for (let y = now - 16; y >= now - 60; y--) years.push(y); for (let y = now; y >= now - 40; y--) wyears.push(y);
   return (
     <div className="ai-form">
       <label><span>시·도</span><select id="govSido" value={sido} onChange={e => { setSido(e.target.value); setSgg(''); }}><option value="">고르기</option>{reg.sido.map(x => <option key={x} value={x}>{x}</option>)}</select></label>
       <label><span>시·군·구</span><select id="govSgg" value={sgg} disabled={!sido} onChange={e => setSgg(e.target.value)}><option value="">고르기</option>{sggs.map(x => <option key={x.org} value={x.org}>{x.sido && x.org.startsWith(x.sido) ? x.org.slice(x.sido.length).trim() || x.org : x.org}</option>)}</select></label>
-      <label><span>태어난 해 <i>(선택)</i></span><select id="govYear" value={year} onChange={e => setYear(e.target.value)}><option value="">알리지 않음</option>{years.map(y => <option key={y} value={y}>{y}년</option>)}</select></label>
+      <label><span>내 태어난 해 <i>(선택)</i></span><select id="govYear" value={year} onChange={e => setYear(e.target.value)}><option value="">알리지 않음</option>{years.map(y => <option key={y} value={y}>{y}년</option>)}</select></label>
+      <label><span>배우자 태어난 해 <i>(선택)</i></span><select id="govSpouse" value={spouse} onChange={e => setSpouse(e.target.value)}><option value="">알리지 않음</option>{years.map(y => <option key={y} value={y}>{y}년</option>)}</select></label>
+      <label><span>혼인신고 <i>(선택)</i></span><select id="govWed" value={wed} onChange={e => setWed(e.target.value)}><option value="">알리지 않음</option><option value="y">했어요</option><option value="n">아직 안 했어요</option></select></label>
+      {wed === 'y' ? <label><span>혼인신고한 해</span><select id="govWedYear" value={wedYear} onChange={e => setWedYear(e.target.value)}><option value="">알리지 않음</option>{wyears.map(y => <option key={y} value={y}>{y}년</option>)}</select></label> : null}
       <div className="ai-btns">
-        <button type="button" className="ai-btn on" id="govSave" disabled={busy || !sido} onClick={() => onSave({ sido: sido || null, sgg: sgg || null, birth_year: year ? +year : null })}>저장하고 혜택 보기</button>
+        <button type="button" className="ai-btn on" id="govSave" disabled={busy} onClick={() => onSave({ sido: sido || null, sgg: sgg || null, birth_year: year ? +year : null, spouse_year: spouse ? +spouse : null, married: wed === 'y' ? true : wed === 'n' ? false : null, married_year: wed === 'y' && wedYear ? +wedYear : null })}>저장하고 혜택 보기</button>
         {onSkip ? <button type="button" className="ai-btn" id="govSkip" disabled={busy} onClick={() => onSkip()}>나중에</button> : null}
       </div>
     </div>);
@@ -53,6 +57,12 @@ function AiCard({ it }) {
           <b className="ai-ct">{c.title}</b>
           {c.note ? <p className="ai-note">{c.note}</p> : <Kpis rows={c.kpis} />}
         </div>))}
+      {it.vax ? <div className="ai-card" id="aiVax"><b className="ai-ct">💉 접종·검진</b>
+        {it.vax.map(v => <div key={v.key} className="ai-vx"><span><b>{v.t}</b><small>{v.when}</small></span>
+          {v.done ? <i className="ai-vd">완료로 남겼어요</i> : <span className="ai-btns" style={{ marginTop: 6 }}>
+            <button type="button" className="ai-btn on" data-vx={v.key} onClick={() => act.vaxDone(it.id, v.key)}>받았어요</button>
+            <button type="button" className="ai-btn" data-vxadd={v.key} onClick={() => act.vaxAdd(v.key)}>캘린더에 넣기</button></span>}</div>)}
+        <p className="ai-note">표준 일정으로 계산했어요. 실제 날짜는 병원과 상의해 주세요.</p></div> : null}
       {it.gov ? <div className="ai-card"><b className="ai-ct">🎁 새로 올라온 혜택</b><GovRows rows={it.gov} /><p className="ai-note">대상인지는 각 안내에서 확인해 주세요.</p></div> : null}
       {it.due ? <button type="button" className="ai-chip due" data-ai="due" onClick={() => act.ask('due')}>📌 {it.due}</button> : null}
     </>);
@@ -88,7 +98,8 @@ function AiCard({ it }) {
       <Kpis rows={d.kpis} />
       <GovRows rows={it.rows || d.rows} />
       {d.note ? <p className="ai-note">{d.note}</p> : null}
-      {d.go ? <div className="ai-btns"><button type="button" className="ai-btn" data-ai="go" onClick={() => act.go(d.go)}>{d.goText || '자세히 보기'}</button></div> : null}
+      {d.go || d.link ? <div className="ai-btns">{d.go ? <button type="button" className="ai-btn" data-ai="go" onClick={() => act.go(d.go)}>{d.goText || '자세히 보기'}</button> : null}
+        {d.link && /^https:\/\//.test(d.link.u) ? <a className="ai-btn" href={d.link.u} target="_blank" rel="noopener">{d.link.t}</a> : null}</div> : null}
     </div>);
   return <div className="ai-say">{it.body}</div>;
 }
@@ -109,7 +120,7 @@ export function AiRoom({ model }) {
       {model.govAsk ? (   /* 먼저 물어보기: 사는 곳·태어난 해 → 맞는 혜택을 찾아 줌 */
         <div className="ai-turn" id="govAsk"><div className="ai-say">{model.govAsk.say}</div>
           <div className="ai-card"><b className="ai-ct">🎁 우리 집에 맞는 혜택을 찾아드릴게요</b>
-            <p className="ai-note">사는 곳과 태어난 해를 알려주시면, 해당할 수 있는 정부·지자체 혜택을 골라 보여드리고 새로 생기면 알려드려요. 이 정보는 혜택을 고르는 데만 쓰고, 설정에서 언제든 바꾸거나 지울 수 있어요.</p>
+            <p className="ai-note">사는 곳, 부부가 태어난 해, 혼인신고 여부를 알려주시면 해당할 수 있는 정부·지자체 혜택(출산·육아, 신혼·부부)을 골라 보여드리고, 새로 생기면 알려드려요. 아는 것만 골라도 돼요. 이 정보는 혜택을 고르는 데만 쓰고, 설정에서 언제든 바꾸거나 지울 수 있어요.</p>
             <GovForm p={model.govAsk.prefs} load={act.regions} busy={model.busy} onSave={v => act.govSave(v)} onSkip={() => act.govSkip()} /></div></div>) : null}
       {model.busy ? <div className="ai-say muted" id="aiBusy">확인하고 있어요…</div> : null}
       <div className="ai-chips" id="aiChips">{model.chips.map(c => <button key={c.k} type="button" className="ai-chip" data-ai={c.k} disabled={model.busy} onClick={() => act.chip(c)}>{c.t}</button>)}</div>
@@ -139,11 +150,11 @@ export function AiSettings({ m }) {
         {Row({ k: 'due', ic: '📌', t: '혜택·신청 기한 알림', d: '새로 생긴 혜택과 신청 기한을 알려드려요.' })}
         {Row({ k: 'quiet', ic: '🌙', t: '밤에는 조용히', d: '오후 10시부터 오전 8시까지는 휴대폰을 울리지 않아요.', off: !p.talk })}
       </div>
-      <div className="ai-card" style={{ marginTop: 12 }}><b className="ai-ct">📍 사는 곳 · 태어난 해</b>
-        <p className="ai-note">{p.sido ? `${p.sgg || p.sido}${p.birth_year ? ` · ${p.birth_year}년생` : ''}` : '아직 알려주지 않았어요.'} 혜택을 고르는 데만 써요.</p>
+      <div className="ai-card" style={{ marginTop: 12 }}><b className="ai-ct">📍 우리 집 정보</b>
+        <p className="ai-note" id="govSum">{[p.sgg || p.sido, p.birth_year ? `나 ${p.birth_year}년생` : '', p.spouse_year ? `배우자 ${p.spouse_year}년생` : '', p.married === true ? `혼인신고${p.married_year ? ' ' + p.married_year + '년' : ' 함'}` : p.married === false ? '혼인신고 전' : ''].filter(Boolean).join(' · ') || '아직 알려주지 않았어요.'} 혜택을 고르는 데만 써요.</p>
         {edit ? <GovForm p={p} load={act.regions} busy={busy} onSave={async v => { await set(v); setEdit(false); }} />
           : <div className="ai-btns"><button type="button" className="ai-btn" id="govEdit" onClick={() => setEdit(true)}>{p.sido ? '바꾸기' : '알려주기'}</button>
-            {p.sido || p.birth_year ? <button type="button" className="ai-btn" id="govClear" disabled={busy} onClick={() => set({ sido: null, sgg: null, birth_year: null })}>지우기</button> : null}</div>}
+            {p.sido || p.birth_year || p.spouse_year || p.married != null ? <button type="button" className="ai-btn" id="govClear" disabled={busy} onClick={() => set({ sido: null, sgg: null, birth_year: null, spouse_year: null, married: null, married_year: null })}>지우기</button> : null}</div>}
       </div>
       <p className="muted" style={{ margin: '12px 2px 0', lineHeight: 1.5 }}>엄마·아빠가 각자 설정해요. 이 대화는 나만 볼 수 있어요.</p>
     </>
