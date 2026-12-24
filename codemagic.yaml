@@ -363,6 +363,8 @@ workflows:
           m = d.setdefault("UIBackgroundModes", [])
           if "remote-notification" not in m:
               m.append("remote-notification")
+          if "audio" not in m:   # 라디오: 화면을 꺼도 계속 나오게
+              m.append("audio")
           plistlib.dump(d, open(p, "wb"))
           print("UIBackgroundModes:", m)
           # 앨범 PDF를 저장하면 파일 앱의 Gia 폴더에서 보이게
