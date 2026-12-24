@@ -302,7 +302,9 @@ const PED_COLORS = ['#ff4f8b','#ffffff','#111111','#ffd23f','#4fc7be','#5b9dff',
 const PED_FILTERS = [['원본','none'],['밝게','brightness(1.15)'],['따뜻','sepia(.25) saturate(1.3) brightness(1.05)'],['쿨톤','saturate(1.1) hue-rotate(-12deg) brightness(1.04) contrast(1.05)'],['선명','contrast(1.25) saturate(1.3)'],['뽀샤시','brightness(1.12) contrast(.95) saturate(1.08)'],['빈티지','sepia(.4) contrast(.9) brightness(1.05) saturate(1.2)'],['흑백','grayscale(1) contrast(1.08)'],['모노','grayscale(1) contrast(1.3) brightness(1.05)']];
 
 const tooLargeMsg = '파일이 저장소 한도보다 커요. Supabase Storage 설정의 파일 크기 한도를 올려주세요.';
-const reloadLogs = debounce(() => { loadDay(); loadFeeds(); }, 400);
+const reloadLogs = debounce(() => logsChanged(), 400);
+// 기록이 바뀌었을 때(남김·고침·지움, 다른 폰에서 바꾼 것 포함): 하루 화면·수유 탭 캐릭터·알림 시각·홈 화면 위젯을 모두 '지금 남아 있는 기록'으로 다시 맞춤
+async function logsChanged() { await Promise.allSettled([loadDay(), loadFeeds()]); renderFeedStatus(); try { wgRefresh(); } catch (_) {} }
 
 // 36개월 이상: 「2017 소아청소년 성장도표」(질병관리청·대한소아청소년과학회, 3~18세 한국 아동) 50백분위 — 나이(세)별 [키cm, 몸무게kg]
 const KR_LATE = {

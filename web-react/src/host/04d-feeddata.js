@@ -125,7 +125,7 @@ function FEED_M() { return _FEED_M || (_FEED_M = GiaReact.models.createFeed({
     get FT() { return FT; },
     get petState() { return petState; },
     get PET() { return PET; },
-    get fullness() { return fullness; },
+    get fullness() { return fullness; }, get lastFeed() { return lastFeed; },
     get _petKey() { return _petKey; }, set _petKey(v) { _petKey = v; },
     get _petSay() { return _petSay; }, set _petSay(v) { _petSay = v; },
     get nextFeedAt() { return nextFeedAt; },
@@ -174,7 +174,9 @@ function defaultCmtVis() {
   return { max_chon: 99, vis_side: null };
 }
 // (← 05-feed.js)
-function fullness() { const last = S.feeds[0]; if (!last) return 0;
+// 지금 남아 있는 기록 가운데 마지막 수유. 시각을 잘못 적어 앞날로 남은 것은 세지 않음
+function lastFeed() { const lim = Date.now() + 5 * 6e4; return (S.feeds || []).find(l => +new Date(l.started_at) <= lim) || null; }
+function fullness() { const last = lastFeed(); if (!last) return 0;
   const r = (Date.now() - new Date(last.started_at)) / 6e4 / intervalMin(); return Math.max(0, Math.min(100, Math.round((1 - r / 1.2) * 100))); }
 // (← 05-feed.js)
 function iLiked(pl) { return FEED_DATA().iLiked(pl); }

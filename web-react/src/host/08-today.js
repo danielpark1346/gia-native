@@ -163,8 +163,8 @@ function logModalR(l, edit, k, K, defStart) {
       const { error } = await (edit ? DB.babyLogs.updateById(row, l.id) : DB.babyLogs.insert(row));
       if (error) return error.message;
       closeModal(); toast(edit ? '수정했어요' : `${K.name} 기록 완료`);
-      S.logDate = dkey(row.started_at); loadDay(); loadFeeds(); return null; },
-    del: async () => { if (!await ask('이 기록을 삭제할까요?', { ok: '삭제', bad: true })) return; const { error } = await DB.babyLogs.deleteById(l.id); if (error) return toast('삭제 실패: ' + error.message); closeModal(); loadDay(); loadFeeds(); } });
+      S.logDate = dkey(row.started_at); logsChanged(); return null; },
+    del: async () => { if (!await ask('이 기록을 삭제할까요?', { ok: '삭제', bad: true })) return; const { error } = await DB.babyLogs.deleteById(l.id); if (error) return toast('삭제 실패: ' + error.message); closeModal(); logsChanged(); } });
 }
 
 // ===== 말로 기록: 문장을 규칙으로 읽어(src/voicelog.js) 바로 저장. 저장 직후 토스트의 '취소'로 되돌릴 수 있음 =====
@@ -354,12 +354,12 @@ async function voiceSave(text, opt) {
   VX.last = null;
   const undoAll = async () => { VX.dup = null; try { for (const u of undo.reverse()) await u(); if (!card) toast('기록을 취소했어요'); } catch (e) { if (card) throw e; toast('취소하지 못했어요: ' + ((e && e.message) || e)); }
       if (aiCase) { voiceFeedback(aiCase, 'undone'); const m0 = vxMem()[r.tpl]; if (m0 && m0.c) vxMemSet(r.tpl, { ...m0, sure: false }); } else if (r.src === 'cache') { const m0 = vxMem()[r.tpl]; if (m0 && m0.c) vxMemSet(r.tpl, { ...m0, sure: false }); }   // 취소했으면 다음엔 바로 저장하지 않고 확인받음
-      renderTimers(); loadDay(); loadFeeds(); if (growth) loadGrowth(); };
+      renderTimers(); logsChanged(); if (growth) loadGrowth(); };
   const doneLabel = `${other ? (other.baby_first || other.baby_name) + ' · ' : ''}${done.map(it => `${it.icon} ${it.label}`).join(', ')}`;
   if (!card) toast(`${doneLabel}${whens.length === 1 ? ' · ' + whens[0] : ''} 기록했어요`, 7000, { label: '취소', fn: undoAll });
   if (gErr) toast('키·몸무게 저장 실패: ' + gErr.message, 4000);
   if (rows.length && !other) S.logDate = dkey(rows[0].started_at);
-  loadDay(); loadFeeds(); if (growth) loadGrowth();
+  logsChanged(); if (growth) loadGrowth();
   if (card) { const fd = done.filter(it => it.type === 'log' && FEED.includes(it.kind)).sort((a, b) => b.start - a.start)[0];
     return { ok: true, label: doneLabel, icon: (done[0] && done[0].icon) || '📝', undo: undoAll,
       sub: [whens.length === 1 ? whens[0] : '', fd ? `다음 수유는 ${fmtTime(new Date(fd.start + intervalMin() * 6e4).toISOString())}쯤` : ''].filter(Boolean).join(' · ') }; }
@@ -390,7 +390,7 @@ async function sleepBtnFn() {
   const long = mins > 16 * 60 ? await ask(`수면 타이머가 ${hm(mins)} 동안 켜져 있었어요\n그대로 기록할까요?`, { ok: '기록하기', no: '기록 없이 끄기' }) : true;
   if (long === null) return;   // 그냥 닫으면 타이머는 계속
   if (!long) { const row = SL.row; SL = { start: null }; LS.set('jia_sleep', SL); renderTimers();
-    if (row) { try { await DB.babyLogs.deleteById(row); } catch (_) {} loadDay(); }   // 서버에 남겨 둔 '자는 중'도 지움
+    if (row) { try { await DB.babyLogs.deleteById(row); } catch (_) {} logsChanged(); }   // 서버에 남겨 둔 '자는 중'도 지움
     return; }
   const to = timerTo(true);
   if (to !== 'here') { sleepBtnFn.busy = true; try { if (await timerAway(to, [{ kind: 'sleep', started_at: new Date(SL.start).toISOString(), ended_at: new Date().toISOString() }], `수면 ${hm(mins)}`)) { SL = { start: null }; LS.set('jia_sleep', SL); renderTimers(); } } finally { sleepBtnFn.busy = false; } return; }
@@ -401,8 +401,8 @@ async function sleepBtnFn() {
       { max_chon: LS.get('jia_log_vis', 99), kind: 'sleep', started_at: new Date(SL.start).toISOString(), ended_at: new Date().toISOString(), baby_id: timerBaby(SL) }
     )); } catch (e) { error = e; } finally { sleepBtnFn.busy = false; }
   if (error) return toast('저장 실패: ' + error.message);
-  if (gone) { SL = { start: null }; LS.set('jia_sleep', SL); renderTimers(); loadDay(); return toast('다른 곳에서 이미 깬 걸로 기록했어요'); }
-  toast(`수면 ${hm((Date.now() - SL.start) / 6e4)} 기록 완료 😴`); SL = { start: null }; LS.set('jia_sleep', SL); renderTimers(); loadDay();
+  if (gone) { SL = { start: null }; LS.set('jia_sleep', SL); renderTimers(); logsChanged(); return toast('다른 곳에서 이미 깬 걸로 기록했어요'); }
+  toast(`수면 ${hm((Date.now() - SL.start) / 6e4)} 기록 완료 😴`); SL = { start: null }; LS.set('jia_sleep', SL); renderTimers(); logsChanged();
 }
 
 /* 젖병 (수유 타이머에 통합 — 젖병 버튼으로 먹은 시간 카운트, 종류·ml은 시작 시 선택) */
@@ -525,7 +525,7 @@ async function feedSaveFn() {
   feedSaveFn.busy = true; let error;
   try { ({ error } = await DB.babyLogs.insert(rows)); } catch (e) { error = e; } finally { feedSaveFn.busy = false; }
   if (error) return toast('저장 실패: ' + error.message);
-  toast(`수유 완료 · ${parts.join(' + ')} 🍼`); BT = T0(); btSave(); renderTimers(); renderBottleUI(); loadFeeds(); loadDay();
+  toast(`수유 완료 · ${parts.join(' + ')} 🍼`); BT = T0(); btSave(); renderTimers(); renderBottleUI(); logsChanged();
 }
 // (← 05-feed.js)
 function feedTabModel(...a) {

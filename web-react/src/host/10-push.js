@@ -21,7 +21,7 @@ function intervalMin() {
 }
 
 function nextFeedAt() {
-    return S.feeds[0] ? new Date(new Date(S.feeds[0].started_at).getTime() + intervalMin() * 6e4) : null;
+    const l = lastFeed(); return l ? new Date(new Date(l.started_at).getTime() + intervalMin() * 6e4) : null;
 }
 
 function notiOn() { if (window.giaDesktop) return 'Notification' in window;   /* PC 앱: 켜져 있는 동안 직접 알림 */
@@ -36,7 +36,7 @@ function scheduleNotify() {
   const n = nextFeedAt(); if (!n || !notiOn() || pushSupported()) return;
   const ms = n - Date.now(); if (ms < 0 || ms > 864e5) return;
   notiTimer = setTimeout(async () => {
-    const title = `🍼 ${shortName()} 수유 시간이에요`, body = `마지막 수유(${fmtTime(S.feeds[0].started_at)}) 후 ${hm(intervalMin())}이 지났어요.`;
+    const title = `🍼 ${shortName()} 수유 시간이에요`, body = `마지막 수유(${fmtTime(lastFeed().started_at)}) 후 ${hm(intervalMin())}이 지났어요.`;
     try { const reg = await navigator.serviceWorker?.ready; reg ? reg.showNotification(title, { body, tag: 'feed', icon: 'icons/gia-192.png', badge: 'icons/gia-192.png', vibrate: [200, 100, 200] }) : new Notification(title, { body }); }
     catch { new Notification(title, { body }); }
     toast(title, 5000);

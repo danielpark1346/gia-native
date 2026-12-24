@@ -125,7 +125,7 @@ export function createFeed(deps) {
       if (st !== D._petKey) { D._petKey = st; D._petSay = P.say[Math.floor(Math.random() * P.say.length)].replace('지아', D.shortName()); }
       const nx = D.nextFeedAt(), rem = nx ? (nx - Date.now()) / 6e4 : null;
       m.pet = { st, face: P.face, fx: P.fx, mood: P.mood, say: D._petSay, full, name: D.shortName(), meName: D.nameOf(D.S.me.user_id),
-        last: D.S.feeds[0] ? `마지막 맘마 ${D.ago(D.S.feeds[0].started_at)}` : '아직 맘마 기록이 없어요', next: nx ? `다음 예정 ${D.fmtTime(nx)} · ${rem >= 0 ? D.hm(rem) + ' 후' : D.hm(-rem) + ' 지남'}` : '' }; }
+        last: D.lastFeed() ? `마지막 맘마 ${D.ago(D.lastFeed().started_at)}` : '아직 맘마 기록이 없어요', next: nx ? `다음 예정 ${D.fmtTime(nx)} · ${rem >= 0 ? D.hm(rem) + ' 후' : D.hm(-rem) + ' 지남'}` : '' }; }
     if (D.FT.status) { const lastB = D.S.feeds.find(f => f.kind === 'breast');
       if ((D.isParent() || D.isGod()) && lastB?.detail) m.hint = `지난번 ${lastB.detail === 'L' ? '왼쪽' : '오른쪽'}으로 끝 → 이번엔 ${lastB.detail === 'L' ? '오른쪽' : '왼쪽'}부터 시작해요`; }
     if (D.FT.timers) {

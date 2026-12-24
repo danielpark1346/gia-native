@@ -27,7 +27,8 @@ async function sleepSync() {
     const row = data[0];
     if (row && SL.row !== row.id && !sleepSync.hold) SL = { start: new Date(row.started_at).getTime(), baby: S.babyId, fam: ACTIVE_FAM, row: row.id };
     else if (!row && SL.row && !sleepSync.hold) SL = { start: null };
-    if (JSON.stringify(SL) !== was) { LS.set('jia_sleep', SL); try { renderTimers(); } catch (_) {} }
+    else if (!row && SL.start && !SL.row && !sleepSync.hold && Date.now() - SL.start > 6e4 && Date.now() - SL.start < 864e5) sleepRowStart(SL);   // 연결이 끊겨 못 남긴 '자는 중'을 이제 남김
+    if (JSON.stringify(SL) !== was) { LS.set('jia_sleep', SL); try { renderTimers(); renderFeedStatus(); } catch (_) {} }
   } catch (_) {} finally { sleepSync.busy = 0; }
 }
 // 재우기 시작을 서버에도 남김(끝 시각은 비워 둠). 안 되면(연결 끊김) 이 폰에서만 타이머가 돎
@@ -109,11 +110,15 @@ function tempBand(t) {
   return { i: '🧊', t: '차가워요', c: '#7FB5FF' };
 }
 // (← 08-today.js)
+// 자는 중: 이 아기의 수면 타이머(엄마·아빠는 서버 기록과 늘 맞춰짐). 다른 가족은 오늘 기록에 끝나지 않은 잠이 있을 때만. 지난 날짜를 보고 있을 때의 기록은 세지 않음
+function sleepingNow() {
+  if (SL.start && (!SL.baby || SL.baby === S.babyId)) return true; if (isParent() || S.logDate !== dkey(new Date())) return false;
+  return (S.logs || []).some(l => l.kind === 'sleep' && !l.ended_at && Date.now() - new Date(l.started_at) < 864e5 && Date.now() - new Date(l.started_at) > -3e5);
+}
 function petState() {
   if (BT.side) return 'eating';
-  const sleepingLog = S.logs?.some(l => l.kind === 'sleep' && !l.ended_at) || !!SL.start;
-  if (sleepingLog) return 'sleeping';
-  const last = S.feeds[0]; if (!last) return 'none';
+  if (sleepingNow()) return 'sleeping';
+  const last = lastFeed(); if (!last) return 'none';
   const r = (Date.now() - new Date(last.started_at)) / 6e4 / intervalMin();
   return r < 0.35 ? 'full' : r < 0.8 ? 'ok' : r < 1 ? 'peckish' : 'hungry';
 }

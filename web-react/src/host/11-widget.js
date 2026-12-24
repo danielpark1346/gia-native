@@ -60,7 +60,7 @@ async function wgAdd() {
   if (st && st.canPin) { try { const r = await P.pin(); if (r && r.ok) return 'asked'; } catch (_) {} }
   return 'guide';
 }
-function wgRefresh() { const P = wgPlugin(); if (P && wgCfg().tok) { try { P.refresh(); } catch (_) {} } }
+function wgRefresh() { const P = wgPlugin(); if (P && wgCfg().tok) { try { P.refresh(); } catch (_) {} } }   // 위젯이 서버에서 새로 받아 그림: 기록이 바뀔 때마다, 그리고 앱을 나갈 때
 // 앱을 켰을 때: 설정 맞추기 + 위젯에서 방금 누른 기록을 바로 확정(앱에서 안 보이는 일이 없게) + 엄마·아빠에게 한 번만 안내
 // 위젯의 마이크를 눌러 앱이 열림 → '말로 기록' 창을 바로 띄우고 듣기 시작. 위젯이 보여주는 가족·아기 기준으로 기록
 let _wgGoAt = 0;
@@ -93,7 +93,7 @@ async function wgBoot() {
 }
 async function wgFlush() {
   const c = wgCfg(); if (!c.tok || c.fam !== ACTIVE_FAM) return;
-  try { const { data } = await DB.rpc.widgetFlush(); if (data > 0) { loadDay(); loadFeeds(); } } catch (_) {}
+  try { const { data } = await DB.rpc.widgetFlush(); if (data > 0) logsChanged(); } catch (_) {}
 }
 async function wgOffer() {
   if (!isParent() || !S.babies.length || LS.get('gia_wg_asked', false)) return;
