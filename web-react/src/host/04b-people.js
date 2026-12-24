@@ -12,7 +12,7 @@ function whoCanSee(maxChon, visSide) {
 function roGuard() { if (isGod()) { try { toast('👑 보기 전용 모드예요 · 개발자 모드에선 작성·수정·삭제가 불가해요'); } catch (_) {} return true; } return false; }
 // (← 05-feed.js)
 function canFeed() {
-    return isParent() || isGod() || ((S.dev && S.dev.chon !== 'god' ? S.dev.chon : (S.me?.chon ?? 99)) <= 2);
+    return isParent() || isGod() || ((S.dev && S.dev.chon !== 'god' ? S.dev.chon : (S.me?.chon ?? 99)) <= 1);   // 엄마·아빠와 '가족'만(서버 규칙과 같음). 친척·친구에게는 수유 타이머가 안 보임
 }
 // (← 05-feed.js)
 function isParent() {

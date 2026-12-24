@@ -36,10 +36,13 @@ async function sleepRowStart(sl) {
     if (!error && SL.start === sl.start) { SL = { ...SL, row: id }; LS.set('jia_sleep', SL); return id; } } catch (_) {} finally { sleepSync.hold = false; }
   return null;
 }
-// ===== 수유 타이머를 서버와 맞춤: 위젯에서 켠 타이머가 앱에 보이고, 엄마·아빠 폰끼리도 같은 타이머가 돎 =====
+// ===== 수유 타이머를 서버와 맞춤: 위젯에서 켠 타이머가 앱에 보이고, 엄마·아빠 폰끼리도 같은 타이머가 돎. '가족'(할머니 등)은 자기 타이머만 돎 =====
 // 규칙: 이 폰에서 바꾼 것은 곧바로 올림. 그 사이 다른 곳에서 먼저 바뀌었으면 서버 것이 맞음(받아서 그대로 씀)
 function btState() { const { baby, fam, ...s } = BT; return s; }
-function btCan() { const ok = !!(S.me && S.babyId && !S.dev && !VFAM && (isParent() || (myChonEff() ?? 99) <= 1) && !(BT.start && BT.fam && BT.fam !== ACTIVE_FAM) && !(BT.start && BT.baby && BT.baby !== S.babyId));
+function btOwn() {   // 예전에는 가족도 엄마·아빠 타이머를 같이 돌렸음 → 받아 둔 그 타이머를 한 번만 지움
+  if (!S.me || isGod() || S.dev || VFAM || isParent() || LS.get('gia_bt_own', false)) return;
+  LS.set('gia_bt_own', true); if (BTS.at || BT.start) { BT = T0(); LS.set('jia_bf', BT); BTS = { at: 0, dirty: false, baby: S.babyId }; LS.set('jia_bf_sv', BTS); try { renderTimers(); renderBottleUI(); } catch (_) {} } }
+function btCan() { btOwn(); const ok = !!(S.me && S.babyId && !S.dev && !VFAM && (isParent() || (myChonEff() ?? 99) <= 1) && !(BT.start && BT.fam && BT.fam !== ACTIVE_FAM) && !(BT.start && BT.baby && BT.baby !== S.babyId));
   if (ok && BTS.baby !== S.babyId) { BTS = { at: 0, dirty: false, baby: S.babyId }; LS.set('jia_bf_sv', BTS); }   // 아기마다 따로 맞춤
   return ok; }
 function btSave() { LS.set('jia_bf', BT); btCan(); BTS = { ...BTS, dirty: true }; LS.set('jia_bf_sv', BTS); clearTimeout(btSave.t); btSave.t = setTimeout(btPush, 350); }

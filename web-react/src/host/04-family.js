@@ -40,11 +40,11 @@ async function babyInfoAsk() {
 }
 function setActiveFam(fid) { ACTIVE_FAM = fid || ''; if (fid) { localStorage.setItem('jia_familyId', fid); if (MY_UID) localStorage.setItem('jia_fam_uid', MY_UID); } }
 async function accountDelete() {   // 설정과 '들어갈 스페이스가 없어요' 화면에서 같이 씀
-        if (!await ask('정말 회원탈퇴 하시겠어요?\n\n내가 만든 가족 공간의 사진·기록·스토리·대화가 모두 영구 삭제되고 되돌릴 수 없어요.', { ok: '계속', bad: true })) return;
+        if (!await ask('정말 회원탈퇴 하시겠어요?\n\n내가 만든 가족 공간의 사진·기록·스토리·대화가 모두 영구 삭제되고 되돌릴 수 없어요.\n다른 스페이스에 남긴 글과 대화는 그 가족의 기록이라 남아요. 지우고 싶으면 탈퇴하기 전에 지워 주세요.\n\n전화번호는 지워지고, 다시 가입하면 새 회원이 돼요.', { ok: '계속', bad: true })) return;
         if (!await ask('확인을 위해 "탈퇴"라고 써 주세요', { ok: '회원탈퇴', bad: true, type: '탈퇴' })) return;
         try { toast('계정을 삭제하는 중…'); await wgClear(); const { error } = await DB.rpc.deleteAccount(); if (error) throw error;
-          try { ['jia_familyId', 'jia_fam_uid', 'jia_babyId', 'jia_openRoom'].forEach(k => localStorage.removeItem(k)); } catch (_) {}
-          await msgStoreClear(); await DB.auth.signOut(); toast('회원탈퇴가 완료됐어요', 3000); setTimeout(() => location.reload(), 800);
+          try { ['jia_familyId', 'jia_fam_uid', 'jia_babyId', 'jia_openRoom', 'gia_onb'].forEach(k => localStorage.removeItem(k)); } catch (_) {}
+          await msgStoreClear(); try { await DB.auth.signOut(); } catch (_) {} try { Object.keys(localStorage).filter(k => /^sb-.*-auth-token/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (_) {} toast('회원탈퇴가 완료됐어요', 3000); setTimeout(() => location.reload(), 800);
         } catch (err) { toast('탈퇴 실패: ' + (err.message || err), 5000); }
 }
 function clearActiveFam() { ACTIVE_FAM = ''; ['jia_familyId', 'jia_fam_uid', 'jia_babyId'].forEach(k => localStorage.removeItem(k)); }

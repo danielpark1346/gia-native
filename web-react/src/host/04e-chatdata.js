@@ -40,7 +40,7 @@ function roomName(room) {
   if (room === 'family') return S.rooms[room]?.name || '가족 대화방';
   if (room === 'paternal') return S.rooms[room]?.name || '친가 대화방';
   if (room === 'maternal') return S.rooms[room]?.name || '외가 대화방';
-  if (room.startsWith('dm:')) return roomPeer(room)?.nickname || '가족';
+  if (room.startsWith('dm:')) return roomPeer(room)?.nickname || (/(^|-)out/.test(room.slice(3)) ? '탈퇴한 회원' : '가족');
   const r = S.rooms[room]; if (r?.name) return r.name;
   const names = roomPhones(room).filter(p => p !== S.me.phone).map(p => personByPhone(p)?.nickname || '가족');
   return names.length ? names.slice(0, 3).join(', ') + (names.length > 3 ? ` 외 ${names.length - 3}명` : '') : '나만 남은 방';

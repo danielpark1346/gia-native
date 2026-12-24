@@ -30,7 +30,7 @@ for d in "$DEPLOY" "$NATIVE" "$ALBUM"; do
   rm -rf "$d/host"; mkdir -p "$d/host"; cp "$APP/host/"*.js "$d/host/"   # 탭별 본체 파일
   mkdir -p "$d/react" "$d/vendor"; rm -rf "$d/react/chunks"; cp "$APP/react/gia-react.js" "$d/react/"; cp -r "$APP/react/chunks" "$d/react/chunks"; cp "$APP/vendor/"* "$d/vendor/"
 done
-cp site/terms.html site/privacy.html site/join.html "$DEPLOY/"   # 약관·처리방침은 site/ 가 원본. 앱 안의 약관 창도 같은 글을 씀(src/Legal.jsx)
+cp site/terms.html site/privacy.html site/join.html site/account-deletion.html "$DEPLOY/"   # 약관·처리방침은 site/ 가 원본. 앱 안의 약관 창도 같은 글을 씀(src/Legal.jsx)
 cp "$APP/host.js.map" "$DEPLOY/"; cp "$APP/host/"*.map "$DEPLOY/host/"   # 웹 디버깅용(OTA 묶음엔 안 넣음)
 
 echo "6) OTA 묶음"; bash /home/claude/make_ota.sh "$VER"

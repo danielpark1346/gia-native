@@ -273,7 +273,7 @@ async function forwardMediaTo(f, room) {
   if (!S.allMsgs.some(x => x.id === data.id)) { S.allMsgs.push(data); await signMsgMedia([data]); pickRoomMsgs(); renderChat(); }
   toast(`${roomTitleOf(room)}(으)로 전달했어요`);
 }
-function roomTitleOf(room) { if (room.startsWith('dm:')) { const p = roomPeer(room); return p ? (p.nickname || '가족') : '대화방'; } return roomName(room); }
+function roomTitleOf(room) { if (room.startsWith('dm:')) { const p = roomPeer(room); return p ? (p.nickname || '가족') : /(^|-)out/.test(room.slice(3)) ? '탈퇴한 회원' : '대화방'; } return roomName(room); }
 
 function msgSnip(m) {
     return (m.kind === 'poll' || m.poll) ? ('📊 ' + (m.poll?.q || '투표')) : m.kind === 'image' ? '📷 사진' : m.kind === 'video' ? '🎬 영상' : m.kind === 'post' ? '📷 게시물' : m.kind === 'sticker' ? '😊 스티커' : m.kind === 'file' ? ('📄 ' + (m.file_name || '파일')) : m.kind === 'storyreply' ? ('💬 ' + (m.body || '스토리 답장')) : (m.body || '').slice(0, 100);
@@ -299,7 +299,7 @@ async function sendChatFiles(files, rfOverride) {
   if (roGuard()) return;
   files = (files || []).slice(0, 10); if (!files.length) return;
   if (!(S.chatView === 'room')) return;
-  const room = S.room, safe = room.replace(/[^a-zA-Z0-9-]/g, '_'), dir = `${S.me.user_id}/chat/${safe}`;
+  const room = S.room, safe = room.startsWith('dm:') ? 'dm' : room.replace(/[^a-zA-Z0-9-]/g, '_'), dir = `${S.me.user_id}/chat/${safe}`;
   let rf; if (rfOverride !== undefined) { rf = rfOverride || {}; } else { rf = replyTo ? { ...replyTo } : {}; clearReply(); }
   const imgCount = files.filter(f => f.type.startsWith('image/')).length;
   const grpId = imgCount >= 2 ? 'g_' + crypto.randomUUID().slice(0, 12) : null; // 사진 여러 장이면 카톡처럼 묶기
