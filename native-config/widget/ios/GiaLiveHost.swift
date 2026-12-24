@@ -21,23 +21,10 @@ enum GiaLiveHost {
     private static var parent = false                   // 카드는 엄마·아빠에게만
     private static let startKey = "gia.live.start"
     private static let offKey = "gia.live.off"
-    private static let feedKey = "gia.live.feed"        // 수유 중에만 띄우기
-    static let timeKey = "gia.live.time"                // 화면 위쪽에 다음 수유까지 남은 시간도 보이기
     private static let bornKey = "gia.live.born"        // 카드 번호 → 띄운 시각
     private static let shutKey = "gia.live.shut"        // 손으로 치운 시각
 
     static var off: Bool { UserDefaults.standard.bool(forKey: offKey) }
-
-    /// 카드를 언제 띄울지: 항상(false) · 수유 중에만(true)
-    static var feedOnly: Bool { UserDefaults.standard.bool(forKey: feedKey) }
-
-    /// 카드에 담긴 기록에서 수유 타이머가 켜져 있는지 (잠깐 멈춤도 켜진 것)
-    private static func feeding(_ s: State) -> Bool {
-        guard let data = s.j.data(using: .utf8),
-              let j = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-              let t = j["timer"] as? [String: Any] else { return false }
-        return (GiaMath.num(t["start"]) ?? 0) > 0
-    }
 
     /// 휴대폰 설정에서 실시간 현황을 허용했는지
     static var allowed: Bool { ActivityAuthorizationInfo().areActivitiesEnabled }
@@ -107,10 +94,6 @@ enum GiaLiveHost {
         for card in cards {
             let baby = card.attributes.baby
             guard let s = await fetch(baby, card.content.state) else { continue }
-            if feedOnly && !feeding(s) {   // 수유 중에만 띄우기인데 수유가 끝나 있음 → 치움
-                await takeDown(card)
-                continue
-            }
             if front && (card.pushToken == nil || age(card) > 5 * 3600) {
                 if await place(baby, s) { await takeDown(card) } else { await show(card, s) }
             } else {
@@ -149,7 +132,7 @@ enum GiaLiveHost {
     private static func place(_ baby: String, _ ready: State? = nil) async -> Bool {
         var state = ready
         if state == nil { state = await fetch(baby, nil) }
-        guard let s = state, parent, !feedOnly || feeding(s) else { return false }
+        guard let s = state, parent else { return false }
         do {
             let card = try Card.request(attributes: GiaLiveAttributes(baby: baby), content: ActivityContent(state: s, staleDate: nil), pushType: .token)
             follow(card)
@@ -227,28 +210,12 @@ enum GiaLiveHost {
 
     /// 앱이 위젯 설정을 새로 정했거나(가입·아기 바꿈) 기록을 바꿈
     static func ready() async {
-        await tellMode()   // 위젯 열쇠가 새로 생겼을 수 있어 언제 띄울지도 다시 알림
         await flush()
         await sync(front: UIApplication.shared.applicationState == .active)
     }
 
-    /// 언제 띄울지를 서버에도 알림: 서버가 카드를 띄우고 치우는 때를 맞춤
-    private static func tellMode() async {
-        guard !off else { return }
-        _ = await call("live_token", ["p_kind": feedOnly ? "feed" : "all"])
-    }
-
-    /// 화면 위쪽(다이내믹 아일랜드)에 남은 시간을 보일지. 떠 있는 카드를 한 번 다시 그려 바로 바뀌게 함
-    static func set(time: Bool) async {
-        UserDefaults.standard.set(time, forKey: timeKey)
-        GiaWidgetPlugin.keep("islandTime", time)
-        for card in alive { await show(card, card.content.state) }
-    }
-
-    static func set(on: Bool, feed: Bool?) async {
+    static func set(on: Bool) async {
         UserDefaults.standard.set(!on, forKey: offKey)
-        if let f = feed { UserDefaults.standard.set(f, forKey: feedKey) }
-        if on { await tellMode() }
         if on {
             UserDefaults.standard.removeObject(forKey: shutKey)
             await flush()
@@ -349,12 +316,7 @@ enum GiaLiveHost {
         var r = await call(fn, body)
         if r == nil { r = await call(fn, body) }   // 같은 번호로 한 번 더: 두 번 기록되지 않음
         if let res = r, res["ok"] as? Bool == true, let t = text(res, who: who) {
-            let shown = State(j: t, ml: old.ml)
-            await show(card, shown)
-            if feedOnly && !feeding(shown) {   // 수유 중에만 띄우기: 끝났다는 모습을 잠깐 보여 주고 치움
-                try? await Task.sleep(nanoseconds: 1_500_000_000)
-                await takeDown(card)
-            }
+            await show(card, State(j: t, ml: old.ml))
         } else {
             await show(card, old)   // 저장이 안 됐음 → 누르기 전 모습으로
         }

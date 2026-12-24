@@ -9,7 +9,7 @@ import Security
 ///   clear()   나가기·탈퇴: 저장한 것 지움
 ///   pin()     아이폰은 못 함 → { ok: false }
 ///   refresh() 새로 그림
-///   live({ on, feed, time })  잠금화면 큰 카드(실시간 현황): 켜고 끄기 · 수유 중에만 · 화면 위쪽에 남은 시간 보이기 → { on, feed, time, allowed }
+///   live({ on })  잠금화면 큰 카드(실시간 현황) 켜고 끄기 → { on, allowed }
 ///   launch()  위젯의 마이크로 앱을 켰으면 { go: "voice" }. 떠 있던 중이면 'go' 이벤트
 /// 저장은 앱과 위젯이 함께 쓰는 키체인 묶음(…widgetshare)에 함. 위젯(GiaWidget.swift)의 GiaStore 와 같은 자리.
 @objc(GiaWidgetPlugin)
@@ -109,13 +109,6 @@ public class GiaWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
         return SecItemAdd(q as CFDictionary, nil) == errSecSuccess
     }
 
-    /// 저장해 둔 위젯 설정에서 하나만 바꿔 씀
-    static func keep(_ name: String, _ value: Any) {
-        guard var cfg = config() else { return }
-        cfg[name] = value
-        _ = save(cfg)
-    }
-
     private static func reload() {
         if #available(iOS 14.0, *) { WidgetCenter.shared.reloadAllTimelines() }
     }
@@ -132,7 +125,7 @@ public class GiaWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
             let placed = n
             Task { @MainActor in
                 var res: [String: Any] = ["placed": placed, "canPin": false, "platform": "ios", "supported": true, "siri": true, "now": true, "baby": GiaWidgetPlugin.picked()]   // now = 잠금화면 현황판이 들어 있는 앱
-                if #available(iOS 17.2, *) { res["live"] = !GiaLiveHost.allowed ? -1 : GiaLiveHost.off ? 0 : 1; res["liveFeed"] = GiaLiveHost.feedOnly; res["liveTime"] = UserDefaults.standard.bool(forKey: GiaLiveHost.timeKey) }
+                if #available(iOS 17.2, *) { res["live"] = !GiaLiveHost.allowed ? -1 : GiaLiveHost.off ? 0 : 1 }
                 call.resolve(res)
             }
         }
@@ -140,9 +133,7 @@ public class GiaWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func configure(_ call: CAPPluginCall) {
         guard let token = call.getString("token"), !token.isEmpty else { call.reject("token"); return }
-        let time = UserDefaults.standard.bool(forKey: "gia.live.time")
         let dict: [String: Any] = [
-            "islandTime": time,
             "url": call.getString("url") ?? "",
             "key": call.getString("key") ?? "",
             "token": token,
@@ -170,13 +161,11 @@ public class GiaWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
     /// 잠금화면 큰 카드 켜고 끄기
     @objc func live(_ call: CAPPluginCall) {
         guard #available(iOS 17.2, *) else { call.resolve(["on": false, "allowed": false]); return }
-        let on = call.getBool("on")
-        let feed = call.getBool("feed")
-        let time = call.getBool("time")
-        Task { @MainActor in
-            if let t = time { await GiaLiveHost.set(time: t) }
-            if on != nil || time == nil { await GiaLiveHost.set(on: on ?? true, feed: feed) }
-            call.resolve(["on": !GiaLiveHost.off, "feed": GiaLiveHost.feedOnly, "time": UserDefaults.standard.bool(forKey: GiaLiveHost.timeKey), "allowed": GiaLiveHost.allowed])
+        let on = call.getBool("on") ?? true
+        Task {
+            await GiaLiveHost.set(on: on)
+            let ok = await GiaLiveHost.allowed
+            call.resolve(["on": on, "allowed": ok])
         }
     }
 
