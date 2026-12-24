@@ -1331,7 +1331,9 @@ details summary{color:var(--sub)}
 .viewer-box img,.viewer-box video{max-width:100vw;max-height:100dvh;object-fit:contain;display:block}
 .viewer-box img{touch-action:none;transform-origin:center center;will-change:transform}
 .viewer-x{position:absolute;top:calc(12px + var(--safe-t));right:14px;color:#fff;font-size:calc(28px*var(--fz,1));background:none;border:0;cursor:pointer}
-.viewer-bar{position:absolute;left:0;right:0;bottom:calc(22px + var(--safe-b));display:flex;gap:10px;justify-content:center;z-index:2}
+.viewer-bar{position:absolute;left:0;right:0;bottom:calc(22px + var(--safe-b));display:flex;gap:8px;justify-content:center;z-index:2;padding:0 10px}
+.viewer-bar button{white-space:nowrap;flex:0 1 auto;min-width:0}
+.viewer-bar:has(button:nth-child(4)) button{padding:10px 12px;font-size:calc(14px*var(--fz,1))}   /* 단추 넷(저장·전달·삭제·공유): 좁은 화면에서 글자가 한 자씩 내려가지 않게 */
 .viewer-bar button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:999px;padding:11px 22px;font-size:calc(15px*var(--fz,1));font-weight:700;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);cursor:pointer}
 .viewer-bar button:active{background:rgba(255,255,255,.3)}
 .vid .vx,.b.media .vx{position:absolute;top:10px;right:10px;z-index:3;background:rgba(0,0,0,.55);color:#fff;border:0;border-radius:10px;width:34px;height:34px;font-size:calc(17px*var(--fz,1));cursor:pointer;display:flex;align-items:center;justify-content:center}
