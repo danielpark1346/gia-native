@@ -40,6 +40,15 @@ const VAX = [
   { key: 'y11', m: 132, to: 155, t: 'Tdap 6차', note: '만 11~12세' },
   { key: 'y12', m: 144, to: 155, t: 'HPV·일본뇌염 사백신 5차', note: '만 12세' },
 ];
+// 지아 AI: 앞으로 두 달 안의 예방접종·검진 (캘린더에 넣은 일정 + 표준 일정). [{ t, when }] 가까운 순서
+async function aiVaxNext() {
+  if (!S.events || !S.events.length) { try { await loadEvents(); } catch (_) {} }
+  const today = dkey(new Date()), until = addDays(today, 62), out = [];
+  (S.events || []).filter(e => (e.kind === 'vaccine' || e.kind === 'checkup') && !e.done && dkey(e.starts_at) >= today && dkey(e.starts_at) <= until).forEach(e => out.push({ k: dkey(e.starts_at), t: e.title }));
+  if (S.fam.baby_birth) VAX.filter(v => !vaxEvent(v) && vaxDate(v) >= today && vaxDate(v) <= until).forEach(v => out.push({ k: vaxDate(v), t: v.t }));
+  return out.sort((a, b) => (a.k < b.k ? -1 : 1)).map(x => { const n = Math.round((parseKey(x.k) - parseKey(today)) / 864e5); return { t: x.t, when: `${fmtDate(x.k)} · ${n === 0 ? '오늘' : n + '일 뒤'}` }; });
+}
+
 // (← 00-core.js)
 /* ===== 건강기록 ===== */
 const HRK = { vaccine:{i:'💉',n:'예방접종'}, checkup:{i:'🩺',n:'영유아 검진'}, hospital:{i:'🏥',n:'병원 진료'}, test:{i:'🧪',n:'검사 결과'}, etc:{i:'📄',n:'기타'} };

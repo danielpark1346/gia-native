@@ -100,6 +100,9 @@ SHEETS.feed = ({ m }) => <Feed model={m} />;
 const ChatRoomL = L('chat', 'ChatRoom'), InboxL = L('chat', 'Inbox');
 SHEETS.chatRoom = ({ m }) => <ChatRoomL model={m} />;
 SHEETS.inbox = ({ m }) => <InboxL model={m} />;
+const AiRoomL = L('chat', 'AiRoom');
+SHEETS.aiRoom = ({ m }) => <AiRoomL model={m} />;
+SHEETS.aiSet = L('chat', 'AiSettings');
 export function openSheet(container, kind, model, actions) {
   const C = SHEETS[kind]; if (!C) throw new Error('unknown sheet ' + kind);
   mount(container, <C key={kind + ':' + (model.key || '')} m={model} />, actions);
@@ -142,7 +145,7 @@ export { setProfileOpener } from './profile.js';
 export { parseHash } from './Frame.jsx';
 export { runBack } from './backstack.js';
 export { chatBottom } from './chatShared.jsx';
-export const version = 'react-153';
+export const version = 'react-154';
 export * as chatData from './data/chatSync.js';   // 채팅 데이터 계층 (host.js에서 GiaReact.chatData로 씀)
 export * as feedData from './data/feedData.js';   // 피드 데이터 계층
 export * as familyData from './data/familyData.js';   // 가족 데이터 계층

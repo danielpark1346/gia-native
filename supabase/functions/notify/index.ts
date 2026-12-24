@@ -1,4 +1,5 @@
 // 웹 푸시(VAPID) + 네이티브 FCM(안드로이드) + 네이티브 APNs(iOS). 가족 단위 발송.
+// v52: 지아 AI 알림(ai_push) — 아침 브리핑·신청 기한을 그 사람에게만
 // v51: 차단한 사이(서로)에는 알림 없음, 하루 기록 알림은 부모와 가족·친척을 따로(가족·친척은 notify_log_kin — 처음엔 꺼짐, 알림함엔 그대로 남음)
 // v50: 앨범 한꺼번에 추가 알림(album_batch), 지정한 사람만 보는 글은 그 사람에게만 알림
 // v49: 알림에 어느 스페이스인지(fam) 담음, 친가·외가 방 나간 사람 제외
@@ -283,6 +284,11 @@ Deno.serve(async (req) => {
         }
         } catch (e) { console.error("feed/cal push", String(e)); }
         return ({ table, results });
+      }
+
+      if (table === "ai_push") {   // v52: 지아 AI가 먼저 건 말(아침 브리핑·신청 기한). 누구에게 보낼지·껐는지는 DB(ai_brief_run)에서 이미 정함 → 그 사람 기기에만 보냄
+        if (!r?.user_id) return ({ table, skipped: "no_user" });
+        return (await send([r.user_id], "", { title: String(r.title || "지아 AI"), body: String(r.body || ""), url: "./#chat", tag: "ai-" + r.user_id, target: "ai" }, false, "", r.family_id));
       }
 
       if (table === "invites") {

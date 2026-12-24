@@ -28,7 +28,7 @@ sleep 1
 
 # 3) 실행 + 비교
 OUT=$(mktemp -d); FAIL=0; N=0
-NOISE='ms\b\|took\|time\|trim_\|edited_at\|done_at\|starts_at\|마지막 접속\|log at\|[0-9]일</span>\|Adate\|uuid\|select\.eq\.is\.gte\|/2026-12-1\|/20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]/'
+NOISE='ms\b\|took\|time\|trim_\|edited_at\|done_at\|starts_at\|마지막 접속\|log at\|[0-9]일</span>\|Adate\|uuid\|select\.eq\.is\.gte\|rpc:ai_peek\|/2026-12-1\|/20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]/'
 # 원래부터 타이밍에 따라 바뀌는 항목(썸네일 확인·동시 요청 순서) — 이 줄들만 다르면 통과로 봄
 FLAKY='bioRpc\|^ ≠ \|^     \|^ = \|log same\|log DIFF\|log SAME'   # 동시 요청 순서(서버 호출 기록 줄 순서)만
 # 영상 썸네일(poster)은 테스트 환경에서 일부러 못 받는 주소라 확인이 끝나는 시점에 따라 붙거나 빠짐 → 그 속성과 길이 숫자는 빼고 비교

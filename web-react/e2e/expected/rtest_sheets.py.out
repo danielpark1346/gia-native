@@ -65,17 +65,18 @@ log same: False
  ≠ rpc:clear_chat:{"p_room":"family"}                                       toast:엄마님을 내보냈어요
  ≠ toast:대화 기록을 지웠어요                                                        == openRoomInfo('r:abc') #riAdd
  ≠ from:messages                                                            inviteToRoom:r:abc
- ≠ messages.update([{"body":"수정된 메시지","edited_at":"2026-12-22T10:53:04.98   == openRoomInfo('r:abc') #riLeave
+ ≠ messages.update([{"body":"수정된 메시지","edited_at":"2026-12-24T04:38:04.16   == openRoomInfo('r:abc') #riLeave
  ≠ messages.update.eq(["id",102])                                           rpc:leave_room:{"p_room":"r:abc"}
- ≠ toast:수정했어요                                                              toast:대화방에서 나왔어요
- ≠ rpc:rename_room:{"p_room":"r:abc","p_name":"우리끼리"}                       == openRoomInfo('dm:01011112222-01033334444') #riDel
- ≠ toast:방 이름을 바꿨어요                                                         rpc:clear_chat:{"p_room":"dm:01011112222-01033334444"}
+ ≠ toast:수정했어요                                                              rpc:ai_peek:{}
+ ≠ rpc:rename_room:{"p_room":"r:abc","p_name":"우리끼리"}                       toast:대화방에서 나왔어요
+ ≠ toast:방 이름을 바꿨어요                                                         == openRoomInfo('dm:01011112222-01033334444') #riDel
+ ≠ ∅                                                                        rpc:clear_chat:{"p_room":"dm:01011112222-01033334444"}
  ≠ ∅                                                                        toast:대화를 삭제했어요
  ≠ ∅                                                                        == openRoomInfo('family') #riClear
  ≠ ∅                                                                        rpc:clear_chat:{"p_room":"family"}
  ≠ ∅                                                                        toast:대화 기록을 지웠어요
  ≠ ∅                                                                        from:messages
- ≠ ∅                                                                        messages.update([{"body":"수정된 메시지","edited_at":"2026-12-22T10:53:14.55
+ ≠ ∅                                                                        messages.update([{"body":"수정된 메시지","edited_at":"2026-12-24T04:38:13.52
  ≠ ∅                                                                        messages.update.eq(["id",102])
  ≠ ∅                                                                        toast:수정했어요
  ≠ ∅                                                                        rpc:rename_room:{"p_room":"r:abc","p_name":"우리끼리"}

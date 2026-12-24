@@ -30,12 +30,13 @@ function dmRoom(phone) {
 }
 // (← 07-chat.js)
 function isVirtualRoom(r) {
-    return r === 'family' || r === 'paternal' || r === 'maternal';
+    return r === 'family' || r === 'paternal' || r === 'maternal' || r === 'ai';   // 'ai' = 지아 AI 방(메시지 표에 없는 방)
 }
 // (← 07-chat.js)
 function roomPeer(room) { if (!room.startsWith('dm:')) return null; const ph = room.slice(3).split('-').find(p => p !== S.me.phone) || S.me.phone; return personByPhone(ph); }
 // (← 07-chat.js)
 function roomName(room) {
+  if (room === 'ai') return '지아 AI';
   if (room === 'family') return S.rooms[room]?.name || '가족 대화방';
   if (room === 'paternal') return S.rooms[room]?.name || '친가 대화방';
   if (room === 'maternal') return S.rooms[room]?.name || '외가 대화방';
@@ -152,7 +153,7 @@ function totalUnread() {
   let homeN;
   if (ACTIVE_FAM === HF) { const rooms = new Set(S.allMsgs.map(m => m.room || 'family')); homeN = 0; rooms.forEach(r => homeN += unreadIn(r)); }
   else homeN = (S.overview || []).filter(o => o.family_id === HF).reduce((s, o) => s + (o.unread || 0), 0);
-  return homeN + xspaceUnread();
+  return homeN + xspaceUnread() + aiUnread();
 }
 // (← 07-chat.js)
 /* ----- 받은편지함 ----- */

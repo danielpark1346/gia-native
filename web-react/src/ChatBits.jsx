@@ -3,6 +3,7 @@ import { useActions } from './actions.js';
 import { profProps } from './profile.js';
 import { RoomAvatar } from './chatShared.jsx';
 import { Icon } from './Icon.jsx';
+import { AiFace } from './Ai.jsx';
 
 // 채팅 탭의 작은 조각들: 상단 헤더(받은편지함/대화방), 답장 바, 입력 중 표시, 스티커 패널
 
@@ -20,6 +21,12 @@ export function ChatHead({ m }) {
       <div className="ppl" id="ppl">{m.ppl.map(p => (
         <span key={p.uid} className={p.on ? 'on' : ''} title={p.chon} {...profProps(p.uid)} style={{ cursor: 'pointer' }}>{p.url ? <img className="av-xs" src={p.url} alt="" /> : null}{p.nick}</span>))}</div>
     </>
+  );
+  if (m.view === 'ai') return (
+    <div className="ch-top"><button className="ch-back" id="chBack" onClick={() => act.back()}>‹</button>
+      <AiFace src={m.ai.av} size={38} boy={m.ai.boy} />
+      <div className="ch-tt"><b>지아 AI <i className="ai-tag">AI</i></b><small>{m.ai.sub}</small></div>
+      <span className="ch-acts"><button className="icon ch-info" id="aiInfo" title="지아 AI 설정" onClick={() => act.info()}><Icon svg={m.infoSvg} /></button></span></div>
   );
   const r = m.room, prof = r.peerUid ? profProps(r.peerUid) : null;
   const info = () => act.info();

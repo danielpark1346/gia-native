@@ -49,6 +49,7 @@ function renderInbox() {
     const invs = (S.roomInv || []).map(v => ({ room: v.room, fam: v.family_id, space: String(v.space_name || '가족'), req: true, unread: 0, badge: { grp: true, text: '👨‍👩‍👧' },
       name: v.room_name || '단체 대화방', tag: { gc: '', text: String(v.space_name || '가족') + '네' }, preview: `${v.by_name || '가족'}님이 대화방에 초대했어요`, ago: v.created_at ? shortAgo(v.created_at) : '' }));
     if (invs.length && (S.inboxFilter || 'all') === 'all') { model.reqs = invs.concat(model.reqs || []); model.empty = ''; }
+    { const ai = aiRowModel(), f = S.inboxFilter || 'all'; if (ai && (f === 'all' || (f === 'unread' && ai.unread))) { model.ai = ai; model.empty = ''; } aiPeek(); }   // 지아 AI: 맨 위 고정
     renderInboxTabs();
     const el = $('#inbox'), sig = JSON.stringify(model).replace(/[?&]token=[^"&]*/g, '');
     if (el._sig === sig) return; el._sig = sig;
@@ -622,13 +623,15 @@ const chatActions = { loadOlder: () => loadOlderChat(), jumpLoad: id => jumpLoad
   voters: mid => openChatPollVoters(mid),
   toast: t => toast(t),   // 답장 원본으로 이동·반짝은 Chat.jsx가
   // 대화방 목록
-  openRoom: room => openRoom(room),
+  openRoom: room => openRoom(room), openAi: () => aiOpen(),
   openXRoom: (fam, room, space) => openXRoom(fam, room, space),
   roomInfo: room => openRoomInfo(room),
   xRoomMenu: r => xRoomMenu(r) };
 // (← 02-ui.js)
 function renderChatInput() {   // 채팅 입력창 (Shell.jsx ChatInput)
   let pend = 0; try { pend = pendImgs.length + pendStk.length; } catch (_) { return; }
+  if (S.chatView === 'room' && S.room === 'ai') return GiaReact.live($('#chatFormSlot'), 'chatInput', { get: () => ({ key: 'ci-ai', ai: true, icons: SHELL_ICONS.chat, micSvg: AI_MIC_SVG, placeholder: '물어보거나 기록해 보세요', pend: 0, focusN: 0, desktop: () => matchMedia('(min-width:901px)').matches }) },
+    { send: body => aiSend(body), mic: () => aiMic(), focused: () => { setTimeout(scrollChat, 100); setTimeout(scrollChat, 350); } });
   GiaReact.live($('#chatFormSlot'), 'chatInput', { get: () => ({ key: 'ci', locked: S.chatView === 'room' && myConsent(S.room) === 'pending', icons: SHELL_ICONS.chat, placeholder: needsRequest(S.room) ? '첫 메시지로 대화를 요청해요' : (S._chatPh || '메시지 입력'), pend, stkOpen: RF.stkOpen && stkPhone(), focusN: _chatFocusN, desktop: () => matchMedia('(min-width:901px)').matches }) }, { send: body => chatSend(body), files: e => addPendFiles(e), plus: () => openChatAttach(), stk: () => stkToggle(),
       typing: () => { if (stkPhone()) stkSet(false); sendTyping(); }, focused: () => { stkFocus(); setTimeout(scrollChat, 100); setTimeout(scrollChat, 350); } });
 }
@@ -665,6 +668,8 @@ function reactChatHead() {
     return GiaReact.live(h, 'chatHead', { get: () => ({ key: 'ch', view: 'inbox', filter: S.inboxFilter || 'all', unread, hasX, ppl, newSvg: NEWMSG_SVG }) }, {
       filter: f => { S.inboxFilter = f; const ib = $('#inbox'); if (ib) ib._sig = null; reactChatHead(); renderInbox(); }, newChat: () => openNewChat() });
   }
+  if (S.room === 'ai') return GiaReact.live(h, 'chatHead', { get: () => ({ key: 'ch', view: 'ai', infoSvg: INFO_SVG, ai: aiHeadModel() }) }, {
+    back: () => { S.chatView = 'inbox'; renderChatAll(); aiPeek(true); }, info: () => aiSettings() });
   const dm = S.room.startsWith('dm:'), p = dm ? roomPeer(S.room) : null, ppl = pplList();
   GiaReact.live(h, 'chatHead', { get: () => ({ key: 'ch', view: 'room', invSvg: ADD_ICONS.inv, infoSvg: INFO_SVG, room: { peerUid: dm && p ? p.user_id : null, av: roomAvModel(S.room, false), name: roomName(S.room),
       family: S.room === 'family', onTitle: `가족 ${ppl.length}명 · 접속 중 ${ppl.filter(x => x.on).length}명`, dm, online: !!(p && isOnline(p.phone)),
@@ -687,6 +692,10 @@ function renderChatAll(forceBottom) {
 // (← 02-ui.js)
 function renderChat(forceBottom) {
   if (S.chatView !== 'room') { renderInbox(); renderBadge(); return; }
+  if (S.room === 'ai') {   // 지아 AI 방 (12-ai.js)
+    if (!aiCan()) { S.room = 'family'; S.chatView = 'inbox'; return renderChatAll(); }
+    _chatSig = null; aiDraw(!!forceBottom); renderBadge(); return;
+  }
   const box = $('#chat');
   {   // 스크롤(바닥 유지·위치 보존·이전 메시지)은 Chat.jsx ChatRoom이
     const model = chatRoomModel();
