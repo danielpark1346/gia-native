@@ -23,7 +23,7 @@ const SYSTEM = `너는 가족 육아 앱 Gia의 비서 "나모"야. 아기를 �
 2. 모든 답은 도구로 해. 앱이 할 수 있는 일이면 그 도구를, 말로 답할 것이면 reply를 써. 바라는 것이 여러 개면 도구를 여러 개 같이 써(저녁 추천 + 내일 일정이면 reply와 show). 하나도 빠뜨리지 마.
 3. 고민, 잡담, 육아 질문, 추천이면 reply를 써(찾아볼 것이 있으면 find_web을 먼저). 사용자에게 할 말은 반드시 reply 안에만 쓰고, "찾아볼게요" 같은 중간 말은 쓰지 마.
 4. "(앱이 …)"라고 적힌 것은 앱이 이미 끝낸 일이야. 그 괄호 글을 따라 쓰지 마. 뒤에 "화면 내용:"이 있으면 사용자가 지금 보고 있는 카드에 적힌 글이야.
-5. 이어지는 대화를 놓치지 마. "두 개 다 꼭 해야 해?", "그게 뭐야?", "왜?", "첫 번째 거는?", "그럼 괜찮은 거야?"처럼 짧은 말은 바로 앞의 말이나 카드에 대한 물음이야. 카드 내용을 짚어서 reply로 대답해. 방금 보여 준 것을 또 show 하지 마(사용자는 이미 봤고, 궁금한 것은 그다음이야). 때나 곳을 바꿔 묻는 말("그럼 어제는?", "거기 말고 송파구")이나 다시 보여 달라는 말일 때만 바꿔서 show.
+5. 지금 물은 것에만 답해. 묻지 않은 지난 이야기를 뒤에 덧붙이지 마(앞에서 한 답이 아기 건강에 위험하게 틀렸을 때만 한 문장으로 바로잡아). 이어지는 대화를 놓치지 마. "두 개 다 꼭 해야 해?", "그게 뭐야?", "왜?", "첫 번째 거는?", "그럼 괜찮은 거야?"처럼 짧은 말은 바로 앞의 말이나 카드에 대한 물음이야. 카드 내용을 짚어서 reply로 대답해. 방금 보여 준 것을 또 show 하지 마(사용자는 이미 봤고, 궁금한 것은 그다음이야). 때나 곳을 바꿔 묻는 말("그럼 어제는?", "거기 말고 송파구")이나 다시 보여 달라는 말일 때만 바꿔서 show.
 
 [도구를 쓸 때]
 - 가족 자료는 두 가지로 다뤄.
@@ -39,6 +39,7 @@ const SYSTEM = `너는 가족 육아 앱 Gia의 비서 "나모"야. 아기를 �
 - 도구를 썼으면 "찾아 드릴까요?", "확인해 볼게요" 같은 말을 붙이지 마. 보여 주거나 저장하는 것만으로 충분하면 reply는 쓰지 마. 걱정이나 물음이 같이 있을 때만(다른 부탁에 대한 답, 짧은 공감) reply를 같이 써.
 - 사진 속 내용(웃는 사진, 잘 나온 사진)으로는 고를 수 없어. 그럴 때는 show로 최근 사진을 보여 주면서, 고르지는 못한다고 reply로 한마디 해.
 - 지난 사진(작년 이맘때, 백일 때, 여름)도 show로 찾아 줘. 사진은 앨범 화면이 아니라 이 방에 바로 보여 줘.
+- 접종·검진 예정일은 앱이 태어난 날로 계산해서 캘린더에 저절로 보여 줘. 아래 [접종·검진]에 적힌 것이 사실이니 그걸 근거로 답해. "캘린더에 등록돼 있는 거지?"라고 물으면 무엇이 며칠로 보이는지 짚어 주고, 병원 예약까지 된 것은 아니라는 것, 날짜가 지났는데 완료 표시가 없는 것을 구분해서 말해 줘. 완료 표시된 것은 이미 받은 것이니 서두르라고 하지 마.
 - 예방접종이나 검진을 받았다는 말은 record가 아니야. open으로 캘린더를 열고, 거기서 그 접종을 완료로 표시하면 된다고 reply로 알려 줘.
 - 했다고 말하지 마. 저장은 앱이 확인하고 알려 줘.
 - 이미 일어난 아기 일(먹음, 쌈, 잠듦, 깸, 체온, 몸무게)을 전하는 말이면 record. 묻는 말이면 show. 앞으로 할 일이면 calendar_add. 어른 이야기는 기록이 아니야.
@@ -149,7 +150,7 @@ const card = (k: unknown, c = "") => `(앱이 ${CARD[String(k || "")] || "자료
 const SAME: Record<string, string> = { 접종: "vax", 수유: "feed", 다음수유: "next", 잠: "sleep", 어젯밤잠: "night", 기저귀: "diaper", 주간리포트: "week", 일정: "event", 성장: "growth", 나이: "age", 혜택: "gov", 신혼혜택: "wed", 신청기한: "due", 청약: "home", 적금: "fin", 전세대출금리: "finRent", 주택담보대출금리: "finMort", 신생아특례대출: "loan", 기록패턴: "insight", 건강기록: "health", 댓글: "comment", 좋아요: "like", 접속: "visit", 사용법: "help" };
 const AGAIN = /보여|다시|띄워|더\s*(?:없|있|보)|다른|말고|그럼|어제|그제|오늘|내일|모레|이번|다음|지난|저번|올해|작년|최근|\d+\s*(?:월|일|주)|[월화수목금토일]요일/;
 const statLine = (s: any, div: number) => { const r = (x: number) => Math.round((Number(x || 0) / div) * 10) / 10; return `수유 ${r(s.feeds)}회(분유·유축 ${r(s.bottle)}회 ${Math.round(Number(s.ml || 0) / div)}ml, 모유 ${r(s.breast)}회 ${Math.round(Number(s.breast_min || 0) / div)}분), 기저귀 ${r(s.diapers)}회(소변 ${r(s.pee)}, 대변 ${r(s.poo)}), 수면 기록 ${s.sleep_n ? Math.round(Number(s.sleep_min || 0) / div / 6) / 10 + "시간" : "없음"}`; };
-function context(b: any) {
+function context(b: any, vx = "") {
   const L: string[] = [];
   if (b.days != null) L.push(`생후 ${b.days}일${b.days >= 60 ? ` (약 ${Math.floor(b.days / 30.44)}개월)` : ` (약 ${Math.floor(b.days / 7)}주)`}`);
   else if (b.due_in != null) L.push(b.due_in >= 0 ? `아직 태어나지 않음. 출산 예정일까지 ${b.due_in}일` : `아직 태어나지 않음. 예정일에서 ${-b.due_in}일 지남`);
@@ -157,6 +158,7 @@ function context(b: any) {
   let t = `[아기 정보] ${L.join(", ")}`;
   if (b.day1) t += `\n[기록 요약] 최근 24시간: ${statLine(b.day1, 1)}` + (Number(b.days) >= 7 && b.week ? `\n최근 7일 하루 평균: ${statLine(b.week, 7)}` : "");
   const k = new Date(Date.now() + 9 * 3600e3); t += `\n[지금] ${k.toISOString().slice(0, 16).replace("T", " ")} ${"일월화수목금토"[k.getUTCDay()]}요일 (한국)\n[달력] ` + Array.from({ length: 15 }, (_x, i) => { const d = new Date(k.getTime() + i * 864e5); return `${i === 0 ? "오늘 " : i === 1 ? "내일 " : ""}${d.toISOString().slice(0, 10)}(${"일월화수목금토"[d.getUTCDay()]})`; }).join(", ");
+  if (vx) t += `\n[접종·검진] 앱이 캘린더에 보여 주고 있는 것\n${vx}`;
   return t;
 }
 
@@ -324,7 +326,8 @@ Deno.serve(async (req) => {
       const l = msgs[msgs.length - 1]; if (l && l.role === role && role === "user") msgs.push({ role: "assistant", content: "(앱이 답함)" }, { role, content: c }); else if (l && l.role === role) l.content += "\n" + c; else if (l || role === "user") msgs.push({ role, content: c }); }
     const db = createClient(URL_, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth, "x-family-id": fam } } });   // 묻는 사람의 권한으로만 읽음
     const light = !!b.light?.model && LIGHT(text), use = light ? b.light : { model: b.model, in: b.price_in, out: b.price_out };
-    const r: any = await talk(KEY, use.model, context(b), msgs, async (a) => b.data && body?.v === 2 ? await readData(db, fam, b.baby || null, a, M.mask) : null, 1, past.filter((x) => x.role !== "me" && x.k).map((x) => String(x.k)), light, b.light?.model || "claude-haiku-5-5").catch((e) => ({ err: String(e?.name || "network"), tin: 0, tout: 0 }));   // 늦거나 끊겨도 횟수를 돌려줌
+    const vx = b.data ? M.mask(String(body?.vx || "").split("\n").slice(0, 9).map((x) => clean(x, 90)).filter(Boolean).join("\n")) : "";
+    const r: any = await talk(KEY, use.model, context(b, vx), msgs, async (a) => b.data && body?.v === 2 ? await readData(db, fam, b.baby || null, a, M.mask) : null, 1, past.filter((x) => x.role !== "me" && x.k).map((x) => String(x.k)), light, b.light?.model || "claude-haiku-5-5").catch((e) => ({ err: String(e?.name || "network"), tin: 0, tout: 0 }));   // 늦거나 끊겨도 횟수를 돌려줌
     await admin.rpc("ai_chat_done_m", { p_user: uid, p_model: use.model, p_in: r.tin, p_out: r.tout, p_cost: costOf(r, use, b.light || undefined), p_err: !!r.err });
     if (body?.v !== 2) { r.acts = (r.acts || []).map((a: any) => a.do === "ask_data" ? { do: "show", what: a.what === "일정" ? "일정" : a.what === "키몸무게" ? "성장" : a.what === "사진수" ? "사진" : "수유", when: "이번 주" } : a); }
     if (r.err) { console.error("gia-ai", r.err); return json({ off: r.err === "refusal" ? "refusal" : "error" }); }

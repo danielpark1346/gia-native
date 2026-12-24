@@ -53,6 +53,12 @@ async function aiVaxDone(key) {
 }
 function aiEvIcon(k) { return (EVK[k] || EVK.etc).i; }
 function aiVaxAdd(key) { const v = VAX.find(x => x.key === key); if (v) openEventForm({ vx: v }); }
+// 나모(AI)에게 알려 줄 접종·검진 상황: 지난 두 달 ~ 앞으로 석 달. 이름과 날짜, 완료 표시만
+async function aiVaxPlan() {
+  if (!S.fam.baby_birth) return ''; if (!S.events || !S.events.length) { try { await loadEvents(); } catch (_) {} } const today = dkey(new Date()), a = addDays(today, -62), b = addDays(today, 95), out = [];
+  VAX.forEach(v => { const e = vaxEvent(v), k = e ? dkey(e.starts_at) : vaxDate(v); if (k < a || k > b) return; out.push([k, `${v.t}: ${e && e.done ? `완료 표시됨(${k})` : e ? (k < today ? `일정 ${k}, 날짜가 지났는데 완료 표시가 없음` : `${k} 일정으로 넣어 둠`) : `${k} 예정(앱이 계산해 캘린더에 보임, 예약은 아님)`}`]); });
+  return out.sort((x, y) => (x[0] < y[0] ? -1 : 1)).slice(0, 9).map(x => '- ' + x[1]).join('\n');
+}
 // 나모: 앞으로 두 달 안의 예방접종·검진 (캘린더에 넣은 일정 + 표준 일정). [{ t, when }] 가까운 순서
 async function aiVaxNext() {
   if (!S.events || !S.events.length) { try { await loadEvents(); } catch (_) {} }

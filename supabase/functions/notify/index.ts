@@ -109,6 +109,7 @@ async function apnsLive(jwt: string, cfg: any, x: any, prod: boolean): Promise<n
     if (Number(x.os) >= 18) aps["input-push-token"] = 1;
     aps.alert = { title: "🍼 수유를 시작했어요", body: "잠금화면에서 바로 기록할 수 있어요" };
   }
+  if (x.event === "end") aps["dismissal-date"] = now - 1;   // v58: '수유 중에만'인 폰은 수유가 끝나면 바로 치움
   try {
     const res = await fetch(`https://${prod ? "api.push.apple.com" : "api.sandbox.push.apple.com"}/3/device/${x.apns}`, {
       method: "POST",

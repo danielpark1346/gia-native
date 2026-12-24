@@ -36,8 +36,11 @@ export function plainRecord(text, names = []) {
   for (const n of [...names].map(x => String(x || '').replace(/\s+/g, '')).filter(x => x.length >= 2).sort((a, b) => b.length - a.length)) s = s.split(n).join('');
   return /^[\d은는이가을를에의도만로으랑와과요야지죠네음임함어아여었았했다서고일이삼사오육칠팔구십백째,.!~:ㅋㅎ]*$/.test(s.replace(REC_RE, ''));
 }
-// 날짜 하나에 할 일 하나인 일정 말인지("내일 3시 소아과 넣어줘")
-export const oneEvent = p => !!p && (p.op === 'add' ? !!p.title && p.title.length <= 12 && !/이랑|하고|그리고|추천|뭐|알려|까먹|까지|[월화수목금토일]요일|\d/.test(p.title) : (p.title || '').length <= 12 && !/추천|뭐|왜|아니|그리고/.test(p.title || ''));
+// 시키는 말이 아니라 묻거나 확인하는 말인지("지금 캘린더에 등록되어 있는 거지", "예약 넣었나", "그거 언제였지")
+export const checking = t => { const s = fixTypo(t).replace(/\s+/g, ''); return /[?？]|(?:되어|돼|되)있|(?:된|있는|없는|넣은|적은|잡은|했던|한)(?:거|건|것)|(?:거|건|인|맞|있|없|됐|했|였|었|잖|하)(?:지|죠|나|니|냐|던가)(?:요)?[.!~]*$|(?:[니냐까]|나요|가요|는지|은지|인지)[.!~]*$|아직|이미|벌써|왜|어디|누가|어떻|무슨|혹시/.test(s); };
+const DO = /(?:넣어|추가|등록|잡아|적어|저장|올려)(?:해)?(?:줘|줄래|주라|주세요|둬|놔|놓아|두자|하자)?(?:요)?[.!~]*$/, WHAT = /소아과|클리닉|치과|어린이집|문화센터|병원|진료|접종|주사|BCG|검진|예약|모임|돌잔치|백일|생일|여행|방문|촬영|상담|약속|외출|제사|결혼식/i;
+// 날짜 하나에 할 일 하나인 일정 말인지("내일 3시 소아과 넣어줘"). 묻는 말이면 아님. 날짜가 없으면 '무엇을 넣어 달라'가 분명할 때만 바로 되묻고, 나머지는 AI가 앞말과 함께 읽음
+export const oneEvent = (p, text = '') => !!p && !checking(text) && (p.op !== 'add' || !!p.day || !text || (DO.test(fixTypo(text).replace(/\s+/g, '')) && WHAT.test(p.title))) && (p.op === 'add' ? !!p.title && p.title.length <= 12 && !/이랑|하고|그리고|추천|뭐|알려|까먹|까지|[월화수목금토일]요일|\d/.test(p.title) : (p.title || '').length <= 12 && !/추천|뭐|왜|아니|그리고/.test(p.title || ''));
 // "30분 뒤", "2시간 있다가" → 그 시각
 export function afterOf(text, now = Date.now()) {
   const m = /(?:(\d+|한|두|세|네)\s*시간\s*(반)?)?\s*(?:(\d+)\s*분)?\s*(?:뒤|후|있다가|이따가?)/.exec(String(text || '')); if (!m || !(m[1] || m[3])) return null;

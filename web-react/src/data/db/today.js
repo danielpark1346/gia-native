@@ -48,7 +48,7 @@ export function createToday(sb) {
       aiRead: () => sb().rpc('ai_read'), aiPrefsSet: (a0) => sb().rpc('ai_prefs_set', a0), aiStats: (a0) => sb().rpc('ai_stats', a0),
       homeList: () => sb().rpc('home_list'), finList: (a0) => sb().rpc('fin_list', a0),   // 청약 공고 · 은행 상품 공시
       aiConsentData: (a0) => sb().rpc('ai_consent_data', a0),   // [선택] 나모가 일정·기록 내용을 읽고 답하기
-      aiConsentPhotos: (a0) => sb().rpc('ai_consent_photos', a0), giaAlbum: (a0) => sb().functions.invoke('gia-album', { body: a0 }),   // [선택] 앨범에 넣을 예쁜 사진을 AI가 고르기
+      aiConsentPhotos: (a0) => sb().rpc('ai_consent_photos', a0), giaAlbum: (a0) => sb().functions.invoke('gia-album', { body: a0 }), albumThemes: () => sb().rpc('album_themes'),   // [선택] 앨범에 넣을 예쁜 사진을 AI가 고르기
       aiConsent: (a0) => sb().rpc('ai_consent', a0 || {}), giaAi: (a0) => sb().functions.invoke('gia-ai', { body: a0 }),   // 자유 대화: 선택 동의 · 묻기
       giaRadio: (a0) => sb().functions.invoke('gia-radio', { body: a0 || {} }),   // 라디오: 방송사 목록 · 지금 열리는 주소
       giaHosp: (a0) => sb().functions.invoke('gia-hosp', { body: a0 || {} }),   // 동네 소아과(지금 여는 곳)

@@ -5,7 +5,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-family-id, x-push-secret", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...CORS, "Content-Type": "application/json" } });
-const MAX = 60, MAX_B64 = 160_000;
+const MAX = 100, MAX_B64 = 160_000;
 
 const SYSTEM = `너는 가족 앨범 디자이너야. 번호가 붙은 아기·가족 사진들을 보고, 인쇄해서 간직하고 싶은 사진만 골라.
 
@@ -29,7 +29,7 @@ const SCHEMA = obj({ cover: { type: "integer", description: "표지 사진 번�
 async function pick(key: string, model: string, photos: string[], want: number) {
   const content: any[] = photos.flatMap((d, i) => [{ type: "text", text: `사진 ${i + 1}` }, { type: "image", source: { type: "base64", media_type: "image/jpeg", data: d } }]);
   content.push({ type: "text", text: `모두 ${photos.length}장이야. 이 가운데 가장 좋은 ${want}장을 골라 줘(표지 포함).` });
-  const ask = (effort: string) => ({ model, max_tokens: 8000, system: SYSTEM, output_config: { effort, format: { type: "json_schema", schema: SCHEMA } }, messages: [{ role: "user", content }] });   // 이 모델은 생각하기를 끌 수 없어 노력 정도로 비용을 맞춤
+  const ask = (effort: string) => ({ model, max_tokens: 12000, system: SYSTEM, output_config: { effort, format: { type: "json_schema", schema: SCHEMA } }, messages: [{ role: "user", content }] });   // 이 모델은 생각하기를 끌 수 없어 노력 정도로 비용을 맞춤
   const tries: unknown[] = [ask("medium"), ask("low")];
   let r: Response | null = null;
   for (const b of tries) {
@@ -54,7 +54,7 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const photos: string[] = (Array.isArray(body?.photos) ? body.photos : []).filter((x: unknown) => typeof x === "string" && x.length > 200 && x.length < MAX_B64 && /^\/9j\/[A-Za-z0-9+/=]+$/.test(x as string)).slice(0, MAX);
     if (photos.length < 2 || photos.length !== (body?.photos || []).length) return json({ off: "bad" }, 400);
-    const want = Math.min(20, photos.length, Math.max(2, Math.round(Number(body?.want) || 10)));
+    const want = Math.min(40, photos.length, Math.max(2, Math.round(Number(body?.want) || 10)));
     if (!KEY) return json({ off: "nokey" });
     const hs = req.headers.get("x-push-secret");
     if (hs) {   // 점검용: 서버 비밀값을 아는 쪽에서만, 직접 만든 그림으로
