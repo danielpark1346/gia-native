@@ -138,7 +138,11 @@ async function plan(phrases: unknown, child: boolean): Promise<{ items: Item[]; 
 }
 
 // 캐릭터 후보 4개를 한 장에
-const candPrompt = (style: string, child: boolean) => `Draw a sheet of exactly four different sticker character designs in a 2x2 grid. All four depict ${child ? "the child" : "the person"} shown in the reference photos (all photos show the same person). Drawing style for all four: ${STYLE[style]}. Every design must stay clearly recognizable as this person: face shape, eyes, hairstyle and hair color, glasses or other distinctive features.
+// 스타일은 여러 개 고를 수 있음: 네 칸에 차례로 나눔 (2개면 두 칸씩, 3개면 첫 스타일이 두 칸)
+const pickStyles = (v: unknown, child: boolean) => { const all = Object.keys(STYLE).filter((k) => !(child && k === "real")), l = [...new Set((v as unknown[]).map(String))].filter((k) => all.includes(k)); return l.length ? l : all; };
+// 여러 스타일 중에서 고른 캐릭터는 그림 자체가 스타일을 정해 줌
+const MIXED = "copy the reference character's own rendering style exactly - same line work, shading, materials and level of realism; do not switch to another style; keep the white sticker border";
+const candPrompt = (style: string[], child: boolean) => `Draw a sheet of exactly four different sticker character designs in a 2x2 grid. All four depict ${child ? "the child" : "the person"} shown in the reference photos (all photos show the same person). ${style.length === 1 ? `Drawing style for all four: ${STYLE[style[0]]}.` : `The four designs use different drawing styles, and each one must clearly look like its own style:\n${["TOP-LEFT", "TOP-RIGHT", "BOTTOM-LEFT", "BOTTOM-RIGHT"].map((w, k) => `${w}: ${STYLE[style[k % style.length]]}.`).join("\n")}`} Every design must stay clearly recognizable as this person: face shape, eyes, hairstyle and hair color, glasses or other distinctive features.
 TOP-LEFT: the most faithful likeness, outfit like in the photos.
 TOP-RIGHT: rounder and cuter proportions, bigger sparkling eyes, cozy everyday outfit.
 BOTTOM-LEFT: simplified and playful, lively expression, slightly exaggerated distinctive features in a kind, flattering way.
@@ -200,6 +204,7 @@ Deno.serve(async (req) => {
       const r = await draw(KEY, { ...cfg, quality: "low" }, `A smiling yellow star character waving, ${STYLE.cute}. ${SAFE}`, [], safeId);
       return json({ ok: !!r.b64, why: r.err || null, model: cfg?.model, ms: Date.now() - t0, tok_in: r.tin, tok_out: r.tout, cost: r.cost, image: r.b64 ? `data:image/webp;base64,${r.b64}` : null });
     }
+    const stylesOf = async (job: unknown): Promise<string[] | null> => { const { data } = await admin.from("sticker_ai_jobs").select("styles").eq("id", String(job)).eq("user_id", uid).maybeSingle(); return data?.styles?.length > 1 ? data!.styles : null; };
     if (!KEY) return json({ err: "nokey" });
     if (!/^[0-9a-f-]{36}$/i.test(fam)) return json({ err: "family" });
 
@@ -208,13 +213,14 @@ Deno.serve(async (req) => {
       if (body.consent !== true) return json({ err: "consent" });
       const photos = (Array.isArray(body.photos) ? body.photos : []).map(dataUrl).filter(Boolean) as Img[];
       if (photos.length < 3 || photos.length > 5 || photos.some((p) => p.b64.length > 2_800_000)) return json({ err: "photos" });
-      const subject = body.subject === "child" ? "child" : "adult", style = String(body.style || "cute");
+      const subject = body.subject === "child" ? "child" : "adult", many = body.pick === true && Array.isArray(body.styles) ? pickStyles(body.styles, subject === "child") : null, style = many ? many[0] : String(body.style || "cute");
       if (!STYLE[style]) return json({ err: "bad" });
       const { items, dropped } = await plan(body.phrases, subject === "child");
       const { data: b, error: be } = await admin.rpc("sticker_ai_begin", { p_user: uid, p_family: fam, p: { subject, style, who: clean(body.who, 20), items } });
       if (be || !b?.ok) return json({ err: be ? "error" : b?.why || "off" });
+      if (many && many.length > 1) await admin.from("sticker_ai_jobs").update({ styles: many }).eq("id", b.job);
       if (body.pick === true) {   // 새 앱: 후보 4개를 한 장에 그려 고르게 함
-        const c = await draw(KEY, b, candPrompt(style, subject === "child"), photos, safeId);
+        const c = await draw(KEY, b, candPrompt(many || [style], subject === "child"), photos, safeId);
         await admin.rpc("sticker_ai_cand_done", { p_job: b.job, p_tok_in: c.tin, p_tok_out: c.tout, p_cost: c.cost, p_err: c.b64 ? null : c.err || "error" });
         if (!c.b64) return json({ err: c.err === "blocked" ? "blocked" : "draw", retry: !!c.retry });
         return json({ job: b.job, items: items.map((x, i) => ({ i, text: x.text, src: x.src, st: "todo" })), dropped, cands: `data:image/webp;base64,${c.b64}` });
@@ -234,7 +240,7 @@ Deno.serve(async (req) => {
       if (!/^[0-9a-f-]{36}$/i.test(String(body.job || ""))) return json({ err: "bad" });
       const { data: t, error: te } = await admin.rpc("sticker_ai_cand_take", { p_job: body.job, p_user: uid });
       if (te || !t?.ok) return json({ err: te ? "error" : t?.why || "off" });
-      const c = await draw(KEY, t, candPrompt(t.style, t.subject === "child"), photos, safeId);
+      const c = await draw(KEY, t, candPrompt((await stylesOf(body.job)) || [t.style], t.subject === "child"), photos, safeId);
       await admin.rpc("sticker_ai_cand_done", { p_job: body.job, p_tok_in: c.tin, p_tok_out: c.tout, p_cost: c.cost, p_err: c.b64 ? null : c.err || "error" });
       if (!c.b64) return json({ err: c.err === "blocked" ? "blocked" : "draw", retry: !!c.retry });
       return json({ cands: `data:image/webp;base64,${c.b64}` });
@@ -255,7 +261,7 @@ Deno.serve(async (req) => {
       if (te || !t?.ok) return json({ err: te ? "error" : t?.why || "off" });
       const where = ["TOP-LEFT", "TOP-RIGHT", "BOTTOM-LEFT", "BOTTOM-RIGHT"];
       const list = t.items.map((x: any, k: number) => `${where[k]}: ${x.scene} (conveys "${clean(x.text, 16)}", do not write it)`).join("\n");
-      const r = await draw(KEY, t, `Draw a sheet of exactly four separate chat stickers in a 2x2 grid. Each sticker shows the exact same character as in the reference image: same face, hairstyle, outfit, colors and the same drawing style (${STYLE[t.style]}).\n${list}\nLayout rules: each sticker stays fully inside its own quarter of the canvas and fills most of it, with its small props close to the character. Leave a wide empty transparent gap along the vertical and horizontal center lines. Stickers must never touch, overlap or share props. No grid lines, frames or panels. Each quarter has one character with a clearly different pose and expression. ${SAFE}${like ? LIKE : ""}`, like ? [base, like] : [base], safeId);
+      const r = await draw(KEY, t, `Draw a sheet of exactly four separate chat stickers in a 2x2 grid. Each sticker shows the exact same character as in the reference image: same face, hairstyle, outfit, colors and the same drawing style (${(await stylesOf(body.job)) ? MIXED : STYLE[t.style]}).\n${list}\nLayout rules: each sticker stays fully inside its own quarter of the canvas and fills most of it, with its small props close to the character. Leave a wide empty transparent gap along the vertical and horizontal center lines. Stickers must never touch, overlap or share props. No grid lines, frames or panels. Each quarter has one character with a clearly different pose and expression. ${SAFE}${like ? LIKE : ""}`, like ? [base, like] : [base], safeId);
       await admin.rpc("sticker_ai_sheet_done", { p_job: body.job, p_is: is, p_ok: !!r.b64, p_tok_in: r.tin, p_tok_out: r.tout, p_cost: r.cost, p_err: r.b64 ? null : r.err || "error" });
       if (!r.b64) return json({ err: r.err === "blocked" ? "blocked" : "draw", retry: !!r.retry });
       return json({ is, image: `data:image/webp;base64,${r.b64}` });
@@ -268,7 +274,7 @@ Deno.serve(async (req) => {
       const { data: t, error: te } = await admin.rpc("sticker_ai_take", { p_job: body.job, p_user: uid, p_i: i, p_hash: await sha(base.b64) });
       if (te || !t?.ok) return json({ err: te ? "error" : t?.why || "off" });
       const two = /two|both|together|friend/i.test(t.scene) ? "" : " Single character only.";
-      const r = await draw(KEY, t, `Draw one chat sticker of the exact same character as in the reference image: same face, hairstyle, outfit, colors and the same drawing style (${STYLE[t.style]}). Scene: ${t.scene}. The pose and facial expression must clearly convey the Korean phrase meaning "${clean(t.text, 16)}" without writing it. Upper body or full body, centered with a little empty space at the top.${two} ${SAFE}${like ? LIKE : ""}`, like ? [base, like] : [base], safeId);
+      const r = await draw(KEY, t, `Draw one chat sticker of the exact same character as in the reference image: same face, hairstyle, outfit, colors and the same drawing style (${(await stylesOf(body.job)) ? MIXED : STYLE[t.style]}). Scene: ${t.scene}. The pose and facial expression must clearly convey the Korean phrase meaning "${clean(t.text, 16)}" without writing it. Upper body or full body, centered with a little empty space at the top.${two} ${SAFE}${like ? LIKE : ""}`, like ? [base, like] : [base], safeId);
       await admin.rpc("sticker_ai_item_done", { p_job: body.job, p_i: i, p_ok: !!r.b64, p_tok_in: r.tin, p_tok_out: r.tout, p_cost: r.cost, p_err: r.b64 ? null : r.err || "error" });
       if (!r.b64) return json({ err: r.err === "blocked" ? "blocked" : "draw", retry: !!r.retry });
       return json({ i, image: `data:image/webp;base64,${r.b64}` });

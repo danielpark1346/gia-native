@@ -1,6 +1,14 @@
 /* 우리 가족 이모티콘 만들기: 화면과 본체가 같이 쓰는 것 (표현 목록·중복 확인·안내 글) */
 export const MAX_PHRASES = 28, MAX_LEN = 14;
 export const STYLES = [['cute', '🐻', '귀여운 캐릭터'], ['hand', '🖍️', '손그림'], ['3d', '🧸', '3D 캐릭터'], ['real', '📷', '실사']];
+// 고른 스타일에 따라 캐릭터 후보 4개가 어떻게 나오는지
+export function styleTip(sel, styles) {
+  const nm = k => (STYLES.find(s => s[0] === k) || [])[2];
+  if (!sel.length) return `고르지 않으면 ${styles.length}가지 스타일을 섞어서 캐릭터 4개를 보여드려요.`;
+  if (sel.length === 1) return `캐릭터 4개가 모두 ${nm(sel[0])} 스타일로 나와요.`;
+  const n = sel.map((_, i) => [0, 1, 2, 3].filter(k => k % sel.length === i).length);   // 서버(sticker-ai)가 네 칸에 나누는 방법과 같음
+  return `${sel.map((k, i) => `${nm(k)} ${n[i]}개`).join(', ')}가 나와요. 그중 하나를 고르면 돼요.`;
+}
 export const SUGGEST = {
   adult: ['사랑해', '밥 먹었니?', '보고 싶어', '고마워', '화이팅!', '잘 자', '조심히 와', '전화 줘', '수고했어', '아이고'],
   child: ['할머니 사랑해', '아빠 언제 와?', '맘마 주세요', '보고 싶어요', '까꿍!', '안아 줘', '놀자!', '졸려요', '고마워요', '뽀뽀 쪽'],

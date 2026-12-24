@@ -1,7 +1,7 @@
 import { Foot } from './Forms.jsx';
 import { useState, useEffect, useRef } from 'react';
 import { useActions } from './actions.js';
-import { STYLES, SUGGEST, MAX_PHRASES, MAX_LEN, addPhrases, phraseKey } from './stickerai.js';
+import { STYLES, styleTip, SUGGEST, MAX_PHRASES, MAX_LEN, addPhrases, phraseKey } from './stickerai.js';
 
 /* 우리 가족 이모티콘 만들기. 사진·스타일·표현 고르기 → 만드는 중/결과(같은 화면). 그리기는 본체(07-chat.js MK)가 하므로 창을 닫아도 이어짐 */
 export function StickerGift() {   // 가입 축하: 새 가족의 부모에게 한 번
@@ -27,7 +27,7 @@ export function StickerMaker({ m }) {
 function Setup({ m, busy, mk }) {
   const needPay = !mk.free && !(mk.credits > 0);
   const act = useActions();
-  const [sub, setSub] = useState('adult'), [who, setWho] = useState(''), [ph, setPh] = useState([]), [style, setStyle] = useState('cute'), [list, setList] = useState([]), [inp, setInp] = useState('');
+  const [sub, setSub] = useState('adult'), [who, setWho] = useState(''), [ph, setPh] = useState([]), [style, setStyle] = useState([]), [list, setList] = useState([]), [inp, setInp] = useState('');
   const [err, setErr] = useState(''), [load, setLoad] = useState(false);
   const child = sub === 'child', styles = STYLES.filter(s => !(child && s[0] === 'real'));
   const pick = async e => { const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return; setErr(''); setLoad(true);
@@ -40,21 +40,22 @@ function Setup({ m, busy, mk }) {
     setErr('');
     if (needPay && !await act.payOk()) return;
     if (needPay) { setLoad(true); const r = await act.pay(); setLoad(false); if (!r.ok) return r.cancel ? undefined : setErr(r.err); }
-    const e = await act.begin({ subject: sub, who: who.trim(), photos: ph.map(p => p.url), style, phrases: l }); if (e) setErr(e);
+    const e = await act.begin({ subject: sub, who: who.trim(), photos: ph.map(p => p.url), style: style[0] || 'cute', styles: style, phrases: l }); if (e) setErr(e);
   };
   const payLine = mk.free ? null : <p className="mk-fine" id="mkPay">{needPay ? `28개 한 묶음 · 다시 그리기 ${mk.regen}번 포함. 캐릭터가 나온 뒤에는 취소해도 환불되지 않아요. 못 그리면 이용권을 돌려드려요.` : `${mk.gift ? '가입 선물 ' : ''}이용권 ${mk.credits}회가 있어요. 캐릭터가 나온 뒤에 그만두면 돌아오지 않아요.`}</p>;
   if (busy) return <div className="mk-wait"><b>🎨</b><p>사진을 보고 캐릭터 4개를 그리고 있어요</p><small>1~2분쯤 걸려요. 이 창은 닫아도 되지만 앱은 켜 두세요.</small></div>;
   return <>
     <h4 className="mk-h">1. 이름이나 호칭 <small>안 적어도 돼요</small></h4>
     {m.allowChild ? <div className="chips mk-seg"><button type="button" id="mkAdult" className={child ? '' : 'on'} onClick={() => setSub('adult')}>어른 (14세 이상)</button>
-      <button type="button" id="mkChild" className={child ? 'on' : ''} onClick={() => { setSub('child'); if (style === 'real') setStyle('cute'); }}>아이</button></div> : null}
+      <button type="button" id="mkChild" className={child ? 'on' : ''} onClick={() => { setSub('child'); setStyle(a => a.filter(x => x !== 'real')); }}>아이</button></div> : null}
     <input id="mkWho" value={who} maxLength={14} placeholder="예: 할머니" onChange={e => setWho(e.target.value)} />
     <h4 className="mk-h">2. 같은 사람 사진 3~5장 <small>{ph.length}/5</small></h4>
     <div className="mk-ph" id="mkPh">{ph.map((p, i) => <div key={p.id}><img src={p.url} alt="" /><button type="button" aria-label="빼기" onClick={() => setPh(a => a.filter((_, j) => j !== i))}>✕</button></div>)}
       {ph.length < 5 ? <label className="mk-add">{load ? '…' : '＋'}<input id="mkFiles" type="file" accept="image/*" multiple hidden onChange={pick} /></label> : null}</div>
     <p className="muted" id="mkTip"><b style={{ color: 'var(--ink)' }}>꼭 한 사람만 나온 사진</b>으로 넣어 주세요. 여러 명이 같이 나오면 얼굴이 섞여요.{m.allowChild ? '' : ' 지금은 어른 사진만 돼요.'}</p>
-    <h4 className="mk-h">3. 스타일</h4>
-    <div className="mk-st">{styles.map(s => <button key={s[0]} type="button" data-st={s[0]} className={style === s[0] ? 'on' : ''} onClick={() => setStyle(s[0])}><b>{s[1]}</b>{s[2]}</button>)}</div>
+    <h4 className="mk-h">3. 스타일 <small>여러 개 고를 수 있어요</small></h4>
+    <div className="mk-st">{styles.map(s => <button key={s[0]} type="button" data-st={s[0]} aria-pressed={style.includes(s[0])} className={style.includes(s[0]) ? 'on' : ''} onClick={() => setStyle(a => a.includes(s[0]) ? a.filter(x => x !== s[0]) : styles.map(x => x[0]).filter(x => x === s[0] || a.includes(x)))}><b>{s[1]}</b>{s[2]}</button>)}</div>
+    <p className="muted" id="mkStTip">{styleTip(style, styles)}</p>
     <h4 className="mk-h">4. 꼭 넣고 싶은 말 <small>안 적어도 돼요</small></h4>
     <div className="mk-in"><input id="mkInp" value={inp} maxLength={120} placeholder={`예: ${child ? '할머니 사랑해' : '밥 먹었니?'} (${MAX_LEN}글자까지)`} onChange={e => { setInp(e.target.value); setErr(''); }}
       onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); if (add(inp)) setInp(''); } }} /><button type="button" id="mkInpAdd" onClick={() => { if (add(inp)) setInp(''); }}>추가</button></div>

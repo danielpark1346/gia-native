@@ -136,11 +136,11 @@ async function checkConsents() {
 }
 function openConsentSheet() {
   S._modalLock = true;   // 필수 동의 전엔 바깥 누르기·뒤로가기로 안 닫힘
-  openReactSheet('consent', { key: 'cs' }, {
+  openReactSheet('consent', { key: 'cs', ai: isParent() }, {
     legal: doc => { S._modalLock = false; S._afterModal = openConsentSheet; openLegal(doc); },   // 약관 보고 닫으면 동의 창으로 돌아옴
     save: async v => {
       try { const { data, error } = await DB.rpc.setConsents({ p_terms: true, p_privacy: true, p_marketing: !!v.agAd }); if (error) throw error;
-        S.consents = data; S._modalLock = false; if (v.agAd) setPref('news', true).catch(() => {}); closeModal(); toast('동의했어요'); return null; }
+        S.consents = data; S._modalLock = false; if (v.agAd) setPref('news', true).catch(() => {}); if (v.agAi) DB.rpc.aiConsent({ p_on: true }).then(() => {}, () => {}); closeModal(); toast('동의했어요'); return null; }
       catch (e) { return '저장하지 못했어요. 다시 시도해주세요.'; } } });
 }
 // 광고성 정보 받기(선택) 켜기/끄기 — 계정 단위(모든 휴대폰). 켜면 이 휴대폰의 '소식·이벤트 알림'도 켬

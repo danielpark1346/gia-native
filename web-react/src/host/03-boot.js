@@ -160,7 +160,7 @@ async function otpVerify(phone, code) { const { data, error } = await DB.auth.ve
   { phone: toE164(phone), token: (code || '').replace(/\D/g, ''), type: 'sms' }
 ); if (error) throw error; try { await DB.rpc.markPhoneVerified(); } catch (_) {}  /* OTP 인증 번호를 서버 join 체크용으로 기록 */ return { verified: !!(data && data.session) }; }
 // 가족 만들기 (서버): 첫 아기로 가족 생성 → 닉네임·실명 → 본인 프로필 사진 → 아기 사진 → 추가 아기들. 실패하면 throw
-async function createFamilyFlow({ phone, role, real, nick, av, babies: list, marketing }) {
+async function createFamilyFlow({ phone, role, real, nick, av, babies: list, marketing, ai }) {
   const uploadBabyPhoto = async (file, apply) => { try {
     const blob = await cropSquare(file, 400);
     const path = `${(await DB.auth.getSession()).data.session.user.id}/baby/${crypto.randomUUID()}.jpg`;
@@ -180,6 +180,7 @@ async function createFamilyFlow({ phone, role, real, nick, av, babies: list, mar
     S.me = me; await loadFamily(); await loadBabies();
     // 가입 화면에서 받은 동의 저장 (필수 2개 + 선택 광고 수신). 동의 시각은 서버가 기록
     try { const { data: c } = await DB.rpc.setConsents({ p_terms: true, p_privacy: true, p_marketing: !!marketing }); S.consents = c; if (marketing) setPref('news', true).catch(() => {}); } catch (_) {}
+    if (ai) try { await DB.rpc.aiConsent({ p_on: true }); } catch (_) {}   // [선택] 지아 AI 자유 대화
     // 2단계에서 정한 닉네임·실명 저장
     try { const nk = nick || (first.first + ' ' + (role === 'dad' ? '아빠' : '엄마'));
       await DB.rpc.setNickname({ p_nickname: nk, p_real_name: real || null }); if (S.me) S.me.nickname = nk; } catch (_) {}

@@ -17,3 +17,8 @@ test('4개짜리 한 장 나누기: 칸을 조금 넘은 것은 살리고, 붙�
   r = splitSheet(mk([...four, [85, 40, 115, 50]]), n); assert.deepEqual(r.cells.map(Boolean), [false, false, true, true]);   // 둘이 붙음
   assert.deepEqual(splitSheet(mk(four.slice(0, 3)), n).cells.map(Boolean), [true, true, true, false]);
 });
+test('스타일 여러 개: 후보 4개가 어떻게 나뉘는지 안내', async () => {
+  const { styleTip, STYLES } = await import('../src/stickerai.js');
+  assert.match(styleTip([], STYLES), /4가지 스타일을 섞어서/); assert.match(styleTip(['cute'], STYLES), /모두 귀여운/);
+  assert.match(styleTip(['cute', '3d'], STYLES), /귀여운 캐릭터 2개, 3D 캐릭터 2개/); assert.match(styleTip(['cute', 'hand', '3d'], STYLES), /귀여운 캐릭터 2개, 손그림 1개, 3D 캐릭터 1개/);
+});

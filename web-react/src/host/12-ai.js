@@ -1,14 +1,19 @@
-// ===== 지아 AI (육아 비서) 1단계 =====
+// ===== 지아 AI (육아 비서) =====
 // 채팅 목록 맨 위에 고정된 방. 엄마·아빠만, 각자 자기 방.
-// - 숫자는 서버가 계산한 것(ai_stats)을 그대로 보여줌. 이 단계에서는 AI 회사로 아기 기록을 보내지 않음
-//   (말로 기록이 못 읽은 문장만 기존 '말로 기록'과 같은 방식으로 읽음: 이름을 지운 문장 한 줄)
+// - 숫자는 서버가 계산한 것(ai_stats)을 그대로 보여줌
+// - 앱이 스스로 답할 수 없는 질문만 Claude에게 물어봄(gia-ai 함수). 선택 동의한 사람만, 이름·연락처는 서버에서 지우고 보냄
 // - 기록은 '말로 기록'과 같은 규칙으로 읽어 바로 저장하고, 카드의 '되돌리기'로 취소
-// - 열·약·증상 같은 건강 질문에는 진단·용량을 말하지 않고 병원·119를 안내
-const AI = { msgs: [], prefs: null, peek: null, no: false, loaded: false, busy: false, undo: {}, n: 0, rev: 0, peekAt: 0, regions: null };
+// - 급한 증상과 '죽고 싶다' 같은 말은 AI에게 묻지 않고 정해 둔 안내(119·109)를 바로 보여줌
+const AI = { msgs: [], prefs: null, peek: null, no: false, loaded: false, busy: false, undo: {}, n: 0, rev: 0, peekAt: 0, regions: null, consent: null, fin: null };
 const AI_MIC_SVG = '<svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>';
 const AI_LINK = 'https://www.bokjiro.go.kr';
 const AI_DUE_TEXT = '부모급여와 아동수당은 태어난 날을 포함해 60일 안에 신청하면 태어난 달 것부터 받을 수 있어요. 60일이 지나면 신청한 달부터 받아요. 주민센터에 가거나 복지로·정부24에서 신청할 수 있어요. 받을 수 있는 조건과 금액은 신청할 때 꼭 확인해 주세요.';
-const AI_HEALTH = /열(?:이|은|나|났|\s|$)|고열|해열제|약(?:을|은|\s|$)|용량|토(?:를|했|해)|구토|설사|발진|두드러기|경련|숨|호흡|기침|콧물|아파|아픈|다쳤|피가|응급|병원|진료|괜찮(?:을까|은가|아\?|나요)|정상/;
+const AI_HEALTH = /열(?:이|은|나|났|\s|$)|고열|해열제|약(?:을|은|이|\s*먹)|용량|구토|설사|발진|두드러기|기침|콧물|아파|아픈|다쳤|피가|응급|병원|진료/;
+// 아래 두 가지는 서버(gia-ai)와 같은 규칙. 인터넷이 안 되거나 동의하지 않았어도 바로 안내함
+const AI_CRISIS = /죽고\s*싶|죽어\s*버리|자살|자해|살기\s*싫|사라지고\s*싶|목숨을\s*끊|(?:아기|애|아이|지아).{0,8}(?:죽이|해치|던지고\s*싶|때리고\s*싶)/;
+const AI_CRISIS_TEXT = '많이 힘드셨겠어요. 이렇게 말해 주셔서 다행이에요.\n지금 혼자 버티지 않으셔도 돼요. 자살예방상담전화 109는 24시간 전화를 받아요. 지금 당장 위험하다고 느끼면 119에 전화해 주세요.\n아기와 함께 있다면 아기를 안전한 침대에 눕혀 두고, 가까운 사람에게 지금 와 달라고 해 주세요.\n지금 안전한 곳에 계세요? 옆에 누가 있나요?';
+const AI_URGENT = /경련|발작|숨을?\s*(?:안|못|잘\s*못)\s*쉬|숨쉬기\s*(?:힘|어려)|호흡\s*곤란|입술.{0,6}(?:파래|파랗|보라)|얼굴이?\s*(?:파래|파랗)|의식이?\s*(?:없|이상)|반응이?\s*없|축\s*(?:처|쳐)|(?:건전지|배터리|세제|약|자석).{0,6}(?:삼켰|삼킨|먹어\s*버)/;
+const AI_URGENT_TEXT = '지금 바로 119에 전화하세요. 전화하면서 아기의 상태를 그대로 말하면 어떻게 해야 하는지 안내해 줘요.\n삼킨 것이 있으면 억지로 토하게 하지 말고, 제품이나 포장을 가지고 계세요.';
 
 function aiCan() { return !!(S.me && isParent() && !S.dev && !VFAM && !AI.no); }
 function aiBaby() { const b = currentBaby(); return { id: (b && b.id) || S.babyId || null, name: S.fam.baby_first || S.fam.baby_name || '아기', boy: S.fam.baby_gender === 'M', born: !!S.fam.baby_birth }; }
@@ -39,7 +44,7 @@ function aiOpen() {
   if (!aiCan()) return;
   if (VFAM) restoreVFAM();
   if (S.chatView !== 'room' && matchMedia('(max-width:900px)').matches) try { history.pushState({ gia: 'room' }, ''); } catch (e) {}
-  S.room = 'ai'; S.chatView = 'room'; S._chatPh = '';
+  AI.talked = false; S.room = 'ai'; S.chatView = 'room'; S._chatPh = '';
   renderChatAll(true);
   aiLoad();
 }
@@ -53,6 +58,8 @@ async function aiLoad() {
     if (AI.peek) AI.peek.unread = 0;
     aiDraw(true); renderBadge();
     if (aiInRoom() && !document.hidden) DB.rpc.aiRead().then(() => {}, () => {});
+    if (AI.consent == null) DB.rpc.aiConsent().then(r => { if (r && r.data) AI.consent = r.data; }, () => {});
+    if (AI.fin == null) DB.rpc.finList({ p_kind: 'saving' }).then(r => { AI.fin = !!(r && r.data && (r.data.items || []).length); if (AI.fin) aiDraw(); }, () => {});
     if (AI.prefs && !AI.prefs.gov_asked) aiRegions().then(() => aiDraw(true));   // 아직 안 물어봤으면 사는 곳을 물어볼 준비
   } catch (_) { AI.loaded = true; aiDraw(true); }
 }
@@ -75,7 +82,7 @@ function aiItem(m) {
     return { ...base, hello: `${h < 11 ? '좋은 아침이에요' : '안녕하세요'}, ${S.me.nickname || ''}${h < 11 ? '! ☀️' : '!'}`,
       sub: c0.dday != null ? '' : c0.days != null ? `${c0.name} 생후 ${c0.days}일이에요.` : '',
       cards: cards.map(c => aiNightCard(c, cards.length > 1)),
-      gov: Array.isArray(d.gov) && d.gov.length ? aiGovRows(d.gov) : null,
+      gov: Array.isArray(d.gov) && d.gov.length ? aiGovRows(d.gov) : null, home: Array.isArray(d.home) && d.home.length ? aiHomeRows(d.home) : null,
       vax: Array.isArray(d.vax) && d.vax.length ? d.vax.map(v => ({ key: v.key, t: v.t, done: (d.vaxDone || []).includes(v.key),
         when: v.late ? `권장 시기(${fmtDate(String(v.to).slice(0, 10))}까지)가 지났어요. 받았나요?` : `${fmtDate(String(v.from).slice(0, 10))} ~ ${fmtDate(String(v.to).slice(0, 10))} 사이에 받아요` })) : null,
       due: d.due ? `부모급여·아동수당 신청 ${d.due.left === 0 ? '오늘까지' : 'D-' + d.due.left}` : '' };
@@ -87,6 +94,13 @@ function aiItem(m) {
   return base;
 }
 function aiGovRows(items) { return (items || []).slice(0, 12).map(x => ({ t: x.name, s: [x.org, x.kind, x.period].filter(Boolean).join(' · ').slice(0, 70), u: /^https:\/\//.test(x.url || '') ? x.url : '', g: x.grp })); }
+// 청약 공고 한 줄: 이름 · 어디·종류·신혼 특별공급 · 접수 날짜
+function aiHomeRows(items) {
+  const md = v => fmtDate(String(v).slice(0, 10)), span = (a, z) => a && z && a !== z ? `${md(a)}~${md(z)}` : md(a || z);
+  return (items || []).slice(0, 8).map(x => { const lh = x.src === 'lh';
+    return { t: x.name, h: x.wed ? '신혼부부 대상·특별공급이 있는 공고' : '그 밖의 공고', u: /^https:\/\//.test(x.url || '') ? x.url : '',
+      s: [x.region, lh ? 'LH ' + (x.kind || '') : (x.kind ? x.kind + ' 아파트' : '아파트'), x.wed_n > 0 ? `신혼 특별공급 ${x.wed_n}세대` : '', x.sp_from ? `특별공급 접수 ${span(x.sp_from, x.sp_to)}` : '', lh ? `공고 마감 ${md(x.close_on)}` : `전체 접수 ${span(x.open_on, x.close_on)}`].filter(Boolean).join(' · ') }; });
+}
 async function aiRegions() {   // 고를 수 있는 지역 (하루에 한 번 바뀌는 자료라 한 번만 받음)
   if (AI.regions && AI.regions.sido.length) return AI.regions;
   try { const { data } = await DB.rpc.govRegions(); if (data) AI.regions = data; } catch (_) {}
@@ -94,21 +108,23 @@ async function aiRegions() {   // 고를 수 있는 지역 (하루에 한 번 �
 }
 function aiChips() {
   const out = [{ k: 'feed', t: '🍼 오늘 수유량은?' }, { k: 'night', t: '🌙 어젯밤 얼마나 잤어?' }, { k: 'week', t: '📊 이번 주 리포트' }, { k: 'vax', t: '💉 다음 예방접종' }];
-  out.push({ k: 'gov', t: '🎁 받을 수 있는 혜택' }, { k: 'wed', t: '💍 신혼·부부 혜택' });
+  out.push({ k: 'gov', t: '🎁 받을 수 있는 혜택' }, { k: 'wed', t: '💍 신혼·부부 혜택' }, { k: 'home', t: '🏢 청약 공고' });
+  if (AI.fin) out.push({ k: 'fin', t: '🏦 아이 적금·대출 금리' });
   { const d = aiDays(); if (d != null && d >= 0 && d < 730) out.push({ k: 'loan', t: '🏠 신생아 특례대출' }); }   // 태어난 지 2년 안
   if (aiDueLeft() != null) out.push({ k: 'due', t: '📌 부모급여·아동수당 신청' });
-  return aiBaby().born ? out : [{ k: 'gov', t: '🎁 받을 수 있는 혜택' }, { k: 'wed', t: '💍 신혼·부부 혜택' }, { k: 'due', t: '📌 부모급여·아동수당 신청' }, { k: 'help', t: '무엇을 할 수 있어?' }];
+  return aiBaby().born ? out : [{ k: 'gov', t: '🎁 받을 수 있는 혜택' }, { k: 'wed', t: '💍 신혼·부부 혜택' }, { k: 'home', t: '🏢 청약 공고' }, ...(AI.fin ? [{ k: 'fin', t: '🏦 아이 적금·대출 금리' }] : []), { k: 'due', t: '📌 부모급여·아동수당 신청' }, { k: 'help', t: '무엇을 할 수 있어?' }];
 }
 function aiModel() {
   const b = aiBaby(), items = []; let day = '';
   AI.msgs.forEach(m => { const k = dkey(new Date(m.at)); if (k !== day) { day = k; items.push({ key: 's' + m.id, sep: fmtDate(k) }); } items.push(aiItem(m)); });
   return { key: 'ai', rev: AI.rev, loading: !AI.loaded && !AI.msgs.length, boy: b.boy, av: babyAvatarURI(S.fam.baby_gender),
-    hello: `안녕하세요, ${b.name}의 육아 비서예요`, intro: b.born ? '"분유 80 먹었어"처럼 말하면 바로 기록하고, 아래 질문을 누르면 기록을 정리해 드려요.' : '아기가 태어나면 수유·수면·기저귀 기록을 도와드릴게요.',
+    hello: `안녕하세요, ${b.name}의 육아 비서예요`, intro: b.born ? '"분유 80 먹었어"처럼 말하면 바로 기록하고, 궁금한 것은 편하게 물어보세요.' : '궁금한 것은 편하게 물어보세요. 아기가 태어나면 수유·수면·기저귀 기록도 도와드릴게요.',
     items, chips: aiChips(), busy: AI.busy,
-    govAsk: AI.loaded && AI.prefs && !AI.prefs.gov_asked && AI.regions && AI.regions.sido.length ? { say: `${S.me.nickname || ''}님, 하나만 여쭤볼게요.`, prefs: AI.prefs } : null };
+    govAsk: AI.loaded && AI.prefs && !AI.prefs.gov_asked && !AI.talked && AI.regions && AI.regions.sido.length ? { say: `${S.me.nickname || ''}님, 하나만 여쭤볼게요.`, prefs: AI.prefs } : null };
 }
 const aiActions = {
   chip: c => aiSend(c.t, c.k), ask: k => aiSend(k === 'due' ? '부모급여·아동수당 신청 알려줘' : '', k),
+  consent: (id, yes) => aiConsentPick(id, yes),
   undo: id => aiUndo(id), confirm: (id, yes) => aiConfirm(id, yes), dueOff: () => aiDueOff(),
   regions: () => aiRegions(), govSave: v => aiGovSave(v), govSkip: () => aiGovSave(null),
   vaxDone: (id, key) => aiVaxMark(id, key), vaxAdd: key => aiVaxAdd(key),
@@ -137,7 +153,7 @@ async function aiSend(text, kind) {
   if (AI.busy || (!text && !kind)) return !text;
   if (roGuard()) return false;
   const mine = text ? aiAdd({ role: 'me', body: text.slice(0, 300) }) : null;
-  AI.busy = true; aiDraw(true);
+  AI.busy = true; AI.talked = true; aiDraw(true);   // 말을 걸었으면 '사는 곳' 묻는 칸은 답을 가리지 않게 접음(다음에 열 때 다시)
   let reply;
   try { reply = kind ? await aiAsk(kind) : await aiAnswer(text); } catch (e) { console.warn('ai', e); reply = { body: '잠깐 문제가 생겼어요. 다시 말해 주세요.' }; }
   AI.busy = false;
@@ -146,16 +162,22 @@ async function aiSend(text, kind) {
   aiStore(mine ? [mine, out] : [out]);
   return true;
 }
+const aiGeneral = s => /보통|평균|정상|적당|괜찮|왜|이유|언제부터|언제까지|언제쯤|추천|방법|어떻게(?!돼)|어떡|해도|줘도|먹여도|재워도|좋을까|좋아\?|도돼|도되|될까|차이|개월에|개월엔/.test(String(s).replace(/\s+/g, ''));
+const aiQuestion = t => { const s = String(t).replace(/\s+/g, ''); return !/기록|적어줘|남겨/.test(s) && (aiGeneral(s) || /[?？]$|뭐야|뭘까|알려줘|인가요?$|일까요?$|할까요?$|될까요?$|나요$|는지/.test(s)); };
 // 물음인지 → 어떤 물음인지
 function aiIntent(text) {
   const s = String(text || '').replace(/\s+/g, '');
   const q = /[?？]|얼마|몇|언제|어때|어땠|알려|보여|정리|요약|뭐야|남았|어떻게돼/.test(s);
-  if (/리포트|주간|이번주|일주일|한주/.test(s)) return 'week';
   if (/부모급여|아동수당|신청기한/.test(s)) return 'due';
-  if (/특례|버팀목|디딤돌|대출|전세자금|주택자금/.test(s)) return 'loan';
-  if (/신혼|부부|결혼|혼인|특공|특별공급|청약/.test(s)) return 'wed';
-  if (/혜택|지원금|첫만남|바우처|장려금|받을수있/.test(s)) return 'gov';
+  if (/특례|버팀목|디딤돌/.test(s)) return 'loan';
+  if (/청약|특공|특별공급|분양|신혼희망타운|행복주택|임대주택/.test(s)) return 'home';
+  if (/금리|이자/.test(s) || /적금|대출|예금|주담대/.test(s) && (q || s.length <= 10)) return /주담대|주택담보|집살/.test(s) ? 'finMort' : /전세/.test(s) ? 'finRent' : /대출/.test(s) ? (/금리|이자|은행/.test(s) ? 'finRent' : 'loan') : 'fin';
+  if (/(?:신혼|부부|결혼|혼인).*(?:혜택|지원|정책)/.test(s)) return 'wed';
+  if (/혜택|지원금|첫만남|바우처|장려금/.test(s)) return 'gov';
   if (/도움말|뭐할수|무엇을할수|뭘할수|사용법/.test(s)) return 'help';
+  // 기록이 아니라 일반적인 육아 질문("보통 몇 번 먹어?", "왜 안 자?")은 숫자 카드 대신 자유 대화로
+  if (aiGeneral(s)) return null;
+  if (/리포트|주간(?:정리|요약|기록)/.test(s) || /이번주|일주일|한주/.test(s) && /수유|먹|잤|잠|수면|기저귀|기록|정리|요약|어땠|어때/.test(s)) return 'week';
   if (!q) return null;
   if (/예방접종|접종|주사/.test(s)) return 'vax';
   if (/어젯밤|어제밤|밤사이|간밤|지난밤/.test(s) && /잤|잠|수면/.test(s)) return 'night';
@@ -166,9 +188,11 @@ function aiIntent(text) {
   return null;
 }
 async function aiAnswer(text) {
+  if (AI_CRISIS.test(text)) return { body: AI_CRISIS_TEXT };
+  if (AI_URGENT.test(text)) return { body: AI_URGENT_TEXT };
   const q = aiIntent(text);
   if (q) return aiAsk(q);
-  if (!aiBaby().born) return { body: '아기가 태어나면 기록을 도와드릴게요. 지금은 아래 질문을 눌러 보세요.' };
+  if (aiQuestion(text) || !aiBaby().born) return aiFree(text);   // 질문은 기록으로 읽지 않고 바로 물어봄
   let r = await voiceParse(text);
   const ok = x => x && x.items && x.items.length && !(x.fails && x.fails.length);
   if (!ok(r) && r && r.aiOk) { try { if (await voiceFinal(text)) r = await voiceParse(text); } catch (_) {} }   // 규칙이 못 읽은 말: '말로 기록'과 같은 2단계
@@ -178,9 +202,41 @@ async function aiAnswer(text) {
     return aiRecord(text);
   }
   const fail = r && r.fails && r.fails[0], code = fail ? GiaReact.voice.failCode(fail) : 'what';
-  if (AI_HEALTH.test(text) && (code === 'what' || /[?？]|얼마|어떻게|어떡|괜찮|되나|될까|해도|인가|일까|맞아|먹여도|줘도/.test(text))) return { body: '아기 건강에 대한 진단이나 약 용량은 제가 알려드릴 수 없어요. 걱정되면 소아과에 문의하시고, 숨쉬기 힘들어하거나 축 처지는 등 급한 상황이면 바로 119에 전화하세요.' };
-  if (fail && code !== 'what') return { body: fail };   // 기록하려던 말인데 빠진 것이 있음 → 되물음
-  return { body: '아직은 기록과 아래 질문에만 답할 수 있어요. "분유 80 먹었어", "방금 잠들었어"처럼 말하거나 아래 질문을 눌러 보세요.' };
+  if (fail && code !== 'what' && !AI_HEALTH.test(text)) return { body: fail };   // 기록하려던 말인데 빠진 것이 있음 → 되물음
+  return aiFree(text);
+}
+// 자유 대화: 앱이 답할 수 없는 말만 Claude에게. 동의하지 않았으면 먼저 물어봄
+const AI_HEALTH_TEXT = '아기 건강에 대한 진단이나 약 용량은 제가 알려드릴 수 없어요. 걱정되면 소아과에 문의하시고, 숨쉬기 힘들어하거나 축 처지는 등 급한 상황이면 바로 119에 전화하세요. 생후 3개월이 안 된 아기가 38도 이상이면 바로 진료를 받아야 해요.';
+function aiConsentAsk(text) {
+  const off = AI.consent && AI.consent.asked;
+  return { kind: 'stat', body: '자유 질문 동의', data: { title: off ? '💬 자유롭게 묻기가 꺼져 있어요' : '💬 이 질문은 AI에게 물어봐야 해요', consent: true, text: String(text).slice(0, 300),
+    note: (AI_HEALTH.test(text) ? AI_HEALTH_TEXT + '\n\n' : '') + '동의하시면 질문과 최근 대화 몇 줄, 아기의 생후 일수, 수유·수면·기저귀 기록 요약을 미국의 AI 회사 Anthropic에 보내 답을 받아요. 이름과 전화번호는 지우고 보내요. 동의하지 않아도 기록과 아래 버튼은 그대로 쓸 수 있고, 지아 AI 설정에서 언제든 끌 수 있어요.' } };
+}
+async function aiFree(text) {
+  if (!AI.consent) { try { const r = await DB.rpc.aiConsent(); if (r.data) AI.consent = r.data; } catch (_) {} }
+  if (!AI.consent) return { body: AI_HEALTH.test(text) ? AI_HEALTH_TEXT : '인터넷 연결을 확인하고 다시 물어봐 주세요.' };
+  if (!AI.consent.chat) return aiConsentAsk(text);
+  let d = null; try { const r = await DB.rpc.giaAi({ text, baby: aiBaby().id }); d = r.error ? null : r.data; } catch (_) {}
+  if (d && d.text) return { body: String(d.text).slice(0, 1000), ...(d.fixed ? {} : { data: { ai: true } }) };
+  if (d && d.off === 'consent') { AI.consent = { ...AI.consent, chat: false }; return aiConsentAsk(text); }
+  if (AI_HEALTH.test(text)) return { body: AI_HEALTH_TEXT };
+  const why = d && d.off;
+  return { body: why === 'daily' ? `오늘은 자유 질문을 ${d.max || 30}번 모두 썼어요. 내일 다시 물어봐 주세요. 기록과 아래 버튼은 계속 쓸 수 있어요.` : why === 'busy' || why === 'off' || why === 'nokey' ? '지금은 자유 질문을 잠시 쉬고 있어요. 기록과 아래 버튼은 계속 쓸 수 있어요.'
+    : why === 'refusal' ? '이 질문에는 답하기 어려워요. 다른 말로 물어봐 주세요.' : why === 'short' ? '조금만 더 자세히 말해 주세요.' : '답을 받아오지 못했어요. 잠시 뒤에 다시 물어봐 주세요.' };
+}
+async function aiConsentSet(on) {   // 켜기/끄기 (설정과 방에서 같이 씀)
+  try { const { data, error } = await DB.rpc.aiConsent({ p_on: !!on }); if (error || !data) { toast('저장하지 못했어요'); return null; } AI.consent = data; return data; }
+  catch (_) { toast('저장하지 못했어요'); return null; }
+}
+async function aiConsentPick(id, yes) {
+  const m = AI.msgs.find(x => x.id === id); if (!m || !m.data || !m.data.consent || AI.busy || aiConsentPick.busy) return;
+  aiConsentPick.busy = true; const r = await aiConsentSet(yes); aiConsentPick.busy = false; if (!r) return;
+  const text = m.data.text, patch = { consent: false, picked: yes ? 'y' : 'n' };
+  m.data = { ...m.data, ...patch }; if (typeof id === 'number') DB.rpc.aiMark({ p_id: id, p_patch: patch }).then(() => {}, () => {});
+  if (!yes) return aiDraw();
+  AI.busy = true; aiDraw(true);
+  let reply; try { reply = await aiFree(text); } catch (_) { reply = { body: '답을 받아오지 못했어요. 잠시 뒤에 다시 물어봐 주세요.' }; }
+  AI.busy = false; const out = aiAdd({ role: 'ai', ...reply }); aiDraw(true); aiStore([out]);
 }
 async function aiRecord(text) {
   const r = await voiceSave(text, { card: true });
@@ -245,7 +301,7 @@ async function aiStat(from, to) {
 const aiFeedText = s => `${s.feeds}회` + (s.ml > 0 ? ` · ${s.ml}ml` : '');
 async function aiAsk(kind) {
   const b = aiBaby(), now = Date.now(), day0 = parseKey(dkey(new Date())).getTime();
-  if (kind === 'help') return { body: '이런 걸 할 수 있어요.\n· "분유 80 먹었어", "기저귀 갈았어", "방금 잠들었어"처럼 말하면 바로 기록해요. 잘못 남겼으면 카드의 되돌리기를 누르세요.\n· 오늘 수유량, 어젯밤 잠, 이번 주 리포트, 다음 예방접종을 알려드려요.\n· 아침마다 밤사이 기록을 정리해서 보내드려요. 오른쪽 위 ⓘ에서 시각을 바꾸거나 끌 수 있어요.' };
+  if (kind === 'help') return { body: '이런 걸 할 수 있어요.\n· "분유 80 먹었어", "기저귀 갈았어", "방금 잠들었어"처럼 말하면 바로 기록해요. 잘못 남겼으면 카드의 되돌리기를 누르세요.\n· 오늘 수유량, 어젯밤 잠, 이번 주 리포트, 다음 예방접종을 알려드려요.\n· 육아하다 궁금한 것은 편하게 물어보세요(진단이나 약 용량은 알려드리지 않아요).\n· 정부 혜택, 청약 공고, 아이 적금과 대출 금리를 찾아드려요.\n· 아침마다 밤사이 기록을 정리해서 보내드려요. 오른쪽 위 ⓘ에서 시각을 바꾸거나 끌 수 있어요.' };
   if (kind === 'loan') {   // 신생아 특례대출: 숫자(금리·한도·소득 기준)는 자주 바뀌어서 말하지 않고, 정부 공식 안내로 연결만 함
     const d = aiDays(), in2y = d != null && d >= 0 && d < 730, M = 'https://www.myhome.go.kr/hws/portal/cont/';
     const when = in2y ? `${b.name} 기준으로는 태어난 지 2년이 안 돼서 시기 조건에 들어요(${fmtDate(addDays(String(S.fam.baby_birth).slice(0, 10), 729))}까지).` : d == null ? '아기가 태어난 뒤 2년 안에 신청하는 제도예요.' : `${b.name} 기준으로는 태어난 지 2년이 지나서 시기 조건에 들지 않아요. 일반 버팀목·디딤돌은 아래 주택금융 안내에서 볼 수 있어요.`;
@@ -259,13 +315,34 @@ async function aiAsk(kind) {
     let g = null; try { const r = await DB.rpc.govList(); g = r.error ? null : r.data; } catch (_) {}
     if (!g) return { body: '혜택 정보를 불러오지 못했어요. 잠시 뒤에 다시 물어봐 주세요.' };
     if (!g.as_of) return { body: '혜택 정보를 아직 받아오지 못했어요. 준비되면 여기서 바로 보여드릴게요.' };
-    const home = { u: 'https://www.applyhome.co.kr', t: '청약홈 열기' }, homeNote = ' 신혼부부 특별공급처럼 실제 분양·청약 일정은 여기 없어요. 청약홈에서 확인해 주세요.';
-    if (!(AI.prefs && AI.prefs.married === true)) return { kind: 'stat', body: '혼인신고 여부를 알려주세요', data: { title: '💍 신혼·부부 혜택', note: '혼인신고를 했는지, 언제 했는지 알려주시면 신혼·부부에게 해당할 수 있는 혜택을 골라 드려요.' + homeNote, go: 'region', goText: '우리 집 정보 알려주기', link: home } };
+    const asks = [{ k: 'home', t: '🏢 청약 공고 보기' }];
+    if (!(AI.prefs && AI.prefs.married === true)) return { kind: 'stat', body: '혼인신고 여부를 알려주세요', data: { title: '💍 신혼·부부 혜택', note: '혼인신고를 했는지, 언제 했는지 알려주시면 신혼·부부에게 해당할 수 있는 혜택을 골라 드려요.', go: 'region', goText: '우리 집 정보 알려주기', asks } };
     const rows = aiGovRows(g.wed), asOf = fmtDate(dkey(new Date(g.as_of))), src = `출처: 행정안전부 공공서비스(혜택) 정보 · ${asOf}에 받아옴`;
     const where = g.sgg || g.sido, ask = where ? '' : ' 사는 곳을 알려주시면 우리 동네 혜택도 찾아드려요.';
-    if (!rows.length) return { kind: 'stat', body: '지금 보여드릴 신혼·부부 혜택이 없어요', data: { title: '💍 신혼·부부 혜택', note: `조건에 맞는 혜택을 찾지 못했어요.${ask}${homeNote} ${src}`, link: home, ...(where ? {} : { go: 'region', goText: '사는 곳 알려주기' }) } };
+    if (!rows.length) return { kind: 'stat', body: '지금 보여드릴 신혼·부부 혜택이 없어요', data: { title: '💍 신혼·부부 혜택', note: `조건에 맞는 혜택을 찾지 못했어요.${ask} ${src}`, asks, ...(where ? {} : { go: 'region', goText: '사는 곳 알려주기' }) } };
     return { kind: 'stat', body: `신혼·부부 혜택 ${rows.length}건`, data: { title: '💍 확인해 볼 신혼·부부 혜택', rows,
-      note: `해당할 수 있는 것을 고른 거예요. 혼인 기간·소득·무주택 같은 조건은 각 안내에서 꼭 확인해 주세요.${ask}${homeNote} ${src}`, link: home, ...(where ? {} : { go: 'region', goText: '사는 곳 알려주기' }) } };
+      note: `해당할 수 있는 것을 고른 거예요. 혼인 기간·소득·무주택 같은 조건은 각 안내에서 꼭 확인해 주세요.${ask} ${src}`, asks, ...(where ? {} : { go: 'region', goText: '사는 곳 알려주기' }) } };
+  }
+  if (kind === 'home') {   // 청약·분양 공고 (LH·청약홈)
+    const links = { t: '청약홈 열기', u: 'https://www.applyhome.co.kr' };
+    let g = null; try { const r = await DB.rpc.homeList(); g = r.error ? null : r.data; } catch (_) {}
+    if (!g) return { body: '청약 공고를 불러오지 못했어요. 잠시 뒤에 다시 물어봐 주세요.' };
+    if (!g.sido) return { kind: 'stat', body: '사는 곳을 알려주세요', data: { title: '🏢 청약 공고', note: '사는 시·도를 알려주시면 지금 열려 있는 아파트 청약과 LH 분양·임대 공고를 찾아드려요. 새 공고가 나오면 아침 브리핑에서도 알려드려요.', go: 'region', goText: '사는 곳 알려주기', link: links } };
+    const src = `출처: LH 분양임대공고${g.ah ? ' · 한국부동산원 청약홈' : ''}${g.as_of ? ' · ' + fmtDate(dkey(new Date(g.as_of))) + '에 받아옴' : ''}`, rows = aiHomeRows(g.items);
+    if (!rows.length) return { kind: 'stat', body: '지금 열려 있는 청약 공고가 없어요', data: { title: `🏢 ${g.sido} 청약 공고`, note: `지금 접수 중이거나 예정인 공고를 찾지 못했어요. ${src}`, link: links } };
+    return { kind: 'stat', body: `${g.sido} 청약 공고 ${rows.length}건`, data: { title: `🏢 ${g.sido} 청약 공고`, rows, note: `청약 자격(혼인 기간·소득·무주택·거주 기간)과 정확한 일정은 꼭 공고문에서 확인해 주세요. 정정되거나 취소될 수 있어요. ${src}`, link: links } };
+  }
+  if (kind === 'fin' || kind === 'finRent' || kind === 'finMort') {   // 은행 상품: 금융감독원에 공시된 값만 보여줌(추천·판단·신청 연결 없음)
+    const pk = kind === 'fin' ? 'saving' : kind === 'finRent' ? 'rent' : 'mortgage', title = { saving: '🏦 아이·출산 우대가 있는 적금', rent: '🏦 은행 전세자금대출 금리', mortgage: '🏦 은행 주택담보대출 금리' }[pk];
+    const asks = [{ k: 'fin', t: '아이 적금' }, { k: 'finRent', t: '전세대출 금리' }, { k: 'finMort', t: '주택담보대출 금리' }].filter(x => x.k !== kind).concat(pk === 'saving' ? [] : [{ k: 'loan', t: '신생아 특례대출' }]);
+    const link = { t: '금융상품한눈에 열기', u: 'https://finlife.fss.or.kr' };
+    let g = null; try { const r = await DB.rpc.finList({ p_kind: pk }); g = r.error ? null : r.data; } catch (_) {}
+    if (!g) return { body: '금리 정보를 불러오지 못했어요. 잠시 뒤에 다시 물어봐 주세요.' };
+    const pct = v => `연 ${Number(v).toFixed(2)}%`, items = g.items || [];
+    if (!items.length) return { kind: 'stat', body: '금리 정보를 아직 받아오지 못했어요', data: { title, note: '준비되면 여기서 보여드릴게요. 그 전에는 금융감독원 금융상품한눈에에서 볼 수 있어요.', link } };
+    const rows = items.map(x => ({ t: `${x.bank} · ${x.name}`, h: '', u: '', s: pk === 'saving' ? [`${x.term ? x.term + '개월 ' : ''}기본 ${pct(x.rate_lo)}`, x.rate_hi > x.rate_lo ? `우대 조건을 모두 채우면 ${pct(x.rate_hi)}` : '', x.detail ? '대상: ' + x.detail : ''].filter(Boolean).join(' · ') : `${pct(x.rate_lo)} ~ ${pct(x.rate_hi)}` }));
+    const src = `출처: 금융감독원 금융상품한눈에${g.as_of ? ' · ' + fmtDate(dkey(new Date(g.as_of))) + '에 받아옴' : ''}`;
+    return { kind: 'stat', body: title.slice(3), data: { title, rows, asks, link, note: (pk === 'saving' ? '아이·가족 대상 적금을 우대까지 받은 금리가 높은 순서로 보여드려요. 우대 금리는 조건이 많고 매달 넣을 수 있는 돈이 적을 수 있어요.' : '은행마다 공시된 최저 금리가 가장 낮은 상품을 하나씩, 낮은 순서로 보여드려요. 실제 금리와 한도는 소득·신용·담보에 따라 달라요.') + ` 가입 전에 꼭 은행에서 확인해 주세요. 저는 상품을 권하거나 가능 여부를 판단하지 않고, 은행에서 돈을 받지 않아요. ${src}` } };
   }
   if (kind === 'gov') {
     let g = null; try { const r = await DB.rpc.govList(); g = r.error ? null : r.data; } catch (_) {}
@@ -327,8 +404,9 @@ async function aiPrefsSave(patch) {
   try { const { data, error } = await DB.rpc.aiPrefsSet({ p: patch }); if (error || !data) { toast('저장하지 못했어요'); return null; } AI.prefs = data; return data; }
   catch (_) { toast('저장하지 못했어요'); return null; }
 }
-function aiSettings(edit) {
+async function aiSettings(edit) {
+  if (!AI.consent) { try { const r = await DB.rpc.aiConsent(); if (r.data) AI.consent = r.data; } catch (_) {} }
   const b = aiBaby();
-  openReactSheet('aiSet', { key: 'as' + Date.now(), edit: !!edit, prefs: AI.prefs || { talk: true, brief: true, brief_min: 480, due: true, quiet: true }, av: babyAvatarURI(S.fam.baby_gender), boy: b.boy, name: b.name }, { save: p => aiPrefsSave(p), regions: () => aiRegions() }, true);
+  openReactSheet('aiSet', { key: 'as' + Date.now(), edit: !!edit, chat: !!(AI.consent && AI.consent.chat), prefs: AI.prefs || { talk: true, brief: true, brief_min: 480, due: true, quiet: true }, av: babyAvatarURI(S.fam.baby_gender), boy: b.boy, name: b.name }, { consent: on => aiConsentSet(on), save: p => aiPrefsSave(p), regions: () => aiRegions() }, true);
 }
 function aiMic() { openVoiceLog(); }

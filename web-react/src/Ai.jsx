@@ -16,9 +16,9 @@ const Kpis = ({ rows }) => rows && rows.length ? <div className="ai-kpi">{rows.m
 const GRP = ['우리 동네', '시·도', '전국', '공식 안내'];
 function GovRows({ rows }) {
   if (!rows || !rows.length) return null;
-  let last = -1;
-  return <div className="ai-gov">{rows.map((r, i) => { const head = r.g !== last; last = r.g; return (
-    <div key={i}>{head ? <small className="ai-gh">{GRP[r.g] || ''}</small> : null}
+  let last = null;
+  return <div className="ai-gov">{rows.map((r, i) => { const hd = r.h != null ? r.h : GRP[r.g] || '', head = hd && hd !== last; last = hd; return (
+    <div key={i}>{head ? <small className="ai-gh">{hd}</small> : null}
       {r.u ? <a className="ai-gr" href={r.u} target="_blank" rel="noopener"><span><b>{r.t}</b><small>{r.s}</small></span><i>›</i></a> : <div className="ai-gr"><span><b>{r.t}</b><small>{r.s}</small></span></div>}</div>); })}</div>;
 }
 
@@ -64,6 +64,7 @@ function AiCard({ it }) {
             <button type="button" className="ai-btn" data-vxadd={v.key} onClick={() => act.vaxAdd(v.key)}>캘린더에 넣기</button></span>}</div>)}
         <p className="ai-note">표준 일정으로 계산했어요. 실제 날짜는 병원과 상의해 주세요.</p></div> : null}
       {it.gov ? <div className="ai-card"><b className="ai-ct">🎁 새로 올라온 혜택</b><GovRows rows={it.gov} /><p className="ai-note">대상인지는 각 안내에서 확인해 주세요.</p></div> : null}
+      {it.home ? <div className="ai-card" id="aiHome"><b className="ai-ct">🏢 새로 올라온 청약 공고</b><GovRows rows={it.home} /><p className="ai-note">자격과 일정은 공고문에서 꼭 확인해 주세요.</p></div> : null}
       {it.due ? <button type="button" className="ai-chip due" data-ai="due" onClick={() => act.ask('due')}>📌 {it.due}</button> : null}
     </>);
   if (it.kind === 'due') return (
@@ -97,11 +98,13 @@ function AiCard({ it }) {
       <b className="ai-ct">{d.title || it.body}</b>
       <Kpis rows={d.kpis} />
       <GovRows rows={it.rows || d.rows} />
-      {d.note ? <p className="ai-note">{d.note}</p> : null}
-      {d.go || d.link ? <div className="ai-btns">{d.go ? <button type="button" className="ai-btn" data-ai="go" onClick={() => act.go(d.go)}>{d.goText || '자세히 보기'}</button> : null}
+      {d.note && !d.picked ? <p className="ai-note" style={{ whiteSpace: 'pre-line' }}>{d.note}</p> : null}
+      {d.picked ? <p className="ai-note">{d.picked === 'y' ? '동의했어요. 지아 AI 설정에서 언제든 끌 수 있어요.' : '보내지 않았어요. 마음이 바뀌면 다시 물어봐 주세요.'}</p> : null}
+      {d.consent ? <div className="ai-btns"><button type="button" className="ai-btn on" data-ai="cy" onClick={() => act.consent(it.id, true)}>동의하고 물어보기</button><button type="button" className="ai-btn" data-ai="cn" onClick={() => act.consent(it.id, false)}>괜찮아요</button></div> : null}
+      {d.go || d.link || d.asks ? <div className="ai-btns">{(d.asks || []).map(a => <button key={a.k} type="button" className="ai-btn" data-ask={a.k} onClick={() => act.chip(a)}>{a.t}</button>)}{d.go ? <button type="button" className="ai-btn" data-ai="go" onClick={() => act.go(d.go)}>{d.goText || '자세히 보기'}</button> : null}
         {d.link && /^https:\/\//.test(d.link.u) ? <a className="ai-btn" href={d.link.u} target="_blank" rel="noopener">{d.link.t}</a> : null}</div> : null}
     </div>);
-  return <div className="ai-say">{it.body}</div>;
+  return <div className="ai-say" style={{ whiteSpace: 'pre-line' }}>{it.body}{d.ai ? <small className="ai-by">AI가 쓴 답이라 틀릴 수 있어요. 건강 문제는 의사와 상의해 주세요.</small> : null}</div>;
 }
 
 export function AiRoom({ model }) {
@@ -132,7 +135,7 @@ export function AiRoom({ model }) {
 const hhmm = n => String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0');
 export function AiSettings({ m }) {
   const act = useActions();
-  const [p, setP] = useState(m.prefs), [busy, setBusy] = useState(false), [edit, setEdit] = useState(!!m.edit);
+  const [p, setP] = useState(m.prefs), [busy, setBusy] = useState(false), [edit, setEdit] = useState(!!m.edit), [chat, setChat] = useState(!!m.chat);
   const set = async patch => { const was = p; setP({ ...p, ...patch }); setBusy(true); const r = await act.save(patch); setBusy(false); setP(r || was); };
   const Row = ({ k, ic, t, d, off }) => (
     <label className="nrow" key={k} style={off ? { opacity: .5 } : undefined}><span className="nic">{ic}</span><span className="ntx"><b>{t}</b><small>{d}</small></span>
@@ -149,6 +152,10 @@ export function AiSettings({ m }) {
             onChange={e => { const [h, mi] = String(e.target.value || '').split(':').map(Number); if (h >= 0 && mi >= 0) set({ brief_min: h * 60 + mi }); }} /></label>
         {Row({ k: 'due', ic: '📌', t: '혜택·신청 기한 알림', d: '새로 생긴 혜택과 신청 기한을 알려드려요.' })}
         {Row({ k: 'quiet', ic: '🌙', t: '밤에는 조용히', d: '오후 10시부터 오전 8시까지는 휴대폰을 울리지 않아요.', off: !p.talk })}
+      </div>
+      <div className="nlist" style={{ marginTop: 12 }}>
+        <label className="nrow"><span className="nic">💬</span><span className="ntx"><b>자유롭게 묻기 <small>(선택 동의)</small></b><small>앱이 답할 수 없는 질문을 미국의 AI 회사 Anthropic에 보내 답을 받아요. 질문, 최근 대화 몇 줄, 생후 일수, 기록 요약을 보내고 이름과 전화번호는 지워요.</small></span>
+          <input type="checkbox" className="sw" id="aiChatSw" checked={chat} disabled={busy} onChange={async e => { const on = e.target.checked; setChat(on); setBusy(true); const r = await act.consent(on); setBusy(false); setChat(r ? !!r.chat : !on); }} /></label>
       </div>
       <div className="ai-card" style={{ marginTop: 12 }}><b className="ai-ct">📍 우리 집 정보</b>
         <p className="ai-note" id="govSum">{[p.sgg || p.sido, p.birth_year ? `나 ${p.birth_year}년생` : '', p.spouse_year ? `배우자 ${p.spouse_year}년생` : '', p.married === true ? `혼인신고${p.married_year ? ' ' + p.married_year + '년' : ' 함'}` : p.married === false ? '혼인신고 전' : ''].filter(Boolean).join(' · ') || '아직 알려주지 않았어요.'} 혜택을 고르는 데만 써요.</p>
