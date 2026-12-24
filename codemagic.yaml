@@ -87,6 +87,11 @@ workflows:
               add += '        <service android:name=".GiaMessagingService" android:exported="false"><intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter></service>\n'
               add += '        <meta-data android:name="SamsungBasicInteraction" android:value="SEP10" />\n    '
               s = s.replace("</application>", add + "</application>", 1)
+          if "GiaRadioService" not in s:   # 라디오: 앱을 꺼도 나오게 하는 서비스
+              s = s.replace("</application>", '    <service android:name=".GiaRadioService" android:exported="false" android:foregroundServiceType="mediaPlayback" />\n    </application>', 1)
+              for q in ("FOREGROUND_SERVICE", "FOREGROUND_SERVICE_MEDIA_PLAYBACK", "WAKE_LOCK"):
+                  if f'android.permission.{q}"' not in s:
+                      s = s.replace("<application", f'<uses-permission android:name="android.permission.{q}" />\n    <application', 1)
           if "xmlns:tools" not in s:
               s = s.replace("<manifest ", '<manifest xmlns:tools="http://schemas.android.com/tools" ', 1)
           if "ACCESS_NETWORK_STATE" not in s:   # 인터넷이 될 때만 도는 작업에 필요
@@ -99,6 +104,11 @@ workflows:
           FV=$(grep "firebaseMessagingVersion =" node_modules/@capacitor/push-notifications/android/build.gradle | grep -oE "'[0-9]+[.][0-9.]+'" | tr -d "'" || true)
           grep -q "firebase-messaging" android/app/build.gradle || FV="${FV:-23.3.1}" perl -0pi -e 's/\ndependencies \{/\ndependencies {\n    implementation "com.google.firebase:firebase-messaging:$ENV{FV}"/' android/app/build.gradle
           grep -n "firebase-messaging:[0-9]" android/app/build.gradle || { echo "파이어베이스 연결 실패 → 중단"; exit 1; }
+          # 라디오를 트는 부품(ExoPlayer · HLS)
+          grep -q "media3-exoplayer" android/app/build.gradle || perl -0pi -e 's/\ndependencies \{/\ndependencies {\n    implementation "androidx.media3:media3-exoplayer:1.4.1"\n    implementation "androidx.media3:media3-exoplayer-hls:1.4.1"/' android/app/build.gradle
+          grep -n "media3-exoplayer" android/app/build.gradle || { echo "라디오 부품 연결 실패 → 중단"; exit 1; }
+          grep -q "GiaRadioService" "$M" && grep -q "FOREGROUND_SERVICE_MEDIA_PLAYBACK" "$M" || { echo "라디오 서비스 등록 실패 → 중단"; exit 1; }
+          grep -q "registerPlugin(GiaRadioPlugin.class)" "$A/java/com/giafamily/gia/MainActivity.java" || { echo "라디오 부품 등록 실패 → 중단"; exit 1; }
           grep -q "GiaVoiceActivity" "$M" || { echo "위젯 마이크 창 등록 실패 → 중단"; exit 1; }
           grep -q "GiaWidgetProvider" "$M" || { echo "위젯 등록 실패 → 중단"; exit 1; }
           grep -q "registerPlugin(GiaFilePlugin.class)" "$A/java/com/giafamily/gia/MainActivity.java" || { echo "파일 저장 부품 등록 실패 → 중단"; exit 1; }
@@ -331,6 +341,7 @@ workflows:
           cp "$W/GiaWidgetPlugin.swift" ios/App/App/GiaWidgetPlugin.swift
           cp "$W/GiaSay.swift" ios/App/App/GiaSay.swift
           cp "$W/GiaFilePlugin.swift" ios/App/App/GiaFilePlugin.swift
+          cp "$W/GiaRadioPlugin.swift" ios/App/App/GiaRadioPlugin.swift
           cp "$W/GiaLive.swift" ios/App/App/GiaLive.swift
           cp "$W/GiaLiveHost.swift" ios/App/App/GiaLiveHost.swift
           mkdir -p ios/App/App/ko.lproj && cp "$W/ko.lproj/AppShortcuts.strings" ios/App/App/ko.lproj/AppShortcuts.strings
@@ -344,7 +355,7 @@ workflows:
           p = "ios/App/App/capacitor.config.json"
           c = json.load(open(p))
           names = c.setdefault("packageClassList", [])
-          for n in ("GiaWidgetPlugin", "GiaFilePlugin"):
+          for n in ("GiaWidgetPlugin", "GiaFilePlugin", "GiaRadioPlugin"):
               if n not in names:
                   names.append(n)
           json.dump(c, open(p, "w"), indent=2, ensure_ascii=False)
