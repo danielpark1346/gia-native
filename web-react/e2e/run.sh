@@ -28,12 +28,12 @@ sleep 1
 
 # 3) 실행 + 비교
 OUT=$(mktemp -d); FAIL=0; N=0
-NOISE='ms\b\|took\|time\|trim_\|edited_at\|done_at\|starts_at\|마지막 접속\|log at\|[0-9]일</span>\|Adate\|uuid\|/2026-12-1\|/20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]/'
+NOISE='ms\b\|took\|time\|trim_\|edited_at\|done_at\|starts_at\|마지막 접속\|log at\|[0-9]일</span>\|Adate\|uuid\|select\.eq\.is\.gte\|/2026-12-1\|/20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]/'
 # 원래부터 타이밍에 따라 바뀌는 항목(썸네일 확인·동시 요청 순서) — 이 줄들만 다르면 통과로 봄
 FLAKY='bioRpc\|^ ≠ \|^     \|^ = \|log same\|log DIFF\|log SAME'   # 동시 요청 순서(서버 호출 기록 줄 순서)만
 # 영상 썸네일(poster)은 테스트 환경에서 일부러 못 받는 주소라 확인이 끝나는 시점에 따라 붙거나 빠짐 → 그 속성과 길이 숫자는 빼고 비교
 # feedEmpty(채팅 탭 뒤 숨은 피드 첫 화면)는 썸네일 확인 타이밍에 따라 달라지는 알려진 항목 → 그 묶음은 비교에서 뺌
-norm() { awk '/^feedEmpty /{skip=3} skip>0{skip--; next} {print}' "$1" 2>/dev/null | grep -v "$NOISE" | sed -E 's/20[0-9]{2}-[0-9]{2}-[0-9]{2}/DATE/g; s/생후 [0-9]+일/생후 N일/g' | sed -E 's/ poster=[^ >]*//g; s/(DIFF|SAME) [0-9]+ [0-9]+/\1/; s/(<img alt= loading=lazy src=)[^>]*v21\.jpg>/\1V21>/g' | cut -c1-400; }
+norm() { awk '/^feedEmpty /{skip=3} skip>0{skip--; next} {print}' "$1" 2>/dev/null | grep -v "$NOISE" | sed -E 's/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f-]*/UUID/g; s/20[0-9]{2}-[0-9]{2}-[0-9]{2}/DATE/g; s/생후 [0-9]+일/생후 N일/g' | sed -E 's/ poster=[^ >]*//g; s/(DIFF|SAME) [0-9]+ [0-9]+/\1/; s/(<img alt= loading=lazy src=)[^>]*v21\.jpg>/\1V21>/g' | cut -c1-400; }
 for t in "$E2E"/tests/rtest_*.py; do
   b=$(basename "$t"); n=${b#rtest_}; n=${n%.py}
   if [ ${#ONLY[@]} -gt 0 ] && [[ ! " ${ONLY[*]} " =~ " $n " ]]; then continue; fi

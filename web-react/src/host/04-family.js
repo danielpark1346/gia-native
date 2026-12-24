@@ -484,6 +484,16 @@ async function reactSettings(page, arg) {
   } else if (m.page === 'blocks') {
     A.loadBlocks = async () => { await loadBlocks(); return [...(S.blocked || [])].map(ph => { const mm = personByPhone(ph); return { phone: ph, name: mm?.nickname || fmtPhone(ph), phoneText: fmtPhone(ph) }; }); };
     A.unblock = async ph => { try { const { error } = await DB.rpc.unblockUser({ p_phone: ph }); if (error) throw error; S.blocked.delete(ph); } catch (e) { toast('실패: ' + (e.message || e)); } try { renderAlbum(); renderChatAll(); } catch (_) {} };
+  } else if (m.page === 'widget') {
+    const st = await wgStatus(), c = wgCfg(), here = !c.fam || c.fam === ACTIVE_FAM, sp = (S.spaces || []).find(s => s.family_id === c.fam), b0 = S.babies.find(b => b.id === ((here && c.baby) || S.babyId)) || {};
+    Object.assign(m, { ios: !!(st && st.ios), placed: st ? st.placed : 0, role: wgRole(), here, otherName: here ? '' : `${(sp && sp.baby_name) || '다른 가족'}네`, quick: here ? wgQuick(c) : false,
+      name: b0.baby_first || b0.baby_name || '아기', auto: arg === 'add', baby: b0.id || '',
+      babies: S.babies.length > 1 ? S.babies.map(b => ({ v: b.id, t: b.baby_first || b.baby_name || '아기' })) : null });
+    const mine = async () => { let c = wgCfg(); if (c.fam !== ACTIVE_FAM || !c.tok) { if (!(await wgSync(true))) return null; c = wgCfg(); } return c; };   // 설정을 바꾸려면 먼저 이 가족용으로 준비
+    A.add = () => wgAdd();
+    A.setQuick = async on => { const c = await mine(); if (!c) return false; c.quick = !!on; wgSave(c); await wgSync(); return wgQuick(c); };
+    A.setBaby = async id => { const c = await mine(); if (!c) return; c.baby = id; wgSave(c); await wgSync(); };
+    A.useHere = async () => { await wgSync(true); nav('widget'); };
   } else if (m.page === 'install') {
     Object.assign(m, { ios: isIOS, canPrompt: !!deferredInstall });
     A.installNow = async () => { deferredInstall.prompt(); deferredInstall = null; closeModal(); };
@@ -491,7 +501,7 @@ async function reactSettings(page, arg) {
     m.page = 'menu';
     Object.assign(m, { nickname: S.me.nickname, phoneText: fmtPhone(S.me.phone), chonName: CHON[S.me.chon ?? 99].n,
       roleText: parent ? '부모 (모든 사진 보기·기록·사진 올리기)' : `${CHON[S.me.chon ?? 99].n}에게 공개된 사진을 볼 수 있어요`,
-      parent, babySub: S.babies.length > 1 ? `아기 ${S.babies.length}명` : S.fam.baby_name, admin: isDev(), standalone });
+      parent, babySub: S.babies.length > 1 ? `아기 ${S.babies.length}명` : S.fam.baby_name, admin: isDev(), standalone, widget: !!wgPlugin() && wgRole() !== 'none' });
     Object.assign(A, {
       profile: () => openProfile(S.me.user_id), noti: () => openNotiSettings(),
       version: async () => isNative() ? { text: APP_VERSION, native: true } : { text: (await getSwVersion()) || APP_VERSION || '알 수 없음' },
@@ -502,11 +512,11 @@ async function reactSettings(page, arg) {
           else toast('업데이트 확인 실패' + (res && res.reason ? ` (${res.reason})` : '') + ' · 잠시 후 다시 시도해주세요', 5000); return; }
         try { const reg = await navigator.serviceWorker?.getRegistration(); if (reg) await reg.update(); } catch (_) {}
         toast('업데이트를 확인했어요. 새 버전이 있으면 잠시 후 자동 적용돼요. 안 되면 앱을 완전히 닫았다 다시 열어주세요.', 4000); },
-      logout: async () => { if (!await ask('이 기기에서 나갈까요?\n다시 들어오려면 번호 인증이 필요해요.', { ok: '나가기', bad: true })) return; await msgStoreClear(); clearActiveFam(); localStorage.setItem('jia_relog', '1'); setTimeout(() => location.reload(), 120); },
+      logout: async () => { if (!await ask('이 기기에서 나갈까요?\n다시 들어오려면 번호 인증이 필요해요.', { ok: '나가기', bad: true })) return; await wgClear(); await msgStoreClear(); clearActiveFam(); localStorage.setItem('jia_relog', '1'); setTimeout(() => location.reload(), 120); },
       deleteAccount: async () => {
         if (!await ask('정말 회원탈퇴 하시겠어요?\n\n내가 만든 가족 공간의 사진·기록·스토리·대화가 모두 영구 삭제되고 되돌릴 수 없어요.', { ok: '계속', bad: true })) return;
         if (!await ask('확인을 위해 "탈퇴"라고 써 주세요', { ok: '회원탈퇴', bad: true, type: '탈퇴' })) return;
-        try { toast('계정을 삭제하는 중…'); const { error } = await DB.rpc.deleteAccount(); if (error) throw error;
+        try { toast('계정을 삭제하는 중…'); await wgClear(); const { error } = await DB.rpc.deleteAccount(); if (error) throw error;
           try { ['jia_familyId', 'jia_fam_uid', 'jia_babyId', 'jia_openRoom'].forEach(k => localStorage.removeItem(k)); } catch (_) {}
           await msgStoreClear(); await DB.auth.signOut(); toast('회원탈퇴가 완료됐어요', 3000); setTimeout(() => location.reload(), 800);
         } catch (err) { toast('탈퇴 실패: ' + (err.message || err), 5000); } },

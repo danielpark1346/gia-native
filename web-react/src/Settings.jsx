@@ -35,6 +35,7 @@ function Menu({ m }) {
         {m.parent ? <Row id="mInvite" ic="💌" label="가족 초대" sub="번호로 초대" onClick={() => act.nav('invite')} /> : null}
         {m.parent ? <Row id="mCode" ic="🔗" label="초대코드" sub="코드로 바로 참여" onClick={() => act.nav('invitecode')} /> : null}
         <Row id="mNoti" ic="🔔" label="알림 설정" onClick={() => act.noti()} />
+        {m.widget ? <Row id="mWidget" ic="📱" label="홈 화면 위젯" sub="앱을 안 열고 보기·기록" onClick={() => act.nav('widget')} /> : null}
         <div className="smrow smseg-row" id="mBig"><span className="smic">🔠</span><span className="smtx"><b>글자 크기</b><small>글과 댓글·대화</small></span>
           <span className="smseg" role="radiogroup">{['보통', '크게', '더 크게'].map((t, i) => <button key={i} id={'mBig' + i} role="radio" aria-checked={disp.bigText === i} className={disp.bigText === i ? 'on' : ''} onClick={() => setDisp(act.setBigText(i))}>{t}</button>)}</span></div>
         <div className="smrow smseg-row" id="mLight"><span className="smic">🌗</span><span className="smtx"><b>화면 테마</b></span>
@@ -298,5 +299,39 @@ function Install({ m }) {
   );
 }
 
-const PAGES = { menu: Menu, babies: Babies, baby: Baby, invite: Invite, invitecode: InviteCode, broadcast: Broadcast, blocks: Blocks, install: Install };
+/* ----- 홈 화면 위젯 ----- */
+function WidgetPage({ m }) {
+  const act = useActions();
+  const [quick, setQuick] = useState(m.quick), [baby, setBaby] = useState(m.baby), [guide, setGuide] = useState(false), [busy, setBusy] = useState(false), [msg, setMsg] = useState('');
+  const add = async () => { if (busy) return; setBusy(true); setMsg(''); const r = await act.add(); setBusy(false);
+    if (r === 'guide') setGuide(true); else if (r === 'asked') setMsg('휴대폰이 묻는 창에서 ‘추가’를 눌러 주세요.'); else setMsg('위젯을 준비하지 못했어요. 잠시 뒤 다시 해 주세요.'); };
+  useEffect(() => { if (m.auto) add(); }, []);
+  const can = m.role === 'parent' ? '수유·수면·기저귀를' : '수유를';
+  return (
+    <>
+      <BackHead title="📱 홈 화면 위젯" />
+      <div className="sec">
+        <p className="muted" style={{ lineHeight: 1.6, margin: '0 2px 12px' }}>앱을 열지 않아도 홈 화면에서 {m.name}의 수유·수면·기저귀를 볼 수 있어요.</p>
+        {m.here ? null : <div className="wg-note" id="wgOther"><span>지금 위젯은 <b>{m.otherName}</b> 기록을 보여주고 있어요.</span><button className="ghost sm" id="wgHere" onClick={() => act.useHere()}>여기로 바꾸기</button></div>}
+        <button className="primary" id="wgAdd" disabled={busy} onClick={add}>{m.placed ? '위젯 하나 더 추가' : '홈 화면에 위젯 추가'}</button>
+        {msg ? <p className="muted" id="wgMsg" style={{ textAlign: 'center', margin: '8px 0 0' }}>{msg}</p> : null}
+        {guide ? <ol className="wg-steps" id="wgGuide">{m.ios
+          ? <><li>홈 화면 빈 곳을 <b>길게</b> 눌러요.</li><li>왼쪽 위 <b>편집</b>(또는 <b>＋</b>)에서 <b>위젯 추가</b>를 눌러요.</li><li><b>Gia</b>를 찾아 크기를 고르고 <b>위젯 추가</b>를 눌러요.</li></>
+          : <><li>홈 화면 빈 곳을 <b>길게</b> 눌러요.</li><li><b>위젯</b>을 눌러요.</li><li><b>Gia</b>를 찾아 길게 눌러 원하는 곳에 놓아요.</li></>}</ol> : null}
+        {!guide && !msg ? <button className="wg-how" id="wgHow" onClick={() => setGuide(true)}>직접 추가하는 방법 보기</button> : null}
+      </div>
+      <div className="smlist">
+        {m.role === 'view'
+          ? <p className="muted" id="wgView" style={{ lineHeight: 1.6, margin: '4px 10px' }}>위젯에서는 나에게 공개된 기록을 볼 수 있어요. 기록은 엄마·아빠와 가까운 가족만 할 수 있어요.</p>
+          : <Toggle id="wgQuick" ic="👆" label="위젯에서 바로 기록하기" sub={quick ? `${can} 눌러서 바로 남겨요` : '지금은 누르면 앱이 열려요'} on={quick} onChange={async v => { setQuick(v); const r = await act.setQuick(v); setQuick(r); }} />}
+        {m.babies ? <div className="smrow smseg-row" id="wgBabyRow"><span className="smic">👶</span><span className="smtx"><b>위젯에 보일 아기</b></span>
+          <select id="wgBaby" style={{ width: 'auto', maxWidth: '46%' }} value={baby} onChange={async e => { const v = e.target.value; setBaby(v); await act.setBaby(v); }}>{m.babies.map(b => <Opt key={b.v} v={b.v} t={b.t} />)}</select></div> : null}
+      </div>
+      <div className="sec"><p className="muted" style={{ fontSize: 'calc(12px*var(--fz,1))', lineHeight: 1.6, margin: '0 2px' }}>
+        위젯을 없애려면 홈 화면에서 위젯을 길게 눌러 지우면 돼요.{m.ios ? ' 아이폰은 iOS 17부터 쓸 수 있어요.' : ''}<br />잘못 눌렀으면 잠깐 동안 위젯에서 되돌릴 수 있어요. 수유는 누른 시각만 남고, 양·시간은 앱에서 고칠 수 있어요.</p></div>
+    </>
+  );
+}
+
+const PAGES = { widget: WidgetPage, menu: Menu, babies: Babies, baby: Baby, invite: Invite, invitecode: InviteCode, broadcast: Broadcast, blocks: Blocks, install: Install };
 export function Settings({ m }) { const P = PAGES[m.page] || Menu; return <P m={m} />; }

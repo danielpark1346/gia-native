@@ -15,5 +15,6 @@
   "07-chat.js",
   "08-today.js",
   "09-calendar.js",
-  "10-push.js"
+  "10-push.js",
+  "11-widget.js"
 ]

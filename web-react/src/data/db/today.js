@@ -18,6 +18,9 @@ export function createToday(sb) {
       selectByStartedAtGteStartedAtLt2: (a0, a1) => sb().from('baby_logs').select('started_at').gte('started_at', a0).lt('started_at', a1),
       selectByStartedAtGteStartedAtLt3: (a0, a1) => sb().from('baby_logs').select('*').gte('started_at', a0).lt('started_at', a1).order('started_at', { ascending: true }),
       updateById: (a0, a1) => sb().from('baby_logs').update(a0).eq('id', a1),
+      // 자는 중(끝 시각이 빈 수면 기록): 앱·위젯·다른 가족 폰이 같은 타이머를 보게 함
+      openSleep: (a0) => sb().from('baby_logs').select('id,started_at,baby_id').eq('kind', 'sleep').is('ended_at', null).gte('started_at', a0).order('started_at', { ascending: false }).limit(1),
+      endSleep: (a0, a1) => sb().from('baby_logs').update(a1).eq('id', a0).is('ended_at', null).select('id'),
       deleteById: (a0) => sb().from('baby_logs').delete().eq('id', a0),
       selectByKindInStartedAtGteStartedAtLt: (a0, a1, a2) => sb().from('baby_logs').select('*').in('kind', a0).gte('started_at', a1).lt('started_at', a2).order('started_at', { ascending: false }),
     },
@@ -31,6 +34,10 @@ export function createToday(sb) {
       voiceRules: () => sb().rpc('voice_rules_list'),
       voiceTick: (a0) => sb().rpc('voice_tick', a0),
       voiceAiFeedback: (a0) => sb().rpc('voice_ai_feedback', a0),
+      // 홈 화면 위젯: 이 기기용 열쇠 받기·버리기, 위젯에서 누른 것 바로 확정
+      widgetTokenIssue: (a0) => sb().rpc('widget_token_issue', a0),
+      widgetTokenRevoke: (a0) => sb().rpc('widget_token_revoke', a0),
+      widgetFlush: () => sb().rpc('widget_flush'),
       voiceAi: (a0) => sb().functions.invoke('voice-ai', { body: a0 }),
     },
   };

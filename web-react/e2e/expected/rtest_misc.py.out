@@ -286,156 +286,203 @@ log same: False
  ≠ from:post_comments
      from:baby_logs
  ≠ post_comments.select(["created_by"])
-     baby_logs.select(["*"])
+     baby_logs.select(["id,started_at,baby_id"])
  ≠ from:baby_logs
-     baby_logs.select.in(["kind",["breast","formula","pumped"]])
+     baby_logs.select.eq(["kind","sleep"])
  ≠ baby_logs.select(["*"])
-     baby_logs.select.in.gte(["started_at","2026-12-17T15:00:00.000Z"])
+     baby_logs.select.eq.is(["ended_at",null])
  ≠ baby_logs.select.in(["kind",["breast","formula","pumped"]])
-     baby_logs.select.in.gte.lt(["started_at","2026-12-24T15:00:00.000Z"])
+     baby_logs.select.eq.is.gte(["started_at","2026-12-23T02:36:39.278Z"])
  ≠ baby_logs.select.in.gte(["started_at","2026-12-17T15:00:00.000Z"])
-     baby_logs.select.in.gte.lt.order(["started_at",{"ascending":false}])
+     baby_logs.select.eq.is.gte.order(["started_at",{"ascending":false}])
  ≠ baby_logs.select.in.gte.lt(["started_at","2026-12-24T15:00:00.000Z"])
-     baby_logs.select.in.gte.lt.order.eq(["baby_id","b1"])
+     baby_logs.select.eq.is.gte.order.limit([1])
  ≠ baby_logs.select.in.gte.lt.order(["started_at",{"ascending":false}])
-     rpc:member_stats:{}
+     baby_logs.select.eq.is.gte.order.limit.eq(["baby_id","b1"])
  ≠ baby_logs.select.in.gte.lt.order.eq(["baby_id","b1"])
-     from:posts
+     from:baby_logs
  ≠ from:posts
-     posts.select(["*, post_photos(*), post_likes(user_id), post_comments(count)"])
+     baby_logs.select(["*"])
  ≠ posts.select(["*, post_photos(*), post_likes(user_id), post_comments(count)"])
+     baby_logs.select.in(["kind",["breast","formula","pumped"]])
+ ≠ posts.select.order(["created_at",{"ascending":false}])
+     baby_logs.select.in.gte(["started_at","2026-12-17T15:00:00.000Z"])
+ ≠ posts.select.order.range([0,23])
+     baby_logs.select.in.gte.lt(["started_at","2026-12-24T15:00:00.000Z"])
+ ≠ from:baby_logs
+     baby_logs.select.in.gte.lt.order(["started_at",{"ascending":false}])
+ ≠ baby_logs.select(["*"])
+     baby_logs.select.in.gte.lt.order.eq(["baby_id","b1"])
+ ≠ baby_logs.select.gte(["started_at","2026-12-23T15:00:00.000Z"])
+     rpc:member_stats:{}
+ ≠ baby_logs.select.gte.lt(["started_at","2026-12-24T15:00:00.000Z"])
+     from:posts
+ ≠ baby_logs.select.gte.lt.order(["started_at"])
+     posts.select(["*, post_photos(*), post_likes(user_id), post_comments(count)"])
+ ≠ baby_logs.select.gte.lt.order.eq(["baby_id","b1"])
      posts.select.order(["taken_on",{"ascending":false}])
- ≠ posts.select.order(["created_at",{"ascending":false}])
+ ≠ from:baby_logs
      posts.select.order.order(["created_at",{"ascending":false}])
- ≠ posts.select.order.range([0,23])
+ ≠ baby_logs.select(["*"])
      posts.select.order.order.range([0,23])
- ≠ from:baby_logs
+ ≠ baby_logs.select.in(["kind",["breast","formula","pumped"]])
      from:posts
- ≠ baby_logs.select(["*"])
-     posts.select(["*, post_photos(*), post_likes(user_id), post_comments(count)"])
- ≠ baby_logs.select.gte(["started_at","2026-12-23T15:00:00.000Z"])
-     posts.select.eq(["album_only",false])
- ≠ baby_logs.select.gte.lt(["started_at","2026-12-24T15:00:00.000Z"])
-     posts.select.eq.order(["created_at",{"ascending":false}])
- ≠ baby_logs.select.gte.lt.order(["started_at"])
-     posts.select.eq.order.range([0,23])
- ≠ baby_logs.select.gte.lt.order.eq(["baby_id","b1"])
-     from:baby_logs
- ≠ from:baby_logs
-     baby_logs.select(["*"])
- ≠ baby_logs.select(["*"])
-     baby_logs.select.gte(["started_at","2026-12-23T15:00:00.000Z"])
- ≠ baby_logs.select.in(["kind",["breast","formula","pumped"]])
-     baby_logs.select.gte.lt(["started_at","2026-12-24T15:00:00.000Z"])
  ≠ baby_logs.select.in.order(["started_at",{"ascending":false}])
-     baby_logs.select.gte.lt.order(["started_at"])
+     posts.select(["*, post_photos(*), post_likes(user_id), post_comments(count)"])
  ≠ baby_logs.select.in.order.limit([40])
-     baby_logs.select.gte.lt.order.eq(["baby_id","b1"])
+     posts.select.eq(["album_only",false])
  ≠ baby_logs.select.in.order.limit.eq(["baby_id","b1"])
-     from:baby_logs
+     posts.select.eq.order(["created_at",{"ascending":false}])
  ≠ from:baby_events
-     baby_logs.select(["*"])
+     posts.select.eq.order.range([0,23])
  ≠ baby_events.select(["*"])
-     baby_logs.select.in(["kind",["breast","formula","pumped"]])
- ≠ baby_events.select.order(["starts_at"])
-     baby_logs.select.in.order(["started_at",{"ascending":false}])
- ≠ from:baby_growth
-     baby_logs.select.in.order.limit([40])
- ≠ baby_growth.select(["*"])
-     baby_logs.select.in.order.limit.eq(["baby_id","b1"])
- ≠ baby_growth.select.order(["measured_on",{"ascending":false}])
-     from:baby_events
- ≠ baby_growth.select.order.order(["created_at",{"ascending":false}])
-     baby_events.select(["*"])
- ≠ baby_growth.select.order.order.limit([60])
-     baby_events.select.order(["starts_at"])
- ≠ baby_growth.select.order.order.limit.eq(["baby_id","b1"])
-     from:baby_growth
- ≠ from:post_comments
-     baby_growth.select(["*"])
- ≠ post_comments.select(["created_by"])
-     baby_growth.select.order(["measured_on",{"ascending":false}])
- ≠ from:baby_logs
-     baby_growth.select.order.order(["created_at",{"ascending":false}])
- ≠ baby_logs.select(["*"])
-     baby_growth.select.order.order.limit([60])
- ≠ baby_logs.select.in(["kind",["breast","formula","pumped"]])
-     baby_growth.select.order.order.limit.eq(["baby_id","b1"])
- ≠ baby_logs.select.in.gte(["started_at","2026-12-17T15:00:00.000Z"])
      from:baby_logs
- ≠ baby_logs.select.in.gte.lt(["started_at","2026-12-24T15:00:00.000Z"])
+ ≠ baby_events.select.order(["starts_at"])
      baby_logs.select(["*"])
- ≠ baby_logs.select.in.gte.lt.order(["started_at",{"ascending":false}])
+ ≠ from:baby_growth
+     baby_logs.select.gte(["started_at","2026-12-23T15:00:00.000Z"])
+ ≠ baby_growth.select(["*"])
+     baby_logs.select.gte.lt(["started_at","2026-12-24T15:00:00.000Z"])
+ ≠ baby_growth.select.order(["measured_on",{"ascending":false}])
+     baby_logs.select.gte.lt.order(["started_at"])
+ ≠ baby_growth.select.order.order(["created_at",{"ascending":false}])
+     baby_logs.select.gte.lt.order.eq(["baby_id","b1"])
+ ≠ baby_growth.select.order.order.limit([60])
+     from:baby_logs
+ ≠ baby_growth.select.order.order.limit.eq(["baby_id","b1"])
+     baby_logs.select(["*"])
+ ≠ from:post_comments
      baby_logs.select.in(["kind",["breast","formula","pumped"]])
+ ≠ post_comments.select(["created_by"])
+     baby_logs.select.in.order(["started_at",{"ascending":false}])
+ ≠ from:baby_logs
+     baby_logs.select.in.order.limit([40])
+ ≠ baby_logs.select(["*"])
+     baby_logs.select.in.order.limit.eq(["baby_id","b1"])
+ ≠ baby_logs.select.in(["kind",["breast","formula","pumped"]])
+     from:baby_events
+ ≠ baby_logs.select.in.gte(["started_at","2026-12-17T15:00:00.000Z"])
+     baby_events.select(["*"])
+ ≠ baby_logs.select.in.gte.lt(["started_at","2026-12-24T15:00:00.000Z"])
+     baby_events.select.order(["starts_at"])
+ ≠ baby_logs.select.in.gte.lt.order(["started_at",{"ascending":false}])
+     from:baby_growth
  ≠ baby_logs.select.in.gte.lt.order.eq(["baby_id","b1"])
-     baby_logs.select.in.gte(["started_at","2026-12-17T15:00:00.000Z"])
+     baby_growth.select(["*"])
  ≠ from:posts
-     baby_logs.select.in.gte.lt(["started_at","2026-12-24T15:00:00.000Z"])
- ≠ posts.select(["*, post_photos(*), post_likes(user_id), post_comments(count)"])
-     baby_logs.select.in.gte.lt.order(["started_at",{"ascending":false}])
- ≠ posts.select.order(["created_at",{"ascending":false}])
-     baby_logs.select.in.gte.lt.order.eq(["baby_id","b1"])
- ≠ posts.select.order.range([0,23])
-     rpc:member_stats:{}
- ≠ from:baby_logs
-     from:posts
- ≠ baby_logs.select(["*"])
-     posts.select(["*, post_photos(*), post_likes(user_id), post_comments(count)"])
- ≠ baby_logs.select.gte(["started_at","2026-12-23T15:00:00.000Z"])
-     posts.select.eq(["album_only",false])
- ≠ baby_logs.select.gte.lt(["started_at","2026-12-24T15:00:00.000Z"])
-     posts.select.eq.order(["created_at",{"ascending":false}])
- ≠ baby_logs.select.gte.lt.order(["started_at"])
-     posts.select.eq.order.range([0,23])
- ≠ baby_logs.select.gte.lt.order.eq(["baby_id","b1"])
-     from:baby_logs
- ≠ from:baby_logs
-     baby_logs.select(["*"])
- ≠ baby_logs.select(["*"])
-     baby_logs.select.gte(["started_at","2026-12-23T15:00:00.000Z"])
- ≠ baby_logs.select.in(["kind",["breast","formula","pumped"]])
-     baby_logs.select.gte.lt(["started_at","2026-12-24T15:00:00.000Z"])
- ≠ baby_logs.select.in.order(["started_at",{"ascending":false}])
-     baby_logs.select.gte.lt.order(["started_at"])
- ≠ baby_logs.select.in.order.limit([40])
-     baby_logs.select.gte.lt.order.eq(["baby_id","b1"])
- ≠ baby_logs.select.in.order.limit.eq(["baby_id","b1"])
-     from:baby_logs
- ≠ from:baby_events
-     baby_logs.select(["*"])
- ≠ baby_events.select(["*"])
-     baby_logs.select.in(["kind",["breast","formula","pumped"]])
- ≠ baby_events.select.order(["starts_at"])
-     baby_logs.select.in.order(["started_at",{"ascending":false}])
- ≠ from:baby_growth
-     baby_logs.select.in.order.limit([40])
- ≠ baby_growth.select(["*"])
-     baby_logs.select.in.order.limit.eq(["baby_id","b1"])
- ≠ baby_growth.select.order(["measured_on",{"ascending":false}])
-     from:baby_events
- ≠ baby_growth.select.order.order(["created_at",{"ascending":false}])
-     baby_events.select(["*"])
- ≠ baby_growth.select.order.order.limit([60])
-     baby_events.select.order(["starts_at"])
- ≠ baby_growth.select.order.order.limit.eq(["baby_id","b1"])
-     from:baby_growth
- ≠ from:post_comments
-     baby_growth.select(["*"])
- ≠ post_comments.select(["created_by"])
      baby_growth.select.order(["measured_on",{"ascending":false}])
- ≠ from:baby_logs
+ ≠ posts.select(["*, post_photos(*), post_likes(user_id), post_comments(count)"])
      baby_growth.select.order.order(["created_at",{"ascending":false}])
- ≠ baby_logs.select(["*"])
+ ≠ posts.select.order(["created_at",{"ascending":false}])
      baby_growth.select.order.order.limit([60])
- ≠ baby_logs.select.in(["kind",["breast","formula","pumped"]])
+ ≠ posts.select.order.range([0,23])
      baby_growth.select.order.order.limit.eq(["baby_id","b1"])
- ≠ baby_logs.select.in.gte(["started_at","2026-12-17T15:00:00.000Z"])
+ = from:baby_logs
+ ≠ baby_logs.select(["*"])
+     baby_logs.select(["id,started_at,baby_id"])
+ ≠ baby_logs.select.gte(["started_at","2026-12-23T15:00:00.000Z"])
+     baby_logs.select.eq(["kind","sleep"])
+ ≠ baby_logs.select.gte.lt(["started_at","2026-12-24T15:00:00.000Z"])
+     baby_logs.select.eq.is(["ended_at",null])
+ ≠ baby_logs.select.gte.lt.order(["started_at"])
+     baby_logs.select.eq.is.gte(["started_at","2026-12-23T02:36:39.610Z"])
+ ≠ baby_logs.select.gte.lt.order.eq(["baby_id","b1"])
+     baby_logs.select.eq.is.gte.order(["started_at",{"ascending":false}])
+ ≠ from:baby_logs
+     baby_logs.select.eq.is.gte.order.limit([1])
+ ≠ baby_logs.select(["*"])
+     baby_logs.select.eq.is.gte.order.limit.eq(["baby_id","b1"])
+ ≠ baby_logs.select.in(["kind",["breast","formula","pumped"]])
      from:baby_logs
- ≠ baby_logs.select.in.gte.lt(["started_at","2026-12-24T15:00:00.000Z"])
+ ≠ baby_logs.select.in.order(["started_at",{"ascending":false}])
      baby_logs.select(["*"])
- ≠ baby_logs.select.in.gte.lt.order(["started_at",{"ascending":false}])
+ ≠ baby_logs.select.in.order.limit([40])
      baby_logs.select.in(["kind",["breast","formula","pumped"]])
+ ≠ baby_logs.select.in.order.limit.eq(["baby_id","b1"])
+     baby_logs.select.in.gte(["started_at","2026-12-17T15:00:00.000Z"])
+ ≠ from:baby_events
+     baby_logs.select.in.gte.lt(["started_at","2026-12-24T15:00:00.000Z"])
+ ≠ baby_events.select(["*"])
+     baby_logs.select.in.gte.lt.order(["started_at",{"ascending":false}])
+ ≠ baby_events.select.order(["starts_at"])
+     baby_logs.select.in.gte.lt.order.eq(["baby_id","b1"])
+ ≠ from:baby_growth
+     rpc:member_stats:{}
+ ≠ baby_growth.select(["*"])
+     from:posts
+ ≠ baby_growth.select.order(["measured_on",{"ascending":false}])
+     posts.select(["*, post_photos(*), post_likes(user_id), post_comments(count)"])
+ ≠ baby_growth.select.order.order(["created_at",{"ascending":false}])
+     posts.select.eq(["album_only",false])
+ ≠ baby_growth.select.order.order.limit([60])
+     posts.select.eq.order(["created_at",{"ascending":false}])
+ ≠ baby_growth.select.order.order.limit.eq(["baby_id","b1"])
+     posts.select.eq.order.range([0,23])
+ ≠ from:post_comments
+     from:baby_logs
+ ≠ post_comments.select(["created_by"])
+     baby_logs.select(["*"])
+ ≠ from:baby_logs
+     baby_logs.select.gte(["started_at","2026-12-23T15:00:00.000Z"])
+ ≠ baby_logs.select(["*"])
+     baby_logs.select.gte.lt(["started_at","2026-12-24T15:00:00.000Z"])
+ ≠ baby_logs.select.in(["kind",["breast","formula","pumped"]])
+     baby_logs.select.gte.lt.order(["started_at"])
+ ≠ baby_logs.select.in.gte(["started_at","2026-12-17T15:00:00.000Z"])
+     baby_logs.select.gte.lt.order.eq(["baby_id","b1"])
+ ≠ baby_logs.select.in.gte.lt(["started_at","2026-12-24T15:00:00.000Z"])
+     from:baby_logs
+ ≠ baby_logs.select.in.gte.lt.order(["started_at",{"ascending":false}])
+     baby_logs.select(["*"])
  ≠ baby_logs.select.in.gte.lt.order.eq(["baby_id","b1"])
+     baby_logs.select.in(["kind",["breast","formula","pumped"]])
+ ≠ ∅
+     baby_logs.select.in.order(["started_at",{"ascending":false}])
+ ≠ ∅
+     baby_logs.select.in.order.limit([40])
+ ≠ ∅
+     baby_logs.select.in.order.limit.eq(["baby_id","b1"])
+ ≠ ∅
+     from:baby_events
+ ≠ ∅
+     baby_events.select(["*"])
+ ≠ ∅
+     baby_events.select.order(["starts_at"])
+ ≠ ∅
+     from:baby_growth
+ ≠ ∅
+     baby_growth.select(["*"])
+ ≠ ∅
+     baby_growth.select.order(["measured_on",{"ascending":false}])
+ ≠ ∅
+     baby_growth.select.order.order(["created_at",{"ascending":false}])
+ ≠ ∅
+     baby_growth.select.order.order.limit([60])
+ ≠ ∅
+     baby_growth.select.order.order.limit.eq(["baby_id","b1"])
+ ≠ ∅
+     from:baby_logs
+ ≠ ∅
+     baby_logs.select(["id,started_at,baby_id"])
+ ≠ ∅
+     baby_logs.select.eq(["kind","sleep"])
+ ≠ ∅
+     baby_logs.select.eq.is(["ended_at",null])
+ ≠ ∅
+     baby_logs.select.eq.is.gte(["started_at","2026-12-23T02:36:39.944Z"])
+ ≠ ∅
+     baby_logs.select.eq.is.gte.order(["started_at",{"ascending":false}])
+ ≠ ∅
+     baby_logs.select.eq.is.gte.order.limit([1])
+ ≠ ∅
+     baby_logs.select.eq.is.gte.order.limit.eq(["baby_id","b1"])
+ ≠ ∅
+     from:baby_logs
+ ≠ ∅
+     baby_logs.select(["*"])
+ ≠ ∅
+     baby_logs.select.in(["kind",["breast","formula","pumped"]])
+ ≠ ∅
      baby_logs.select.in.gte(["started_at","2026-12-17T15:00:00.000Z"])
  ≠ ∅
      baby_logs.select.in.gte.lt(["started_at","2026-12-24T15:00:00.000Z"])

@@ -257,6 +257,7 @@ async function startApp() {
   DB.rpc.bumpVisit().then(() => { const m = S.members[S.me.user_id]; if (m) m.visit_count = (m.visit_count || 0) + 1; }).catch(() => {});   // 방문 횟수 +1
   _activeStart = Date.now(); setInterval(() => { if (document.visibilityState === 'visible') flushActive(); }, 60000);   // 체류 시간 집계
   setTimeout(maybeAskPush, 1200); renderBell(); clearSeenNotis(); refreshSections();   // 앱 실행 시 섹션 미확인/뱃지 갱신(리셋은 탭 방문/알림함 확인 때만)
+  setTimeout(wgBoot, 2500);   // 홈 화면 위젯(새 앱에만 있음)에 지금 설정 알려주기
   setTimeout(stickerGift, 3000);   // 새 가족 가입 축하(이모티콘 이용권 1회)
   setTimeout(checkPendingInvites, 1500);   // 내 번호로 와있는 가족 초대(수락/거절)
   renderBottleUI(); renderTimers();

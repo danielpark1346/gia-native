@@ -12,6 +12,29 @@ async function loadDay() {
   const { data } = await byBaby(DB.babyLogs.selectByStartedAtGteStartedAtLt(s.toISOString(), e.toISOString()));
   if (S.logDate !== day) return;   // 날짜를 빠르게 넘기면 늦게 온 예전 날짜 결과가 덮어쓰지 않게
   S.logs = devFilter(data); renderDay();
+  sleepSync();
+}
+// 수면 타이머를 서버와 맞춤: 끝 시각이 빈 수면 기록이 있으면 '자는 중'(위젯·다른 폰에서 재운 것 포함), 없어졌으면 타이머도 끔
+async function sleepSync() {
+  if (sleepSync.busy || !S.me || !S.babyId || (SL.start && SL.fam && SL.fam !== ACTIVE_FAM)) return;
+  if (SL.start && SL.baby && SL.baby !== S.babyId) return;   // 다른 아기 타이머가 돌고 있으면 그대로
+  sleepSync.busy = true;
+  try {
+    const was = JSON.stringify(SL), baby = S.babyId;
+    const { data, error } = await byBaby(DB.babyLogs.openSleep(new Date(Date.now() - 864e5).toISOString())); if (error || !Array.isArray(data)) return;
+    if (JSON.stringify(SL) !== was || S.babyId !== baby) return;   // 받아오는 사이에 타이머를 눌렀으면 그쪽이 맞음
+    const row = data[0];
+    if (row && SL.row !== row.id && !sleepSync.hold) SL = { start: new Date(row.started_at).getTime(), baby: S.babyId, fam: ACTIVE_FAM, row: row.id };
+    else if (!row && SL.row && !sleepSync.hold) SL = { start: null };
+    if (JSON.stringify(SL) !== was) { LS.set('jia_sleep', SL); try { renderTimers(); } catch (_) {} }
+  } catch (_) {} finally { sleepSync.busy = false; }
+}
+// 재우기 시작을 서버에도 남김(끝 시각은 비워 둠). 안 되면(연결 끊김) 이 폰에서만 타이머가 돎
+async function sleepRowStart(sl) {
+  const id = crypto.randomUUID(); sleepSync.hold = true;
+  try { const { error } = await DB.babyLogs.insert({ id, kind: 'sleep', max_chon: LS.get('jia_log_vis', 99), started_at: new Date(sl.start).toISOString(), ...(sl.baby ? { baby_id: sl.baby } : {}) });
+    if (!error && SL.start === sl.start) { SL = { ...SL, row: id }; LS.set('jia_sleep', SL); return id; } } catch (_) {} finally { sleepSync.hold = false; }
+  return null;
 }
 // (← 08-today.js)
 async function loadGrowth() {

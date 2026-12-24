@@ -21,7 +21,7 @@ export function createToday(deps) {
     const dp = L.filter(l => l.kind === 'diaper');
     m.sum = { feeds: feeds.length, ml, extra: par && (bfMin || botMin) ? [bfMin ? `모유 ${Math.round(bfMin)}분` : '', botMin ? `젖병 ${Math.round(botMin)}분` : ''].filter(Boolean).join(' · ') : null,
       sleep: sleepMin ? D.hm(sleepMin).replace('시간', 'h').replace('분', 'm') : '-',
-      diaper: par || dp.length ? { n: dp.length, pee: dp.filter(l => l.detail !== 'poo').length, poo: dp.filter(l => l.detail !== 'pee').length } : null,
+      diaper: par || dp.length ? { n: dp.length, pee: dp.filter(l => l.detail === 'pee' || l.detail === 'both').length, poo: dp.filter(l => l.detail === 'poo' || l.detail === 'both').length } : null,
       notes: L.filter(l => l.kind === 'note').length || '-' };
     const day0 = D.parseKey(k).getTime();
     m.strip = L.map(l => { const s0 = (new Date(l.started_at) - day0) / 864e5 * 100;

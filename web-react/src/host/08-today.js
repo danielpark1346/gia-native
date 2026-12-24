@@ -363,11 +363,15 @@ async function voiceSave(text) {
   const undo = [], prevSL = SL; let gErr = null;
   voiceSave.busy = true;
   try {
-    if (slEnd) rows.push({ id: uuid4(), kind: 'sleep', max_chon: LS.get('jia_log_vis', 99), started_at: iso(SL.start), ended_at: iso(slEnd.start), memo: slEnd.memo || null, ...(timerBaby(SL) ? { baby_id: timerBaby(SL) } : {}) });
+    const slRow = slEnd ? SL.row : null;
+    if (slEnd && slRow) { const { error } = await DB.babyLogs.endSleep(slRow, { ended_at: iso(slEnd.start), ...(slEnd.memo ? { memo: slEnd.memo } : {}) }); if (error) return '저장 실패: ' + error.message;
+      undo.push(() => DB.babyLogs.updateById({ ended_at: null }, slRow)); }
+    else if (slEnd) rows.push({ id: uuid4(), kind: 'sleep', max_chon: LS.get('jia_log_vis', 99), started_at: iso(SL.start), ended_at: iso(slEnd.start), memo: slEnd.memo || null, ...(timerBaby(SL) ? { baby_id: timerBaby(SL) } : {}) });
     if (rows.length) { const { error } = await DB.babyLogs.insert(rows); if (error) return '저장 실패: ' + error.message;
       undo.push(async () => { for (const x of rows) await DB.babyLogs.deleteById(x.id); }); }
     if (slEnd) { SL = { start: null }; LS.set('jia_sleep', SL); undo.push(() => { SL = prevSL; LS.set('jia_sleep', SL); }); }
-    if (slStart) { SL = { start: slStart.start, baby: bid, fam: ACTIVE_FAM }; LS.set('jia_sleep', SL); undo.push(() => { SL = { start: null }; LS.set('jia_sleep', SL); }); }
+    if (slStart) { SL = { start: slStart.start, baby: bid, fam: ACTIVE_FAM }; LS.set('jia_sleep', SL); undo.push(() => { SL = { start: null }; LS.set('jia_sleep', SL); });
+      const sid = await sleepRowStart(SL); if (sid) undo.push(() => DB.babyLogs.deleteById(sid)); }
     if (growth) {
       const old = other ? null : (S.growth || []).find(x => String(x.measured_on).slice(0, 10) === growth.day), patch = {};
       if (growth.w != null) patch.weight_kg = growth.w; if (growth.h != null) patch.height_cm = growth.h; if (growth.memo) patch.memo = growth.memo;
@@ -408,17 +412,22 @@ async function sleepBtnFn() {
   if (sleepBtnFn.busy) return;
   if (!SL.start) { SL = { start: Date.now(), baby: S.babyId || null, fam: ACTIVE_FAM }; LS.set('jia_sleep', SL);
     if (Lullaby.current && Lullaby.isMelody(Lullaby.current)) Lullaby.stop();   // 멜로디 자장가는 잠들면 서서히 끄기(백색소음류는 유지)
-    renderTimers(); return; }
+    renderTimers(); sleepRowStart(SL); return; }
   if (timerElsewhere(SL)) return;
   const mins = (Date.now() - SL.start) / 6e4;
   const long = mins > 16 * 60 ? await ask(`수면 타이머가 ${hm(mins)} 동안 켜져 있었어요\n그대로 기록할까요?`, { ok: '기록하기', no: '기록 없이 끄기' }) : true;
   if (long === null) return;   // 그냥 닫으면 타이머는 계속
-  if (!long) { SL = { start: null }; LS.set('jia_sleep', SL); renderTimers(); return; }
-  sleepBtnFn.busy = true; let error;
-  try { ({ error } = await DB.babyLogs.insert(
-    { max_chon: LS.get('jia_log_vis', 99), kind: 'sleep', started_at: new Date(SL.start).toISOString(), ended_at: new Date().toISOString(), baby_id: timerBaby(SL) }
-  )); } catch (e) { error = e; } finally { sleepBtnFn.busy = false; }
+  if (!long) { const row = SL.row; SL = { start: null }; LS.set('jia_sleep', SL); renderTimers();
+    if (row) { try { await DB.babyLogs.deleteById(row); } catch (_) {} loadDay(); }   // 서버에 남겨 둔 '자는 중'도 지움
+    return; }
+  sleepBtnFn.busy = true; let error, gone = false;
+  try {
+    if (SL.row) { const r = await DB.babyLogs.endSleep(SL.row, { ended_at: new Date().toISOString() }); error = r.error; gone = !error && !(r.data || []).length; }   // 재울 때 남긴 기록에 깬 시각만 채움
+    else ({ error } = await DB.babyLogs.insert(
+      { max_chon: LS.get('jia_log_vis', 99), kind: 'sleep', started_at: new Date(SL.start).toISOString(), ended_at: new Date().toISOString(), baby_id: timerBaby(SL) }
+    )); } catch (e) { error = e; } finally { sleepBtnFn.busy = false; }
   if (error) return toast('저장 실패: ' + error.message);
+  if (gone) { SL = { start: null }; LS.set('jia_sleep', SL); renderTimers(); loadDay(); return toast('다른 곳에서 이미 깬 걸로 기록했어요'); }
   toast(`수면 ${hm((Date.now() - SL.start) / 6e4)} 기록 완료 😴`); SL = { start: null }; LS.set('jia_sleep', SL); renderTimers(); loadDay();
 }
 
@@ -645,7 +654,7 @@ function describe(l) {   // 상세 내용 (수유 상세는 부모만)
   const parts = [];
   const feedDetail = isParent() || isGod();
   if (l.kind === 'breast' && feedDetail) { const L = Math.round((l.left_sec || 0) / 60), R = Math.round((l.right_sec || 0) / 60);
-    parts.push(`왼쪽 ${L}분, 오른쪽 ${R}분`); parts.push(`총 ${L + R}분`); }
+    if (L + R > 0 || l.left_sec != null || l.right_sec != null) { parts.push(`왼쪽 ${L}분, 오른쪽 ${R}분`); parts.push(`총 ${L + R}분`); } }
   if (['formula', 'pumped', 'pump'].includes(l.kind)) {
     const e = logEnd(l); if (feedDetail && e && l.kind !== 'pump') parts.push(`총 ${hm((e - new Date(l.started_at)) / 6e4)}`);
     if (l.amount_ml) parts.push(`총 ${l.amount_ml}ml`); // ml은 가족 모두 공개

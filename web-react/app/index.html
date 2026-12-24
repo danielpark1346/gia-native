@@ -115,6 +115,12 @@ html.light .xr-top{background:rgba(250,247,242,.96)}
 @media (max-width:900px){ html.light .tabs{background:rgba(250,247,242,.96)} }
 html.light .filt button.on{color:#fff}html.light .filt button.on small{color:#d8d0c8}
 html.light .hl,html.light .mention{color:#2F6FD6}
+/* 홈 화면 위젯 설정 */
+.wg-note{display:flex;align-items:center;gap:10px;padding:10px 12px;margin:0 0 12px;border-radius:12px;background:var(--soft);font-size:calc(13px*var(--fz,1));line-height:1.5}
+.wg-note span{flex:1;min-width:0}
+.wg-steps{margin:14px 0 0;padding:14px 14px 14px 34px;border-radius:12px;background:var(--s3);font-size:calc(14px*var(--fz,1));line-height:1.7;color:var(--ink)}
+.wg-steps li+li{margin-top:4px}
+.wg-how{display:block;margin:10px auto 0;padding:6px 10px;font-size:calc(13px*var(--fz,1));color:var(--sub);text-decoration:underline;text-underline-offset:3px}
 /* 확인 창 */
 .ask{position:fixed;inset:0;z-index:99998;display:flex;align-items:center;justify-content:center;padding:24px 24px calc(24px + var(--safe-b) + var(--kb));background:rgba(0,0,0,.6);animation:askin .14s ease-out;touch-action:none}
 .ask-card{width:100%;max-width:340px;max-height:100%;overflow-y:auto;background:var(--s2);border:1px solid var(--line);border-radius:20px;padding:22px 18px 16px;outline:none;box-shadow:0 16px 48px rgba(0,0,0,.35);touch-action:pan-y;-webkit-user-select:none;user-select:none}
