@@ -101,6 +101,7 @@ workflows:
           grep -n "firebase-messaging:[0-9]" android/app/build.gradle || { echo "파이어베이스 연결 실패 → 중단"; exit 1; }
           grep -q "GiaVoiceActivity" "$M" || { echo "위젯 마이크 창 등록 실패 → 중단"; exit 1; }
           grep -q "GiaWidgetProvider" "$M" || { echo "위젯 등록 실패 → 중단"; exit 1; }
+          grep -q "registerPlugin(GiaFilePlugin.class)" "$A/java/com/giafamily/gia/MainActivity.java" || { echo "파일 저장 부품 등록 실패 → 중단"; exit 1; }
           grep -q "registerPlugin(GiaWidgetPlugin.class)" "$A/java/com/giafamily/gia/MainActivity.java" || { echo "위젯 부품 등록 실패 → 중단"; exit 1; }
           ls "$A/res/layout/gia_widget.xml" "$A/res/xml/gia_widget_info.xml" "$A/res/values-night/gia_widget.xml"
       - name: "Android 12+ 스플래시 테마 주입 (v31: 브랜드 배경 + 가운데 로고)"
@@ -329,6 +330,7 @@ workflows:
           # 1) 파일 복사: 앱 쪽 부품 1개 + 위젯 폴더
           cp "$W/GiaWidgetPlugin.swift" ios/App/App/GiaWidgetPlugin.swift
           cp "$W/GiaSay.swift" ios/App/App/GiaSay.swift
+          cp "$W/GiaFilePlugin.swift" ios/App/App/GiaFilePlugin.swift
           cp "$W/GiaLive.swift" ios/App/App/GiaLive.swift
           cp "$W/GiaLiveHost.swift" ios/App/App/GiaLiveHost.swift
           mkdir -p ios/App/App/ko.lproj && cp "$W/ko.lproj/AppShortcuts.strings" ios/App/App/ko.lproj/AppShortcuts.strings
@@ -342,8 +344,9 @@ workflows:
           p = "ios/App/App/capacitor.config.json"
           c = json.load(open(p))
           names = c.setdefault("packageClassList", [])
-          if "GiaWidgetPlugin" not in names:
-              names.append("GiaWidgetPlugin")
+          for n in ("GiaWidgetPlugin", "GiaFilePlugin"):
+              if n not in names:
+                  names.append(n)
           json.dump(c, open(p, "w"), indent=2, ensure_ascii=False)
           print("packageClassList:", names)
           PY
@@ -362,6 +365,11 @@ workflows:
               m.append("remote-notification")
           plistlib.dump(d, open(p, "wb"))
           print("UIBackgroundModes:", m)
+          # 앨범 PDF를 저장하면 파일 앱의 Gia 폴더에서 보이게
+          d = plistlib.load(open(p, "rb"))
+          d["UIFileSharingEnabled"] = True
+          d["LSSupportsOpeningDocumentsInPlace"] = True
+          plistlib.dump(d, open(p, "wb"))
           PY
           grep -n -B2 -A1 "GiaLiveHost.watch()" "$AD" || { echo "카드 지켜보기 코드가 안 들어감 → 중단"; exit 1; }
           for K in NSSupportsLiveActivities NSSupportsLiveActivitiesFrequentUpdates; do

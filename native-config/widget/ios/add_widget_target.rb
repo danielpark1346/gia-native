@@ -21,6 +21,8 @@ end
 app_group = project.main_group.children.find { |g| g.display_name == 'App' } or abort 'App 폴더를 못 찾음'
 plugin_ref = app_group.new_file('GiaWidgetPlugin.swift')
 app.source_build_phase.add_file_reference(plugin_ref)
+# 앨범 PDF를 바로 저장하고 여는 부품
+app.source_build_phase.add_file_reference(app_group.new_file('GiaFilePlugin.swift'))
 # 시리로 말해서 기록: 코드 + 부르는 말(한국어)
 app.source_build_phase.add_file_reference(app_group.new_file('GiaSay.swift'))
 # 잠금화면 큰 카드(실시간 현황): GiaLive.swift 는 앱과 위젯에 모두, GiaLiveHost.swift 는 앱에만
