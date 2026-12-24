@@ -6,7 +6,7 @@ import Security
 // 홈 화면 위젯 (iOS 17 이상).
 //
 // - 앱(GiaWidgetPlugin.swift)이 "누구의 어떤 아기를 보여줄지"를 함께 쓰는 키체인 묶음에 저장해 주면,
-//   위젯은 그 기기용 열쇠로 서버 함수 네 개만 부름 (widget_state 보기 / widget_tap 누름 / widget_undo 되돌리기 / widget_feed 수유 타이머).
+//   위젯은 그 기기용 열쇠로 서버 함수만 부름 (widget_state 보기 / widget_tap 누름 / widget_undo 되돌리기 / widget_feed 수유 타이머).
 //   로그인 정보는 쓰지 않음.
 // - 서버가 준 상태를 위젯 안에 저장해 두고, '몇 분 전' 글은 1분 간격으로 미리 만들어 둔 화면으로 바뀜(서버를 다시 부르지 않음).
 // - 시각은 모두 1970년부터의 밀리초로 주고받음.
@@ -27,9 +27,32 @@ enum GiaStore {
         guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let data = out as? Data else { return nil }
         return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
     }
+
+    /// 위젯에서 아기를 바꿈: 앱이 저장해 둔 설정에서 아기만 바꿔 씀 (picked: 앱이 다음에 켜질 때 알아봄)
+    static func pick(id: String, name: String, boy: Bool) -> Bool {
+        guard var cfg = config() else { return false }
+        cfg["baby"] = id
+        cfg["name"] = name
+        cfg["boy"] = boy
+        cfg["picked"] = true
+        guard let data = try? JSONSerialization.data(withJSONObject: cfg) else { return false }
+        var q: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
+                                kSecAttrService as String: "gia.widget",
+                                kSecAttrAccount as String: "config"]
+        if let p = Bundle.main.object(forInfoDictionaryKey: "AppIdentifierPrefix") as? String, !p.isEmpty, !p.hasPrefix("$") {
+            q[kSecAttrAccessGroup as String] = p + "com.giafamily.gia.widgetshare"
+        }
+        return SecItemUpdate(q as CFDictionary, [kSecValueData as String: data] as CFDictionary) == errSecSuccess
+    }
 }
 
 // MARK: - 서버가 준 상태
+
+struct GiaBaby {
+    var id: String
+    var name: String
+    var boy: Bool
+}
 
 struct GiaState {
     var name = ""
@@ -54,6 +77,7 @@ struct GiaState {
     var timerBottle = "분유"
     var lastBottleMl = 0          // 지난번에 먹인 젖병 양 (없으면 0)
     var bottleName = "분유"
+    var babies: [GiaBaby] = []    // 둘 이상일 때만 (하나면 빈 목록)
 
     init() {}
 
@@ -65,6 +89,9 @@ struct GiaState {
         if let b = json["baby"] as? [String: Any] {
             name = b["name"] as? String ?? ""
             babyId = b["id"] as? String ?? ""
+        }
+        if let l = json["babies"] as? [[String: Any]] {
+            babies = l.map { GiaBaby(id: $0["id"] as? String ?? "", name: $0["name"] as? String ?? "", boy: ($0["gender"] as? String) == "M") }
         }
         if let c = json["can"] as? [String: Any] {
             canFeed = c["feed"] as? Bool ?? false
@@ -156,7 +183,7 @@ enum GiaCache {
               let url = URL(string: base + "/rest/v1/rpc/" + fn) else { return nil }
         var body = extra
         body["p_token"] = token
-        var baby = cfg["baby"] as? String ?? ""
+        var baby = extra["p_baby"] as? String ?? cfg["baby"] as? String ?? ""
         if baby.isEmpty, let j = json() { baby = GiaState(json: j).babyId }
         if !baby.isEmpty { body["p_baby"] = baby }
         var req = URLRequest(url: url, timeoutInterval: 8)
@@ -270,6 +297,20 @@ enum GiaCache {
             let why = res["why"] as? String ?? ""
             say(why == "role" ? "기록 권한이 없어요" : why == "rate" ? "잠시 뒤에 다시 눌러 주세요" : "Gia 앱을 한 번 열어 주세요")
         }
+    }
+
+    /// 이름을 누름: 다음 아기로. 새 기록을 받은 다음에 바꿈(연결이 안 되면 그대로 둠)
+    static func nextBaby() async {
+        guard let j = json() else { return }
+        let st = GiaState(json: j), l = st.babies
+        guard l.count > 1 else { return }
+        let at = l.firstIndex { $0.id == st.babyId } ?? 0
+        let to = l[(at + 1) % l.count]
+        guard let res = await call("widget_state", ["p_baby": to.id]), res["ok"] as? Bool == true else { say("연결이 안 돼요. 다시 눌러 주세요"); return }
+        guard GiaStore.pick(id: to.id, name: to.name, boy: to.boy) else { say("Gia 앱을 한 번 열어 주세요"); return }
+        matchConfig(GiaStore.config())   // 앞 아기의 안내·되돌리기는 지움
+        d.removeObject(forKey: "botMl")
+        keep(res)
     }
 
     /// 방금 누른 것을 되돌림
@@ -391,7 +432,8 @@ struct GiaTapIntent: AppIntent {
     init(kind: String) { self.kind = kind }
 
     func perform() async throws -> some IntentResult {
-        if kind == "ml_minus" { GiaCache.bottleStep(-10) }
+        if kind == "next_baby" { await GiaCache.nextBaby() }
+        else if kind == "ml_minus" { GiaCache.bottleStep(-10) }
         else if kind == "ml_plus" { GiaCache.bottleStep(10) }
         else if kind == "bottle" { await GiaCache.bottle() }
         else if ["L", "R", "B", "stop", "cancel", "pick_x"].contains(kind) { await GiaCache.feed(kind) }
@@ -510,10 +552,7 @@ struct GiaWidgetView: View {
 
     private var header: some View {
         HStack(spacing: 6) {
-            Text(e.state.name)
-                .font(.system(size: 15, weight: .bold))
-                .foregroundStyle(pal.ink)
-                .lineLimit(1)
+            who
             Spacer(minLength: 4)
             Text(subLine.text)
                 .font(.system(size: 12))
@@ -670,12 +709,33 @@ struct GiaWidgetView: View {
             .background(Capsule().fill(on ? pal.accent : pal.pill))
     }
 
+    // 아기 이름. 둘 이상이면 옆에 작은 화살표가 붙고, 누르면 다음 아기
+    @ViewBuilder
+    private var who: some View {
+        let name = Text(e.state.name)
+            .font(.system(size: 15, weight: .bold))
+            .foregroundStyle(pal.ink)
+            .lineLimit(1)
+        if e.state.babies.count > 1 {
+            Button(intent: GiaTapIntent(kind: "next_baby")) {
+                HStack(spacing: 3) {
+                    name
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(pal.sub)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(e.state.name + ", 다른 아기 보기")
+        } else {
+            name
+        }
+    }
+
     private var bigHeader: some View {
         HStack(spacing: 6) {
-            Text(e.state.name)
-                .font(.system(size: 15, weight: .bold))
-                .foregroundStyle(pal.ink)
-                .lineLimit(1)
+            who
             Spacer(minLength: 4)
             Text(bigSub.text)
                 .font(.system(size: 12))
@@ -824,10 +884,7 @@ struct GiaWidgetView: View {
     private var small: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
-                Text(e.state.name)
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(pal.ink)
-                    .lineLimit(1)
+                who
                 Spacer(minLength: 0)
                 if e.state.timerOn && canTimer {
                     Button(intent: GiaTapIntent(kind: "cancel")) {

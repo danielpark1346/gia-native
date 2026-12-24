@@ -31,6 +31,7 @@ public class GiaWidgetPlugin extends Plugin {
         r.put("placed", GiaWidget.ids(c).length + GiaWidget.lockIds(c).length);
         r.put("canPin", Build.VERSION.SDK_INT >= 26 && AppWidgetManager.getInstance(c).isRequestPinAppWidgetSupported());
         r.put("platform", "android");
+        r.put("baby", GiaWidget.picked(c));   // 위젯에서 이름을 눌러 바꾼 아기 (없으면 빈 글)
         call.resolve(r);
     }
 
