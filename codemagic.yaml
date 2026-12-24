@@ -158,6 +158,150 @@ workflows:
         track: internal
         submit_as_draft: false
 
+  # 스토어에 올리지 않고 설치 파일(apk) 하나만 만듦
+  android-apk:
+    name: Gia Android APK (파일로 받기)
+    instance_type: mac_mini_m2   # 무료 500분/월 (Linux는 무료분 없어 결제 필요). 안드로이드도 macOS에서 빌드 OK
+    max_build_duration: 60
+    environment:
+      android_signing:
+        - giakeystore
+      vars:
+        PACKAGE_NAME: "com.giafamily.gia"
+        APP_VERSION: "1.1"   # 스토어에 보이는 버전 이름. 1.1 = 말로 기록(마이크) 들어간 빌드. 큰 변화가 있을 때만 올리면 됨(빌드 번호는 자동으로 올라감)
+      node: 20
+    scripts:
+      - name: npm install
+        script: npm install
+      - name: Add Android platform
+        script: npx cap add android || true
+      - name: "Android SDK·빌드툴 버전 맞추기 (minSdk 24 / compile·target 36 / AGP 8.9.1 / Gradle 8.11.1)"
+        script: |
+          sed -i '' -E "s/minSdkVersion = [0-9]+/minSdkVersion = 24/" android/variables.gradle || true
+          sed -i '' -E "s/compileSdkVersion = [0-9]+/compileSdkVersion = 36/" android/variables.gradle || true
+          sed -i '' -E "s/targetSdkVersion = [0-9]+/targetSdkVersion = 36/" android/variables.gradle || true
+          # 버전 코드는 CI 빌드번호 기반으로 매번 증가 (Play 중복 방지). +100 오프셋으로 기존 1과 충돌 회피
+          VC=$((BUILD_NUMBER + 100))
+          sed -i '' -E "s/versionCode [0-9]+/versionCode ${VC}/" android/app/build.gradle || true
+          sed -i '' -E "s/versionName \"[^\"]*\"/versionName \"${APP_VERSION}\"/" android/app/build.gradle || true
+          echo "versionCode -> ${VC} / $(grep -o 'versionName "[^"]*"' android/app/build.gradle)"
+          # API 36 빌드: AGP 8.9.1 + Gradle 8.11.1 필요
+          sed -i '' -E "s#com.android.tools.build:gradle:[0-9.]+#com.android.tools.build:gradle:8.9.1#g" android/build.gradle || true
+          sed -i '' -E "s#gradle-[0-9.]+-(all|bin)\.zip#gradle-8.11.1-all.zip#g" android/gradle/wrapper/gradle-wrapper.properties || true
+          echo "--- versions ---"; grep -E "minSdkVersion|compileSdkVersion|targetSdkVersion" android/variables.gradle; grep "gradle:" android/build.gradle; grep distributionUrl android/gradle/wrapper/gradle-wrapper.properties
+      - name: "연락처 권한 주입 (@capacitor-community/contacts - alias가 READ+WRITE 둘 다 요구)"
+        script: |
+          M=android/app/src/main/AndroidManifest.xml
+          if ! grep -q READ_CONTACTS "$M"; then
+            perl -0pi -e 's/<application/<uses-permission android:name="android.permission.READ_CONTACTS"\/>\n    <uses-permission android:name="android.permission.WRITE_CONTACTS"\/>\n    <application/' "$M"
+          fi
+          grep -q "permission.AD_ID" "$M" || perl -0pi -e 's/<application/<uses-permission android:name="com.google.android.gms.permission.AD_ID"\/>\n    <application/' "$M"
+          # 갤러리 저장(@capacitor-community/media)이 런타임에 READ_MEDIA/STORAGE 권한을 요구 → 전부 선언 (Play 사진/동영상 권한 선언 필요)
+          grep -q "READ_MEDIA_IMAGES" "$M" || perl -0pi -e 's/<application/<uses-permission android:name="android.permission.READ_MEDIA_IMAGES"\/>\n    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO"\/>\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"\/>\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"\/>\n    <application/' "$M"
+          # 말로 기록(@capacitor-community/speech-recognition): 마이크 권한 + 기기 음성 인식 서비스 조회. 플러그인 설정이 합쳐지지만 빠지면 마이크가 안 켜지므로 여기서도 확인
+          grep -q "RECORD_AUDIO" "$M" || perl -0pi -e 's/<application/<uses-permission android:name="android.permission.RECORD_AUDIO"\/>\n    <application/' "$M"
+          grep -q "android.speech.RecognitionService" "$M" || perl -0pi -e 's/<application/<queries>\n        <intent>\n            <action android:name="android.speech.RecognitionService"\/>\n        <\/intent>\n    <\/queries>\n    <application/' "$M"
+          echo "--- manifest perms ---"; grep -E "uses-permission|RecognitionService|<application" "$M"
+      - name: Firebase config (google-services.json)
+        script: cp native-config/google-services.json android/app/google-services.json
+      - name: Generate app icon / splash
+        script: |
+          npm i -D @capacitor/assets
+          npx capacitor-assets generate --android || true
+      - name: Capacitor sync (Android)
+        script: npx cap sync android
+      - name: "홈 화면 위젯 넣기 (native-config/widget/android → 안드로이드 프로젝트)"
+        script: |
+          # 위젯 화면(res)·코드(java)를 복사하고, 앱 설정표(AndroidManifest)에 위젯을 등록. MainActivity는 위젯 부품을 등록하는 것으로 바꿈
+          set -e
+          W=native-config/widget/android; A=android/app/src/main
+          cp "$W"/java/*.java "$A/java/com/giafamily/gia/"
+          cp -R "$W/res/." "$A/res/"
+          M="$A/AndroidManifest.xml"
+          python3 - "$M" <<'PY'
+          import sys
+          p = sys.argv[1]; s = open(p, encoding="utf-8").read()
+          def rec(cls, label, info):
+              return f"""    <receiver android:name=".{cls}" android:exported="false" android:label="@string/{label}">
+                      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+                      <meta-data android:name="android.appwidget.provider" android:resource="@xml/{info}" />
+                  </receiver>
+              """
+          if "GiaWidgetProvider" not in s:
+              add = rec("GiaWidgetProvider", "gia_widget_label", "gia_widget_info") + rec("GiaLockWidgetProvider", "gia_widget_lock_label", "gia_widget_lock_info")
+              add += '    <service android:name=".GiaWidgetJob" android:exported="true" android:permission="android.permission.BIND_JOB_SERVICE" />\n'
+              add += '        <activity android:name=".GiaVoiceActivity" android:exported="false" android:theme="@style/GiaVoiceTheme" android:launchMode="singleInstance" android:taskAffinity="" android:excludeFromRecents="true" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode" />\n'
+              # 구글 푸시 받는 곳을 우리 것으로: 위젯을 새로 그리라는 조용한 신호만 가로채고 나머지 알림은 원래 부품에 그대로 넘김
+              add += '        <service android:name="com.capacitorjs.plugins.pushnotifications.MessagingService" tools:node="remove" />\n'
+              add += '        <service android:name=".GiaMessagingService" android:exported="false"><intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter></service>\n'
+              add += '        <meta-data android:name="SamsungBasicInteraction" android:value="SEP10" />\n    '
+              s = s.replace("</application>", add + "</application>", 1)
+          if "GiaRadioService" not in s:   # 라디오: 앱을 꺼도 나오게 하는 서비스
+              s = s.replace("</application>", '    <service android:name=".GiaRadioService" android:exported="false" android:foregroundServiceType="mediaPlayback" />\n    </application>', 1)
+              for q in ("FOREGROUND_SERVICE", "FOREGROUND_SERVICE_MEDIA_PLAYBACK", "WAKE_LOCK", "POST_PROMOTED_NOTIFICATIONS"):   # 마지막 것: 수유 중 카드를 잠금화면 위쪽·나우 바에(안드로이드 16)
+                  if f'android.permission.{q}"' not in s:
+                      s = s.replace("<application", f'<uses-permission android:name="android.permission.{q}" />\n    <application', 1)
+          if "xmlns:tools" not in s:
+              s = s.replace("<manifest ", '<manifest xmlns:tools="http://schemas.android.com/tools" ', 1)
+          if "ACCESS_NETWORK_STATE" not in s:   # 인터넷이 될 때만 도는 작업에 필요
+              s = s.replace("<application", '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n    <application', 1)
+          open(p, "w", encoding="utf-8").write(s)
+          PY
+          echo "--- 위젯 등록 확인 ---"; grep -n "GiaWidgetProvider\|GiaLockWidgetProvider\|GiaWidgetJob\|ACCESS_NETWORK_STATE" "$M"
+          grep -q "GiaMessagingService" "$M" || { echo "위젯 맞춤 신호 등록 실패 → 중단"; exit 1; }
+          # 푸시 부품(@capacitor/push-notifications)이 쓰는 것과 같은 판의 파이어베이스를 앱에서도 볼 수 있게
+          FV=$(grep "firebaseMessagingVersion =" node_modules/@capacitor/push-notifications/android/build.gradle | grep -oE "'[0-9]+[.][0-9.]+'" | tr -d "'" || true)
+          grep -q "firebase-messaging" android/app/build.gradle || FV="${FV:-23.3.1}" perl -0pi -e 's/\ndependencies \{/\ndependencies {\n    implementation "com.google.firebase:firebase-messaging:$ENV{FV}"/' android/app/build.gradle
+          grep -n "firebase-messaging:[0-9]" android/app/build.gradle || { echo "파이어베이스 연결 실패 → 중단"; exit 1; }
+          # 라디오를 트는 부품(ExoPlayer · HLS)
+          grep -q "media3-exoplayer" android/app/build.gradle || perl -0pi -e 's/\ndependencies \{/\ndependencies {\n    implementation "androidx.media3:media3-exoplayer:1.4.1"\n    implementation "androidx.media3:media3-exoplayer-hls:1.4.1"/' android/app/build.gradle
+          grep -n "media3-exoplayer" android/app/build.gradle || { echo "라디오 부품 연결 실패 → 중단"; exit 1; }
+          grep -q "GiaRadioService" "$M" && grep -q "FOREGROUND_SERVICE_MEDIA_PLAYBACK" "$M" || { echo "라디오 서비스 등록 실패 → 중단"; exit 1; }
+          grep -q "registerPlugin(GiaRadioPlugin.class)" "$A/java/com/giafamily/gia/MainActivity.java" || { echo "라디오 부품 등록 실패 → 중단"; exit 1; }
+          grep -q "POST_PROMOTED_NOTIFICATIONS" "$M" || { echo "수유 카드 권한 등록 실패 → 중단"; exit 1; }
+          grep -q "GiaVoiceActivity" "$M" || { echo "위젯 마이크 창 등록 실패 → 중단"; exit 1; }
+          grep -q "GiaWidgetProvider" "$M" || { echo "위젯 등록 실패 → 중단"; exit 1; }
+          grep -q "registerPlugin(GiaFilePlugin.class)" "$A/java/com/giafamily/gia/MainActivity.java" || { echo "파일 저장 부품 등록 실패 → 중단"; exit 1; }
+          grep -q "registerPlugin(GiaWidgetPlugin.class)" "$A/java/com/giafamily/gia/MainActivity.java" || { echo "위젯 부품 등록 실패 → 중단"; exit 1; }
+          ls "$A/res/layout/gia_widget.xml" "$A/res/xml/gia_widget_info.xml" "$A/res/values-night/gia_widget.xml"
+      - name: "Android 12+ 스플래시 테마 주입 (v31: 브랜드 배경 + 가운데 로고)"
+        script: |
+          mkdir -p android/app/src/main/res/values-v31 android/app/src/main/res/drawable
+          cp native-config/splash_icon.png android/app/src/main/res/drawable/splash_icon.png
+          cp native-config/brand_tagline.png android/app/src/main/res/drawable/brand_tagline.png
+          cat > android/app/src/main/res/values/splash_colors.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="splash_bg">#FFFFFF</color>
+          </resources>
+          XML
+          cat > android/app/src/main/res/values-v31/styles.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+                  <item name="windowSplashScreenBackground">@color/splash_bg</item>
+                  <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
+                  <item name="android:windowSplashScreenBrandingImage">@drawable/brand_tagline</item>
+                  <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+              </style>
+          </resources>
+          XML
+          echo "--- v31 styles ---"; cat android/app/src/main/res/values-v31/styles.xml
+      - name: "릴리스 서명 설정 주입 (Codemagic 키스토어 환경변수 사용)"
+        script: |
+          G=android/app/build.gradle
+          grep -q "signingConfigs" "$G" || perl -0pi -e 's/android \{/android {\n    signingConfigs { release { if (System.getenv("CM_KEYSTORE_PATH")) { storeFile file(System.getenv("CM_KEYSTORE_PATH")); storePassword System.getenv("CM_KEYSTORE_PASSWORD"); keyAlias System.getenv("CM_KEY_ALIAS"); keyPassword System.getenv("CM_KEY_PASSWORD") } } }\n/' "$G"
+          grep -q "signingConfig signingConfigs.release" "$G" || perl -0pi -e 's/(buildTypes\s*\{\s*release\s*\{)/$1\n            signingConfig signingConfigs.release/s' "$G"
+          echo "--- build.gradle (signing) ---"; grep -n "signingConfig" "$G"
+      - name: Build apk
+        script: |
+          cd android
+          ./gradlew assembleRelease
+          ls -la app/build/outputs/apk/release
+          cp app/build/outputs/apk/release/app-release.apk ../Gia.apk
+    artifacts:
+      - Gia.apk
+
   ios-release:
     name: Gia iOS (App Store)
     instance_type: mac_mini_m2
