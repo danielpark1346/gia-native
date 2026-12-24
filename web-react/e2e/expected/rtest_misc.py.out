@@ -38,14 +38,14 @@ poll-ready SAME | False |
 poll SAME 856 856
 poll-voters SAME 535 535
 noti-set DIFF 1766 2034
-  orig : cked= class=sw data-k=feed type=checkbox></input></label><label class=nrow><span class=nic>📋</span><span class=ntx><b>오늘의 지아 알림</b><small>수유·기저귀·메모 등 새 기록이 올라오면</small></span><input checked= class=sw data-k=log type=checkbox></input></label><label class=nrow><span class
-  react: cked= class=sw data-k=feed type=checkbox></input></label><label class=nrow><span class=nic>📋</span><span class=ntx><b>오늘 탭 기록 알림</b><small>수유·기저귀·메모 등 새 기록이 올라오면</small></span><input checked= class=sw data-k=log type=checkbox></input></label><label class=nrow><span clas
+  orig : hecked= class=sw data-k=feed type=checkbox></input></label><label class=nrow><span class=nic>📋</span><span class=ntx><b>오늘의 지아 알림</b><small>수유·기저귀·메모 등 새 기록이 올라오면</small></span><input checked= class=sw data-k=log type=checkbox></input></label><label class=nrow><span cla
+  react: hecked= class=sw data-k=feed type=checkbox></input></label><label class=nrow><span class=nic>📋</span><span class=ntx><b>내 아기 기록 알림</b><small>수유·기저귀·메모 등 새 기록이 올라오면</small></span><input checked= class=sw data-k=log type=checkbox></input></label><label class=nrow><span cl
 noti-tog DIFF 1766 2034
-  orig : cked= class=sw data-k=feed type=checkbox></input></label><label class=nrow><span class=nic>📋</span><span class=ntx><b>오늘의 지아 알림</b><small>수유·기저귀·메모 등 새 기록이 올라오면</small></span><input checked= class=sw data-k=log type=checkbox></input></label><label class=nrow><span class
-  react: cked= class=sw data-k=feed type=checkbox></input></label><label class=nrow><span class=nic>📋</span><span class=ntx><b>오늘 탭 기록 알림</b><small>수유·기저귀·메모 등 새 기록이 올라오면</small></span><input checked= class=sw data-k=log type=checkbox></input></label><label class=nrow><span clas
+  orig : hecked= class=sw data-k=feed type=checkbox></input></label><label class=nrow><span class=nic>📋</span><span class=ntx><b>오늘의 지아 알림</b><small>수유·기저귀·메모 등 새 기록이 올라오면</small></span><input checked= class=sw data-k=log type=checkbox></input></label><label class=nrow><span cla
+  react: hecked= class=sw data-k=feed type=checkbox></input></label><label class=nrow><span class=nic>📋</span><span class=ntx><b>내 아기 기록 알림</b><small>수유·기저귀·메모 등 새 기록이 올라오면</small></span><input checked= class=sw data-k=log type=checkbox></input></label><label class=nrow><span cl
 noti-tog-fail DIFF 1766 2034
-  orig : cked= class=sw data-k=feed type=checkbox></input></label><label class=nrow><span class=nic>📋</span><span class=ntx><b>오늘의 지아 알림</b><small>수유·기저귀·메모 등 새 기록이 올라오면</small></span><input checked= class=sw data-k=log type=checkbox></input></label><label class=nrow><span class
-  react: cked= class=sw data-k=feed type=checkbox></input></label><label class=nrow><span class=nic>📋</span><span class=ntx><b>오늘 탭 기록 알림</b><small>수유·기저귀·메모 등 새 기록이 올라오면</small></span><input checked= class=sw data-k=log type=checkbox></input></label><label class=nrow><span clas
+  orig : hecked= class=sw data-k=feed type=checkbox></input></label><label class=nrow><span class=nic>📋</span><span class=ntx><b>오늘의 지아 알림</b><small>수유·기저귀·메모 등 새 기록이 올라오면</small></span><input checked= class=sw data-k=log type=checkbox></input></label><label class=nrow><span cla
+  react: hecked= class=sw data-k=feed type=checkbox></input></label><label class=nrow><span class=nic>📋</span><span class=ntx><b>내 아기 기록 알림</b><small>수유·기저귀·메모 등 새 기록이 올라오면</small></span><input checked= class=sw data-k=log type=checkbox></input></label><label class=nrow><span cl
 noti-inbox DIFF 899 917
   orig : lex;gap:8px;align-items:center;margin-left:auto;><button class=ghost id=niSet style=ar=0.0000;padding:6px11px;font-size:13px; type=button>⚙️ 설정</button><button data-close=>✕</button></span></div><button class=ghost id=niClear style=ar=0.0000;width:100%;margin-bottom:10p
   react: lex;gap:8px;align-items:center;margin-left:auto;><button class=ghost id=niSet style=ar=0.0000;padding:6px11px;font-size:calc(13px*var(--fz,1)); type=button>⚙️ 설정</button><button data-close=>✕</button></span></div><button class=ghost id=niClear style=ar=0.0000;width:100%
@@ -292,7 +292,7 @@ log same: False
  ≠ baby_logs.select(["*"])
      baby_logs.select.eq.is(["ended_at",null])
  ≠ baby_logs.select.in(["kind",["breast","formula","pumped"]])
-     baby_logs.select.eq.is.gte(["started_at","2026-12-23T02:36:39.278Z"])
+     baby_logs.select.eq.is.gte(["started_at","2026-12-23T03:35:18.411Z"])
  ≠ baby_logs.select.in.gte(["started_at","2026-12-17T15:00:00.000Z"])
      baby_logs.select.eq.is.gte.order(["started_at",{"ascending":false}])
  ≠ baby_logs.select.in.gte.lt(["started_at","2026-12-24T15:00:00.000Z"])
@@ -385,7 +385,7 @@ log same: False
  ≠ baby_logs.select.gte.lt(["started_at","2026-12-24T15:00:00.000Z"])
      baby_logs.select.eq.is(["ended_at",null])
  ≠ baby_logs.select.gte.lt.order(["started_at"])
-     baby_logs.select.eq.is.gte(["started_at","2026-12-23T02:36:39.610Z"])
+     baby_logs.select.eq.is.gte(["started_at","2026-12-23T03:35:18.743Z"])
  ≠ baby_logs.select.gte.lt.order.eq(["baby_id","b1"])
      baby_logs.select.eq.is.gte.order(["started_at",{"ascending":false}])
  ≠ from:baby_logs
@@ -469,7 +469,7 @@ log same: False
  ≠ ∅
      baby_logs.select.eq.is(["ended_at",null])
  ≠ ∅
-     baby_logs.select.eq.is.gte(["started_at","2026-12-23T02:36:39.944Z"])
+     baby_logs.select.eq.is.gte(["started_at","2026-12-23T03:35:19.078Z"])
  ≠ ∅
      baby_logs.select.eq.is.gte.order(["started_at",{"ascending":false}])
  ≠ ∅

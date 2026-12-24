@@ -417,3 +417,11 @@ test('놓치기 쉬운 말: 37 5 · 밖에 안 잤어 · 병원/접종/처음 �
   assert.equal(at('14:20', '3시에 분유 120').guess, true); assert.equal(at('14:20', '1시부터 3시까지 잤어').guess, true);
   for (const t of ['새벽 3시에 분유 120', '오전 3시에 분유 120', '1시에 분유 120', '분유 120 먹었어', '10시간 잤어', '어제 저녁 8시에 목욕했어', '30분 전에 응가했어']) assert.ok(!at('14:20', t).guess, t);
 });
+
+test('유축 모유 잘못 받아쓴 말', () => {
+  for (const t of ['이충무유 50mm', '유충무유 50ml', '유충무로 50mm', '유충무에 50mm', '유축모유 50ml', '유축 무유 50mm', '윤축 모유 오십 미리', '이축모유 50', '유출모유 50미리', '유충 모유 50 먹였어', '유충무유 오십 mm', '유충무로 50mm 유충무에 50mm'])
+    assert.deepEqual([one(t).kind, one(t).ml], ['pumped', 50], t);
+  for (const t of ['유충 120 했어', '유춘 120했어', '유추 백이십 했어', '유측 120mm 했어']) assert.deepEqual([one(t).kind, one(t).ml], ['pump', 120], t);
+  assert.deepEqual([one('분유 120mm').kind, one('분유 120mm').ml], ['formula', 120]);
+  assert.deepEqual([one('이유식 50 먹었어').kind, one('이유식 50 먹었어').ml], ['solid', 50]); assert.equal(one('모유 왼쪽 10분').kind, 'breast');
+});

@@ -538,7 +538,8 @@ const stkCommon = () => Array.from({ length: STK_N }, (_, i) => String(101 + i))
 const VAPID_PUBLIC = 'BDeGadkhm587baex4vs8JORBE9keKFiwt4w9mu5Ixx9dqLqO3T_4pFuf8SW_SOrxFjRWyX1S4Dk08Fhh5r8XF9c';
 const PREF_UI = [
   ['feed', '🍼', '수유 시간 알림', () => feedAlarmOn() ? `마지막 수유 후 ${hm(intervalMin())}이 지나면 알려드려요` : `아기 프로필에서 '알림 없음'으로 꺼져 있어요 (${shortName()})`],
-  ['log', '📋', '오늘 탭 기록 알림', () => '수유·기저귀·메모 등 새 기록이 올라오면'],
+  ['log', '📋', '내 아기 기록 알림', () => '수유·기저귀·메모 등 새 기록이 올라오면'],
+  ['log_kin', '📋', '아기 기록 알림', () => '수유·기저귀 등 나에게 공개된 새 기록이 올라올 때마다. 하루에 여러 번 올 수 있어요'],   // 가족·친척으로 들어간 집
   ['msg', '💬', '메시지 알림', () => '가족 대화방에 새 메시지가 오면'],
   ['cmt', '💭', '댓글 알림', () => '내 게시물이나 내가 댓글 단 게시물에 새 댓글이 달리면'],
   ['post', '📷', '새 게시물 알림', () => '가족이 사진·영상을 올리면'],

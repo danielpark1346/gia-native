@@ -91,6 +91,10 @@ function natNum(w) {
 }
 // 음성 인식이 자주 틀리게 받아쓰는 낱말·띄어쓰기 바로잡기
 const ALIAS = [
+  // '유축 모유'는 특히 자주 틀림: 이충무유·유충무유·유충무로·유충무에·윤축 모유… (실제로 나온 받아쓰기)
+  [/(^|[^가-힣])(?:유|윤|육)\s?(?:축|충|출|측|추|춘|춤|죽|쭉)\s?(?:무|모|뭐)\s?(?:유|우|류|로|에|요)(?![가-힣]*(?:상|통))/g, '$1유축 모유 '],
+  [/(^|[^가-힣])(?:이|우|위|육)\s?(?:축|충|출|측)\s?(?:무|모|뭐)\s?(?:유|우|류|로|에|요)/g, '$1유축 모유 '],
+  [/(^|[^가-힣])(?:유|윤|육)(?:충|춘|춤|추|죽|쭉|출|측)(?=\s*(?:\d|했|한\s|해|하고|하는|모유|양쪽|왼쪽|오른쪽|[일이삼사오육칠팔구]?[십백]))/g, '$1유축'], [/윤축|육축/g, '유축'],
   [/분류|분뉴/g, '분유'], [/유출|유측/g, '유축'], [/응아|엉가|응까|끙가|끙아/g, '응가'], [/귀저귀|기저기|기져귀|귀저기|기저궤|기저구/g, '기저귀'],
   [/해열재|해열\s+제/g, '해열제'], [/채온/g, '체온'], [/이유\s+식/g, '이유식'], [/유아\s+식/g, '유아식'],
   [/(?:왼|왠|웬)\s*쪽/g, '왼쪽'], [/(?:오른|올은)\s*쪽/g, '오른쪽'], [/양\s+쪽/g, '양쪽'], [/왼\s*(?=젖|가슴)/g, '왼쪽 '], [/오른\s*(?=젖|가슴)/g, '오른쪽 '],
@@ -111,6 +115,7 @@ export function normalize(text) {
   let s = ' ' + String(text || '').toLowerCase().replace(/[“”"'`‘’]/g, '').replace(/[!?…·]+/g, ' ').replace(/(\d),(\d{3})(?!\d)/g, '$1$2')
     .replace(/[.,]/g, (m, i, t) => /\d/.test(t[i - 1] || '') && /\d/.test(t[i + 1] || '') ? m : ' , ').replace(/\s+/g, ' ') + ' ';
   for (const [rx, to] of ALIAS) s = s.replace(rx, to);
+  if (!/(?:^|\s)키|신장|둘레/.test(s)) s = s.replace(/(\d|[십백])\s*(?:mm|㎜|밀리\s*미터|미리\s*미터)(?![a-z])/g, '$1ml');   // '50 미리'를 50mm로 받아 적음
   s = s.replace(/반\s*시간/g, '30분');
   s = s.replace(NAT_RX, (m, p, w, u) => { const n = natNum(w); return n == null ? m : p + n + u; });
   for (let k = 0; k < 3; k++) s = s.replace(JOIN_RX, '$1');
@@ -135,7 +140,8 @@ export function normalize(text) {
     .replace(/((?:분유|유축|모유|이유식|수유|젖병|우유)[^,]*?\s)약\s+(?=\d)/g, '$1');
   s = s.replace(/좌측/g, '왼쪽').replace(/우측/g, '오른쪽').replace(/(^|[^가-힣])좌\s*(?=\d)/g, '$1왼쪽 ').replace(/(^|[^가-힣])우\s*(?=\d)/g, '$1오른쪽 ').replace(/(^|[^가-힣])(왼|오른)\s*(?=\d)/g, '$1$2쪽 ')
     .replace(/(^|[^a-z가-힣])l\s*(?=\d)/g, '$1왼쪽 ').replace(/(^|[^a-z가-힣\d])r\s*(?=\d)/g, '$1오른쪽 ');   // "좌20 우10", "L 10 R 15"
-  return s.replace(/\s+/g, ' ').trim();
+  const same = s.replace(/\s+/g, ' ').trim();
+  return same.replace(/^(\s*)(\S.{3,}?\d\S*)(?:[\s,]+\2)+(\s*)$/, '$1$2$3');   // 못 알아들은 줄 알고 똑같은 말을 이어서 두 번 한 것은 한 번으로
 }
 
 const kparts = ms => { const d = new Date(ms + KST); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), h: d.getUTCHours(), mi: d.getUTCMinutes() }; };

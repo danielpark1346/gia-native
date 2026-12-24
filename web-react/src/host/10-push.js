@@ -90,6 +90,7 @@ function deskNotifyCheck() {
   if (_deskSeen === null) { _deskSeen = new Set(list.map(n => n.k)); return; }   // 처음 켰을 때 쌓여 있던 건 알리지 않음
   list.forEach(n => { if (_deskSeen.has(n.k)) return; _deskSeen.add(n.k);
     if (document.hasFocus()) return;   // 보고 있는 중이면 생략
+    if (n.pk === 'log' && n.data.fam && !(S.spaces || []).some(s => s.family_id === n.data.fam && s.is_parent)) n.pk = 'log_kin';
     if (n.pk && P[n.pk] === false) return;   // 알림 설정에서 끈 종류
     deskShow(n); });
 }
@@ -106,7 +107,7 @@ async function subscribePush(ask) {
   let sub = await reg.pushManager.getSubscription();
   if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(VAPID_PUBLIC) });
   const j = sub.toJSON();
-  const pf = prefs();
+  const pf = pushPrefs();
   // 이 기기를 다른 계정·가족에서 쓰던 기록이 있어도 지금 로그인한 사람 것으로 넘겨받음 (예전엔 403으로 실패)
   const { error } = await DB.rpc.savePushSub(
     { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_prefs: pf }
@@ -158,7 +159,8 @@ async function openNotiSettings() {
   else { blocked = pushSupported() && Notification.permission === 'denied'; }
   const iosWeb = isIOS() && !isStandalone() && !native;
   {
-    const rows = PREF_UI.filter(x => x[0] !== 'feed' || isParent()).map(([k, ic, t, d]) => ({ k, ic, t, d: d(), checked: !!(active && p[k]) }));
+    const sp = S.spaces || [], own = isParent() || sp.some(s => s.is_parent), kin = (!isParent() && (S.me.chon ?? 99) < 99) || sp.some(s => !s.is_parent && (s.chon ?? 99) < 99);   // 내 아기 / 가족·친척으로 들어간 집
+    const rows = PREF_UI.filter(x => x[0] === 'log' ? own : x[0] === 'log_kin' ? kin : x[0] !== 'feed' || isParent()).map(([k, ic, t, d]) => ({ k, ic, t, d: d(), checked: !!(active && p[k]) }));
     return openReactSheet('notiSettings', { key: 'ns' + Date.now(), msg: desk ? 'desk' : !supported ? (iosWeb ? 'iosWeb' : 'unsupported') : blocked ? 'blocked' : active ? 'active' : 'off', rows, disabled: !supported || blocked, active, ad: { on: !!(S.consents && S.consents.marketing), at: S.consents && S.consents.marketing_at ? fmtDate(dkey(new Date(S.consents.marketing_at))) : '' } }, {
       ad: v => setMarketing(v),
       toggle: async (k, v) => { const ok = await setPref(k, v);
@@ -225,7 +227,7 @@ async function initNativePush() {
     PN.addListener('registration', async (tok) => {
       _pushRegistered = true; if (_clearAfterReg) { _clearAfterReg = false; clearNativeBadge(); }
       try {
-        const pf = prefs();
+        const pf = pushPrefs();
         const { error: se } = await DB.rpc.savePushSub(
           { p_endpoint: 'native:' + tok.value, p_native_token: tok.value, p_platform: nativePlatform(), p_prefs: pf }
         );

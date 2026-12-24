@@ -308,6 +308,7 @@ function PREF_DEF() {
       post: true,
       cal: true,
       story: true,
+      log_kin: false,   // 가족·친척으로 들어간 집의 기록 알림은 직접 켜야 옴
       news: true
     });
 }
@@ -319,6 +320,7 @@ function prefs() {
     });
 }
 
+const pushPrefs = () => { const p = prefs(); return { ...p, logk: !!p.log_kin }; };   // 서버에 보낼 모양
 async function setPref(k, v) {
   const p = prefs(); p[k] = v; LS.set('jia_prefs', p);
   if (window.giaDesktop) return true;   /* PC 앱: 이 컴퓨터에만 저장 */
