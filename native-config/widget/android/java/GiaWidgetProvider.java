@@ -17,7 +17,7 @@ public class GiaWidgetProvider extends AppWidgetProvider {
         final String act = intent.getAction();
         if (GiaWidget.ACT_TAP.equals(act)) {
             GiaWidget.tap(c, intent.getStringExtra("kind"));   // 줄에 적고 보내는 작업(GiaWidgetJob)을 바로 돌림
-            GiaWidget.render(c);                               // 눌렸다는 표시부터
+            GiaWidget.render(c);                               // 바뀐 모습부터 보여줌(서버 답을 기다리지 않음)
         } else if (GiaWidget.ACT_UNDO.equals(act)) {
             GiaWidget.undo(c);
             GiaWidget.render(c);
