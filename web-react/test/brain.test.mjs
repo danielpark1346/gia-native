@@ -20,3 +20,11 @@ test('나모: 몇 분 뒤', () => {
   assert.equal(Object.keys(SHOWS).length, 28);
 });
 test('나모: 앨범 만들어 달라는 말', () => { for (const s of ['앨범으로 만들어줘', '이번 달 PDF로 만들어줘', '12월 앨범 만들어줘', '태어나서 지금까지 사진첩으로 만들어줘', '피디에프로 뽑아줘']) assert.ok(bookAsk(s), s); for (const s of ['앨범 보여줘', '앨범 만드는 방법 알려줘', '앨범에 사진 올려줘', '책 추천해줘']) assert.ok(!bookAsk(s), s); });
+test('나모: 마음을 말한 것은 기록하지 않음', async () => {
+  const { plainRecord } = await import('../src/brain.js'), { parseVoice, isFeel } = await import('../src/voicelog.js'), { isRec } = await import('../src/find.js'), now = Date.parse('2026-12-24T22:54:00+09:00');
+  for (const s of ['모유수유 너무 힘을어 ㅠ', '모유수유 너무 힘들어', '수유하기 너무 지친다', '분유로 바꿀까봐', '모유수유 그만하고 싶어', '기저귀 갈기 지겨워', '목욕시키는 거 무서워', '유축 너무 귀찮아', '모유가 잘 안 나와서 속상해', '밤수유 진짜 지옥이다', '모유 먹는 모습 너무 예뻐', '수유 싫다', '모유 수유 하느라 하루가 다 가']) {
+    assert.ok(!(isRec(s) && plainRecord(s, N)), s); assert.ok(isFeel(s), s); assert.equal(parseVoice(s, { now }).items.length, 0, s); }
+  for (const s of ['분유 80 먹었어', '지아 분유 80 먹었어', '모유수유', '모유 왼쪽 10분 오른쪽 15분 먹었어', '방금 기저귀 갈았어', '2시에 대변 봤어', '방금 잠들었어', '1시부터 3시까지 잤어', '체온 36.8도', '몸무게 4.2kg', '분유 팔십 먹었어', '분유 80 먹고 바로 잠들었어', '분유 80 먹었어 특이사항 조금 토했어', '비타민 먹였어']) {
+    assert.ok(plainRecord(s, N), s); assert.ok(!isFeel(s), s); assert.ok(parseVoice(s, { now }).items.length, s); }
+  for (const s of ['분유 80 먹였는데 너무 힘들어', '방금 기저귀 갈았는데 지친다']) { assert.ok(!plainRecord(s, N), s); assert.ok(!isFeel(s), s); }
+});

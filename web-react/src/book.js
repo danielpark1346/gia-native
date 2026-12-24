@@ -79,25 +79,36 @@ export function pdfOf(pages, title = '') {
   const x = n, T = 4 + P * 3; add(`xref\n0 ${T}\n0000000000 65535 f \n` + Array.from({ length: T - 1 }, (_, i) => String(off[i + 1]).padStart(10, '0') + ' 00000 n \n').join('')); add(`trailer\n<< /Size ${T} /Root 1 0 R /Info 3 0 R >>\nstartxref\n${x}\n%%EOF`);
   return new Blob(parts, { type: 'application/pdf' });
 }
-/* ----- 책 만들기. load(path) → Blob. 한 쪽씩 그려서 바로 줄여 담음(휴대폰 메모리) ----- */
+// 사진에서 잘라 쓸 자리(정수). 아이폰(사파리)은 자리가 사진 밖으로 0.0000001픽셀만 나가도 오류 없이 아무것도 안 그림 → 반드시 사진 안의 정수로
+export function cropOf(iw, ih, w, h, top = 0.4) {
+  const s = Math.max(w / iw, h / ih), sw = Math.max(1, Math.min(iw, Math.round(w / s))), sh = Math.max(1, Math.min(ih, Math.round(h / s)));
+  return [Math.max(0, Math.min(iw - sw, Math.round((iw - sw) / 2))), Math.max(0, Math.min(ih - sh, Math.round((ih - sh) * top))), sw, sh];
+}
+/* ----- 책 만들기. load(p) → Blob. 사진을 먼저 모두 받아 두고(네 장씩), 한 쪽씩 그려서 바로 줄여 담음(휴대폰 메모리) ----- */
 export async function makeBook({ title, sub, foot, cover, photos, stats, facts, logs, days, dayText, load }, step = () => {}) {
-  await fonts([title, sub, foot, ...(facts || []).flatMap(f => [f.t, f.s]), ...photos.map(p => p.c || '')].join('')); const out = [], W = PG.w, H = PG.h; let bad = 0, thumb = null, done = 0;
-  const bmp = async p => { try { const b = await load(p); try { return await createImageBitmap(b, { imageOrientation: 'from-image' }); } catch (_) { return await new Promise((ok, no) => { const i = new Image(), u = URL.createObjectURL(b); i.onload = () => ok(i); i.onerror = no; i.src = u; }); } } catch (_) { bad++; return null; } };
-  const cov = (g, im, x, y, w, h, r) => { const iw = im.width, ih = im.height, s = Math.max(w / iw, h / ih), sw = w / s, sh = h / s; g.save(); rr(g, x, y, w, h, r); g.clip(); g.drawImage(im, (iw - sw) / 2, (ih - sh) * 0.4, sw, sh, x, y, w, h); g.restore(); };
+  await fonts([title, sub, foot, ...(facts || []).flatMap(f => [f.t, f.s]), ...photos.map(p => p.c || '')].join('')); const out = [], W = PG.w, H = PG.h; let bad = 0, thumb = null, done = 0; const got = new Map();
+  { const q = [...new Map([...(cover ? [cover] : []), ...photos].map(p => [p.p, p])).values()], n = q.length; await Promise.all([0, 1, 2, 3].map(async () => { for (let p; (p = q.shift()); ) { try { got.set(p.p, await load(p)); } catch (_) {} step(++done, n); } })); }
+  const use = photos.filter(p => got.has(p.p)); bad = photos.length - use.length; if (!cover || !got.has(cover.p)) cover = [...use].sort((a, b) => (b.l || 0) - (a.l || 0))[0] || null;   // 끝내 못 받은 사진은 빈칸으로 두지 않고 뺌
+  const viaImg = b => new Promise((ok, no) => { const i = new Image(), u = URL.createObjectURL(b); i.onload = () => { ok(i); setTimeout(() => URL.revokeObjectURL(u), 60000); }; i.onerror = () => { URL.revokeObjectURL(u); no(new Error('decode')); }; i.src = u; });
+  const bmp = async (p, plain) => { const b = got.get(p.p); if (!b) return null; if (!plain) try { const m = await createImageBitmap(b, { imageOrientation: 'from-image' }); if (m && m.width > 1) return m; } catch (_) {} try { return await viaImg(b); } catch (_) { return null; } };
+  const seen = (g, x, y, w, h) => { try { return [[0.5, 0.5], [0.25, 0.3], [0.75, 0.3], [0.3, 0.75], [0.7, 0.7]].some(([a, c]) => { const d = g.getImageData(Math.round(x + w * a), Math.round(y + h * c), 1, 1).data; return Math.abs(d[0] - 251) + Math.abs(d[1] - 248) + Math.abs(d[2] - 243) > 3; }); } catch (_) { return true; } };   // 정말 그려졌는지(바탕색만 남아 있지 않은지)
+  const cov = (g, im, x, y, w, h, r) => { const [sx, sy, sw, sh] = cropOf(im.naturalWidth || im.width, im.naturalHeight || im.height, w, h); g.save(); rr(g, x, y, w, h, r); g.clip(); g.drawImage(im, sx, sy, sw, sh, x, y, w, h); g.restore(); };
+  // 사진 한 장 그리기: 그려졌는지 확인하고, 비어 있으면 다른 방법으로 한 번 더. 끝내 안 되면 false
+  const pic = async (g, p, x, y, w, h, r) => { for (const plain of [false, true]) { const im = await bmp(p, plain); if (!im) continue; let ok = false; try { cov(g, im, x, y, w, h, r); ok = seen(g, x, y, w, h); } catch (_) {} if (im.close) im.close(); if (ok) return true; } return false; };
   const end = async (c, g, no) => { if (no) { g.fillStyle = C.mute; g.font = font(28, 500); g.textAlign = 'center'; g.fillText(String(no), W / 2, H - 66); } const b = await blobOf(c); if (!thumb) { const [t, tg] = canvas(414, 585); tg.drawImage(c, 0, 0, 414, 585); thumb = await blobOf(t, 0.88); } out.push({ bytes: new Uint8Array(await b.arrayBuffer()), w: W, h: H }); c.width = c.height = 0; };
   const page = () => { const [c, g] = canvas(W, H); g.fillStyle = C.bg; g.fillRect(0, 0, W, H); return [c, g]; };
-  { const [c, g] = page(), im = cover ? await bmp(cover) : null; if (im) { const r = im.width / im.height, w = W - 240, h = Math.min(1500, Math.max(1000, w / r)); cov(g, im, 120, 150, w, h, 36); if (im.close) im.close(); }
+  { const [c, g] = page(), r = cover && cover.w && cover.h ? cover.w / cover.h : 1; if (cover) { const w = W - 240, h = Math.min(1500, Math.max(1000, w / r)); await pic(g, cover, 120, 150, w, h, 36); }
     g.textAlign = 'center'; g.fillStyle = C.ink; g.font = font(104, 800); wrap(g, title, W - 240, 2).forEach((l, i) => g.fillText(l, W / 2, 1850 + i * 120)); g.fillStyle = C.mute; g.font = font(42, 500); g.fillText(sub, W / 2, 2020); g.font = font(30, 500); g.fillText(foot, W / 2, H - 110); await end(c, g); }
   if (days && days.length && logs && logs.length) { const [c, g] = page(); g.textAlign = 'left'; g.fillStyle = C.ink; g.font = font(64, 800); g.fillText('하루 리듬', 120, 210); let y = 290;
     if (stats && stats.length) { const n = stats.length, w = (W - 240 - 24 * (n - 1)) / n; stats.forEach(([a, b], i) => { const x = 120 + i * (w + 24); g.fillStyle = C.card; rr(g, x, y, w, 190, 28); g.fill(); g.textAlign = 'center'; g.fillStyle = C.mute; g.font = font(30, 500); g.fillText(a, x + w / 2, y + 66); g.fillStyle = C.ink; g.font = font(48, 800); g.fillText(b, x + w / 2, y + 136); }); y += 190 + 120; }
     const rh = Math.min(84, 900 / days.length), hh = drawRhythm(g, rhythmRows(logs, days), 120, y, W - 240, rh, 1.25); y += hh + 60; legend(g, 120, y, 1.25); y += 90;
     for (const f of (facts || []).slice(0, 4)) { if (y > H - 300) break; g.fillStyle = C.card; rr(g, 120, y, W - 240, 138, 26); g.fill(); g.textAlign = 'left'; g.fillStyle = C.ink; g.font = font(36, 700); g.fillText(wrap(g, f.t, W - 330, 1)[0] || '', 164, y + 58); g.fillStyle = C.mute; g.font = font(28, 500); g.fillText(wrap(g, f.s, W - 330, 1)[0] || '', 164, y + 104); y += 158; } await end(c, g, out.length + 1); }
-  for (const pg of layout(photos)) { const [c, g] = page();
+  for (const pg of use.length ? layout(use) : []) { const [c, g] = page();
     for (const x of pg) { if (x.t === 'head') { g.textAlign = 'left'; g.fillStyle = C.ink; g.font = font(46, 800); const [a, b] = dayText(x.d); g.fillText(a, x.x || PG.m, x.y); const w = g.measureText(a).width; g.fillStyle = C.feed; g.font = font(32, 700); g.fillText(b || '', (x.x || PG.m) + w + 24, x.y - 2); }
       else if (x.t === 'cap') { g.textAlign = 'left'; g.fillStyle = C.ink; g.font = font(34, 500); wrap(g, x.c, W - (x.x || PG.m) * 2 - 20, 3).forEach((l, i) => g.fillText(l, (x.x || PG.m) + 6, x.y + i * 50)); }
-      else { step(++done, photos.length); const im = await bmp(x.p); if (im) { cov(g, im, x.x, x.y, x.w, x.h, 22); if (im.close) im.close(); } else { g.fillStyle = C.line; rr(g, x.x, x.y, x.w, x.h, 22); g.fill(); } } }
+      else if (!await pic(g, x.p, x.x, x.y, x.w, x.h, 22)) { bad++; g.fillStyle = C.line; rr(g, x.x, x.y, x.w, x.h, 22); g.fill(); g.textAlign = 'center'; g.fillStyle = C.mute; g.font = font(30, 500); g.fillText('사진을 불러오지 못했어요', x.x + x.w / 2, x.y + x.h / 2 + 10); } }
     await end(c, g, out.length + 1); }
-  return { blob: pdfOf(out, title), pages: out.length, thumb, bad };
+  return { blob: pdfOf(out, title), pages: out.length, thumb, bad, imgs: out.map(p => new Blob([p.bytes], { type: 'image/jpeg' })) };
 }
 /* ----- 기록에서 찾은 재미있는 점: 센 값만 말하고, 좋다·나쁘다를 판단하지 않음 ----- */
 export function facts(r, name, turn = 0) {

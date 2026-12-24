@@ -177,7 +177,7 @@ export function PhotoEditor({ m }) {
     ed.pushUndo();
     const { sw, sh, box } = crop, b = S.base;
     const sx = box.x / sw, sy = box.y / sh, sWf = box.w / sw, sHf = box.h / sh;
-    const nx = Math.round(sx * b.width), ny = Math.round(sy * b.height), nw = Math.round(sWf * b.width), nh = Math.round(sHf * b.height);
+    const nx = Math.max(0, Math.round(sx * b.width)), ny = Math.max(0, Math.round(sy * b.height)), nw = Math.max(1, Math.min(b.width - nx, Math.round(sWf * b.width))), nh = Math.max(1, Math.min(b.height - ny, Math.round(sHf * b.height)));   // 사진 밖으로 1픽셀만 나가도 아이폰은 아무것도 안 그림
     const c = document.createElement('canvas'); c.width = nw; c.height = nh; c.getContext('2d').drawImage(b, nx, ny, nw, nh, 0, 0, nw, nh);
     S.overlays.forEach(o => { o.fx = (o.fx - sx) / sWf; o.fy = (o.fy - sy) / sHf; o.fs = o.fs / sWf; if (o.content === 'frect') { o.fw = o.fw / sWf; o.fh = o.fh / sHf; } });
     S.pen.forEach(p => p.pts = p.pts.map(q => [(q[0] - sx) / sWf, (q[1] - sy) / sHf]));

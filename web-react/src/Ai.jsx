@@ -131,7 +131,7 @@ function AiCard({ it }) {
       <b className="ai-ct">{d.title || it.body}</b>
       <Kpis rows={d.kpis} />
       {it.chart != null ? <button type="button" className="ai-chart" data-chart="1" disabled={!it.chart} onClick={() => act.chart(it.id)} aria-label="그림 크게 보기">{it.chart ? <img src={it.chart} alt="날마다 언제 먹고 자고 응가했는지 보여주는 그림" /> : <span>그림을 다시 그리는 중…</span>}</button> : null}
-      {it.book ? <div className="ai-book">{it.book.thumb ? <img src={it.book.thumb} alt="앨범 표지" /> : null}<button type="button" className="ai-btn on" data-book="1" onClick={() => act.book(it.id)}>{it.book.ready ? 'PDF 저장·공유' : 'PDF 다시 만들기'}</button></div> : null}
+      {it.book ? <div className="ai-book">{it.book.thumb ? <img src={it.book.thumb} alt="앨범 표지" onClick={() => act.book(it.id)} /> : null}<div className="ai-book-b"><button type="button" className="ai-btn on" data-book="1" onClick={() => act.book(it.id)}>{it.book.ready ? '앨범 보기' : '앨범 다시 펼치기'}</button>{it.book.ready ? <button type="button" className="ai-btn" data-pdf="1" onClick={() => act.book(it.id, true)}>PDF 저장·공유</button> : null}</div></div> : null}
       {it.pics && it.pics.length ? <div className={'ai-pics n' + Math.min(it.pics.length, 4)}>{it.pics.slice(0, 4).map((p, i) => <button key={i} type="button" data-pic={i} aria-label={(p.v ? '영상 ' : '사진 ') + (i + 1) + ' 크게 보기'} onClick={() => act.pic(it.id, i)}>
         {p.src ? <img src={p.src} alt="" loading="lazy" onError={e => { e.currentTarget.style.visibility = 'hidden'; }} /> : null}{p.v ? <i className="ai-pv">▶</i> : null}{i === 3 && it.pics.length > 4 ? <b>+{it.pics.length - 4}</b> : null}</button>)}</div> : null}
       <GovRows rows={it.rows || d.rows} few={d.few} />

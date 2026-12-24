@@ -8,7 +8,7 @@ begin
     if coalesce((v->>'ok')::boolean, false) is not true then continue; end if;
     select (array['첫째', '둘째', '셋째', '넷째', '다섯째', '여섯째', '일곱째', '여덟째'])[x.n] into w
       from jsonb_array_elements(case when jsonb_typeof(v->'babies') = 'array' then v->'babies' else '[]' end) with ordinality x(b, n) where x.b->>'id' = p_baby::text;
-    v := ((v - 'babies' - 'undo' - 'v' - 'now') #- '{baby,name}') || jsonb_build_object('who', coalesce(w, ''));
+    v := ((v - 'babies' - 'undo' - 'v') #- '{baby,name}') || jsonb_build_object('who', coalesce(w, ''));
     st := (v->'timer'->>'start')::bigint; ml := least(300, greatest(10, coalesce((round((v->'bottle'->>'ml')::numeric / 10) * 10)::int, 60)));
     select * into u from live_tokens where token_id = t.id and kind = 'update' and baby_id = p_baby and off_at is null and created_at > now() - interval '8 hours' order by created_at desc limit 1;
     select * into s from live_tokens where token_id = t.id and kind = 'start' and off_at is null order by created_at desc limit 1;

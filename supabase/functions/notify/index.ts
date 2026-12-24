@@ -115,7 +115,7 @@ async function apnsLive(jwt: string, cfg: any, x: any, prod: boolean): Promise<n
       headers: { Authorization: `Bearer ${jwt}`, "apns-topic": (cfg.apns_bundle_id || "com.giafamily.gia") + ".push-type.liveactivity", "apns-push-type": "liveactivity", "apns-priority": "10", "Content-Type": "application/json" },
       body: JSON.stringify({ aps }),
     });
-    if (res.ok) return 1;
+    if (res.ok) { console.log("apnsLive", x.event, 200); return 1; }
     const t = await res.text(); console.error("apnsLive", x.event, res.status, t.slice(0, 160));
     return res.status === 410 || /Unregistered|BadDeviceToken|ExpiredToken|DeviceTokenNotForTopic/i.test(t) ? -1 : 0;
   } catch (e) { console.error("apnsLive ex", String(e)); return 0; }
@@ -128,7 +128,7 @@ async function wakeAndroid(at: string, project: string, token: string): Promise<
     const res = await fetch(`https://fcm.googleapis.com/v1/projects/${project}/messages:send`, { method: "POST", headers: { Authorization: `Bearer ${at}`, "Content-Type": "application/json" },
       body: JSON.stringify({ message: { token, data: { gw: "1" }, android: { priority: "NORMAL", collapse_key: "gw", ttl: "3600s" } } }) });
     if (res.ok) { await res.body?.cancel(); return 1; }
-    const t = await res.text(); if (res.status !== 404) console.error("wakeAndroid", res.status, t.slice(0, 160)); return 0;
+    const t = await res.text(); console.error("wakeAndroid", res.status, t.slice(0, 160)); return 0;
   } catch (e) { console.error("wakeAndroid ex", String(e)); return 0; }
 }
 async function wakeIos(jwt: string, cfg: any, token: string, prod: boolean): Promise<number> {
@@ -137,16 +137,16 @@ async function wakeIos(jwt: string, cfg: any, token: string, prod: boolean): Pro
       headers: { Authorization: `Bearer ${jwt}`, "apns-topic": cfg.apns_bundle_id || "com.giafamily.gia", "apns-push-type": "background", "apns-priority": "5", "apns-collapse-id": "gw", "apns-expiration": String(Math.floor(Date.now() / 1000) + 3600), "Content-Type": "application/json" },
       body: JSON.stringify({ aps: { "content-available": 1 }, gw: "1" }) });
     if (res.ok) { await res.body?.cancel(); return 1; }
-    const t = await res.text(); if (res.status !== 410) console.error("wakeIos", res.status, t.slice(0, 160)); return 0;
+    const t = await res.text(); console.error("wakeIos", res.status, t.slice(0, 160)); return 0;
   } catch (e) { console.error("wakeIos ex", String(e)); return 0; }
 }
-async function wakeWidgets(sb: any, cfg: any, family: string): Promise<number> {
+async function wakeWidgets(sb: any, cfg: any, family: string): Promise<any> {
   const { data, error } = await sb.rpc("widget_wake", { p_family: family });
   if (error) { console.error("widget_wake", error.message); return 0; }
   const l: any[] = data ?? [], an = l.filter((x) => x.platform === "android"), io = l.filter((x) => x.platform === "ios");
   const [at, jwt] = await Promise.all([an.length ? fcmAccessToken(cfg) : null, io.length ? apnsAuthJwt(cfg) : null]);
   const res = await Promise.all([...(at ? an.map((x) => wakeAndroid(at, cfg.fcm_project_id || "gia-4733f", x.token)) : []), ...(jwt ? io.map((x) => wakeIos(jwt, cfg, x.token, cfg.apns_production !== false)) : [])]);
-  return res.filter((n) => n === 1).length;
+  return { android: `${res.slice(0, at ? an.length : 0).filter((n) => n === 1).length}/${an.length}`, ios: `${res.slice(at ? an.length : 0).filter((n) => n === 1).length}/${io.length}` };
 }
 
 const cmtText = (r: any) => r.sticker && r.body === "(이모티콘)" ? "😊 이모티콘을 남겼어요" : r.body;   // 이모티콘만 남긴 댓글
@@ -351,6 +351,7 @@ Deno.serve(async (req) => {
           return res.filter((n: number) => n === 1).length;
         };
         const [cards, widgets] = await Promise.all([card(), wakeWidgets(sb, cfg, r.family_id)]);
+        console.log("live", JSON.stringify({ cards, widgets }));   // 몇 곳에 갔는지(누구인지는 적지 않음)
         return ({ table, cards, widgets });
       }
       if (table === "sticker_gift") {   // v54: 이모티콘 선물 → 받은 스페이스의 엄마·아빠에게

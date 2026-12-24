@@ -136,6 +136,7 @@ async function fileOut(blob, title, ext = 'pdf') {
 // (← 05-feed.js)
 async function shareMedia() {
   const it = S.viewed.items[S.viewed.idx];
+  if (it.book) { try { return await fileOut(it.book.book, it.book.title, 'pdf'); } catch (e) { console.warn('book pdf', e); return toast('PDF를 저장하지 못했어요. 다시 눌러 주세요.'); } }   // 나모가 만든 앨범
   if (it.post) return sharePostLink(it.post, it.pidx);   // 게시물 사진이면 바깥 공유버튼과 동일하게 공개 링크(그 사진 선택)로
   if (/^blob:/.test(it.src)) { try { return await fileOut(await (await fetch(it.src)).blob(), it.name || 'gia', 'jpg'); } catch (e) { return toast('공유하지 못했어요. 다시 눌러 주세요.'); } }   // 앱이 그린 그림: 주소가 없어 파일로
   const f = S.mediaCache[it.src];       // 미리 받아둔 파일 (null=진행중, false=실패, File=완료)

@@ -180,7 +180,7 @@ function openRename() {
 }
 
 async function prefetchViewed() {
-  const it = S.viewed.items[S.viewed.idx]; if (!it || S.mediaCache[it.src] !== undefined) return;
+  const it = S.viewed.items[S.viewed.idx]; if (!it || it.book || S.mediaCache[it.src] !== undefined) return;
   if (it.video) { S.mediaCache[it.src] = false; return; } // 영상은 링크 공유(대용량)
   S.mediaCache[it.src] = null; // 진행중 표시
   try {

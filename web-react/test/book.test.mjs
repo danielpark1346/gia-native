@@ -18,3 +18,9 @@ test('책: 사진 고르기·쪽 나누기·PDF', async () => {
   const b = pdfOf([{ bytes: new Uint8Array([255, 216, 255, 217]), w: 10, h: 14 }], '지아의 앨범'), s = Buffer.from(await b.arrayBuffer()).toString('latin1'), x = +/startxref\n(\d+)/.exec(s)[1]; assert.equal(s.slice(x, x + 4), 'xref'); assert.ok(/\/Count 1/.test(s));
   assert.equal(rhythmRows([{ kind: 'sleep', started_at: '2026-12-23T23:00:00+09:00', ended_at: '2026-12-24T02:00:00+09:00' }], ['2026-12-23', '2026-12-24']).map(r => r.s.length).join(), '1,1');
 });
+test('책: 자를 자리는 언제나 사진 안의 정수 (아이폰은 조금만 벗어나도 안 그림)', async () => {
+  const { cropOf } = await import('../src/book.js'); let n = 0;
+  const all = [[1200, 1600], [1600, 1200], [1080, 1440], [888, 747], [4032, 3024], [3000, 900], [37, 4001], [1, 1]].flatMap(([w, h]) => Array.from({ length: 12 }, (_, i) => ({ p: w + 'x' + h + i, d: '2026-12-' + (10 + i % 5), w, h })));
+  for (const pg of layout(all)) for (const x of pg) if (x.t === 'pic') { n++; const [sx, sy, sw, sh] = cropOf(x.p.w, x.p.h, x.w, x.h); assert.ok([sx, sy, sw, sh].every(Number.isInteger) && sx >= 0 && sy >= 0 && sw >= 1 && sh >= 1 && sx + sw <= x.p.w && sy + sh <= x.p.h, JSON.stringify([x.p.p, sx, sy, sw, sh])); }
+  assert.ok(n > 80); for (const [w, h] of [[1414, 1000], [1414, 1500], [200, 900]]) { const [sx, sy, sw, sh] = cropOf(1200, 1600, w, h); assert.ok(sx + sw <= 1200 && sy + sh <= 1600 && Math.abs(sw / sh - w / h) < 0.01); }
+});
