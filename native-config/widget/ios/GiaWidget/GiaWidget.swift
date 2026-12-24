@@ -814,7 +814,7 @@ struct GiaWidgetView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
         }
-        .padding(.horizontal, 10)
+        .padding(.horizontal, 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(pal.tile))
         if can {
@@ -857,7 +857,7 @@ struct GiaWidgetView: View {
         Text(t)
             .font(.system(size: 20, weight: .bold))
             .foregroundStyle(pal.ink)
-            .frame(width: 30)
+            .frame(width: 26)
             .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
     }
@@ -871,10 +871,17 @@ struct GiaWidgetView: View {
                 sideTile("오른쪽", "R", big: true)
             }
             .frame(maxHeight: .infinity)
-            HStack(spacing: 6) {
-                bottleTile.layoutPriority(1)
-                infoTile(canSleep ? (e.state.sleepOn ? "😴 눌러서 깨우기" : "😴 눌러서 재우기") : "😴 수면", sleepValue, kind: "sleep", can: canSleep)
-                infoTile(canDiaper ? "🧷 눌러서 기록" : "🧷 기저귀", diaperValue, kind: "diaper", can: canDiaper)
+            // 칸 너비를 비율로 정해 둠. (layoutPriority 를 주면 젖병 칸이 자리를 다 가져가 옆 두 칸의 글이 안 보임)
+            GeometryReader { g in
+                let w = max(0, g.size.width - 12)
+                HStack(spacing: 6) {
+                    bottleTile.frame(width: w * 0.38)
+                    infoTile(canSleep ? (e.state.sleepOn ? "😴 깨우기" : "😴 재우기") : "😴 수면", sleepValue, kind: "sleep", can: canSleep)
+                        .frame(width: w * 0.31)
+                    infoTile("🧷 기저귀", diaperValue, kind: "diaper", can: canDiaper)
+                        .frame(width: w * 0.31)
+                }
+                .frame(width: g.size.width, height: g.size.height)
             }
             .frame(maxHeight: .infinity)
         }
@@ -910,8 +917,8 @@ struct GiaWidgetView: View {
             }
             if e.state.timerOn {
                 HStack(spacing: 6) {
-                    timerBox.layoutPriority(1)
-                    if canTimer { chip("끝", kind: "stop").frame(maxWidth: 44) }
+                    timerBox
+                    if canTimer { chip("끝", kind: "stop").frame(width: 44) }   // 너비를 못 박아 둠(시계 칸에 밀려 안 보이지 않게)
                 }
             } else if e.picking && canTimer {
                 HStack(spacing: 4) {
