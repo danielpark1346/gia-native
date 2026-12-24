@@ -9,7 +9,7 @@
     android:targetCellHeight="2"
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/gia_widget"
-    android:previewLayout="@layout/gia_widget"
+    android:previewLayout="@layout/gia_widget_big"
     android:description="@string/gia_widget_desc"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen" />

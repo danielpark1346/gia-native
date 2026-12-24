@@ -40,6 +40,11 @@ public class GiaWidgetProvider extends AppWidgetProvider {
     }
 
     @Override
+    public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager, int id, android.os.Bundle options) {   // 크기를 바꿈 → 그 크기에 맞는 모양으로
+        GiaWidget.render(context.getApplicationContext());
+    }
+
+    @Override
     public void onDisabled(Context context) {   // 이 종류의 마지막 위젯을 지움 → 남은 위젯이 없으면 알람도 끔
         GiaWidget.render(context.getApplicationContext());
     }

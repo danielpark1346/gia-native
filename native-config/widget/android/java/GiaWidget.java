@@ -13,6 +13,7 @@ import android.net.Network;
 import android.net.Uri;
 import android.os.Build;
 import android.os.SystemClock;
+import android.util.SizeF;
 import android.view.View;
 import android.widget.RemoteViews;
 
@@ -27,7 +28,9 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -51,6 +54,8 @@ final class GiaWidget {
     private static final long STALE_MS = 10 * MIN;    // 이보다 오래된 상태면 다시 받음
     private static final long UNDO_MS = 75_000L;      // 되돌리기 단추를 보여주는 시간(서버는 10초~1분 뒤에 확정)
     private static final long QUEUE_MS = 60_000L;     // 누른 뒤 이 시간 안에 못 보내면 버림
+    private static final float BIG_DP = 136f;         // 위젯 높이가 이만큼 되면 앱 모양으로 그림
+    private static final long PICK_MS = 15_000L;      // '왼쪽·오른쪽·분유' 고르는 줄을 보여주는 시간
     private static final int JOB_FETCH = 7101, JOB_SEND = 7110;
     private static final Object LOCK = new Object();
 
@@ -77,7 +82,7 @@ final class GiaWidget {
         SharedPreferences.Editor e = p.edit()
                 .putString("url", url).putString("key", key).putString("token", token).putString("baby", baby)
                 .putBoolean("quick", quick).putString("name", name).putBoolean("boy", boy).remove("dead");
-        if (other) e.remove("state").remove("state_at").remove("msg").remove("undo_at").remove("queue");   // 다른 사람·다른 아기 것이 남지 않게
+        if (other) e.remove("state").remove("state_at").remove("msg").remove("undo_at").remove("queue").remove("pick_at");   // 다른 사람·다른 아기 것이 남지 않게
         e.commit();
     }
 
@@ -166,11 +171,29 @@ final class GiaWidget {
 
     // ───────── 누름을 줄에 적고 보내기 ─────────
 
-    /** 칸을 누름: kind = feed · sleep · diaper */
+    /** 칸을 누름: kind = feed(고르는 줄 열기) · sleep · diaper · pick_x(고르는 줄 닫기) · L · R · B · stop · cancel(수유 타이머) */
     static void tap(Context c, String kind) {
         SharedPreferences p = prefs(c);
         JSONObject s = state(p);
         if (s == null || kind == null) return;
+        if ("feed".equals(kind)) {   // 어느 쪽인지 고르게 함 (서버는 아직 안 부름)
+            p.edit().putLong("pick_at", System.currentTimeMillis()).commit();
+            return;
+        }
+        if ("pick_x".equals(kind)) {
+            p.edit().remove("pick_at").commit();
+            return;
+        }
+        if ("L".equals(kind) || "R".equals(kind) || "B".equals(kind) || "stop".equals(kind) || "cancel".equals(kind)) {
+            synchronized (LOCK) {
+                JSONArray q = queue(p);
+                for (int i = 0; i < q.length(); i++) if ("feed".equals(q.optJSONObject(i).optString("kind"))) return;   // 앞서 누른 것을 보내는 중
+                put(p, q, "feed", UUID.randomUUID().toString(), kind, "feed");
+            }
+            p.edit().remove("pick_at").commit();
+            send(c);
+            return;
+        }
         String k = kind;
         if ("sleep".equals(kind)) {
             JSONObject sl = s.optJSONObject("sleep");
@@ -265,16 +288,18 @@ final class GiaWidget {
             }
             if (o == null) return true;
             String id = o.optString("id"), k = o.optString("k");
-            boolean undo = "undo".equals(o.optString("op"));
+            boolean undo = "undo".equals(o.optString("op")), timer = "feed".equals(o.optString("op"));
+            String fn = undo ? "widget_undo" : timer ? "widget_feed" : "widget_tap";
             JSONObject r = null;
             try {
                 JSONObject b = new JSONObject();
                 b.put("p_tap", id);
-                if (!undo) b.put("p_kind", k);
-                r = rpc(c, net, undo ? "widget_undo" : "widget_tap", b);
+                if (timer) b.put("p_act", k);
+                else if (!undo) b.put("p_kind", k);
+                r = rpc(c, net, fn, b);
                 if (r == null) {
                     Thread.sleep(1200);
-                    r = rpc(c, net, undo ? "widget_undo" : "widget_tap", b);   // 같은 번호로 한 번 더: 두 번 기록되지 않음
+                    r = rpc(c, net, fn, b);   // 같은 번호로 한 번 더: 두 번 기록되지 않음
                 }
             } catch (Exception ignored) {
             }
@@ -282,7 +307,23 @@ final class GiaWidget {
             SharedPreferences.Editor e = p.edit().remove("undo_at");
             boolean ok = keep(e, r);
             String msg;
-            if (undo) {
+            if (timer && ok) {
+                JSONObject a = r.optJSONObject("act"), t = r.optJSONObject("timer");
+                String why = a == null ? "" : a.optString("why");
+                boolean did = a != null && a.optBoolean("did");
+                if ("stop".equals(k)) {
+                    msg = did ? (a.optBoolean("saved") ? "수유 기록했어요" : "너무 짧아서 기록하지 않았어요")
+                            : "long".equals(why) ? "3시간이 넘었어요. 앱에서 확인해 주세요" : "타이머가 이미 꺼져 있어요";
+                } else if ("cancel".equals(k)) {
+                    msg = "수유 타이머를 껐어요";
+                } else {
+                    String side = t == null || t.isNull("side") ? "" : t.optString("side");
+                    msg = !did ? "다시 눌러 주세요" : side.isEmpty() ? "잠깐 멈췄어요" : ("L".equals(side) ? "왼쪽" : "R".equals(side) ? "오른쪽" : "젖병") + " 수유 시작";
+                }
+            } else if (timer) {
+                String why = r.optString("why");
+                msg = "role".equals(why) ? "기록 권한이 없어요" : "Gia 앱을 한 번 열어 주세요";
+            } else if (undo) {
                 msg = r.optBoolean("undone") ? "되돌렸어요" : "이미 기록됐어요. 앱에서 지울 수 있어요";
             } else if (ok && r.optBoolean("did")) {
                 msg = ("feed".equals(k) ? "수유" : "diaper".equals(k) ? "기저귀" : "sleep_start".equals(k) ? "잠든 시각" : "깬 시각") + " 기록했어요";
@@ -296,7 +337,7 @@ final class GiaWidget {
             e.putString("msg", msg).putLong("msg_at", System.currentTimeMillis()).commit();
             done(p, id);
             render(c);
-            if (!undo) later(c, ACT_REFRESH, UNDO_MS + 5000);   // 되돌리기 시간이 지나면 새로 받아 단추를 치움
+            if (!undo && !timer) later(c, ACT_REFRESH, UNDO_MS + 5000);   // 되돌리기 시간이 지나면 새로 받아 단추를 치움
         }
         return true;
     }
@@ -337,7 +378,9 @@ final class GiaWidget {
     /** 1분마다: 글만 다시 그림. 상태가 오래됐으면 true(새로 받아야 함) */
     static boolean stale(Context c) {
         SharedPreferences p = prefs(c);
-        return !p.getString("token", "").isEmpty() && System.currentTimeMillis() - p.getLong("state_at", 0) > STALE_MS;
+        JSONObject s = state(p);
+        boolean timer = s != null && s.optJSONObject("timer") != null;   // 타이머가 도는 동안은 더 자주 맞춤(앱·다른 폰에서 끝냈을 수 있음)
+        return !p.getString("token", "").isEmpty() && System.currentTimeMillis() - p.getLong("state_at", 0) > (timer ? 2 * MIN : STALE_MS);
     }
 
     // ───────── 그리기 ─────────
@@ -351,9 +394,22 @@ final class GiaWidget {
             return;
         }
         AppWidgetManager m = AppWidgetManager.getInstance(app);
-        if (ids.length > 0) m.updateAppWidget(ids, build(app));
+        if (ids.length > 0) {   // 높이가 되면 앱 모양(왼쪽·오른쪽 / 젖병·수면·기저귀), 아주 낮으면 세 칸짜리
+            if (Build.VERSION.SDK_INT >= 31) {
+                Map<SizeF, RemoteViews> bySize = new HashMap<>();
+                bySize.put(new SizeF(120f, 40f), build(app));
+                bySize.put(new SizeF(120f, BIG_DP), buildBig(app));
+                m.updateAppWidget(ids, new RemoteViews(bySize));
+            } else {
+                for (int id : ids) {
+                    int h = m.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
+                    m.updateAppWidget(id, h >= BIG_DP ? buildBig(app) : build(app));
+                }
+            }
+        }
         if (lock.length > 0) m.updateAppWidget(lock, buildLock(app));
-        later(app, ACT_TICK, MIN);
+        long pick = PICK_MS - (System.currentTimeMillis() - prefs(app).getLong("pick_at", 0));
+        later(app, ACT_TICK, pick > 0 && pick <= PICK_MS ? pick + 300 : MIN);   // 고르는 줄은 15초 뒤 저절로 닫힘
     }
 
     /** 잠금화면용: 보기만. 화면이 꺼진 동안엔 1분마다 다시 그리지 않으므로 '몇 분 전' 대신 시각을 보여줌. 남이 볼 수 있어 아기 이름은 안 씀 */
@@ -363,8 +419,9 @@ final class GiaWidget {
         v.setOnClickPendingIntent(android.R.id.background, openApp(c));
         JSONObject s = p.getString("token", "").isEmpty() || p.getBoolean("dead", false) ? null : state(p);
         JSONObject feed = s == null ? null : s.optJSONObject("feed"), sleep = s == null ? null : s.optJSONObject("sleep");
-        v.setTextViewText(R.id.gl_feed, s == null ? "Gia 앱을 열어 주세요" : "🍼 " + (feed == null ? "기록 없음" : clock(feed.optLong("at"))));
-        String next = feed != null && feed.optLong("next", 0) > System.currentTimeMillis() - 3 * 60 * MIN ? "다음 " + clock(feed.optLong("next")) : "";
+        JSONObject timer = s == null ? null : s.optJSONObject("timer");
+        v.setTextViewText(R.id.gl_feed, s == null ? "Gia 앱을 열어 주세요" : timer != null ? "🍼 수유 중 · " + clock(timer.optLong("start")) + "부터" : "🍼 " + (feed == null ? "기록 없음" : clock(feed.optLong("at"))));
+        String next = timer == null && feed != null && feed.optLong("next", 0) > System.currentTimeMillis() - 3 * 60 * MIN ? "다음 " + clock(feed.optLong("next")) : "";
         v.setTextViewText(R.id.gl_next, next);
         v.setViewVisibility(R.id.gl_next, next.isEmpty() ? View.GONE : View.VISIBLE);
         v.setTextViewText(R.id.gl_sleep, sleep == null ? "" : sleep.optBoolean("on") ? "😴 " + clock(sleep.optLong("at")) + "부터" : "☀️ " + clock(sleep.optLong("at")) + " 깸");
@@ -427,20 +484,170 @@ final class GiaWidget {
         v.setTextViewText(R.id.gw_sub, sub);
         v.setTextColor(R.id.gw_sub, hot ? accent : subColor);
         boolean undo = s.optJSONObject("undo") != null && now - p.getLong("undo_at", 0) < UNDO_MS && !busy.contains(",undo,");
-        v.setViewVisibility(R.id.gw_undo, undo ? View.VISIBLE : View.GONE);
+        JSONObject timer = s.optJSONObject("timer");
+        boolean sending = busy.contains(",feed,");
+        boolean picking = timer == null && canFeed && !sending && now - p.getLong("pick_at", 0) < PICK_MS;
+        v.setViewVisibility(R.id.gw_tiles, timer == null && !picking ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.gw_pick, picking ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.gw_timer, timer != null ? View.VISIBLE : View.GONE);
+        if (timer != null) {   // 수유 타이머가 도는 중: 머리줄 단추는 '취소'
+            String side = timer.isNull("side") ? "" : timer.optString("side");
+            long l = timer.optLong("L"), r = timer.optLong("R"), b = timer.optLong("B");
+            long run = side.isEmpty() ? 0 : Math.max(0, now - timer.optLong("sideAt", now));
+            long total = (l + r + b) * 1000 + run;
+            String bottle = "pumped".equals(timer.optString("botKind")) ? "유축" : "분유";
+            v.setTextViewText(R.id.gw_t_label, sending ? "보내는 중…" : "L".equals(side) ? "🤱 왼쪽 수유 중" : "R".equals(side) ? "🤱 오른쪽 수유 중" : "B".equals(side) ? "🍼 " + bottle + " 수유 중" : "⏸ 잠깐 멈춤");
+            v.setTextColor(R.id.gw_t_label, side.isEmpty() ? subColor : accent);
+            v.setChronometer(R.id.gw_t_clock, SystemClock.elapsedRealtime() - total, null, !side.isEmpty());
+            side(v, R.id.gw_t_l, "왼쪽", l * 1000 + ("L".equals(side) ? run : 0), "L".equals(side), accent, c);
+            side(v, R.id.gw_t_r, "오른쪽", r * 1000 + ("R".equals(side) ? run : 0), "R".equals(side), accent, c);
+            side(v, R.id.gw_t_b, bottle, b * 1000 + ("B".equals(side) ? run : 0), "B".equals(side), accent, c);
+            v.setOnClickPendingIntent(R.id.gw_t_box, open);
+            v.setOnClickPendingIntent(R.id.gw_t_l, canFeed ? action(c, ACT_TAP, "L") : open);
+            v.setOnClickPendingIntent(R.id.gw_t_r, canFeed ? action(c, ACT_TAP, "R") : open);
+            v.setOnClickPendingIntent(R.id.gw_t_b, canFeed ? action(c, ACT_TAP, "B") : open);
+            v.setOnClickPendingIntent(R.id.gw_t_stop, canFeed ? action(c, ACT_TAP, "stop") : open);
+            v.setViewVisibility(R.id.gw_t_stop, canFeed ? View.VISIBLE : View.GONE);
+            v.setTextViewText(R.id.gw_undo, "취소");
+            v.setViewVisibility(R.id.gw_undo, canFeed && !sending ? View.VISIBLE : View.GONE);
+            if (canFeed) v.setOnClickPendingIntent(R.id.gw_undo, action(c, ACT_TAP, "cancel"));
+            if (msg.isEmpty()) {
+                v.setTextViewText(R.id.gw_sub, canFeed ? "끝을 누르면 기록돼요" : "수유 중이에요");
+                v.setTextColor(R.id.gw_sub, subColor);
+            }
+            return v;
+        }
+        v.setTextViewText(R.id.gw_undo, "되돌리기");
+        v.setViewVisibility(R.id.gw_undo, undo && !picking ? View.VISIBLE : View.GONE);
         if (undo) v.setOnClickPendingIntent(R.id.gw_undo, action(c, ACT_UNDO, "undo"));
+        if (picking) {   // 수유를 눌렀음: 어느 쪽으로 시작할지
+            v.setTextViewText(R.id.gw_sub, "어느 쪽으로 시작할까요?");
+            v.setTextColor(R.id.gw_sub, accent);
+            v.setOnClickPendingIntent(R.id.gw_pick_l, action(c, ACT_TAP, "L"));
+            v.setOnClickPendingIntent(R.id.gw_pick_r, action(c, ACT_TAP, "R"));
+            v.setOnClickPendingIntent(R.id.gw_pick_b, action(c, ACT_TAP, "B"));
+            v.setOnClickPendingIntent(R.id.gw_pick_x, action(c, ACT_TAP, "pick_x"));
+            return v;
+        }
 
         // 세 칸
         v.setTextViewText(R.id.gw_feed_v, feed == null ? "기록 없음" : ago(now - feed.optLong("at")));
         v.setTextViewText(R.id.gw_sleep_v, sleep == null ? "기록 없음" : sleeping ? "자는 중 " + dur(now - sleep.optLong("at")) : "깬 지 " + dur(now - sleep.optLong("at")));
         v.setTextViewText(R.id.gw_diaper_v, diaper == null ? "기록 없음" : ago(now - diaper.optLong("at")));
-        hint(v, R.id.gw_feed_h, busy.contains(",feed,") ? "기록하는 중…" : canFeed ? "눌러서 기록" : "", accent);
+        hint(v, R.id.gw_feed_h, sending ? "보내는 중…" : canFeed ? "눌러서 시작" : "", accent);
         hint(v, R.id.gw_sleep_h, busy.contains(",sleep,") ? "기록하는 중…" : canSleep ? (sleeping ? "눌러서 깨우기" : "눌러서 재우기") : "", accent);
         hint(v, R.id.gw_diaper_h, busy.contains(",diaper,") ? "기록하는 중…" : canDiaper ? "눌러서 기록" : "", accent);
         v.setOnClickPendingIntent(R.id.gw_feed, canFeed ? action(c, ACT_TAP, "feed") : open);
         v.setOnClickPendingIntent(R.id.gw_sleep, canSleep ? action(c, ACT_TAP, "sleep") : open);
         v.setOnClickPendingIntent(R.id.gw_diaper, canDiaper ? action(c, ACT_TAP, "diaper") : open);
         return v;
+    }
+
+    /** 보통 크기: 앱의 수유 타이머를 줄인 모양. 왼쪽·오른쪽·젖병을 누르면 바로 타이머가 돎 */
+    private static RemoteViews buildBig(Context c) {
+        SharedPreferences p = prefs(c);
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.gia_widget_big);
+        PendingIntent open = openApp(c);
+        v.setOnClickPendingIntent(android.R.id.background, open);
+
+        boolean has = !p.getString("token", "").isEmpty(), dead = p.getBoolean("dead", false);
+        JSONObject s = state(p);
+        if (!has || dead || s == null) {
+            v.setViewVisibility(R.id.gb_main, View.GONE);
+            v.setViewVisibility(R.id.gb_empty, View.VISIBLE);
+            v.setTextViewText(R.id.gb_empty, !has ? "Gia 앱을 열면 위젯이 켜져요" : dead ? "Gia 앱에서 위젯을 다시 켜 주세요" : "기록을 불러오는 중이에요");
+            v.setOnClickPendingIntent(R.id.gb_empty, open);
+            return v;
+        }
+        v.setViewVisibility(R.id.gb_main, View.VISIBLE);
+        v.setViewVisibility(R.id.gb_empty, View.GONE);
+
+        long now = System.currentTimeMillis();
+        boolean quick = p.getBoolean("quick", false), boy = p.getBoolean("boy", false);
+        int accent = c.getColor(boy ? R.color.gia_widget_accent_boy : R.color.gia_widget_accent);
+        int subColor = c.getColor(R.color.gia_widget_sub);
+        JSONObject baby = s.optJSONObject("baby"), can = s.optJSONObject("can");
+        JSONObject feed = s.optJSONObject("feed"), sleep = s.optJSONObject("sleep"), diaper = s.optJSONObject("diaper"), timer = s.optJSONObject("timer");
+        boolean sleeping = sleep != null && sleep.optBoolean("on");
+        boolean canFeed = quick && can != null && can.optBoolean("feed");
+        boolean canSleep = quick && can != null && can.optBoolean("sleep");
+        boolean canDiaper = quick && can != null && can.optBoolean("diaper");
+        String busy = ",";
+        JSONArray q = queue(p);
+        for (int i = 0; i < q.length(); i++) if (now - q.optJSONObject(i).optLong("at") < QUEUE_MS) busy += q.optJSONObject(i).optString("kind") + ",";
+        boolean sending = busy.contains(",feed,");
+
+        String name = baby == null ? "" : baby.optString("name", "");
+        v.setTextViewText(R.id.gb_name, name.isEmpty() ? p.getString("name", "Gia") : name);
+
+        // 머리줄 오른쪽: 방금 한 일 → 수유 중이면 안내 → 아니면 마지막 수유와 다음 수유
+        String msg = now - p.getLong("msg_at", 0) < UNDO_MS ? p.getString("msg", "") : "";
+        String sub = busy.contains(",undo,") ? "되돌리는 중…" : sending ? "보내는 중…" : msg;
+        boolean hot = false;
+        if (sub.isEmpty() && timer != null) {
+            sub = canFeed ? "끝을 누르면 기록돼요" : "수유 중이에요";
+        } else if (sub.isEmpty() && feed != null) {
+            sub = "수유 " + ago(now - feed.optLong("at"));
+            long left = feed.optLong("next", 0) > 0 && !sleeping ? feed.optLong("next") - now : Long.MIN_VALUE;
+            if (left >= 0) {
+                sub += " · 다음까지 " + dur(left);
+            } else if (left > -12 * 60 * MIN) {
+                sub += " · " + dur(-left) + " 지남";
+                hot = true;
+            }
+        } else if (sub.isEmpty()) {
+            sub = "수유 기록 없음";
+        }
+        v.setTextViewText(R.id.gb_sub, sub);
+        v.setTextColor(R.id.gb_sub, hot ? accent : subColor);
+
+        // 머리줄 단추: 수유 중이면 취소·끝, 아니면 (방금 누른 것) 되돌리기
+        boolean run = timer != null && canFeed && !sending;
+        boolean undo = timer == null && s.optJSONObject("undo") != null && now - p.getLong("undo_at", 0) < UNDO_MS && !busy.contains(",undo,");
+        v.setViewVisibility(R.id.gb_cancel, run ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.gb_stop, run ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.gb_undo, undo ? View.VISIBLE : View.GONE);
+        if (run) {
+            v.setInt(R.id.gb_stop, "setBackgroundResource", boy ? R.drawable.gia_widget_pill_on_boy : R.drawable.gia_widget_pill_on);
+            v.setTextColor(R.id.gb_stop, 0xFFFFFFFF);
+            v.setOnClickPendingIntent(R.id.gb_cancel, action(c, ACT_TAP, "cancel"));
+            v.setOnClickPendingIntent(R.id.gb_stop, action(c, ACT_TAP, "stop"));
+        }
+        if (undo) v.setOnClickPendingIntent(R.id.gb_undo, action(c, ACT_UNDO, "undo"));
+
+        // 윗줄 왼쪽·오른쪽, 아랫줄 젖병: 지금 도는 쪽은 시계가 저절로 올라가고 테두리가 강조색
+        String side = timer == null || timer.isNull("side") ? "" : timer.optString("side");
+        long run0 = side.isEmpty() ? 0 : Math.max(0, now - timer.optLong("sideAt", now));
+        String bottle = timer != null && timer.optBoolean("bottle") ? ("pumped".equals(timer.optString("botKind")) ? "유축" : "분유") : "젖병";
+        sideTile(v, R.id.gb_l, R.id.gb_l_l, R.id.gb_l_v, "왼쪽", timer == null ? 0 : timer.optLong("L") * 1000 + ("L".equals(side) ? run0 : 0), "L".equals(side), timer != null, canFeed, boy, accent, subColor);
+        sideTile(v, R.id.gb_r, R.id.gb_r_l, R.id.gb_r_v, "오른쪽", timer == null ? 0 : timer.optLong("R") * 1000 + ("R".equals(side) ? run0 : 0), "R".equals(side), timer != null, canFeed, boy, accent, subColor);
+        sideTile(v, R.id.gb_b, R.id.gb_b_l, R.id.gb_b_v, "🍼 " + bottle, timer == null ? 0 : timer.optLong("B") * 1000 + ("B".equals(side) ? run0 : 0), "B".equals(side), true, canFeed, boy, accent, subColor);
+        v.setOnClickPendingIntent(R.id.gb_l, canFeed ? action(c, ACT_TAP, "L") : open);
+        v.setOnClickPendingIntent(R.id.gb_r, canFeed ? action(c, ACT_TAP, "R") : open);
+        v.setOnClickPendingIntent(R.id.gb_b, canFeed ? action(c, ACT_TAP, "B") : open);
+
+        // 아랫줄 수면·기저귀
+        v.setTextViewText(R.id.gb_sleep_l, busy.contains(",sleep,") ? "😴 기록하는 중…" : canSleep ? (sleeping ? "😴 눌러서 깨우기" : "😴 눌러서 재우기") : "😴 수면");
+        v.setTextViewText(R.id.gb_sleep_v, sleep == null ? "기록 없음" : sleeping ? "자는 중 " + dur(now - sleep.optLong("at")) : "깬 지 " + dur(now - sleep.optLong("at")));
+        v.setTextViewText(R.id.gb_diaper_l, busy.contains(",diaper,") ? "🧷 기록하는 중…" : canDiaper ? "🧷 눌러서 기록" : "🧷 기저귀");
+        v.setTextViewText(R.id.gb_diaper_v, diaper == null ? "기록 없음" : ago(now - diaper.optLong("at")));
+        v.setOnClickPendingIntent(R.id.gb_sleep, canSleep ? action(c, ACT_TAP, "sleep") : open);
+        v.setOnClickPendingIntent(R.id.gb_diaper, canDiaper ? action(c, ACT_TAP, "diaper") : open);
+        return v;
+    }
+
+    /** 수유 타이머의 한 칸: 이름(+안내) · 그쪽으로 먹인 시간 */
+    private static void sideTile(RemoteViews v, int box, int label, int clock, String name, long ms, boolean on, boolean plain, boolean canFeed, boolean boy, int accent, int subColor) {
+        v.setTextViewText(label, on ? name + " · 먹이는 중" : plain || !canFeed ? name : name + " · 눌러서 시작");
+        v.setTextColor(label, on ? accent : subColor);
+        v.setChronometer(clock, SystemClock.elapsedRealtime() - ms, null, on);
+        v.setInt(box, "setBackgroundResource", on ? (boy ? R.drawable.gia_widget_tile_on_boy : R.drawable.gia_widget_tile_on) : R.drawable.gia_widget_tile);
+    }
+
+    /** 타이머 줄의 쪽 단추: 이름 + 그쪽으로 먹인 시간. 지금 도는 쪽은 강조색 */
+    private static void side(RemoteViews v, int id, String name, long ms, boolean on, int accent, Context c) {
+        v.setTextViewText(id, ms >= 30_000L ? name + "\n" + dur(ms) : name);
+        v.setTextColor(id, on ? accent : c.getColor(R.color.gia_widget_ink));
     }
 
     private static void hint(RemoteViews v, int id, String text, int color) {
