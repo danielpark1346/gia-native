@@ -9,6 +9,7 @@ import Security
 ///   clear()   나가기·탈퇴: 저장한 것 지움
 ///   pin()     아이폰은 못 함 → { ok: false }
 ///   refresh() 새로 그림
+///   live({ on })  잠금화면 큰 카드(실시간 현황) 켜고 끄기 → { on, allowed }
 ///   launch()  위젯의 마이크로 앱을 켰으면 { go: "voice" }. 떠 있던 중이면 'go' 이벤트
 /// 저장은 앱과 위젯이 함께 쓰는 키체인 묶음(…widgetshare)에 함. 위젯(GiaWidget.swift)의 GiaStore 와 같은 자리.
 @objc(GiaWidgetPlugin)
@@ -21,6 +22,7 @@ public class GiaWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "clear", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "pin", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "refresh", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "live", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "launch", returnType: CAPPluginReturnPromise)
     ]
 
@@ -120,7 +122,13 @@ public class GiaWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
         WidgetCenter.shared.getCurrentConfigurations { result in
             var n = 0
             if case .success(let list) = result { n = list.filter { $0.kind == GiaWidgetPlugin.widgetKind }.count }
-            call.resolve(["placed": n, "canPin": false, "platform": "ios", "supported": true, "siri": true, "baby": GiaWidgetPlugin.picked()])
+            // live = 잠금화면 큰 카드: 1 켜짐 · 0 끔 · -1 휴대폰 설정에서 막힘 (iOS 17.2 부터 저절로 뜸)
+            let placed = n
+            Task { @MainActor in
+                var res: [String: Any] = ["placed": placed, "canPin": false, "platform": "ios", "supported": true, "siri": true, "baby": GiaWidgetPlugin.picked()]
+                if #available(iOS 17.2, *) { res["live"] = !GiaLiveHost.allowed ? -1 : GiaLiveHost.off ? 0 : 1 }
+                call.resolve(res)
+            }
         }
     }
 
@@ -137,6 +145,7 @@ public class GiaWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
         ]
         if GiaWidgetPlugin.save(dict) {
             GiaWidgetPlugin.reload()
+            if #available(iOS 17.0, *) { Task { await GiaLiveHost.flush() } }   // 카드를 띄우는 열쇠를 서버에 알림
             call.resolve()
         } else {
             call.reject("keychain")
@@ -146,7 +155,19 @@ public class GiaWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func clear(_ call: CAPPluginCall) {
         SecItemDelete(GiaWidgetPlugin.baseQuery() as CFDictionary)
         GiaWidgetPlugin.reload()
+        if #available(iOS 17.0, *) { Task { await GiaLiveHost.clear() } }
         call.resolve()
+    }
+
+    /// 잠금화면 큰 카드 켜고 끄기
+    @objc func live(_ call: CAPPluginCall) {
+        guard #available(iOS 17.2, *) else { call.resolve(["on": false, "allowed": false]); return }
+        let on = call.getBool("on") ?? true
+        Task {
+            await GiaLiveHost.set(on: on)
+            let ok = await GiaLiveHost.allowed
+            call.resolve(["on": on, "allowed": ok])
+        }
     }
 
     @objc func pin(_ call: CAPPluginCall) {

@@ -23,6 +23,10 @@ plugin_ref = app_group.new_file('GiaWidgetPlugin.swift')
 app.source_build_phase.add_file_reference(plugin_ref)
 # 시리로 말해서 기록: 코드 + 부르는 말(한국어)
 app.source_build_phase.add_file_reference(app_group.new_file('GiaSay.swift'))
+# 잠금화면 큰 카드(실시간 현황): GiaLive.swift 는 앱과 위젯에 모두, GiaLiveHost.swift 는 앱에만
+live_ref = app_group.new_file('GiaLive.swift')
+app.source_build_phase.add_file_reference(live_ref)
+app.source_build_phase.add_file_reference(app_group.new_file('GiaLiveHost.swift'))
 project.root_object.known_regions = (project.root_object.known_regions + ['ko']).uniq
 strings = app_group.new_variant_group('AppShortcuts.strings')
 ko = strings.new_file('ko.lproj/AppShortcuts.strings')
@@ -33,6 +37,7 @@ app.resources_build_phase.add_file_reference(strings)
 ext = project.new_target(:app_extension, NAME, :ios, '17.0', nil, :swift)
 group = project.main_group.new_group(NAME, NAME)
 ext.source_build_phase.add_file_reference(group.new_file('GiaWidget.swift'))
+ext.source_build_phase.add_file_reference(live_ref)
 group.new_file('Info.plist')
 group.new_file("#{NAME}.entitlements")
 

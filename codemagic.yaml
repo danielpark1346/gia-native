@@ -319,6 +319,8 @@ workflows:
           # 1) 파일 복사: 앱 쪽 부품 1개 + 위젯 폴더
           cp "$W/GiaWidgetPlugin.swift" ios/App/App/GiaWidgetPlugin.swift
           cp "$W/GiaSay.swift" ios/App/App/GiaSay.swift
+          cp "$W/GiaLive.swift" ios/App/App/GiaLive.swift
+          cp "$W/GiaLiveHost.swift" ios/App/App/GiaLiveHost.swift
           mkdir -p ios/App/App/ko.lproj && cp "$W/ko.lproj/AppShortcuts.strings" ios/App/App/ko.lproj/AppShortcuts.strings
           rm -rf ios/App/GiaWidget && cp -R "$W/GiaWidget" ios/App/GiaWidget
           # 2) Xcode 프로젝트에 위젯 타깃 추가 (CocoaPods 가 쓰는 xcodeproj 도구 사용)
@@ -335,6 +337,13 @@ workflows:
           json.dump(c, open(p, "w"), indent=2, ensure_ascii=False)
           print("packageClassList:", names)
           PY
+          # 3-2) 잠금화면 큰 카드(실시간 현황): 앱이 켜질 때(뒤에서 켜질 때도) 카드 열쇠를 지켜보게 함
+          AD="ios/App/App/AppDelegate.swift"
+          grep -q "GiaLiveHost.watch()" "$AD" || perl -0pi -e 's/(didFinishLaunchingWithOptions[^{]*\{)/$1\n        if #available(iOS 17.0, *) { GiaLiveHost.watch() }/' "$AD"
+          grep -n -B2 -A1 "GiaLiveHost.watch()" "$AD" || { echo "카드 지켜보기 코드가 안 들어감 → 중단"; exit 1; }
+          for K in NSSupportsLiveActivities NSSupportsLiveActivitiesFrequentUpdates; do
+            /usr/libexec/PlistBuddy -c "Add :$K bool true" ios/App/App/Info.plist 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :$K true" ios/App/App/Info.plist
+          done
           # 4) 앱과 위젯이 함께 쓰는 키체인 묶음(위젯에 보여줄 설정을 여기에 저장). 첫 줄은 앱이 원래 쓰던 자리라 그대로 둠
           PLIST="ios/App/App/Info.plist"; ENT="ios/App/App/App.entitlements"
           # 시리가 앱 이름을 '지아'라고 불러도 알아듣게

@@ -1,6 +1,7 @@
 import WidgetKit
 import SwiftUI
 import AppIntents
+import ActivityKit
 import Security
 
 // 홈 화면 위젯 (iOS 17 이상).
@@ -207,57 +208,15 @@ enum GiaCache {
 
     // ───── 누르자마자 먼저 바꿔 그림: 서버 답을 기다리지 않음. 답이 오면 그 값으로 덮어쓰고, 안 되면 원래대로 돌림 ─────
 
-    /// kind = L · R · B · stop · cancel · sleep_start · sleep_end · diaper · bottle
+    /// kind = L · R · B · stop · cancel · sleep_start · sleep_end · diaper · bottle (계산은 GiaLive.swift 의 GiaMath)
     static func early(_ kind: String) {
-        guard let old = d.data(forKey: "state"), var j = json() else { return }
-        let nowDate = Date()
-        let now: Double = (nowDate.timeIntervalSince1970 * 1000).rounded()
-        let st = GiaState(json: j)
-        // 다음 수유까지의 간격은 그대로 두고 수유 시각만 옮김
-        func setFeed(_ at: Double) {
-            var f: [String: Any] = ["at": at]
-            if let a = st.feedAt, let n = st.feedNext { f["next"] = at + (n.timeIntervalSince(a) * 1000).rounded() }
-            j["feed"] = f
-        }
-        switch kind {
-        case "L", "R", "B":
-            var t: [String: Any] = [:]
-            if let raw = j["timer"] as? [String: Any] { t = raw }
-            let same = st.timerOn && st.timerSide == kind
-            if !st.timerOn { t["start"] = now }
-            for side in ["L", "R", "B"] {
-                let sec: Double = st.timerOn ? st.timerSec(side, at: nowDate) : 0
-                t[side] = sec.rounded()
-            }
-            if same {
-                t["side"] = NSNull()
-                t["sideAt"] = NSNull()
-            } else {
-                t["side"] = kind
-                t["sideAt"] = now
-            }
-            j["timer"] = t
-        case "stop":
-            guard st.timerOn else { return }
-            if let at = st.timerStart { setFeed((at.timeIntervalSince1970 * 1000).rounded()) }
-            j["timer"] = NSNull()
-        case "cancel":
-            j["timer"] = NSNull()
-        case "bottle":
-            setFeed(now)
-        case "sleep_start", "sleep_end":
-            let sl: [String: Any] = ["on": kind == "sleep_start", "at": now]
-            j["sleep"] = sl
-        case "diaper":
-            let di: [String: Any] = ["at": now]
-            j["diaper"] = di
-        default:
-            return
-        }
-        guard let data = try? JSONSerialization.data(withJSONObject: j) else { return }
+        guard let old = d.data(forKey: "state"), let j = json() else { return }
+        let sec = Date().timeIntervalSince1970
+        guard let next = GiaMath.after(kind, j, now: (sec * 1000).rounded()),
+              let data = try? JSONSerialization.data(withJSONObject: next) else { return }
         d.set(old, forKey: "back")
         d.set(data, forKey: "state")
-        d.set(nowDate.timeIntervalSince1970, forKey: "stateAt")
+        d.set(sec, forKey: "stateAt")
         d.removeObject(forKey: "msg")
         d.removeObject(forKey: "undoAt")
         WidgetCenter.shared.reloadTimelines(ofKind: "GiaLogWidget")
@@ -439,6 +398,7 @@ struct GiaEntry: TimelineEntry {
     var showUndo = false
     var picking = false
     var botMl = 60
+    var card = ""   // 잠금화면 큰 카드(실시간 현황)면 그 카드의 번호
 
     init(date: Date, mode: Mode) {
         self.date = date
@@ -541,6 +501,15 @@ struct GiaPalette {
 }
 
 enum GiaText {
+    private static let hm: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "ko_KR")
+        f.dateFormat = "a h:mm"
+        return f
+    }()
+    /// 오후 9:20
+    static func clock(_ d: Date) -> String { hm.string(from: d) }
+
     /// 걸린 시간: 46분 · 2시간 14분 · 3일
     static func dur(_ sec: TimeInterval) -> String {
         let m = max(1, Int((sec / 60).rounded()))
@@ -572,6 +541,15 @@ struct GiaWidgetView: View {
     private var pal: GiaPalette { GiaPalette(dark: scheme == .dark, boy: e.boy) }
 
     var body: some View {
+        if !e.card.isEmpty {   // 잠금화면 큰 카드: 보통 크기 위젯과 같은 모양·같은 단추
+            medium.padding(14).frame(height: 158).background(pal.card)
+        } else {
+            placed
+        }
+    }
+
+    @ViewBuilder
+    private var placed: some View {
         switch family {
         case .accessoryRectangular: lockBox.containerBackground(for: .widget) { Color.clear }
         case .accessoryInline: lockInline
@@ -579,7 +557,7 @@ struct GiaWidgetView: View {
         }
     }
 
-    // 잠금화면: 남이 볼 수 있어 아기 이름은 안 씀. 수유 중이면 시계가 저절로 올라감. 단추는 잠금을 푼 뒤에 눌림(애플 규칙)
+    // 잠금화면 작은 위젯: 보기만(단추는 큰 카드에 있음). 남이 볼 수 있어 아기 이름은 안 씀. 수유 중이면 시계가 저절로 올라감
     private var lockLine: String {
         guard e.mode == .ready else { return "Gia 앱을 열어 주세요" }
         return e.state.timerOn ? "🍼 수유 중" : "🍼 " + feedValue
@@ -613,46 +591,21 @@ struct GiaWidgetView: View {
         }
     }
 
-    private func lockButton(_ text: String, _ kind: String) -> some View {
-        Button(intent: GiaTapIntent(kind: kind)) {
-            Text(text)
-                .font(.system(size: 12, weight: .semibold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .frame(maxWidth: .infinity)
-                .frame(height: 22)
-                .background(Capsule().fill(Color.white.opacity(0.22)))
-        }
-        .buttonStyle(.plain)
-    }
-
     @ViewBuilder
     private var lockBox: some View {
         if e.mode == .ready && e.state.timerOn {
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 4) {
-                    Text(lockSide)
-                        .font(.system(size: 13, weight: .semibold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                    Spacer(minLength: 2)
-                    lockClock
-                        .font(.system(size: 22, weight: .bold))
-                        .monospacedDigit()
-                        .multilineTextAlignment(.trailing)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                }
-                if canTimer {
-                    HStack(spacing: 5) {
-                        if e.state.timerSide.isEmpty {
-                            lockButton("왼쪽", "L")
-                            lockButton("오른쪽", "R")
-                        } else {
-                            lockButton("멈춤", e.state.timerSide)
-                        }
-                        lockButton("끝", "stop")
-                    }
+            VStack(alignment: .leading, spacing: 0) {
+                Text(e.state.timerSide.isEmpty ? lockSide : lockSide + " 수유 중")
+                    .font(.system(size: 14, weight: .semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                lockClock
+                    .font(.system(size: 28, weight: .bold))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                if let at = e.state.timerStart {
+                    Text(GiaText.clock(at) + "에 시작").font(.caption).lineLimit(1).minimumScaleFactor(0.7)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
@@ -660,16 +613,8 @@ struct GiaWidgetView: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(lockLine).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
                 if e.mode == .ready {
-                    if canTimer {
-                        Text("😴 " + sleepValue).font(.caption).lineLimit(1).minimumScaleFactor(0.7)
-                        HStack(spacing: 5) {
-                            lockButton("왼쪽 시작", "L")
-                            lockButton("오른쪽 시작", "R")
-                        }
-                    } else {
-                        if !subLine.text.isEmpty { Text(subLine.text).font(.caption).lineLimit(1).minimumScaleFactor(0.7) }
-                        Text("😴 " + sleepValue).font(.caption).lineLimit(1).minimumScaleFactor(0.7)
-                    }
+                    if !subLine.text.isEmpty { Text(subLine.text).font(.caption).lineLimit(1).minimumScaleFactor(0.7) }
+                    Text("😴 " + sleepValue).font(.caption).lineLimit(1).minimumScaleFactor(0.7)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
@@ -684,6 +629,26 @@ struct GiaWidgetView: View {
         case .loading: note("기록을 불러오는 중이에요")
         case .ready:
             if family == .systemSmall { small } else { medium }
+        }
+    }
+
+    // 단추 하나. 카드의 단추는 앱 쪽에서 돌아가야 카드가 바로 바뀜(GiaLiveIntent)
+    @ViewBuilder
+    private func press<L: View>(_ kind: String, _ label: L) -> some View {
+        if e.card.isEmpty {
+            Button(intent: GiaTapIntent(kind: kind)) { label }.buttonStyle(.plain)
+        } else {
+            Button(intent: GiaLiveIntent(kind: kind, card: e.card)) { label }.buttonStyle(.plain)
+        }
+    }
+
+    // 켜짐·꺼짐이 있는 단추
+    @ViewBuilder
+    private func flip(_ isOn: Bool, _ kind: String, name: String, on: AnyView, off: AnyView) -> some View {
+        if e.card.isEmpty {
+            Toggle(isOn: isOn, intent: GiaTapIntent(kind: kind)) { Text(name) }.toggleStyle(GiaFlipStyle(on: on, off: off))
+        } else {
+            Toggle(isOn: isOn, intent: GiaLiveIntent(kind: kind, card: e.card)) { Text(name) }.toggleStyle(GiaFlipStyle(on: on, off: off))
         }
     }
 
@@ -708,9 +673,14 @@ struct GiaWidgetView: View {
     }
 
     private var feedValue: String { e.state.feedAt.map { GiaText.ago(e.date.timeIntervalSince($0)) } ?? "기록 없음" }
-    private var diaperValue: String { e.state.diaperAt.map { GiaText.ago(e.date.timeIntervalSince($0)) } ?? "기록 없음" }
+    private var live: Bool { !e.card.isEmpty }
+    private var diaperValue: String {
+        if live { return e.state.diaperAt.map { GiaText.clock($0) } ?? "기록 없음" }
+        return e.state.diaperAt.map { GiaText.ago(e.date.timeIntervalSince($0)) } ?? "기록 없음"
+    }
     private var sleepValue: String {
         guard let at = e.state.sleepAt else { return "기록 없음" }
+        if live { return GiaText.clock(at) + (e.state.sleepOn ? "부터" : " 깸") }
         return (e.state.sleepOn ? "자는 중 " : "깬 지 ") + GiaText.dur(e.date.timeIntervalSince(at))
     }
 
@@ -856,6 +826,7 @@ struct GiaWidgetView: View {
         if !e.msg.isEmpty { return (e.msg, false) }
         if e.state.timerOn { return (canTimer ? "끝을 누르면 기록돼요" : "수유 중이에요", false) }
         guard let at = e.state.feedAt else { return ("수유 기록 없음", false) }
+        if live { return ("수유 " + GiaText.clock(at) + (e.state.feedNext.map { " · 다음 " + GiaText.clock($0) } ?? ""), false) }
         var text = "수유 " + GiaText.ago(e.date.timeIntervalSince(at))
         guard let next = e.state.feedNext, !e.state.sleepOn else { return (text, false) }
         let left = next.timeIntervalSince(e.date)
@@ -907,11 +878,11 @@ struct GiaWidgetView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             if e.state.timerOn && canTimer {
-                Button(intent: GiaTapIntent(kind: "cancel")) { pill("취소") }.buttonStyle(.plain)
-                Button(intent: GiaTapIntent(kind: "stop")) { pill("끝", on: true) }.buttonStyle(.plain)
+                press("cancel", pill("취소"))
+                press("stop", pill("끝", on: true))
             } else if e.showUndo {
                 Button(intent: GiaUndoIntent()) { pill("되돌리기") }.buttonStyle(.plain)
-            } else if e.state.canSleep, let url = URL(string: "gia-widget://voice") {
+            } else if !live, e.state.canSleep, let url = URL(string: "gia-widget://voice") {
                 // 말로 기록(엄마·아빠만): 위젯은 마이크를 쓸 수 없어서 앱을 열고 바로 듣기 시작 (GiaWidgetPlugin.launch)
                 Link(destination: url) {
                     Image(systemName: "mic")
@@ -963,8 +934,7 @@ struct GiaWidgetView: View {
     private func sideTile(_ name: String, _ side: String, big: Bool) -> some View {
         let on = e.state.timerOn && e.state.timerSide == side
         if canTimer {
-            Toggle(isOn: on, intent: GiaTapIntent(kind: side)) { Text(name) }
-                .toggleStyle(GiaFlipStyle(on: AnyView(sideBox(name, side, big: big, on: true)), off: AnyView(sideBox(name, side, big: big, on: false))))
+            flip(on, side, name: name, on: AnyView(sideBox(name, side, big: big, on: true)), off: AnyView(sideBox(name, side, big: big, on: false)))
         } else {
             sideBox(name, side, big: big, on: on)
         }
@@ -992,7 +962,7 @@ struct GiaWidgetView: View {
     @ViewBuilder
     private func infoTile(_ label: String, _ value: String, kind: String, can: Bool) -> some View {
         if can {
-            Button(intent: GiaTapIntent(kind: kind)) { infoBox(label, value) }.buttonStyle(.plain)
+            press(kind, infoBox(label, value))
         } else {
             infoBox(label, value)
         }
@@ -1003,8 +973,7 @@ struct GiaWidgetView: View {
     private func sleepTile(can: Bool) -> some View {
         let on = e.state.sleepOn
         if can {
-            Toggle(isOn: on, intent: GiaTapIntent(kind: "sleep")) { Text("수면") }
-                .toggleStyle(GiaFlipStyle(on: AnyView(infoBox("😴 깨우기", on ? sleepValue : "자는 중")), off: AnyView(infoBox("😴 재우기", on ? "방금 깼어요" : sleepValue))))
+            flip(on, "sleep", name: "수면", on: AnyView(infoBox("😴 깨우기", on ? sleepValue : "자는 중")), off: AnyView(infoBox("😴 재우기", on ? "방금 깼어요" : sleepValue)))
         } else {
             infoBox("😴 수면", sleepValue)
         }
@@ -1028,9 +997,9 @@ struct GiaWidgetView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         HStack(spacing: 0) {
             if canTimer {
-                Button(intent: GiaTapIntent(kind: "ml_minus")) { stepMark("−") }.buttonStyle(.plain)
-                Button(intent: GiaTapIntent(kind: "bottle")) { mid }.buttonStyle(.plain)
-                Button(intent: GiaTapIntent(kind: "ml_plus")) { stepMark("+") }.buttonStyle(.plain)
+                press("ml_minus", stepMark("−"))
+                press("bottle", mid)
+                press("ml_plus", stepMark("+"))
             } else {
                 mid
             }
@@ -1124,7 +1093,6 @@ struct GiaWidgetView: View {
     }
 }
 
-@main
 struct GiaLogWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "GiaLogWidget", provider: GiaProvider()) { entry in
@@ -1133,5 +1101,112 @@ struct GiaLogWidget: Widget {
         .configurationDisplayName("Gia 아기 기록")
         .description("수유·수면·기저귀를 홈 화면에서 보고 바로 기록해요")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline])
+    }
+}
+
+// MARK: - 잠금화면 큰 카드 (실시간 현황)
+
+extension GiaEntry {
+    /// 카드 내용(서버가 보낸 글자)을 위젯과 같은 모양의 자료로
+    static func live(_ s: GiaLiveAttributes.ContentState, card: String) -> GiaEntry {
+        var e = GiaEntry(date: Date(), mode: .ready)
+        if let data = s.j.data(using: .utf8), let j = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
+            e.state = GiaState(json: j)
+            e.boy = ((j["baby"] as? [String: Any])?["gender"] as? String) == "M"
+            // 잠금화면은 남이 볼 수 있어 아기 이름 대신: 하나면 '수유 기록', 둘 이상이면 첫째·둘째
+            let who = j["who"] as? String ?? ""
+            e.state.name = who.isEmpty ? (e.state.timerOn ? "🍼 수유 중" : "🍼 수유 기록") : "🍼 " + who
+        }
+        e.quick = true
+        e.botMl = s.ml
+        e.card = card
+        return e
+    }
+
+    /// 지금까지 먹인 시간: 도는 중이면 저절로 올라가는 시계
+    var clockText: Text {
+        let total = state.timerL + state.timerR + state.timerB
+        if !state.timerSide.isEmpty, let at = state.timerSideAt {
+            return Text(at.addingTimeInterval(-total), style: .timer)
+        }
+        return Text(String(format: "%d:%02d", Int(total) / 60, Int(total) % 60))
+    }
+
+    var sideName: String {
+        guard state.timerOn else { return "🍼 " + (state.feedAt.map { GiaText.clock($0) } ?? "기록 없음") }
+        switch state.timerSide {
+        case "L": return "🍼 왼쪽"
+        case "R": return "🍼 오른쪽"
+        case "B": return "🍼 " + state.timerBottle
+        default: return "⏸ 멈춤"
+        }
+    }
+}
+
+struct GiaLiveWidget: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: GiaLiveAttributes.self) { context in
+            GiaWidgetView(e: GiaEntry.live(context.state, card: context.activityID))
+        } dynamicIsland: { context in
+            let e = GiaEntry.live(context.state, card: context.activityID)
+            return DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) {
+                    Text(e.sideName).font(.system(size: 15, weight: .bold)).lineLimit(1)
+                }
+                DynamicIslandExpandedRegion(.trailing) {
+                    if e.state.timerOn {
+                        e.clockText
+                            .font(.system(size: 20, weight: .bold))
+                            .monospacedDigit()
+                            .multilineTextAlignment(.trailing)
+                            .frame(maxWidth: 90, alignment: .trailing)
+                    }
+                }
+                DynamicIslandExpandedRegion(.bottom) {
+                    HStack(spacing: 8) {
+                        islandButton(e.state.timerOn && e.state.timerSide == "L" ? "멈춤" : "왼쪽", "L", e.card)
+                        islandButton(e.state.timerOn && e.state.timerSide == "R" ? "멈춤" : "오른쪽", "R", e.card)
+                        if e.state.timerOn { islandButton("끝", "stop", e.card) }
+                    }
+                }
+            } compactLeading: {
+                Text("🍼")
+            } compactTrailing: {
+                if e.state.timerOn {
+                    e.clockText.monospacedDigit().multilineTextAlignment(.trailing).frame(maxWidth: 50)
+                }
+            } minimal: {
+                Text("🍼")
+            }
+        }
+    }
+
+    private func islandButton(_ text: String, _ kind: String, _ card: String) -> some View {
+        Button(intent: GiaLiveIntent(kind: kind, card: card)) {
+            Text(text)
+                .font(.system(size: 14, weight: .bold))
+                .frame(maxWidth: .infinity)
+                .frame(height: 34)
+                .background(Capsule().fill(Color.white.opacity(0.2)))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// 카드의 단추는 앱 쪽에서 돌아감(GiaLiveHost.swift). 혹시 위젯 쪽에서 불리면 서버에만 남김 → 카드는 서버 푸시로 바뀜
+enum GiaLiveHost {
+    static func run(kind: String, card: String) async {
+        if kind == "ml_minus" || kind == "ml_plus" { return }
+        if kind == "bottle" { await GiaCache.bottle() }
+        else if ["L", "R", "B", "stop", "cancel"].contains(kind) { await GiaCache.feed(kind) }
+        else { await GiaCache.tap(kind) }
+    }
+}
+
+@main
+struct GiaWidgets: WidgetBundle {
+    var body: some Widget {
+        GiaLogWidget()
+        GiaLiveWidget()
     }
 }
