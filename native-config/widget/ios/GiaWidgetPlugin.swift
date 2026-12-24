@@ -145,7 +145,7 @@ public class GiaWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
         ]
         if GiaWidgetPlugin.save(dict) {
             GiaWidgetPlugin.reload()
-            if #available(iOS 17.0, *) { Task { await GiaLiveHost.flush() } }   // 카드를 띄우는 열쇠를 서버에 알림
+            if #available(iOS 17.0, *) { Task { await GiaLiveHost.ready() } }   // 카드 열쇠를 서버에 알리고, 카드를 띄우거나 맞춤
             call.resolve()
         } else {
             call.reject("keychain")
@@ -176,6 +176,7 @@ public class GiaWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func refresh(_ call: CAPPluginCall) {
         GiaWidgetPlugin.reload()
+        if #available(iOS 17.0, *) { Task { await GiaLiveHost.sync(front: false) } }   // 앱에서 타이머를 눌렀을 때 카드도 바로
         call.resolve()
     }
 }

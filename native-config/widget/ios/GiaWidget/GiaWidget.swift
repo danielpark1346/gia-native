@@ -163,6 +163,28 @@ enum GiaCache {
         return false
     }
 
+    /// 잠금화면 큰 카드에 새 내용이 오면 홈 화면 위젯도 같은 것으로 바꿈.
+    /// 카드는 서버가 거의 바로 바꿔 주지만 홈 화면 위젯은 애플이 늦게 깨울 때가 있어서, 카드가 받은 것을 나눠 씀
+    static func fromCard(_ text: String) {
+        guard d.string(forKey: "cardJ") != text else { return }
+        d.set(text, forKey: "cardJ")
+        guard let data = text.data(using: .utf8),
+              var j = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              let cur = json(),
+              let baby = j["baby"] as? [String: Any], let had = cur["baby"] as? [String: Any],
+              (baby["id"] as? String) == (had["id"] as? String) else { return }
+        // 위젯이 이미 더 새 것을 받았으면 그대로 둠
+        if let a = GiaMath.num(j["now"]), let b = GiaMath.num(cur["now"]), a < b { return }
+        j["baby"] = had
+        if let l = cur["babies"] { j["babies"] = l }
+        j.removeValue(forKey: "who")
+        guard let out = try? JSONSerialization.data(withJSONObject: j) else { return }
+        d.set(out, forKey: "state")
+        d.set(Date().timeIntervalSince1970, forKey: "stateAt")
+        d.removeObject(forKey: "msg")
+        WidgetCenter.shared.reloadTimelines(ofKind: "GiaLogWidget")
+    }
+
     static func say(_ msg: String) {
         d.set(msg, forKey: "msg")
         d.set(Date().timeIntervalSince1970, forKey: "msgAt")
@@ -544,80 +566,7 @@ struct GiaWidgetView: View {
         if !e.card.isEmpty {   // 잠금화면 큰 카드: 보통 크기 위젯과 같은 모양·같은 단추
             medium.padding(14).frame(height: 158).background(pal.card)
         } else {
-            placed
-        }
-    }
-
-    @ViewBuilder
-    private var placed: some View {
-        switch family {
-        case .accessoryRectangular: lockBox.containerBackground(for: .widget) { Color.clear }
-        case .accessoryInline: lockInline
-        default: content.containerBackground(for: .widget) { pal.card }
-        }
-    }
-
-    // 잠금화면 작은 위젯: 보기만(단추는 큰 카드에 있음). 남이 볼 수 있어 아기 이름은 안 씀. 수유 중이면 시계가 저절로 올라감
-    private var lockLine: String {
-        guard e.mode == .ready else { return "Gia 앱을 열어 주세요" }
-        return e.state.timerOn ? "🍼 수유 중" : "🍼 " + feedValue
-    }
-
-    private var lockSide: String {
-        switch e.state.timerSide {
-        case "L": return "🍼 왼쪽"
-        case "R": return "🍼 오른쪽"
-        case "B": return "🍼 " + e.state.timerBottle
-        default: return "⏸ 잠깐 멈춤"
-        }
-    }
-
-    // 지금까지 먹인 시간: 도는 중이면 저절로 올라가는 시계, 멈췄으면 그 값 그대로
-    private var lockClock: Text {
-        let total = e.state.timerL + e.state.timerR + e.state.timerB
-        if !e.state.timerSide.isEmpty, let at = e.state.timerSideAt {
-            return Text(at.addingTimeInterval(-total), style: .timer)
-        }
-        return Text(String(format: "%d:%02d", Int(total) / 60, Int(total) % 60))
-    }
-
-    // 시계 위 한 줄
-    @ViewBuilder
-    private var lockInline: some View {
-        if e.mode == .ready && e.state.timerOn {
-            Text(lockSide + " ") + lockClock
-        } else {
-            Text(lockLine)
-        }
-    }
-
-    @ViewBuilder
-    private var lockBox: some View {
-        if e.mode == .ready && e.state.timerOn {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(e.state.timerSide.isEmpty ? lockSide : lockSide + " 수유 중")
-                    .font(.system(size: 14, weight: .semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                lockClock
-                    .font(.system(size: 28, weight: .bold))
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                if let at = e.state.timerStart {
-                    Text(GiaText.clock(at) + "에 시작").font(.caption).lineLimit(1).minimumScaleFactor(0.7)
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        } else {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(lockLine).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
-                if e.mode == .ready {
-                    if !subLine.text.isEmpty { Text(subLine.text).font(.caption).lineLimit(1).minimumScaleFactor(0.7) }
-                    Text("😴 " + sleepValue).font(.caption).lineLimit(1).minimumScaleFactor(0.7)
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            content.containerBackground(for: .widget) { pal.card }
         }
     }
 
@@ -1100,7 +1049,7 @@ struct GiaLogWidget: Widget {
         }
         .configurationDisplayName("Gia 아기 기록")
         .description("수유·수면·기저귀를 홈 화면에서 보고 바로 기록해요")
-        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline])
+        .supportedFamilies([.systemSmall, .systemMedium])   // 잠금화면은 큰 카드(실시간 현황)로 보여 줌
     }
 }
 
@@ -1109,6 +1058,7 @@ struct GiaLogWidget: Widget {
 extension GiaEntry {
     /// 카드 내용(서버가 보낸 글자)을 위젯과 같은 모양의 자료로
     static func live(_ s: GiaLiveAttributes.ContentState, card: String) -> GiaEntry {
+        GiaCache.fromCard(s.j)
         var e = GiaEntry(date: Date(), mode: .ready)
         if let data = s.j.data(using: .utf8), let j = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
             e.state = GiaState(json: j)
@@ -1174,6 +1124,8 @@ struct GiaLiveWidget: Widget {
             } compactTrailing: {
                 if e.state.timerOn {
                     e.clockText.monospacedDigit().multilineTextAlignment(.trailing).frame(maxWidth: 50)
+                } else if let next = e.state.feedNext, next > Date() {   // 다음 수유까지 남은 시간
+                    Text(timerInterval: Date()...next, countsDown: true).monospacedDigit().multilineTextAlignment(.trailing).frame(maxWidth: 58)
                 }
             } minimal: {
                 Text("🍼")

@@ -525,9 +525,11 @@ final class GiaWidget {
         if (js != null && js.getPendingJob(JOB_FETCH) == null) schedule(c, JOB_FETCH, false);
     }
 
-    /** 서버가 '바뀌었어요'라고 알려 줌: 지금 바로 새로 받음 (받던 중이었어도 다시: 그 뒤에 바뀐 것일 수 있음) */
+    /** 서버가 '바뀌었어요'라고 알려 줌 (다른 스레드에서 부름): 지금 바로 새로 받아 그림. 인터넷이 막혀 있으면 '작업'으로 다시 */
     static void pushed(Context c) {
-        schedule(c, JOB_PUSH, true);
+        if (ids(c).length + lockIds(c).length == 0) return;   // 위젯을 안 붙였음
+        if (!fetch(c, null)) schedule(c, JOB_PUSH, true);
+        render(c);
     }
 
     private static void schedule(Context c, int id, boolean now) {
@@ -555,7 +557,7 @@ final class GiaWidget {
         SharedPreferences p = prefs(c);
         JSONObject s = state(p);
         boolean timer = s != null && s.optJSONObject("timer") != null;   // 타이머가 도는 동안은 더 자주 맞춤(앱·다른 폰에서 끝냈을 수 있음)
-        return !p.getString("token", "").isEmpty() && System.currentTimeMillis() - p.getLong("state_at", 0) > (timer ? 2 * MIN : STALE_MS);
+        return !p.getString("token", "").isEmpty() && System.currentTimeMillis() - p.getLong("state_at", 0) > (timer ? MIN : STALE_MS);
     }
 
     // ───────── 그리기 ─────────

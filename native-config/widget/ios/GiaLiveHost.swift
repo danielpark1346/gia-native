@@ -14,59 +14,190 @@ enum GiaLiveHost {
 
     private static var watching = false
     private static var followed = Set<String>()
+    private static var sent: [String: String] = [:]     // 카드마다 서버에 알려 준 열쇠
+    private static var mine = Set<String>()             // 앱이 스스로 치운 카드 (손으로 치운 것과 구별)
+    private static var syncing = false
+    private static var again = false
+    private static var parent = false                   // 카드는 엄마·아빠에게만
     private static let startKey = "gia.live.start"
     private static let offKey = "gia.live.off"
+    private static let bornKey = "gia.live.born"        // 카드 번호 → 띄운 시각
+    private static let shutKey = "gia.live.shut"        // 손으로 치운 시각
 
     static var off: Bool { UserDefaults.standard.bool(forKey: offKey) }
 
     /// 휴대폰 설정에서 실시간 현황을 허용했는지
     static var allowed: Bool { ActivityAuthorizationInfo().areActivitiesEnabled }
 
+    /// 지금 떠 있는 카드 (끝났거나 치운 것은 뺌)
+    private static var alive: [Card] {
+        return Card.activities.filter { $0.activityState == .active || $0.activityState == .stale }
+    }
+
     private static func hex(_ data: Data) -> String {
         return data.map { String(format: "%02x", $0) }.joined()
     }
 
+    /// 카드 지켜보기를 먼저 걸고 나서 '새 카드 열쇠'를 받기 시작함.
+    /// (순서가 반대면 서버가 띄운 카드의 열쇠를 놓칠 수 있음 → 카드가 멈춘 채 안 바뀌던 까닭)
     static func watch() {
         guard !watching else { return }
         watching = true
+        for card in alive { follow(card) }
+        Task {
+            for await card in Card.activityUpdates { follow(card) }
+        }
         if #available(iOS 17.2, *) {
             Task {
                 for await token in Card.pushToStartTokenUpdates {
                     UserDefaults.standard.set(hex(token), forKey: startKey)
                     await flush()
+                    for card in alive { follow(card) }
                 }
             }
         }
-        Task {
-            for await card in Card.activityUpdates { follow(card) }
+        _ = NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+            Task { @MainActor in await GiaLiveHost.sync(front: true) }
         }
-        for card in Card.activities { follow(card) }
-        if Card.activities.isEmpty { Task { _ = await call("live_token", ["p_kind": "none"]) } }   // 앱이 꺼진 사이에 손으로 치웠으면 서버도 알게
+        if alive.isEmpty { Task { _ = await call("live_token", ["p_kind": "none"]) } }   // 앱이 꺼진 사이에 손으로 치웠으면 서버도 알게
     }
 
-    /// 서버가 조용히 깨움(다른 폰이나 앱에서 기록이 바뀜): 홈 화면 위젯을 새로 그림
-    static func woke() {
+    /// 서버가 조용히 깨움(다른 폰이나 앱에서 기록이 바뀜): 홈 화면 위젯과 떠 있는 카드를 새로 그림
+    static func woke() async {
         WidgetCenter.shared.reloadTimelines(ofKind: "GiaLogWidget")
+        await sync(front: false)
+    }
+
+    /// 떠 있는 카드를 서버의 지금 기록에 맞춤. 앱이 앞에 있으면(front) 카드가 없을 때 새로 띄우고, 오래됐거나 서버가 못 바꾸는 카드는 새것으로 바꿈
+    static func sync(front: Bool) async {
+        guard !off, allowed else { return }
+        if syncing { again = true; return }   // 맞추는 중에 또 바뀜 → 끝나고 한 번 더
+        repeat {
+            again = false
+            await syncOnce(front: front)
+        } while again
+    }
+
+    private static func syncOnce(front: Bool) async {
+        let cards = alive
+        if cards.isEmpty && !front { return }
+        guard let cfg = GiaWidgetPlugin.config(), cfg["quick"] as? Bool == true else { return }
+        syncing = true
+        defer { syncing = false }
+        for card in cards { await tell(card) }
+        if cards.isEmpty {
+            let closed = UserDefaults.standard.double(forKey: shutKey)
+            if Date().timeIntervalSince1970 - closed < 3 * 3600 { return }   // 손으로 치웠으면 세 시간 동안은 다시 띄우지 않음 (수유를 시작하면 서버가 띄움)
+            if let baby = cfg["baby"] as? String, !baby.isEmpty { await place(baby) }
+            return
+        }
+        for card in cards {
+            let baby = card.attributes.baby
+            guard let s = await fetch(baby, card.content.state) else { continue }
+            if front && (card.pushToken == nil || age(card) > 5 * 3600) {
+                if await place(baby, s) { await takeDown(card) } else { await show(card, s) }
+            } else {
+                await show(card, s)
+            }
+        }
+    }
+
+    private static func age(_ card: Card) -> Double {
+        let born = UserDefaults.standard.dictionary(forKey: bornKey)?[card.id] as? Double
+        return born.map { Date().timeIntervalSince1970 - $0 } ?? 0
+    }
+
+    private static func fetch(_ baby: String, _ old: State?) async -> State? {
+        guard let j = await call("widget_state", ["p_baby": baby]), j["ok"] as? Bool == true,
+              let t = text(j, who: whoOf(j, baby)) else { return nil }
+        parent = (j["can"] as? [String: Any])?["sleep"] as? Bool == true   // 수면·기저귀까지 기록할 수 있는 사람 = 엄마·아빠
+        var ml = old?.ml ?? 0
+        if ml <= 0 {
+            let last = GiaMath.num((j["bottle"] as? [String: Any])?["ml"]) ?? 60
+            ml = min(300, max(10, Int((last / 10).rounded()) * 10))
+        }
+        return State(j: t, ml: ml)
+    }
+
+    /// 아기가 둘 이상이면 첫째·둘째… (이름은 잠금화면에 쓰지 않음)
+    private static func whoOf(_ j: [String: Any], _ baby: String) -> String {
+        guard let l = j["babies"] as? [[String: Any]], l.count > 1,
+              let i = l.firstIndex(where: { ($0["id"] as? String) == baby }) else { return "" }
+        let names = ["첫째", "둘째", "셋째", "넷째", "다섯째", "여섯째", "일곱째", "여덟째"]
+        return i < names.count ? names[i] : ""
+    }
+
+    /// 이 폰에서 직접 카드를 띄움 (앱이 앞에 있을 때만 됨). 직접 띄운 카드는 서버가 바꾸는 열쇠를 확실히 받음
+    @discardableResult
+    private static func place(_ baby: String, _ ready: State? = nil) async -> Bool {
+        var state = ready
+        if state == nil { state = await fetch(baby, nil) }
+        guard let s = state, parent else { return false }
+        do {
+            let card = try Card.request(attributes: GiaLiveAttributes(baby: baby), content: ActivityContent(state: s, staleDate: nil), pushType: .token)
+            follow(card)
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    private static func takeDown(_ card: Card) async {
+        mine.insert(card.id)
+        await card.end(nil, dismissalPolicy: .immediate)
+    }
+
+    /// 같은 아기의 카드가 둘이면 가장 나중에 띄운 것만 남김
+    private static func tidy(_ born: [String: Double]) {
+        for card in alive {
+            guard let at = born[card.id] else { continue }
+            let newer = alive.contains { $0.id != card.id && $0.attributes.baby == card.attributes.baby && (born[$0.id] ?? 0) > at }
+            if newer { Task { await takeDown(card) } }
+        }
+    }
+
+    /// 카드의 열쇠가 있으면 서버에 알림 (이미 알린 것은 다시 안 보냄)
+    private static func tell(_ card: Card) async {
+        guard let data = card.pushToken else { return }
+        let t = hex(data)
+        guard sent[card.id] != t else { return }
+        if await send("update", t, card.attributes.baby) { sent[card.id] = t }
     }
 
     /// 떠 있는 카드 하나: 그 카드를 바꾸는 열쇠를 서버에 알리고, 치우면 그것도 알림
     private static func follow(_ card: Card) {
         guard followed.insert(card.id).inserted else { return }
         let baby = card.attributes.baby
-        // 같은 아기의 옛 카드는 치움
-        for old in Card.activities where old.id != card.id && old.attributes.baby == baby {
-            Task { await old.end(nil, dismissalPolicy: .immediate) }
+        var born = UserDefaults.standard.dictionary(forKey: bornKey) as? [String: Double] ?? [:]
+        let now = Date().timeIntervalSince1970
+        born = born.filter { now - $0.value < 86400 }
+        if born[card.id] == nil { born[card.id] = now }
+        UserDefaults.standard.set(born, forKey: bornKey)
+        if off {
+            Task { await takeDown(card) }
+            return
         }
+        tidy(born)
         Task {
             for await state in card.activityStateUpdates {
                 guard state == .dismissed || state == .ended else { continue }
-                if let t = card.pushToken { await send("gone", hex(t), baby) }
+                if state == .dismissed && !mine.contains(card.id) { UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: shutKey) }
+                if let t = sent[card.id] ?? card.pushToken.map({ hex($0) }) { _ = await send("gone", t, baby) }
                 break
             }
         }
         Task {
             for await token in card.pushTokenUpdates {
-                if off { await card.end(nil, dismissalPolicy: .immediate) } else { await send("update", hex(token), baby) }
+                let t = hex(token)
+                if sent[card.id] != t, await send("update", t, baby) { sent[card.id] = t }
+            }
+        }
+        // 위의 알림을 놓쳤을 때를 위해 잠깐 동안 직접 확인
+        Task {
+            for wait in [0.3, 0.7, 1.5, 3, 5, 8] as [Double] {
+                try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
+                await tell(card)
+                if sent[card.id] != nil { break }
             }
         }
     }
@@ -74,32 +205,41 @@ enum GiaLiveHost {
     /// 새 카드를 띄우는 열쇠를 서버에 보냄 (위젯 설정이 생긴 뒤에도 한 번 더 부름)
     static func flush() async {
         guard !off, let token = UserDefaults.standard.string(forKey: startKey), !token.isEmpty else { return }
-        await send("start", token, "")
+        _ = await send("start", token, "")
+    }
+
+    /// 앱이 위젯 설정을 새로 정했거나(가입·아기 바꿈) 기록을 바꿈
+    static func ready() async {
+        await flush()
+        await sync(front: UIApplication.shared.applicationState == .active)
     }
 
     static func set(on: Bool) async {
         UserDefaults.standard.set(!on, forKey: offKey)
         if on {
+            UserDefaults.standard.removeObject(forKey: shutKey)
             await flush()
+            await sync(front: true)   // 켜자마자 바로 떠서 볼 수 있게
         } else {
             _ = await call("live_token", ["p_kind": "off"])
-            for card in Card.activities { await card.end(nil, dismissalPolicy: .immediate) }
+            for card in Card.activities { await takeDown(card) }
         }
     }
 
     /// 나가기·탈퇴: 떠 있는 카드를 치움 (열쇠는 서버가 위젯 열쇠와 함께 버림)
     static func clear() {
         for card in Card.activities {
-            Task { await card.end(nil, dismissalPolicy: .immediate) }
+            Task { await takeDown(card) }
         }
     }
 
-    private static func send(_ kind: String, _ token: String, _ baby: String) async {
+    private static func send(_ kind: String, _ token: String, _ baby: String) async -> Bool {
         var body: [String: Any] = ["p_kind": kind, "p_apns": token]
         if !baby.isEmpty { body["p_baby"] = baby }
         let os: Int = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
         body["p_os"] = os
-        _ = await call("live_token", body)
+        let r = await call("live_token", body)
+        return r?["ok"] as? Bool == true
     }
 
     private static func call(_ fn: String, _ extra: [String: Any]) async -> [String: Any]? {
@@ -127,7 +267,7 @@ enum GiaLiveHost {
     /// 카드에 넣을 글자. 잠금화면은 남이 볼 수 있어 아기 이름은 빼고, 둘 이상이면 첫째·둘째(who)로만
     private static func text(_ json: [String: Any], who: String) -> String? {
         var j = json
-        for k in ["babies", "undo", "act", "did", "v", "now"] { j.removeValue(forKey: k) }
+        for k in ["babies", "undo", "act", "did", "v"] { j.removeValue(forKey: k) }
         if var b = j["baby"] as? [String: Any] {
             b.removeValue(forKey: "name")
             j["baby"] = b
