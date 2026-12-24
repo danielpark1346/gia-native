@@ -121,6 +121,34 @@ async function apnsLive(jwt: string, cfg: any, x: any, prod: boolean): Promise<n
   } catch (e) { console.error("apnsLive ex", String(e)); return 0; }
 }
 
+// v56: 홈 화면 위젯을 새로 그리라는 조용한 신호(알림 없음). 안드로이드는 GiaPushReceiver, 아이폰은 AppDelegate가 받음.
+// 급하지 않은 것(normal)으로 보냄: 화면이 켜져 있으면 바로 오고, 자는 폰은 깨어날 때 마지막 하나만 옴. 급한 것으로 보내면 채팅 알림까지 늦춰질 수 있음
+async function wakeAndroid(at: string, project: string, token: string): Promise<number> {
+  try {
+    const res = await fetch(`https://fcm.googleapis.com/v1/projects/${project}/messages:send`, { method: "POST", headers: { Authorization: `Bearer ${at}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ message: { token, data: { gw: "1" }, android: { priority: "NORMAL", collapse_key: "gw", ttl: "3600s" } } }) });
+    if (res.ok) { await res.body?.cancel(); return 1; }
+    const t = await res.text(); if (res.status !== 404) console.error("wakeAndroid", res.status, t.slice(0, 160)); return 0;
+  } catch (e) { console.error("wakeAndroid ex", String(e)); return 0; }
+}
+async function wakeIos(jwt: string, cfg: any, token: string, prod: boolean): Promise<number> {
+  try {
+    const res = await fetch(`https://${prod ? "api.push.apple.com" : "api.sandbox.push.apple.com"}/3/device/${token}`, { method: "POST",
+      headers: { Authorization: `Bearer ${jwt}`, "apns-topic": cfg.apns_bundle_id || "com.giafamily.gia", "apns-push-type": "background", "apns-priority": "5", "apns-collapse-id": "gw", "apns-expiration": String(Math.floor(Date.now() / 1000) + 3600), "Content-Type": "application/json" },
+      body: JSON.stringify({ aps: { "content-available": 1 }, gw: "1" }) });
+    if (res.ok) { await res.body?.cancel(); return 1; }
+    const t = await res.text(); if (res.status !== 410) console.error("wakeIos", res.status, t.slice(0, 160)); return 0;
+  } catch (e) { console.error("wakeIos ex", String(e)); return 0; }
+}
+async function wakeWidgets(sb: any, cfg: any, family: string): Promise<number> {
+  const { data, error } = await sb.rpc("widget_wake", { p_family: family });
+  if (error) { console.error("widget_wake", error.message); return 0; }
+  const l: any[] = data ?? [], an = l.filter((x) => x.platform === "android"), io = l.filter((x) => x.platform === "ios");
+  const [at, jwt] = await Promise.all([an.length ? fcmAccessToken(cfg) : null, io.length ? apnsAuthJwt(cfg) : null]);
+  const res = await Promise.all([...(at ? an.map((x) => wakeAndroid(at, cfg.fcm_project_id || "gia-4733f", x.token)) : []), ...(jwt ? io.map((x) => wakeIos(jwt, cfg, x.token, cfg.apns_production !== false)) : [])]);
+  return res.filter((n) => n === 1).length;
+}
+
 const cmtText = (r: any) => r.sticker && r.body === "(이모티콘)" ? "😊 이모티콘을 남겼어요" : r.body;   // 이모티콘만 남긴 댓글
 Deno.serve(async (req) => {
   try {
@@ -313,13 +341,17 @@ Deno.serve(async (req) => {
         return (await send([r.user_id], "", { title: String(r.title || "지아 AI"), body: String(r.body || ""), url: "./#chat", tag: "ai-" + r.user_id, target: "ai" }, false, "", r.family_id));
       }
 
-      if (table === "live") {   // v55: 잠금화면 큰 카드. 누구에게 무엇을 보낼지는 DB(live_plan)가 정함
-        const { data: plan, error } = await sb.rpc("live_plan", { p_family: r.family_id, p_baby: r.baby_id });
-        if (error) throw new Error("live_plan " + error.message);
-        if (!plan?.length) return ({ table, sent: 0 });
-        const jwt = await apnsAuthJwt(cfg); if (!jwt) return ({ table, skipped: "no_apns" });
-        const res = await Promise.all(plan.map(async (x: any) => { const n = await apnsLive(jwt, cfg, x, cfg.apns_production !== false); if (n === -1) await sb.rpc("live_gone", { p_apns: x.apns }); return n; }));
-        return ({ table, sent: res.filter((n: number) => n === 1).length, of: res.length });
+      if (table === "live") {   // v55: 잠금화면 큰 카드(누구에게 무엇을 보낼지는 DB의 live_plan이 정함) · v56: 홈 화면 위젯 새로 그리기
+        const card = async () => {
+          const { data: plan, error } = await sb.rpc("live_plan", { p_family: r.family_id, p_baby: r.baby_id });
+          if (error) { console.error("live_plan", error.message); return 0; }
+          if (!plan?.length) return 0;
+          const jwt = await apnsAuthJwt(cfg); if (!jwt) return 0;
+          const res = await Promise.all(plan.map(async (x: any) => { const n = await apnsLive(jwt, cfg, x, cfg.apns_production !== false); if (n === -1) await sb.rpc("live_gone", { p_apns: x.apns }); return n; }));
+          return res.filter((n: number) => n === 1).length;
+        };
+        const [cards, widgets] = await Promise.all([card(), wakeWidgets(sb, cfg, r.family_id)]);
+        return ({ table, cards, widgets });
       }
       if (table === "sticker_gift") {   // v54: 이모티콘 선물 → 받은 스페이스의 엄마·아빠에게
         return (await send(fam.filter((m: any) => notMe(m) && m.role === "parent").map((m: any) => m.user_id), "", {
