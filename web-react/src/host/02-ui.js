@@ -209,7 +209,7 @@ function navTarget(d) {   // 알림 데이터로 해당 화면 이동
   }
   if (VFAM && !d.inv) { restoreVFAM(); S.chatView = 'inbox'; renderChatAll(); }
   if (d.inv && d.room) { setTab('chat'); openXRoom(d.inv, d.room); return; }
-  if ((d.target || '') === 'ai') { setTab('chat'); aiPeek(true); return aiOpen(); }   // 지아 AI 알림(아침 브리핑 등)
+  if ((d.target || '') === 'ai') { setTab('chat'); aiPeek(true); return aiOpen(); }   // 나모 알림(아침 브리핑 등)
   if (d.room) { setTab('chat'); openRoom(d.room); return; }
   const t = d.target || '';
   if (t.startsWith('post-')) return goToPost(t.slice(5));

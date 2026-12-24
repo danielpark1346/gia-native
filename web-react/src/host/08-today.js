@@ -326,11 +326,11 @@ function openVoiceLog() {
   VX.res = new Map(); VX.ticked = new Set(); VX.last = null; VX.dupAsk = null; voiceRulesLoad();
   return openReactSheet('voiceLog', { key: 'vl' + Date.now(), autoMs: 1600, touch: !(window.matchMedia && matchMedia('(hover:hover) and (pointer:fine)').matches),
     examples: ['분유 120 먹었어', '방금 응가했어', '30분 전에 쉬했어', '왼쪽 10분 오른쪽 15분 먹였어', '2시간 잤어', '체온 37.5도', '응가했어 변이 좀 묽어'] },
-    { parse: t => voiceParse(t), parseAlts: a => GiaReact.voice.parseBest(a, voiceOpts()), save: async t => {   // 지아 AI 방에서 연 창이면 결과를 그 방에 카드로 남김
+    { parse: t => voiceParse(t), parseAlts: a => GiaReact.voice.parseBest(a, voiceOpts()), save: async t => {   // 나모 방에서 연 창이면 결과를 그 방에 카드로 남김
       if (!(S.tab === 'chat' && S.chatView === 'room' && S.room === 'ai')) return voiceSave(t);
       const r = await voiceSave(t, { card: true }); if (!r || typeof r === 'string') return r; closeModal(); aiVoiceDone(t, r); return null; }, final: t => voiceFinal(t), update: () => voiceUpdate(), goUpdate: () => voiceGoUpdate() });
 }
-// opt.card: 지아 AI 방에서 부름 → 토스트 대신 결과(무엇을 기록했는지 + 되돌리는 함수)를 돌려줌
+// opt.card: 나모 방에서 부름 → 토스트 대신 결과(무엇을 기록했는지 + 되돌리는 함수)를 돌려줌
 async function voiceSave(text, opt) {
   const card = !!(opt && opt.card);
   if (voiceSave.busy) return '저장하고 있어요.';

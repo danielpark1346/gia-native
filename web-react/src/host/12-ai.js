@@ -1,4 +1,4 @@
-// ===== 지아 AI (육아 비서) =====
+// ===== 나모 (육아 비서) =====
 // 채팅 목록 맨 위에 고정된 방. 엄마·아빠만, 각자 자기 방.
 // - 숫자는 서버가 계산한 것(ai_stats)을 그대로 보여줌
 // - 앱이 스스로 답할 수 없는 질문만 Claude에게 물어봄(gia-ai 함수). 선택 동의한 사람만, 이름·연락처는 서버에서 지우고 보냄
@@ -37,7 +37,7 @@ function aiRowModel() {
   if (!aiCan()) return null;
   const b = aiBaby(), last = AI.peek && AI.peek.last;
   return { av: babyAvatarURI(S.fam.baby_gender), boy: b.boy, unread: aiUnread(),
-    preview: last && last.body ? (last.role === 'me' ? '나: ' : '') + last.body : aiNew() ? '안녕하세요, 저는 지아 AI예요! 어떤 소식이 궁금하세요?' : `${b.name}의 기록을 물어보거나 말로 남겨 보세요`, ago: last && last.at ? shortAgo(new Date(last.at).toISOString()) : '' };
+    preview: last && last.body ? (last.role === 'me' ? '나: ' : '') + last.body : aiNew() ? '안녕하세요, 저는 육아 비서 나모예요! 어떤 소식이 궁금하세요?' : `${b.name}의 기록을 물어보거나 말로 남겨 보세요`, ago: last && last.at ? shortAgo(new Date(last.at).toISOString()) : '' };
 }
 
 // ----- 방 열기 -----
@@ -138,7 +138,7 @@ async function aiIntro() {
   AI.step = { k: 'wait', p: { ...AI.prefs }, topics: [] };
   const run = AI.step, met = AI.msgs.some(m => m.role === 'me'); aiRegions();
   await aiType(1100, '인사말을 쓰는 중'); if (AI.step !== run) return;
-  if (!met) { aiAskRow(`안녕하세요, ${S.me.nickname || ''}님! 저는 지아 AI예요. 👋\n${aiBaby().name}의 기록을 정리하고, 육아 혜택부터 청약, 대출, 적금 소식까지 찾아서 알려드려요.`); aiDraw(true); await aiType(1000); if (AI.step !== run) return; }
+  if (!met) { aiAskRow(`안녕하세요, ${S.me.nickname || ''}님! 저는 육아 비서 나모예요. 👋\n${aiBaby().name}의 기록을 정리하고, 육아 혜택부터 청약, 대출, 적금 소식까지 찾아서 알려드려요.`); aiDraw(true); await aiType(1000); if (AI.step !== run) return; }
   aiAskRow('어떤 소식이 궁금하세요? 여러 개 골라도 돼요. 고른 소식에 필요한 것만 여쭤볼게요.');
   run.k = 'topics'; aiDraw(true);
 }
@@ -202,7 +202,7 @@ function aiDraw(bottom) {
   if (bottom) AI.rev++;
   GiaReact.live($('#chat'), 'aiRoom', { get: aiModel }, aiActions);
 }
-function aiHeadModel() { const b = aiBaby(); return { av: babyAvatarURI(S.fam.baby_gender), boy: b.boy, sub: `${b.name}의 기록을 기억하고 있어요` }; }
+function aiHeadModel() { const b = aiBaby(); return { av: babyAvatarURI(S.fam.baby_gender), boy: b.boy, sub: `육아 비서 · ${b.name}의 기록을 기억해요` }; }
 
 // ----- 말 주고받기 -----
 function aiAdd(m) { const id = 't' + (++AI.n); const row = { id, at: Date.now(), role: m.role, kind: m.kind || 'text', body: m.body || '', data: m.data || null }; if (m.undo) AI.undo[id] = m.undo; AI.msgs.push(row); return row; }
@@ -282,7 +282,7 @@ const AI_HEALTH_TEXT = '아기 건강에 대한 진단이나 약 용량은 제�
 function aiConsentAsk(text) {
   const off = AI.consent && AI.consent.asked;
   return { kind: 'stat', body: '자유 질문 동의', data: { title: off ? '💬 자유롭게 묻기가 꺼져 있어요' : '💬 이 질문은 AI에게 물어봐야 해요', consent: true, text: String(text).slice(0, 300),
-    note: (AI_HEALTH.test(text) ? AI_HEALTH_TEXT + '\n\n' : '') + '동의하시면 질문과 최근 대화 몇 줄, 아기의 생후 일수, 수유·수면·기저귀 기록 요약을 미국의 AI 회사 Anthropic에 보내 답을 받아요. 이름과 전화번호는 지우고 보내요. 동의하지 않아도 기록과 아래 버튼은 그대로 쓸 수 있고, 지아 AI 설정에서 언제든 끌 수 있어요.' } };
+    note: (AI_HEALTH.test(text) ? AI_HEALTH_TEXT + '\n\n' : '') + '동의하시면 질문과 최근 대화 몇 줄, 아기의 생후 일수, 수유·수면·기저귀 기록 요약을 미국의 AI 회사 Anthropic에 보내 답을 받아요. 이름과 전화번호는 지우고 보내요. 동의하지 않아도 기록과 아래 버튼은 그대로 쓸 수 있고, 나모 설정에서 언제든 끌 수 있어요.' } };
 }
 async function aiFree(text) {
   if (!AI.consent) { try { const r = await DB.rpc.aiConsent(); if (r.data) AI.consent = r.data; } catch (_) {} }
@@ -355,7 +355,7 @@ async function aiVaxMark(id, key) {
   catch (e) { toast('남기지 못했어요'); } finally { aiVaxMark.busy = false; }
 }
 async function aiDueOff() {
-  if (!await ask('신청 기한 알림을 끌까요?\n지아 AI 설정에서 다시 켤 수 있어요.', { ok: '알림 끄기', no: '그대로 두기' })) return;
+  if (!await ask('신청 기한 알림을 끌까요?\n나모 설정에서 다시 켤 수 있어요.', { ok: '알림 끄기', no: '그대로 두기' })) return;
   const p = await aiPrefsSave({ due: false }); if (p) toast('신청 기한 알림을 껐어요'); aiDraw();
 }
 

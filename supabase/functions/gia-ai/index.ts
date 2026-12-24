@@ -1,4 +1,4 @@
-// 지아 AI 자유 대화 (3단계): 앱이 스스로 답하지 못하는 질문을 Claude 에게 보내 답을 받음.
+// 나모 자유 대화 (3단계): 앱이 스스로 답하지 못하는 질문을 Claude 에게 보내 답을 받음.
 // - 선택 동의(ai_consents.chat)를 한 엄마·아빠만. 동의·하루 한도·비용 한도는 DB(ai_chat_begin)에서 확인.
 // - 이름·전화번호·이메일은 여기서 지우고 보냄. 아기는 '아기'로만. 보내는 것: 질문, 최근 30분 대화 몇 줄, 생후 며칠, 기록 요약 숫자.
 // - 질문과 답의 내용은 이 함수의 로그·통계에 남기지 않음(대화는 앱이 본인 방에만 저장).
@@ -13,7 +13,7 @@ const CORS: Record<string, string> = {
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 const API = "https://api.anthropic.com/v1/messages", API_VERSION = "2026-10-21";
 
-const SYSTEM = `너는 가족 육아 앱 Gia의 육아 비서 "지아 AI"야. 아기를 키우는 엄마·아빠의 질문에 한국어 존댓말(~요)로 답해.
+const SYSTEM = `너는 가족 육아 앱 Gia의 육아 비서 "나모"야. 아기를 키우는 엄마·아빠의 질문에 한국어 존댓말(~요)로 답해.
 
 [답하는 법]
 - 묻는 것에 먼저 답하고, 꼭 필요한 설명만 붙여. 보통 2~5문장, 길어도 8줄. 목록이 필요하면 줄 앞에 "· "를 써. 마크다운 기호(#, *, 표)는 쓰지 마.

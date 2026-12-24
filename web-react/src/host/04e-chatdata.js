@@ -30,13 +30,13 @@ function dmRoom(phone) {
 }
 // (← 07-chat.js)
 function isVirtualRoom(r) {
-    return r === 'family' || r === 'paternal' || r === 'maternal' || r === 'ai';   // 'ai' = 지아 AI 방(메시지 표에 없는 방)
+    return r === 'family' || r === 'paternal' || r === 'maternal' || r === 'ai';   // 'ai' = 나모 방(메시지 표에 없는 방)
 }
 // (← 07-chat.js)
 function roomPeer(room) { if (!room.startsWith('dm:')) return null; const ph = room.slice(3).split('-').find(p => p !== S.me.phone) || S.me.phone; return personByPhone(ph); }
 // (← 07-chat.js)
 function roomName(room) {
-  if (room === 'ai') return '지아 AI';
+  if (room === 'ai') return '나모';
   if (room === 'family') return S.rooms[room]?.name || '가족 대화방';
   if (room === 'paternal') return S.rooms[room]?.name || '친가 대화방';
   if (room === 'maternal') return S.rooms[room]?.name || '외가 대화방';

@@ -2,7 +2,7 @@ import { useLayoutEffect, useEffect, useState } from 'react';
 import { useActions } from './actions.js';
 import { chatBottom } from './chatShared.jsx';
 
-// 지아 AI(육아 비서) 방. 일반 대화방과 다르게 AI의 말은 말풍선 없이 글과 카드로 보여줌.
+// 나모(육아 비서) 방. 일반 대화방과 다르게 AI의 말은 말풍선 없이 글과 카드로 보여줌.
 // 무엇을 보여줄지(숫자·글)는 앱(host/12-ai.js)이 계산해서 넘기고, 여기서는 그리기만 함.
 
 /* ----- 캐릭터 얼굴 (앱의 아기 얼굴 그대로) ----- */
@@ -103,7 +103,7 @@ function AiCard({ it }) {
       <Kpis rows={d.kpis} />
       <GovRows rows={it.rows || d.rows} />
       {d.note && !d.picked ? <p className="ai-note" style={{ whiteSpace: 'pre-line' }}>{d.note}</p> : null}
-      {d.picked ? <p className="ai-note">{d.picked === 'y' ? '동의했어요. 지아 AI 설정에서 언제든 끌 수 있어요.' : '보내지 않았어요. 마음이 바뀌면 다시 물어봐 주세요.'}</p> : null}
+      {d.picked ? <p className="ai-note">{d.picked === 'y' ? '동의했어요. 나모 설정에서 언제든 끌 수 있어요.' : '보내지 않았어요. 마음이 바뀌면 다시 물어봐 주세요.'}</p> : null}
       {d.consent ? <div className="ai-btns"><button type="button" className="ai-btn on" data-ai="cy" onClick={() => act.consent(it.id, true)}>동의하고 물어보기</button><button type="button" className="ai-btn" data-ai="cn" onClick={() => act.consent(it.id, false)}>괜찮아요</button></div> : null}
       {d.go || d.link || d.asks ? <div className="ai-btns">{(d.asks || []).map(a => <button key={a.k} type="button" className="ai-btn" data-ask={a.k} onClick={() => act.chip(a)}>{a.t}</button>)}{d.go ? <button type="button" className="ai-btn" data-ai="go" onClick={() => act.go(d.go)}>{d.goText || '자세히 보기'}</button> : null}
         {d.link && /^https:\/\//.test(d.link.u) ? <a className="ai-btn" href={d.link.u} target="_blank" rel="noopener">{d.link.t}</a> : null}</div> : null}
@@ -174,8 +174,8 @@ export function AiSettings({ m }) {
       <input type="checkbox" className="sw" data-k={k} checked={!!p[k]} disabled={busy || !!off} onChange={e => set({ [k]: e.target.checked })} /></label>);
   return (
     <>
-      <div className="sheet-h"><h3>지아 AI 설정</h3><button data-close="" onClick={() => act.close()}>✕</button></div>
-      <div className="ai-set-top"><AiFace src={m.av} size={72} boy={m.boy} /><b>지아 AI</b><small>{m.name}의 기록을 바탕으로 답해요. 진단이나 약 용량은 알려드리지 않아요.</small></div>
+      <div className="sheet-h"><h3>나모 설정</h3><button data-close="" onClick={() => act.close()}>✕</button></div>
+      <div className="ai-set-top"><AiFace src={m.av} size={72} boy={m.boy} /><b>육아 비서 나모</b><small>{m.name}의 기록을 바탕으로 답해요. 진단이나 약 용량은 알려드리지 않아요.</small></div>
       <div className="nlist">
         {Row({ k: 'talk', ic: '🔔', t: '먼저 말 걸기', d: '끄면 휴대폰이 울리지 않아요. 방에는 그대로 쌓여요.' })}
         {Row({ k: 'brief', ic: '☀️', t: '아침 브리핑', d: '밤사이 기록을 정리해서 알려드려요.' })}

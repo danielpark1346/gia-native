@@ -69,7 +69,7 @@ function AvPick({ id, file, setFile }) {
     <span id={id + 'AvPrev'}>{url ? <img src={url} alt="" /> : '＋'}</span></button><small>프로필 사진 (선택)</small>
     <input type="file" id={id + 'AvFile'} accept="image/*" hidden ref={ref} onChange={e => { const f = e.target.files[0]; if (f) setFile(f); }} /></div>;
 }
-/* 약관 동의 묶음: 전체 동의 + 필수 2개 + 선택 2개(지아 AI 자유 대화, 광고성 정보 수신). 가입 화면과 '처음 들어왔을 때 동의' 창에서 같이 씀
+/* 약관 동의 묶음: 전체 동의 + 필수 2개 + 선택 2개(나모 자유 대화, 광고성 정보 수신). 가입 화면과 '처음 들어왔을 때 동의' 창에서 같이 씀
    v: { agPriv, agTerms, agAi, agAd }, set(patch), legal(doc) */
 export function ConsentBox({ v, set, legal, idp = '', ai = true }) {
   const all = v.agPriv && v.agTerms && v.agAd && (!ai || v.agAi);
@@ -82,9 +82,9 @@ export function ConsentBox({ v, set, legal, idp = '', ai = true }) {
     <label className="ag-row ag-all"><input type="checkbox" id={idp + 'agAll'} checked={all} onChange={e => { const c = e.target.checked; set({ agPriv: c, agTerms: c, agAd: c, agAi: ai && c }); }} /><span><b>전체 동의</b> <small className="muted">(선택 항목 포함)</small></span></label>
     {row('agPriv', 'agPriv', '개인정보처리방침', 'privacy', true)}
     {row('agTerms', 'agTerms', '이용약관', 'terms', true)}
-    {ai ? row('agAi', 'agAi', <>지아 AI에게 자유롭게 묻기<small className="muted" style={{ display: 'block' }}>질문과 최근 대화, 아기의 생후 일수, 기록 요약을 이름을 지우고 미국의 AI 회사 Anthropic에 보내 답을 받아요.</small></>, null, false) : null}
+    {ai ? row('agAi', 'agAi', <>육아 비서 나모(AI)에게 자유롭게 묻기<small className="muted" style={{ display: 'block' }}>질문과 최근 대화, 아기의 생후 일수, 기록 요약을 이름을 지우고 미국의 AI 회사 Anthropic에 보내 답을 받아요.</small></>, null, false) : null}
     {row('agAd', 'agAd', '광고성 정보(이벤트·공동구매 소식) 푸시 알림 받기', null, false)}
-    <p className="muted ag-note">선택 항목은 동의하지 않아도 가입할 수 있어요. 광고성 정보는 설정 › 알림에서, 지아 AI는 지아 AI 대화방의 ⓘ에서 언제든 바꿀 수 있어요.</p>
+    <p className="muted ag-note">선택 항목은 동의하지 않아도 가입할 수 있어요. 광고성 정보는 설정 › 알림에서, 나모는 나모 대화방의 ⓘ에서 언제든 바꿀 수 있어요.</p>
   </div>;
 }
 // 처음 들어왔을 때 동의 기록이 없으면(초대로 들어온 사람·예전 가입자) 한 번 받는 창

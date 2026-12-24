@@ -220,10 +220,10 @@ export function Inbox({ model }) {
   const act = useActions();
   return (
     <>
-      {model.ai ? (   /* 지아 AI: 맨 위 고정 */
+      {model.ai ? (   /* 나모: 맨 위 고정 */
         <button type="button" className={'irow ai-row' + (model.ai.boy ? ' boy' : '') + (model.ai.unread ? ' unread' : '')} id="aiRow" onClick={() => act.openAi()}>
           <AiFace src={model.ai.av} boy={model.ai.boy} />
-          <span className="itx"><b>지아 AI <i className="ai-tag">AI</i></b><small>{model.ai.preview}{model.ai.ago ? ` · ${model.ai.ago}` : ''}</small></span>
+          <span className="itx"><b>나모 <i className="ai-tag">AI</i></b><small>{model.ai.preview}{model.ai.ago ? ` · ${model.ai.ago}` : ''}</small></span>
           {model.ai.unread ? <span className="ibadge">{model.ai.unread > 99 ? '99+' : model.ai.unread}</span> : <span className="ai-pin">📌</span>}
         </button>) : null}
       {model.reqs && model.reqs.length ? <div className="inbox-req" id="inboxReq"><div className="inbox-sec">💌 메시지 요청 <b>{model.reqs.length}</b></div>

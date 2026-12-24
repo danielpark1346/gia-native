@@ -49,7 +49,7 @@ function renderInbox() {
     const invs = (S.roomInv || []).map(v => ({ room: v.room, fam: v.family_id, space: String(v.space_name || '가족'), req: true, unread: 0, badge: { grp: true, text: '👨‍👩‍👧' },
       name: v.room_name || '단체 대화방', tag: { gc: '', text: String(v.space_name || '가족') + '네' }, preview: `${v.by_name || '가족'}님이 대화방에 초대했어요`, ago: v.created_at ? shortAgo(v.created_at) : '' }));
     if (invs.length && (S.inboxFilter || 'all') === 'all') { model.reqs = invs.concat(model.reqs || []); model.empty = ''; }
-    { const ai = aiRowModel(), f = S.inboxFilter || 'all'; if (ai && (f === 'all' || (f === 'unread' && ai.unread))) { model.ai = ai; model.empty = ''; } aiPeek(); }   // 지아 AI: 맨 위 고정
+    { const ai = aiRowModel(), f = S.inboxFilter || 'all'; if (ai && (f === 'all' || (f === 'unread' && ai.unread))) { model.ai = ai; model.empty = ''; } aiPeek(); }   // 나모: 맨 위 고정
     renderInboxTabs();
     const el = $('#inbox'), sig = JSON.stringify(model).replace(/[?&]token=[^"&]*/g, '');
     if (el._sig === sig) return; el._sig = sig;
@@ -719,7 +719,7 @@ function renderChatAll(forceBottom) {
 // (← 02-ui.js)
 function renderChat(forceBottom) {
   if (S.chatView !== 'room') { renderInbox(); renderBadge(); return; }
-  if (S.room === 'ai') {   // 지아 AI 방 (12-ai.js)
+  if (S.room === 'ai') {   // 나모 방 (12-ai.js)
     if (!aiCan()) { S.room = 'family'; S.chatView = 'inbox'; return renderChatAll(); }
     _chatSig = null; aiDraw(!!forceBottom); renderBadge(); return;
   }

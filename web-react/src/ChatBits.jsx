@@ -25,8 +25,8 @@ export function ChatHead({ m }) {
   if (m.view === 'ai') return (
     <div className="ch-top"><button className="ch-back" id="chBack" onClick={() => act.back()}>‹</button>
       <AiFace src={m.ai.av} size={38} boy={m.ai.boy} />
-      <div className="ch-tt"><b>지아 AI <i className="ai-tag">AI</i></b><small>{m.ai.sub}</small></div>
-      <span className="ch-acts"><button className="icon ch-info" id="aiInfo" title="지아 AI 설정" onClick={() => act.info()}><Icon svg={m.infoSvg} /></button></span></div>
+      <div className="ch-tt"><b>나모 <i className="ai-tag">AI</i></b><small>{m.ai.sub}</small></div>
+      <span className="ch-acts"><button className="icon ch-info" id="aiInfo" title="나모 설정" onClick={() => act.info()}><Icon svg={m.infoSvg} /></button></span></div>
   );
   const r = m.room, prof = r.peerUid ? profProps(r.peerUid) : null;
   const info = () => act.info();

@@ -40,19 +40,19 @@ const VAX = [
   { key: 'y11', m: 132, to: 155, t: 'Tdap 6차', note: '만 11~12세' },
   { key: 'y12', m: 144, to: 155, t: 'HPV·일본뇌염 사백신 5차', note: '만 12세' },
 ];
-// 지아 AI: 접종·검진을 '받았어요' → 오늘 날짜로 완료된 일정을 캘린더에 남김. 안 되면 까닭(글)을 돌려줌
+// 나모: 접종·검진을 '받았어요' → 오늘 날짜로 완료된 일정을 캘린더에 남김. 안 되면 까닭(글)을 돌려줌
 async function aiVaxDone(key) {
   const v = VAX.find(x => x.key === key); if (!v) return '일정을 찾지 못했어요';
   if (!S.events || !S.events.length) { try { await loadEvents(); } catch (_) {} }
   const had = (S.events || []).find(e => e.ref === key);
   const r = had ? await DB.babyEvents.updateById({ done: true }, had.id)
-    : await DB.babyEvents.insert({ title: v.t, kind: v.kind || 'vaccine', starts_at: fromLocalInput(`${dkey(new Date())}T09:00`).toISOString(), all_day: true, remind_min: null, done: true, ref: v.key, vis_chon: 99, vis_side: null, memo: '지아 AI에서 완료로 남김' });
+    : await DB.babyEvents.insert({ title: v.t, kind: v.kind || 'vaccine', starts_at: fromLocalInput(`${dkey(new Date())}T09:00`).toISOString(), all_day: true, remind_min: null, done: true, ref: v.key, vis_chon: 99, vis_side: null, memo: '나모에서 완료로 남김' });
   if (r.error) return r.error.message;
   try { await loadEvents(); } catch (_) {}
   return null;
 }
 function aiVaxAdd(key) { const v = VAX.find(x => x.key === key); if (v) openEventForm({ vx: v }); }
-// 지아 AI: 앞으로 두 달 안의 예방접종·검진 (캘린더에 넣은 일정 + 표준 일정). [{ t, when }] 가까운 순서
+// 나모: 앞으로 두 달 안의 예방접종·검진 (캘린더에 넣은 일정 + 표준 일정). [{ t, when }] 가까운 순서
 async function aiVaxNext() {
   if (!S.events || !S.events.length) { try { await loadEvents(); } catch (_) {} }
   const today = dkey(new Date()), until = addDays(today, 62), out = [];

@@ -138,7 +138,7 @@ export function ChatInput({ m }) {
   const files = e => act.files(e);
   const show = !!text.trim() || m.pend > 0;
   if (m.locked) return null;   // 메시지 요청을 받은 방: 허용 전에는 입력창 없음
-  if (m.ai) return (   // 지아 AI 방: 사진·스티커 대신 마이크(말로 기록)
+  if (m.ai) return (   // 나모 방: 사진·스티커 대신 마이크(말로 기록)
     <form className="chat-f ai-f" id="chatForm" onSubmit={submit}>
       <button type="button" className="cmedia ai-mic" id="aiMic" title="말로 기록" onClick={() => { try { document.activeElement && document.activeElement.blur(); } catch (_) {} act.mic(); }}><Icon svg={m.micSvg} /></button>
       <div className="inwrap">
