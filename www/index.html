@@ -803,6 +803,41 @@ body.nosel,body.nosel *{-webkit-user-select:none!important;user-select:none!impo
 .itx b{font-size:calc(15px*var(--fz,1));font-weight:600}
 .itx small{font-size:calc(13px*var(--fz,1));color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 .irow.unread .itx b{font-weight:800}.irow.unread .itx small{color:var(--ink);font-weight:600}
+/* ===== 지아 AI (육아 비서) ===== */
+.ai-ring{width:48px;height:48px;border-radius:50%;padding:2.5px;background:linear-gradient(45deg,#FFB3D1,#EE3F7C,#B44CFF);flex:none;display:block}
+.ai-ring.boy{background:linear-gradient(45deg,#9CD0FF,#2E8BFF,#7C5CFF)}
+.ai-ring img{width:100%;height:100%;border-radius:50%;background:var(--bg);display:block}
+.ai-tag{font-style:normal;font-size:calc(10px*var(--fz,1));font-weight:800;color:#fff;background:linear-gradient(45deg,#EE3F7C,#B44CFF);border-radius:6px;padding:2px 5px;margin-left:3px;vertical-align:1px}
+.boy .ai-tag,.ai-row.boy .ai-tag{background:linear-gradient(45deg,#2E8BFF,#7C5CFF)}
+.irow.ai-row{margin:4px 10px 6px;width:calc(100% - 20px);padding:11px 12px;border-radius:18px;background:linear-gradient(120deg,rgba(238,63,124,.13),rgba(180,76,255,.13))}
+.irow.ai-row.boy{background:linear-gradient(120deg,rgba(46,139,255,.14),rgba(124,92,255,.13))}
+.irow.ai-row:active,.irow.ai-row:hover{filter:brightness(.97)}
+.ai-pin{font-size:calc(12px*var(--fz,1));opacity:.7;flex:none}
+.ai-room{display:flex;flex-direction:column;gap:10px;padding:6px 4px 10px}
+.ai-hello{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:18px 16px 8px}
+.ai-hello p{margin:0;color:var(--muted);line-height:1.5;font-size:calc(13.5px*var(--fz,1))}.ai-hello b{color:var(--ink);font-size:calc(15.5px*var(--fz,1))}
+.ai-say{font-size:calc(15px*var(--fz,1));line-height:1.55;padding:0 6px;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere}
+.ai-say em{font-style:normal;color:var(--muted);font-size:calc(13px*var(--fz,1))}
+.ai-turn{display:flex;flex-direction:column;gap:8px}
+.ai-me{display:flex;justify-content:flex-end}.ai-me span{background:var(--mine);color:#fff;border-radius:20px 20px 6px 20px;padding:9px 14px;font-size:calc(15px*var(--fz,1));line-height:1.4;max-width:82%;word-break:break-word;overflow-wrap:anywhere;white-space:pre-wrap}
+.ai-card{background:var(--s1);border:1px solid var(--line);border-radius:18px;padding:13px 14px}
+.ai-ct{display:block;font-size:calc(14.5px*var(--fz,1))}
+.ai-note{margin:6px 0 0;color:var(--muted);font-size:calc(13.5px*var(--fz,1));line-height:1.55}
+.ai-kpi{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}.ai-kpi>div{flex:1 1 30%;min-width:88px;background:var(--s2);border-radius:13px;padding:8px 10px}
+.ai-kpi small{display:block;color:var(--muted);font-size:calc(11.5px*var(--fz,1))}.ai-kpi b{display:block;font-size:calc(15px*var(--fz,1));margin-top:1px}
+.ai-kpi i{display:block;font-style:normal;font-size:calc(11px*var(--fz,1));color:var(--muted);margin-top:2px}
+.ai-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px}
+.ai-btn{font-size:calc(13.5px*var(--fz,1));font-weight:700;padding:9px 14px;border-radius:12px;background:var(--s3);color:var(--ink);text-decoration:none}
+.ai-btn.on{background:var(--accent);color:#fff}
+.ai-rec{display:flex;align-items:center;gap:11px}.ai-rec.off{opacity:.6}
+.ai-ri{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:calc(15px*var(--fz,1));background:var(--accent);color:#fff}.ai-rec.off .ai-ri{background:var(--s3);color:var(--muted)}.ai-rt{flex:1;min-width:0}.ai-rt b{display:block;font-size:calc(14.5px*var(--fz,1))}.ai-rt small{display:block;color:var(--muted);font-size:calc(12.5px*var(--fz,1));margin-top:2px}
+.ai-undo{flex:none;font-size:calc(12.5px*var(--fz,1));font-weight:800;background:var(--s3);color:var(--ink);border-radius:999px;padding:7px 12px}
+.ai-chips{display:flex;flex-wrap:wrap;gap:7px;padding:4px 2px 0}
+.ai-chip{font-size:calc(13.5px*var(--fz,1));padding:9px 13px;border-radius:999px;background:var(--s1);border:1px solid var(--line2);color:var(--ink);text-align:left}
+.ai-chip.due{align-self:flex-start;font-weight:700}.ai-chip:disabled{opacity:.5}
+.ai-f .ai-mic{color:var(--accent)}
+.ai-set-top{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:6px 10px 14px}.ai-set-top b{font-size:calc(17px*var(--fz,1));margin-top:6px}.ai-set-top small{color:var(--muted);line-height:1.5}
+.ai-time{flex:none;width:128px!important;min-width:0;background:var(--s2);color:var(--ink);border:1px solid var(--line2);border-radius:10px;padding:7px 9px;font-size:calc(15px*var(--fz,1))}
 .ibadge{background:var(--accent);color:#fff;font-size:calc(11px*var(--fz,1));font-weight:800;border-radius:10px;padding:2px 7px;flex:none}
 .av-w{position:relative;flex:none;cursor:pointer}
 .av-w .av-m{width:52px;height:52px;font-size:calc(18px*var(--fz,1))}
@@ -1693,7 +1728,7 @@ body.boy .home-tab.on .home-ic{box-shadow:0 0 0 2px var(--accent),0 3px 10px rgb
 <span id="viewerSlot" style="display:contents"><div id="viewer" class="viewer hidden"><div class="viewer-box" id="viewerBox"></div><div id="viewerNav"></div><div class="viewer-bar"><button id="viewerSave">⬇ 저장</button><button id="viewerShare"><svg class="i" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-4px;width:18px;height:18px;margin-right:5px"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4"/></svg>공유</button></div><button id="viewerX" class="viewer-x">✕</button></div></span>
 
 <span id="toastSlot" style="display:contents"></span><span id="appEnvSlot" hidden></span><span id="layerSlot" style="display:contents"></span>
-<script type="module" src="react/gia-react.js?v=gia-v481"></script>
+<script type="module" src="react/gia-react.js?v=gia-v482"></script>
 <script>
 // React 화면 파일을 못 불러왔으면 빈 화면 대신 안내 (앱 OTA는 '정상 실행' 신호를 안 보내서 이전 버전으로 자동 되돌아감)
 // 화면 파일(모듈)은 문서를 다 읽은 뒤 실행되므로, 확인도 그 뒤(DOMContentLoaded)에 함
@@ -1705,6 +1740,6 @@ document.addEventListener('DOMContentLoaded', () => {
   document.body.appendChild(d);
 });
 </script>
-<script defer src="host.js?v=gia-v481"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
+<script defer src="host.js?v=gia-v482"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
 </body>
 </html>
