@@ -25,22 +25,36 @@ export function whenOf(text, now = Date.now(), next = false) {
   if (/최근|요즘|요새/.test(s)) return next ? r(t0, t0 + 14 * DAY, '앞으로 2주') : r(t0 - 6 * DAY, t0 + DAY, '최근 7일');
   return null;
 }
+// 폰으로 빨리 쓴 말 바로잡기: 잇니 → 있니, 햇어 → 했어, 됬나 → 됐나. 뜻이 달라질 수 있는 말(잇몸·갓난·업어줘)은 그대로 둠
+const SS = { 잇: '있', 햇: '했', 왓: '왔', 갓: '갔', 엇: '었', 앗: '았', 겟: '겠', 봣: '봤', 줫: '줬', 됫: '됐', 켯: '켰', 렷: '렸', 졋: '졌', 셧: '셨', 랏: '랐', 낫: '났' };
+export const fixTypo = t => String(t == null ? '' : t).replace(/됬/g, '됐').replace(/([잇햇왓엇앗겟봣줫됫켯렷졋셧랏])(?=어|니|냐|나(?!가|온)|는|을|음|지|던|다|습|엇|었|네)/g, m => SS[m]).replace(/갓(?=어|니|냐|다|지|던|나(?:요|[?？\s]|$))/g, '갔')
+  .replace(/업(?=니(?:[?？\s]|$)|냐|나요|는지)/g, '없').replace(/모(?=야(?:[?？\s]|$)|있어)/g, (m, i, a) => (/[가-힣]/.test(a[i - 1] || '') ? m : '뭐')).replace(/스캐줄|스케쥴/g, '스케줄').replace(/캘린터|켈린더|캘랜더|카렌더/g, '캘린더');
 const ORDER = /올려줘|올려줄|찍어줘|넣어줘|추가해|등록해|지워|삭제|바꿔|수정해|만들어|보내줘|기록해|적어줘|남겨/;
 const GENERAL = /보통|평균|정상|괜찮|이유|추천|방법|어떻게(?!돼)|해도|될까|언제부터|개월에|개월엔|좋을까/;
 // 무엇을 묻는지: photo·comment·like·event·growth·visit·health·age. 아니면 null
 export function findIntent(text) {
-  const s = String(text || '').replace(/\s+/g, ''); if (!s || s.length > 60 || ORDER.test(s) || GENERAL.test(s)) return null;
-  const q = /[?？]|있어|있나|있니|없어|없나|몇|얼마|누가|누구|언제|뭐|무슨|무엇|알려|보여|찾아|확인|나요|까요|어때|했어|했나|했니|올라왔|올렸|왔어|왔나|왔니|이야$/.test(s), short = s.length <= 9;
+  const s = fixTypo(text).replace(/\s+/g, ''); if (!s || s.length > 60 || ORDER.test(s) || GENERAL.test(s)) return null;
+  const q = /[?？]|있어|있나|있니|없어|없나|몇|얼마|누가|누구|언제|뭐|무슨|무엇|알려|보여|찾아|확인|나요|까요|어때|했어|했나|했니|올라왔|올렸|왔어|왔나|왔니|이야$|(?:니|냐|나|까|는지|을지|ㄴ가)$/.test(s), short = s.length <= 9;
   if (/댓글|답글/.test(s) && (q || short)) return 'comment';
   if (/좋아요|하트/.test(s) && (q || short) && /눌|몇|누가|받|달/.test(s)) return 'like';
   if (/사진|영상|동영상|앨범|게시물|새글|올라온/.test(s) && (q || short) && !/첫사진|예쁜|잘찍/.test(s)) return 'photo';
   if (/(?:누가|누구|가족|할머니|할아버지|엄마|아빠|이모|고모|삼촌).{0,8}(?:들어왔|들어와|접속|다녀갔|방문했|봤어|봤나|보고갔)/.test(s) || /접속(?:기록|현황)|방문기록/.test(s)) return 'visit';
   if (/(?:몸무게|체중|키|머리둘레).{0,8}(?:몇|얼마|어때|알려|보여|변화|[?？])|얼마나(?:컸|자랐|크)|성장기록/.test(s) && !/kg|킬로|키로|cm|센치/.test(s)) return 'growth';
   if (/건강기록|병원기록|진료기록/.test(s) && (q || short)) return 'health';
-  if (/일정|스케줄|스케쥴|약속|캘린더/.test(s) && (q || short) || /(?:오늘|내일|모레|이번주|다음주|주말|\d+일|요일).{0,6}(?:뭐있|뭐해|할일|무슨일)/.test(s)) return 'event';
+  if (/일정|스케줄|약속|캘린더/.test(s) || /(?:병원|소아과|클리닉|치과|예약|모임|여행|촬영|돌잔치).{0,6}(?:언제|며칠|몇시|몇일)(?!부터|까지)/.test(s) && !/문|여는|열어|열|닫/.test(s) || /(?:오늘|내일|모레|이번주|다음주|주말|\d+일|요일).{0,6}(?:뭐있|뭐해|할일|무슨일)/.test(s)) return 'event';
   if (/(?:태어난지|생후|지금).{0,6}(?:며칠|몇일|몇주|몇개월|몇살)|(?:며칠|몇일|몇개월|몇살)(?:됐|이야|이지|된|지났)/.test(s)) return 'age';
+  return null;
+}
+// AI가 엉뚱하게 "볼 수 없어요"라고 했을 때: 말에 든 낱말만 보고 앱이 직접 찾음
+export const cantSee = t => String(t || '').length < 200 && /(?:조회|확인|열람|접근|찾아볼|볼)[가-힣\s]{0,6}수(?:가|는)?\s*없/.test(String(t || ''));
+export function findLoose(text) {
+  const s = fixTypo(text).replace(/\s+/g, ''); for (const [k, r] of [['event', /일정|캘린더|스케줄|약속|예약/], ['comment', /댓글|답글/], ['photo', /사진|영상|앨범/], ['growth', /몸무게|체중|키|성장/], ['visit', /접속|들어왔|다녀갔|방문/], ['health', /건강기록|병원기록/]]) if (r.test(s)) return k;
   return null;
 }
 // AI가 "이건 앱 자료예요"라고 돌려준 말 → 같은 뜻으로
 const APP = { 사진: 'photo', 댓글: 'comment', 좋아요: 'like', 일정: 'event', 성장: 'growth', 접속: 'visit', 건강기록: 'health', 나이: 'age', 수유: 'feed', 잠: 'sleep', 기저귀: 'diaper', 접종: 'vax', 혜택: 'gov', 청약: 'home', 소아과: 'hosp' };
 export const appWhat = s => APP[String(s || '').trim()] || null;
+// 기록하려는 말인지: 기록할 낱말이나 숫자가 있을 때만. 아니면 그냥 하는 말("아니 내가 배고파", "오늘 너무 힘들다")이라 대화로 받음
+const REC = /\d|분유|수유|모유|유축|맘마|젖|먹었|먹임|먹였|먹고|마셨|비웠|기저귀|응가|똥|쉬했|쉬야|오줌|소변|대변|잤|잠들|재웠|재움|낮잠|깼|일어났|체온|몸무게|머리둘레|목욕|씻겼|비타민|유산균|이유식|간식|트림|터미|왼쪽|오른쪽|기록|적어/;
+const SELF = /(?:^|아니|근데|그런데|오늘|너무|진짜)(?:나는?|난|나도|내가|저는?|저도|제가)(?!눠)/;
+export const isRec = t => { const s = fixTypo(t).replace(/\s+/g, ''); return REC.test(s) && !(SELF.test(s) && !/\d|먹였|재웠|갈았|씻겼|분유|수유|모유|유축|기저귀|기록|적어/.test(s)); };

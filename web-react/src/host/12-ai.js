@@ -384,7 +384,8 @@ async function aiEvent(text, given) {
   const day = p.day && !same.length ? p.day : e.day; if (!p.time && day === e.day) return { kind: 'text', body: `${e.title} 일정(${e.old})을 언제로 바꿀까요?`, data: { intro: true, ev: { ...e, op: 'move', need: 'day' }, evAsk: true } };
   return aiEvCard({ ...e, op: 'move', day, ...(p.time ? { time: p.time } : {}) });
 }
-async function aiAnswer(text) {
+async function aiAnswer(raw) {
+  const text = GiaReact.fixTypo(raw);   // "일정잇니"도 "일정 있니"로 읽음
   if (AI_CRISIS.test(text)) return { body: AI_CRISIS_TEXT };
   if (AI_URGENT.test(text)) return { body: AI_URGENT_TEXT };
   const fu = await aiFollow(text); if (fu) return fu;   // 앞말에 이어진 말
@@ -393,7 +394,7 @@ async function aiAnswer(text) {
   const q = aiIntent(text);
   if (q === 'hosp') { const rg = GiaReact.regionOf(text, await aiRegions(), AI.prefs && AI.prefs.sido, true), d = GiaReact.dayOf(text); if (rg && rg.many) return { body: `${rg.many.slice(0, 5).join(', ')} 중에 어디예요?`, data: { ctx: { k: 'hosp' } } }; return aiAsk('hosp', { region: rg, day: d && d.day }); }
   if (q) return aiAsk(q, { when: GiaReact.whenOf(text) });
-  if (aiQuestion(text) || !aiBaby().born) return aiFree(text);   // 질문은 기록으로 읽지 않고 바로 물어봄
+  if (aiQuestion(text) || !aiBaby().born || !GiaReact.isRec(text)) return aiFree(text);   // 질문과 그냥 하는 말은 기록으로 읽지 않고 바로 대화로
   let r = await voiceParse(text);
   const ok = x => x && x.items && x.items.length && !(x.fails && x.fails.length);
   if (!ok(r) && r && r.aiOk) { try { if (await voiceFinal(text)) r = await voiceParse(text); } catch (_) {} }   // 규칙이 못 읽은 말: '말로 기록'과 같은 2단계
@@ -423,7 +424,8 @@ async function aiFree(text) {
     await TAB.load('cal'); return aiEvCard({ op: 'add', title: String(t || '').slice(0, 60), ...(x => ({ day: x.day || (m && m[1]) || null, time: x.time || (m && m[2]) || null }))(GiaReact.momentOf(text)), kind: GiaReact.evKind(t || '') }); }
   if (d && d.app && d.app.what === '소아과') { const rg = d.app.when ? GiaReact.regionOf(d.app.when, await aiRegions(), AI.prefs && AI.prefs.sido, true) : null; if (d.app.when && !rg) return { body: '어느 구(시·군)인지 알려주시면 찾아볼게요. 예: "송파구"', data: { ctx: { k: 'hosp' } } }; return aiAsk('hosp', { region: rg && !rg.many ? rg : null }); }
   if (d && d.app) { const w = GiaReact.appWhat(d.app.what); if (w) return AI_FIND[w] || w === 'age' ? aiFind(w, `${d.app.when || ''} ${text}`) : aiAsk(w, { when: GiaReact.whenOf(d.app.when || '') }); }   // AI는 '무엇을 찾을지'만 알려주고, 자료는 앱이 직접 찾음
-  if (d && d.text) return { body: String(d.text).slice(0, 1000), ...(d.fixed ? {} : { data: { ai: true } }) };
+  if (d && d.text && !d.fixed && GiaReact.cantSee(d.text)) { const w = GiaReact.findLoose(text); if (w) return aiFind(w, text); }   // "볼 수 없어요"로 끝내지 않고 앱이 직접 찾음
+  if (d && d.text) return { body: String(d.text).slice(0, 1000), ...(d.fixed ? {} : { data: { ai: true, ...(aiQuestion(text) || AI_HEALTH.test(text + d.text) ? {} : { chat: true }) } }) };
   if (d && d.off === 'consent') { AI.consent = { ...AI.consent, chat: false }; return aiConsentAsk(text); }
   if (AI_HEALTH.test(text)) return { body: AI_HEALTH_TEXT };
   const why = d && d.off;

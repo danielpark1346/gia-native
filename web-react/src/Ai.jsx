@@ -2,7 +2,7 @@ import { useLayoutEffect, useEffect, useState } from 'react';
 import { useActions } from './actions.js';
 import { chatBottom } from './chatShared.jsx';
 
-// 나모(육아 비서) 방. 일반 대화방과 다르게 AI의 말은 말풍선 없이 글과 카드로 보여줌.
+// 나모(육아 비서) 방. 일반 대화방과 다르게 AI의 말은 말풍선, 숫자와 목록은 카드로 보여줌.
 // 무엇을 보여줄지(숫자·글)는 앱(host/12-ai.js)이 계산해서 넘기고, 여기서는 그리기만 함.
 
 /* ----- 캐릭터 얼굴 (앱의 아기 얼굴 그대로) ----- */
@@ -140,7 +140,7 @@ function AiCard({ it }) {
       {d.go || d.link || d.asks ? <div className="ai-btns">{(d.asks || []).map(a => <button key={a.k} type="button" className="ai-btn" data-ask={a.k} onClick={() => act.chip(a)}>{a.t}</button>)}{d.go ? <button type="button" className="ai-btn" data-ai="go" onClick={() => act.go(d.go)}>{d.goText || '자세히 보기'}</button> : null}
         {d.link && /^https:\/\//.test(d.link.u) ? <a className="ai-btn" href={d.link.u} target="_blank" rel="noopener">{d.link.t}</a> : null}</div> : null}
     </div>);
-  return <div className="ai-say" style={{ whiteSpace: 'pre-line' }}>{it.body}{d.ai ? <small className="ai-by">AI가 쓴 답이라 틀릴 수 있어요. 건강 문제는 의사와 상의해 주세요.</small> : null}</div>;
+  return <><div className="ai-say" style={{ whiteSpace: 'pre-line' }}>{it.body}</div>{d.ai ? <small className="ai-by">{d.chat ? 'AI가 쓴 답이에요' : 'AI가 쓴 답이라 틀릴 수 있어요. 건강 문제는 의사와 상의해 주세요.'}</small> : null}</>;
 }
 
 /* ----- 입력 중: 얼굴이 까딱이고 점 세 개가 튀고, 무엇을 하는지 한마디 ----- */

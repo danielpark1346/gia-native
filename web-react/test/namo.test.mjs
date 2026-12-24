@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findIntent, whenOf, appWhat } from '../src/find.js';
+import { findIntent, findLoose, cantSee, fixTypo, isRec, whenOf, appWhat } from '../src/find.js';
 import { STAGE, stageTip, ageText, pickFew } from '../src/stage.js';
 test('나모: 앱 자료를 묻는 말 알아듣기', () => {
   const T = { photo: ['오늘도지아사진올라왔나?', '오늘 사진 올라왔어?', '이번 주 사진 몇 장이야', '누가 사진 올렸어', '어제 영상 있어?', '사진'], comment: ['새 댓글 있어?', '오늘 댓글 달렸나'], event: ['내일 일정 뭐야', '이번 주말 뭐 있어?', '일정 알려줘', '26일 뭐 있어'], growth: ['지아 몸무게 몇이야', '키 얼마나 돼?', '얼마나 컸어'], visit: ['할머니 들어왔어?', '오늘 누가 접속했어'], age: ['지아 태어난 지 며칠이야', '지금 몇 개월이야'], health: ['병원 기록 보여줘'], like: ['좋아요 누가 눌렀어'] };
@@ -22,4 +22,15 @@ test('나모: 시기별 정보는 태어난 날부터 여섯 살까지 비는 �
 });
 test('소식은 다 합쳐 세 개', () => {
   const R = l => l.map((h, i) => ({ h, t: h + i })); assert.deepEqual(pickFew(R(['가', '가', '가', '나', '다', '라'])).map(r => r.t), ['가0', '나3', '다4']); assert.equal(pickFew(R(['가', '가', '가', '가'])).length, 3); assert.equal(pickFew(R(['가', '나', '나'])).length, 3);
+});
+test('나모: 편하게 쓴 말도 알아듣기', () => {
+  for (const s of ['디가오는 캘린더일정잇니', '다가오는 일정 있니', '앞으로 일정 모있어', '캘린더에 뭐 적혀있지', '일정 업나요?', '담주 스케쥴잇어', '남은 일정', '소아과 예약 언제였지', '병원 언제 가', '우리 이번달에 약속 잡힌거 잇낭']) assert.equal(findIntent(s), 'event', s);
+  for (const [s, k] of [['사진 올라왓니', 'photo'], ['댓글달렷나', 'comment'], ['할머니 들어왓어?', 'visit']]) assert.equal(findIntent(s), k, s);
+  for (const s of ['소아과 언제 열어', '아기 업어줘도 돼?', '일정 넣어줘']) assert.equal(findIntent(s), null, s);
+  assert.equal(fixTypo('분유 80 먹엇어'), '분유 80 먹었어'); for (const s of ['잇몸이 부었어', '갓난아기', '아기 업어줬어', '엇나가', '갓 나온', '햇님', '잠을 잘 못 자']) assert.equal(fixTypo(s), s);
+  assert.ok(cantSee('일정은 제가 직접 조회할 수 없어요.')); assert.ok(!cantSee('아기가 울 때는 안아 주세요.')); assert.equal(findLoose('캘린더 좀 봐봐'), 'event');
+});
+test('나모: 기록과 그냥 하는 말 가르기', () => {
+  for (const s of ['아니 내가배고파', '나 밥 먹었어', '오늘 너무 힘들다', '심심해', '안녕', '고마워', 'ㅋㅋㅋ', '나 오늘 한숨도 못 잤어', '아내가 화났어', '너는 이름이 뭐야', '졸려']) assert.equal(isRec(s), false, s);
+  for (const s of ['분유 80 먹었어', '맘마 먹었어', '방금 잠들었어', '응가했어', '내가 분유 먹였어', '내가 기저귀 갈았어', '낮잠 깼어', '80 먹음', '지아 똥 쌌어', '왼쪽 먹였어']) assert.equal(isRec(s), true, s);
 });
