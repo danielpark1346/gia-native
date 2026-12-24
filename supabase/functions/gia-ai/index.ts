@@ -145,7 +145,7 @@ async function callClaude(key: string, model: string, ctx: string, msgs: { role:
   if (data.stop_reason === "max_tokens") { const i = Math.max(txt.lastIndexOf(". "), txt.lastIndexOf("요."), txt.lastIndexOf("\n")); if (i > 80) txt = txt.slice(0, i + 2).trim(); }   // 잘린 문장은 떼어 냄
   const used = (Array.isArray(data.content) ? data.content : []).filter((c: any) => c?.type === "tool_use" && TOOLS.some((t) => t.name === c.name));
   if (used.length) txt = used.filter((c: any) => c.name === "reply").map((c: any) => String(c.input?.text || "").trim()).filter(Boolean).join("\n");   // 도구 밖의 글은 혼잣말일 수 있어 버림
-  txt = txt.replace(/((?:분유|모유|유축|맘마|젖)[^.!?\n]{0,14}?)드시고/g, "$1먹고").replace(/((?:분유|모유|유축|맘마|젖)[^.!?\n]{0,14}?)드셨/g, "$1먹었").replace(/잠드셨/g, "잠들었");   // 아기에게 쓴 높임말을 바로잡음
+  txt = txt.replace(/잠드셨/g, "잠들었").replace(/((?:분유|모유|유축|맘마|젖)[^.!?\n]{0,14}?)드시고/g, "$1먹고").replace(/((?:분유|모유|유축|맘마|젖)[^.!?\n]{0,14}?)드셨/g, "$1먹었");   // 아기에게 쓴 높임말을 바로잡음
   txt = txt.replace(/\(앱이 [^)\n]*\)/g, "").replace(/\*\*(.+?)\*\*/g, "$1").replace(/^#{1,4}\s*/gm, "").replace(/^\s*[-*]\s+/gm, "· ").trim();
   const acts = used.filter((c: any) => c.name !== "reply" && c.name !== "look").slice(0, 5).map((c: any) => ({ do: c.name, ...(c.input && typeof c.input === "object" ? c.input : {}) }));
   const looks = used.filter((c: any) => c.name === "look");
