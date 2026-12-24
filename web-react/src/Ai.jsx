@@ -144,11 +144,11 @@ function AiCard({ it }) {
       {d.go || d.link || d.asks ? <div className="ai-btns">{(d.asks || []).map(a => <button key={a.k} type="button" className="ai-btn" data-ask={a.k} onClick={() => act.chip(a)}>{a.t}</button>)}{d.go ? <button type="button" className="ai-btn" data-ai="go" onClick={() => act.go(d.go)}>{d.goText || '자세히 보기'}</button> : null}
         {d.link && /^https:\/\//.test(d.link.u) ? <a className="ai-btn" href={d.link.u} target="_blank" rel="noopener">{d.link.t}</a> : null}</div> : null}
     </div>);
-  return <><div className="ai-say" style={{ whiteSpace: 'pre-line' }}>{it.body}</div>{d.ai ? <small className="ai-by">{d.chat ? 'AI가 쓴 답이에요' : 'AI가 쓴 답이라 틀릴 수 있어요. 건강 문제는 의사와 상의해 주세요.'}</small> : null}</>;
+  return <><div className="ai-say" style={{ whiteSpace: 'pre-line' }}>{it.body}</div>{d.from && d.from.length ? <div className="ai-from" aria-label="찾아본 곳">{d.from.map(x => <a key={x.u} href={x.u} target="_blank" rel="noopener">🔎 {x.t}</a>)}</div> : null}{d.ai ? <small className="ai-by">{d.chat ? 'AI가 쓴 답이에요' : 'AI가 쓴 답이라 틀릴 수 있어요. 건강 문제는 의사와 상의해 주세요.'}</small> : null}</>;
 }
 
 /* ----- 입력 중: 얼굴이 까딱이고 점 세 개가 튀고, 무엇을 하는지 한마디 ----- */
-const THINK = ['곰곰이 생각하는 중', '답을 적는 중', '거의 다 썼어요'];
+const THINK = ['곰곰이 생각하는 중', '더 알아보는 중', '답을 적는 중'];
 function Typing({ doing, av, boy }) {
   const [n, setN] = useState(0), think = doing === THINK[0];
   useEffect(() => { setN(0); if (!think) return; const t = setInterval(() => setN(x => Math.min(x + 1, THINK.length - 1)), 2400); return () => clearInterval(t); }, [doing]);

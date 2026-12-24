@@ -1,14 +1,5 @@
 // (← 00-core.js)
 const DIAPER = { pee:'소변', poo:'대변', both:'소변+대변' };
-// (← 01-util.js)
-// 직접 스트림 큐레이션(한국에서도 잘 열리는 글로벌 CDN·https 위주, SomaFM 제외)
-function RSWISS(s) {
-    return `https://stream.srg-ssr.ch/m/${s}/mp3_128`;
-}   // 스위스 공영(유럽 CDN, 매우 안정)
-// (← 01-util.js)
-function RP(s) {
-    return `https://stream.radioparadise.com/${s}`;
-}          // Radio Paradise(글로벌 CDN)
 // (← 00-core.js)
 const STRIP = { breast:'#FF8FA3', formula:'#FFB86B', pumped:'#F5C84C', pump:'#7DBDEB', solid:'#F2A65A', diaper:'#8CCB5E', sleep:'#8D88F0', bath:'#4FC7BE', temp:'#EF7F7F', med:'#B58AEB', note:'#C9BBAA' };
 // (← 00-core.js)
@@ -28,41 +19,6 @@ let pwEnd = null;   // 보고 있는 주의 마지막 날
 // (← 00-core.js)
 /* ===== React 오늘 탭 (web-react/src/Today.jsx) ===== */
 const TD = { day: false, growth: false };
-// (← 00-core.js)
-const RADIO_LIVE = new Set();   // React: 라디오 버튼(FeedTab.jsx)·라디오 시트의 재생 중 줄(Misc.jsx Radio)
-// (← 00-core.js)
-const RADIO_BASE = 'https://de1.api.radio-browser.info';
-// (← 00-core.js)
-const RADIO_CURATED = {
-  sleep: [
-    { name: 'Radio Paradise · Mellow (잔잔)', url: RP('mellow-128') },
-    { name: 'Radio Swiss Classic (클래식)', url: RSWISS('rsc_de') },
-    { name: 'Radio Swiss Jazz (잔잔 재즈)', url: RSWISS('rsj') },
-    { name: 'Radio Paradise · World/Etc', url: RP('world-etc-128') },
-  ],
-  classic: [
-    { name: 'Radio Swiss Classic', url: RSWISS('rsc_de') },
-    { name: 'Venice Classic Radio', url: 'https://uk2.streamingpulse.com/ssl/vcr1' },
-    { name: 'Linn Classical (Hi-Fi)', url: 'https://radio.linn.co.uk:8003/autodj' },
-    { name: 'Radio Paradise · Mellow', url: RP('mellow-128') },
-  ],
-  lofi: [
-    { name: 'Radio Paradise · Main', url: RP('aac-128') },
-    { name: 'Radio Swiss Pop', url: RSWISS('rsp') },
-    { name: 'Radio Paradise · Rock', url: RP('rock-128') },
-    { name: 'Radio Paradise · Global', url: RP('global-128') },
-  ],
-};
-// (← 00-core.js)
-const RADIO_CATS = [
-  { k: 'fav',     label: '⭐ 즐겨찾기', fav: true },
-  { k: 'sleep',   label: '🌙 수면',    curated: 'sleep' },
-  { k: 'classic', label: '🎼 클래식',  curated: 'classic' },
-  { k: 'lofi',    label: '🎧 칠·로파이', curated: 'lofi' },
-  { k: 'kr',      label: '🇰🇷 한국',   q: 'bycountrycodeexact/KR?limit=120&hidebroken=true&order=votes&reverse=true' },
-  { k: 'us',      label: '🇺🇸 미국',   q: 'bycountrycodeexact/US?limit=120&hidebroken=true&order=votes&reverse=true' },
-  { k: 'gb',      label: '🇬🇧 영국',   q: 'bycountrycodeexact/GB?limit=120&hidebroken=true&order=votes&reverse=true' },
-];
 
 
 function openTodayCal() {
@@ -449,75 +405,6 @@ async function sleepBtnFn() {
   toast(`수면 ${hm((Date.now() - SL.start) / 6e4)} 기록 완료 😴`); SL = { start: null }; LS.set('jia_sleep', SL); renderTimers(); loadDay();
 }
 
-function renderRadioState(loading) {
-  { RADIO_LOADING = !!loading; const t = Radio.current ? (loading ? '여는 중…' : '▶ ' + Radio.current.name) : ''; RADIO_LIVE.forEach(fn => fn(t)); try { renderFeedR(); } catch (_) {} return; }
-}
-
-// 재생 가능한 방송만 선별: https + 비-HLS + mp3/aac 계열, 최근 체크 통과
-function rdPlayable(s) {
-    return s.https && !s.hls && (s.codec === 'MP3' || s.codec === 'AAC' || s.codec === 'AAC+' || s.codec === 'OGG');
-}
-
-function mapStations(data) {
-    return (data || []).filter(s => s.url_resolved && s.lastcheckok !== 0).map(s => ({
-      name: s.name.trim().replace(/\s+/g, ' ').slice(0, 40), url: s.url_resolved, bitrate: s.bitrate,
-      codec: (s.codec || '').toUpperCase(), https: /^https:/i.test(s.url_resolved), hls: /\.m3u8/i.test(s.url_resolved) || /HLS/i.test(s.codec || '')
-    }));
-}
-
-async function rbFetch(qs) { const r = await fetch(`${RADIO_BASE}/json/stations/${qs}`); return mapStations(await r.json()); }
-async function rbPlayable(qs, n = 12) {
-  const list = await rbFetch(qs); const seen = new Set(); const out = [];
-  for (const s of list.filter(rdPlayable)) { const k = s.name.toLowerCase(); if (seen.has(k)) continue; seen.add(k); out.push(s); if (out.length >= n) break; }
-  return out;
-}
-
-// 라디오 즐겨찾기 / 숨김 (기기 저장)
-function radioFavs() {
-    return LS.get('jia_radio_favs', []);
-}
-
-function isRadioFav(url) {
-    return radioFavs().some(f => f.url === url);
-}
-
-function toggleRadioFav(st) {
-  let favs = radioFavs();
-  if (favs.some(f => f.url === st.url)) { favs = favs.filter(f => f.url !== st.url); toast('즐겨찾기에서 뺐어요'); }
-  else { favs = [...favs, { name: st.name, url: st.url }]; toast('즐겨찾기에 담았어요 ⭐'); }
-  LS.set('jia_radio_favs', favs);
-}
-
-function radioHidden() {
-    return LS.get('jia_radio_hidden', []);
-}
-
-function isRadioHidden(url) {
-    return radioHidden().includes(url);
-}
-
-function hideRadio(url) {
-    return LS.set('jia_radio_hidden', [...new Set([...radioHidden(), url])]);
-}
-
-function openRadio() {
-  {
-    const msg = { fav: 'FAV', list: '목록이 비었어요.' };
-    return openReactSheet('radio', { key: 'rd', cats: RADIO_CATS.map(c => ({ k: c.k, label: c.label })), initial: (radioFavs().length ? RADIO_CATS[0] : RADIO_CATS[1]).k }, {
-      mounted: () => renderRadioState(RADIO_LOADING), onLive: fn => { RADIO_LIVE.add(fn); return () => RADIO_LIVE.delete(fn); },
-      load: k => { const cat = RADIO_CATS.find(c => c.k === k); if (!cat) return { items: [], empty: msg.list };
-        if (cat.fav) return { items: radioFavs(), empty: msg.fav };
-        if (cat.curated) return { items: RADIO_CURATED[cat.curated].filter(s => !isRadioHidden(s.url)), empty: msg.list };
-        const pins = (cat.pin || []).filter(s => !isRadioHidden(s.url));
-        return rbPlayable(cat.q, 18).then(l => ({ items: [...pins, ...l.filter(s => !isRadioHidden(s.url) && !pins.some(p => p.url === s.url)).slice(0, 14)], empty: '지금 재생 가능한 방송이 없어요. 검색을 이용해보세요.' }),
-          () => ({ items: pins, empty: '목록을 불러오지 못했어요. 잠시 후 다시 시도해주세요.' })); },
-      search: q => rbPlayable(`search?limit=60&hidebroken=true&order=votes&reverse=true&name=${encodeURIComponent(q)}`, 25)
-        .then(l => ({ items: l.filter(s => !isRadioHidden(s.url)).slice(0, 15), empty: '재생 가능한 결과가 없어요.' }), () => ({ items: [], empty: '검색에 실패했어요.' })),
-      isFav: isRadioFav, toggleFav: toggleRadioFav, play: s => Radio.play(s),
-      hide: s => { hideRadio(s.url); toast('목록에서 삭제했어요'); } });
-  }
-}
-
 /* 젖병 (수유 타이머에 통합 — 젖병 버튼으로 먹은 시간 카운트, 종류·ml은 시작 시 선택) */
 function renderBottleUI() {
   FT.bot = true;return renderFeedR();
@@ -587,7 +474,7 @@ const FEED_ACT = {
   start: () => feedStartFn(), reset: () => feedResetFn(), save: () => feedSaveFn(), manual: () => openFeedPicker(), bottle: () => openBottleModal(),
   homeNext: () => { const l = homeBabies(), at = l.findIndex(b => b === homeBaby()); if (l.length > 1) { LS.set('gia_home_baby', l[(at + 1) % l.length].id); renderFeedR(); } },
   sleep: () => sleepBtnFn(), sleepManual: () => logModal({ kind: 'sleep' }),
-  lullaby: id => { Lullaby.toggle(id); renderLullaby(); }, radio: () => { if (Radio.current) Radio.stop(); else openRadio(); },
+  lullaby: id => { if (Lullaby.current !== id) GiaReact.radio.stop(); Lullaby.toggle(id); renderLullaby(); }, radio: () => openRadio(),
   week: d => shiftFwWeek(d), alarm: () => openFeedAlarm(),
 };
 // (← 02-ui.js)

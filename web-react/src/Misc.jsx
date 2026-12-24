@@ -5,7 +5,7 @@ import { VisPicker } from './Forms.jsx';
 import { babyName } from './babyName.js';
 
 // 알림·기타 바텀시트: 알림 설정·알림함, 신고·차단, 이름 변경, 프로필 사진, 댓글 공개범위, 공구,
-// 초대코드, 아이폰 안내, 알림 권유, 초대 수락, 관심온도, 모든 가족, 개발자 모드, 라디오
+// 초대코드, 아이폰 안내, 알림 권유, 초대 수락, 관심온도, 모든 가족, 개발자 모드
 
 const Close = () => { const act = useActions(); return <button data-close="" onClick={() => act.close()}>✕</button>; };
 const H = ({ children, flex }) => <div className="sheet-h"><h3 style={flex ? { flex: 1 } : undefined}>{children}</h3><Close /></div>;
@@ -328,62 +328,3 @@ export function DevPicker({ m: m0 }) {
   );
 }
 
-/* ----- 📻 라디오 ----- */
-const RdMsg = ({ t }) => <p className="muted" style={{ textAlign: 'center', padding: '18px 0', fontSize: 'calc(13px*var(--fz,1))' }}>{t}</p>;
-export function Radio({ m }) {
-  const act = useActions();
-  const [cat, setCat] = useState(null);       // 지금 칩 (search 포함)
-  const [list, setList] = useState(null);     // { items, empty } | { loading }
-  const [q, setQ] = useState('');
-  const [showSearch, setShowSearch] = useState(false);
-  const [, bump] = useState(0);
-  const qRef = useRef(null), live = useRef(null), seq = useRef(0);
-  const load = async k => {
-    const n = ++seq.current; setCat(k);
-    const r = act.load(k);
-    if (r && typeof r.then === 'function') { setList({ loading: '불러오는 중…' }); const v = await r; if (n === seq.current) setList(v); }
-    else setList(r);
-  };
-  const search = async () => {
-    const t = q.trim(); if (!t) return; const n = ++seq.current; setCat('search'); setList({ loading: '검색 중…' });
-    const v = await act.search(t); if (n === seq.current) setList(v);
-  };
-  const [liveText, setLiveText] = useState('');   // 지금 재생 중인 방송 (앱이 알려줌)
-  useEffect(() => { const off = act.onLive ? act.onLive(setLiveText) : null; act.mounted(); load(m.initial); return () => { if (off) off(); }; }, []);
-  const isFavTab = cat === 'fav';
-  const items = list && list.items;
-  return (
-    <>
-      <H flex>📻 라디오</H>
-      <div className="sec">
-        <p className="muted" id="rdLive" ref={live} style={{ fontSize: 'calc(12px*var(--fz,1))', minHeight: 16, color: 'var(--accent)' }}>{liveText}</p>
-        <div id="rdChips" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-          {m.cats.map(c => <button key={c.k} type="button" className={'ghost rd-cat' + (cat === c.k ? ' on' : '')} data-k={c.k} style={{ padding: '7px 12px', fontSize: 'calc(13px*var(--fz,1))' }}
-            onClick={() => { setShowSearch(false); load(c.k); }}>{c.label}</button>)}
-          <button type="button" className={'ghost rd-cat' + (cat === 'search' ? ' on' : '')} data-k="search" style={{ padding: '7px 12px', fontSize: 'calc(13px*var(--fz,1))' }}
-            onClick={() => { setShowSearch(true); setCat('search'); setTimeout(() => qRef.current && qRef.current.focus(), 50); }}>🔍 검색</button>
-        </div>
-        <div id="rdSearchBox" className={'pwbox' + (showSearch ? '' : ' hidden')} style={{ marginTop: 8 }}>
-          <input id="rdQ" ref={qRef} placeholder="방송 이름 검색 (예: jazz, piano, KBS)" enterKeyHint="search" value={q} onChange={e => setQ(e.target.value)}
-            onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); search(); } }} />
-          <button type="button" className="pweye" id="rdGo" onClick={search}>검색</button>
-        </div>
-        <div id="rdList" style={{ marginTop: 8, minHeight: 120 }}>
-          {!list ? null : list.loading ? <RdMsg t={list.loading} /> : !items.length ? <RdMsg t={list.empty === 'FAV' ? <>즐겨찾기한 방송이 없어요.<br />목록·검색에서 ☆를 눌러 담아보세요.</> : list.empty} /> : items.map((s, i) => {
-            const fav = act.isFav(s.url);
-            return (
-              <div key={s.url + i} className="rd-row" style={{ display: 'flex', gap: 4, alignItems: 'center', marginTop: 6 }}>
-                <button type="button" className="ghost rd-st" data-i={i} style={{ flex: 1, minWidth: 0, textAlign: 'left', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} onClick={() => act.play(s)}>
-                  📻 {s.name}{s.bitrate ? <> <small className="muted">{s.bitrate}k</small></> : null}</button>
-                <button type="button" className="ghost rd-fav" data-i={i} title="즐겨찾기" style={{ flex: '0 0 auto', padding: '7px 10px', fontSize: 'calc(16px*var(--fz,1))', color: fav ? '#F5B301' : 'var(--sub)' }}
-                  onClick={() => { act.toggleFav(s); if (isFavTab) setList(act.load('fav')); else bump(x => x + 1); }}>{fav ? '★' : '☆'}</button>
-                <button type="button" className="ghost rd-del" data-i={i} title="목록에서 삭제" style={{ flex: '0 0 auto', padding: '7px 9px', fontSize: 'calc(13px*var(--fz,1))', color: 'var(--sub)' }}
-                  onClick={() => { if (isFavTab) { act.toggleFav(s); setList(act.load('fav')); } else { act.hide(s); setList({ ...list, items: items.filter(x => x.url !== s.url), empty: '목록이 비었어요.' }); } }}>✕</button>
-              </div>);
-          })}
-        </div>
-        <p className="muted" style={{ fontSize: 'calc(11px*var(--fz,1))', marginTop: 8, lineHeight: 1.5 }}>수면·클래식·로파이는 <b>잘 열리는 방송만 선별</b>했어요. 한국·미국·영국은 재생 가능한(https·mp3) 공개 방송만 보여줘요.</p>
-      </div>
-    </>
-  );
-}

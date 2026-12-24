@@ -118,7 +118,7 @@ export function createFeed(deps) {
   }
   function feedTabModel() {
     let parent = null, cf = null, name = '아기'; try { if (D.S.me) { parent = D.isParent(); cf = D.canFeed(); } name = D.shortName(); } catch (_) {}
-    const m = { key: 'feedtab', parent, canFeed: cf, babyName: name, wd: D.WD.split(''), lullaby: D.Lullaby.current, radio: D.Radio.current ? { name: D.Radio.current.name, loading: D.RADIO_LOADING } : null,
+    const m = { key: 'feedtab', parent, canFeed: cf, babyName: name, wd: D.WD.split(''), lullaby: D.Lullaby.current,
       pet: null, hint: null, sides: null, timer: null, sleep: null, bot: null, week: null, guide: null };
     if (!D.S.me) return m;
     if (D.FT.pet) { const st = D.petState(), P = D.PET[st], full = D.fullness();

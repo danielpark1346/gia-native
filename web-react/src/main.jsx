@@ -25,6 +25,7 @@ const once = (load, g) => { let p; return () => (p ||= load().then(m => (LOADED[
 const LAZY = {
   settings: once(() => import('./Settings.jsx'), 'settings'), story: once(() => import('./Story.jsx'), 'story'), storyViewer: once(() => import('./StoryViewer.jsx'), 'storyViewer'),
   photoEditor: once(() => import('./PhotoEditor.jsx'), 'photoEditor'), videoTrimmer: once(() => import('./VideoTrimmer.jsx'), 'videoTrimmer'), chatSheets: once(() => import('./ChatSheets.jsx'), 'chatSheets'), stickerMaker: once(() => import('./StickerMaker.jsx'), 'stickerMaker'), legal: once(() => import('./Legal.jsx'), 'legal'),
+  radio: once(() => import('./Radio.jsx'), 'radio'),
   calendar: once(() => import('./Calendar.jsx'), 'calendar'), upload: once(() => import('./Upload.jsx'), 'upload'),
   chat: once(() => import('./Chat.jsx'), 'chat'),   // 채팅 화면: 처음 열 때 (켜자마자 뒤에서 먼저 받아 둠)
   today: once(() => import('./Today.jsx'), 'today'), feedTab: once(() => import('./FeedTab.jsx'), 'feedTab'),   // 오늘·수유 탭: 처음 열 때
@@ -68,7 +69,7 @@ const SHEETS = { profile: Profile, settings: L('settings', 'Settings'), postMenu
   newChat: L('chatSheets', 'NewChat'), roomInvite: L('chatSheets', 'RoomInvite'), stickerPack: L('chatSheets', 'StickerPack'), stickerHidden: L('chatSheets', 'StickerHidden'), stickerMaker: L('stickerMaker', 'StickerMaker'), stickerGift: L('stickerMaker', 'StickerGift'), pollCompose: L('chatSheets', 'PollCompose'), pollVoters: L('chatSheets', 'PollVoters'),
   notiSettings: Misc.NotiSettings, notiInbox: Misc.NotiInbox, userActions: Misc.UserActions, report: Misc.Report, rename: Misc.Rename,
   avatarChooser: Misc.AvatarChooser, commentVis: Misc.CommentVis, gonggu: Misc.Gonggu, joinByCode: Misc.JoinByCode, iosGuide: Misc.IosGuide,
-  pushAsk: Misc.PushAsk, pendingInvite: Misc.PendingInvite, visitHistory: Misc.VisitHistory, godFamilies: Misc.GodFamilies, devPicker: Misc.DevPicker, radio: Misc.Radio,
+  pushAsk: Misc.PushAsk, pendingInvite: Misc.PendingInvite, visitHistory: Misc.VisitHistory, godFamilies: Misc.GodFamilies, devPicker: Misc.DevPicker, radio: L('radio', 'Radio'), radioBar: L('radio', 'RadioBar'),
   newPost: L('upload', 'NewPost'), bulkAdd: L('upload', 'BulkAdd'), bulkBar: Shell.BulkBar, postEdit: L('upload', 'PostEdit'), mediaSheet: L('upload', 'MediaSheet'), chatAttach: L('upload', 'ChatAttach'), pendBar: L('upload', 'PendBar'), onbBaby: L('upload', 'OnbBaby'),
   babyNav: Album.BabyNav, myAv: Album.MyAv, stories: Album.Stories, filter: Album.Filter, albumCal: Album.AlbumCal, postShare: Album.PostShare, upProg: Album.UpProg, devBar: Album.DevBar,
   chatHead: ChatBits.ChatHead, replyBar: ChatBits.ReplyBar, typing: ChatBits.Typing, stickers: ChatBits.StickerPanel, viewer: Viewer, storyViewer: L('storyViewer', 'StoryViewer'),
@@ -134,6 +135,7 @@ export function live(container, kind, o, actions) {
 // 화면을 한꺼번에 다시 그리기(본체 상태를 크게 바꾼 뒤): 모든 살아 있는 화면에 신호
 export function bumpAll() { for (let i = 1; i <= liveSeq; i++) bump('live' + i); }
 export { bump };
+export * as radio from './radio.js';
 export { ask } from './ask.jsx';   // 앱 모양 확인 창
 export { setBabyName, withIga } from './babyName.js';
 export function unmountSheet(container) {
@@ -145,7 +147,7 @@ export { setProfileOpener } from './profile.js';
 export { parseHash } from './Frame.jsx';
 export { runBack } from './backstack.js';
 export { chatBottom } from './chatShared.jsx';
-export const version = 'react-183';
+export const version = 'react-184';
 export * as chatData from './data/chatSync.js';   // 채팅 데이터 계층 (host.js에서 GiaReact.chatData로 씀)
 export * as feedData from './data/feedData.js';   // 피드 데이터 계층
 export * as familyData from './data/familyData.js';   // 가족 데이터 계층

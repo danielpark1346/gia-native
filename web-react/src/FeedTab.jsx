@@ -1,11 +1,20 @@
 import { useState, useEffect, useRef, Fragment } from 'react';
 import { useActions } from './actions.js';
+import { useTopic } from './store.js';
+import { R as RADIO, stop as radioStop } from './radio.js';
 
 // 수유 탭: 아기 캐릭터(배부름) · 수유 타이머(좌·우·젖병) · 수면 타이머 · 자장가 · 라디오 버튼 · 일주일 수유 정리표 · 수유 가이드
 // + 바텀시트: 수유 기록하기(고르기) · 젖병 먹이기. 시간 계산·저장은 앱이, 그리기·누르기는 여기서.
 
 const Head = ({ children }) => { const act = useActions();
   return <div className="sheet-h"><h3>{children}</h3><button data-close="" onClick={() => act.close()}>✕</button></div>; };
+
+/* 라디오 줄: 누르면 라디오 창, 나오는 중이면 옆에 끄기 */
+function RadioBtn({ open }) {
+  useTopic('radio'); const st = RADIO.st;
+  return <div className="rd-open"><button type="button" className="ghost" id="radioBtn" onClick={open}>📻 {st ? <><b>{st.name}</b> <small className="muted">{RADIO.s === 'on' ? '나오는 중' : RADIO.s === 'load' ? '여는 중' : RADIO.s === 'pause' ? '멈춤' : '안 나와요'}</small></> : <>라디오 듣기 <small className="muted">KBS·MBC·SBS·클래식·빗소리</small></>}</button>
+    {st ? <button type="button" className="ghost" id="radioOff" aria-label="라디오 끄기" onClick={() => radioStop()}>■ 끄기</button> : null}</div>;
+}
 
 /* ----- 아기 캐릭터 그림 (표정별) ----- */
 const EYES = {
@@ -160,9 +169,7 @@ export function FeedTab({ m }) {
       <div className="lulla">
         <div className="lulla-h">🎵 자장가 <small className="muted">재우기 전에 틀어주세요 · 누르면 꺼져요</small></div>
         <div className="lulla-grid" id="lullaGrid">{LULLABIES.map(([id, em, nm]) => <button key={id} type="button" data-l={id} className={m.lullaby === id ? 'on' : undefined} onClick={() => act.lullaby(id)}><span className="em">{m.lullaby === id ? '⏸' : em}</span>{nm}</button>)}</div>
-        <button type="button" className="ghost" id="radioBtn" style={{ width: '100%', marginTop: 8 }} onClick={() => act.radio()}>{m.radio
-          ? <>📻 <b>{m.radio.name}</b>{' ' + (m.radio.loading ? '여는 중…' : '재생 중 · 끄기')}</>
-          : <>📻 라디오 켜기 <small className="muted" style={{ fontWeight: 400 }}>(수면·클래식·BBC·한국 방송 검색)</small></>}</button>
+        <RadioBtn open={() => act.radio()} />
       </div>
     </div>
     <div className="box"><h3>📊 일주일 수유 정리표</h3>

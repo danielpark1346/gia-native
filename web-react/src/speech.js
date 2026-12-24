@@ -3,6 +3,7 @@
    - 브라우저·홈 화면 앱: 브라우저 음성 인식 (있을 때만)
    - 그 밖(예전 앱 빌드, PC 앱, 지원 안 하는 브라우저): null → 글로 쓰기
    소리는 저장하지 않음. 말을 글자로 바꾸는 일은 휴대폰·브라우저의 음성 인식(Apple/Google)이 하고, 여기서는 받은 글자만 다룸. */
+import { hold } from './radio.js';
 const cap = () => window.Capacitor;
 const isNative = () => { const C = cap(); return !!(C && C.isNativePlatform && C.isNativePlatform()); };
 const platform = () => { const C = cap(); try { return (C && C.getPlatform && C.getPlatform()) || ''; } catch (_) { return ''; } };
@@ -45,6 +46,7 @@ export function listen({ lang = 'ko-KR', onPartial = () => {}, onState = () => {
   const say = s => { if (!ended) { try { onState(s); } catch (_) {} } }, part = t => { if (!ended && t) { try { onPartial(t); } catch (_) {} } };
   const ctl = { done, stop: () => { if (!ended) stopFn(); }, cancel: () => { if (ended) return; try { stopFn(true); } catch (_) {} finish({ error: 'cancel' }); } };
   if (!kind) { finish({ error: 'unavailable' }); return ctl; }
+  hold(true); done.then(() => hold(false));   // 듣는 동안 라디오를 잠깐 멈춤(라디오 소리가 말에 섞이지 않게)
 
   if (kind === 'web') {
     let rec, finals = [], interim = '', err = null, quiet = 0;

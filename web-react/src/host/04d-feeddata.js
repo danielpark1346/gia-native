@@ -122,8 +122,6 @@ function FEED_M() { return _FEED_M || (_FEED_M = GiaReact.models.createFeed({
     get shortName() { return shortName; },
     get WD() { return WD; },
     get Lullaby() { return Lullaby; },
-    get Radio() { return Radio; },
-    get RADIO_LOADING() { return RADIO_LOADING; }, set RADIO_LOADING(v) { RADIO_LOADING = v; },
     get FT() { return FT; },
     get petState() { return petState; },
     get PET() { return PET; },

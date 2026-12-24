@@ -385,32 +385,10 @@ const Lullaby = (() => {
 })();
 renderLullaby();
 
-/* ===== 라디오 (인터넷 스트리밍) ===== */
-const Radio = (() => {
-  let el = null, hls = null, cur = null;
-  const audio = () => { if (!el) { el = new Audio(); el.preload = 'none'; } return el; };   // crossOrigin 미설정: CORS 없는 방송도 재생되게
-  function stop() {
-    const a = audio(); try { a.pause(); } catch (_) {} try { a.removeAttribute('src'); a.load(); } catch (_) {}
-    if (hls) { try { hls.destroy(); } catch (_) {} hls = null; }
-    cur = null; renderRadioState();
-  }
-  async function play(st) {
-    const a = audio();
-    try { if (typeof Lullaby !== 'undefined' && Lullaby.current) Lullaby.stop(false); } catch (_) {}   // 자장가와 동시재생 방지
-    const url = st.url; cur = st; renderRadioState('loading');
-    const isHls = /\.m3u8(\?|$)/i.test(url);
-    if (hls) { try { hls.destroy(); } catch (_) {} hls = null; }
-    try {
-      if (isHls && !a.canPlayType('application/vnd.apple.mpegurl')) {
-        if (!window.Hls) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
-        hls = new window.Hls(); hls.loadSource(url); hls.attachMedia(a); hls.on(window.Hls.Events.MANIFEST_PARSED, () => a.play().catch(() => {}));
-      } else { a.src = url; await a.play(); }
-      renderRadioState();
-    } catch (e) { toast('재생할 수 없는 방송이에요. 다른 방송을 선택해보세요.', 3500); cur = null; renderRadioState(); }
-  }
-  return { play, stop, get current() { return cur; } };
-})();
-let RADIO_LOADING = false;/* ===== React 수유 탭 (web-react/src/FeedTab.jsx) ===== */
+/* ===== 라디오: 틀기·목록은 src/radio.js, 화면은 src/Radio.jsx. 여기서는 앱의 것(서버·저장·자장가)만 이어 줌 ===== */
+GiaReact.radio.setup({ api: a0 => DB.rpc.giaRadio(a0), LS, onPlay: () => GiaReact.live(document.getElementById('radioSlot'), 'radioBar', { get: () => ({ key: 'rb' }) }, { open: () => openRadio('mood') }), stopLullaby: () => { if (Lullaby.current) { Lullaby.stop(false); renderLullaby(); } } });
+function openRadio(tab) { openReactSheet('radio', { key: 'rd', tab: tab || (GiaReact.radio.favs().length ? 'fav' : 'mood') }, {}, true); }
+/* ===== React 수유 탭 (web-react/src/FeedTab.jsx) ===== */
 const FT = { status: false, pet: false, timers: false, bot: false, guide: false };
 let FW = null, _petKey = '', _petSay = '';
 

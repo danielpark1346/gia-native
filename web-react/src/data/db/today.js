@@ -50,6 +50,7 @@ export function createToday(sb) {
       aiConsentData: (a0) => sb().rpc('ai_consent_data', a0),   // [선택] 나모가 일정·기록 내용을 읽고 답하기
       aiConsentPhotos: (a0) => sb().rpc('ai_consent_photos', a0), giaAlbum: (a0) => sb().functions.invoke('gia-album', { body: a0 }),   // [선택] 앨범에 넣을 예쁜 사진을 AI가 고르기
       aiConsent: (a0) => sb().rpc('ai_consent', a0 || {}), giaAi: (a0) => sb().functions.invoke('gia-ai', { body: a0 }),   // 자유 대화: 선택 동의 · 묻기
+      giaRadio: (a0) => sb().functions.invoke('gia-radio', { body: a0 || {} }),   // 라디오: 방송사 목록 · 지금 열리는 주소
       giaHosp: (a0) => sb().functions.invoke('gia-hosp', { body: a0 || {} }),   // 동네 소아과(지금 여는 곳)
       aiInsight: (a0) => sb().rpc('ai_insight', a0),   // 지금까지의 기록을 센 값(재미있는 점 찾기)
       aiFind: (a0) => sb().rpc('ai_find', a0),   // 앱 자료 찾기(사진·댓글·일정…): 묻는 사람이 볼 수 있는 것만

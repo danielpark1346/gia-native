@@ -508,10 +508,11 @@ async function aiBrain(text) {
   AI.why = null; if (!AI.consent) { try { const r = await DB.rpc.aiConsent(); if (r.data) AI.consent = r.data; } catch (_) {} }
   if (!AI.consent || !AI.consent.chat) return null;
   AI.doing = '곰곰이 생각하는 중'; aiDraw();
-  let d = null; try { const r = await DB.rpc.giaAi({ text, baby: aiBaby().id, v: 2 }); d = r.error ? null : r.data; } catch (_) {}
+  let d = null; try { const r = await DB.rpc.giaAi({ text, baby: aiBaby().id, v: 2, src: 1 }); d = r.error ? null : r.data; } catch (_) {}
   if (!d || d.off) { AI.why = d || { off: 'error' }; if (d && d.off === 'consent') AI.consent = { ...AI.consent, chat: false }; return null; }
   const out = [], say = String(d.text || '').trim().slice(0, 1000), acts = Array.isArray(d.acts) ? d.acts : [];
-  if (say) out.push({ body: say, ...(d.fixed ? {} : { data: { ai: true, ...(AI_HEALTH.test(text + say) || /접종|백신|검진|소아과/.test(text + say) || /아기|애기|신생아|수유|분유|모유|젖|먹여|먹이|재우|재워|이유식|트림|딸꾹|목욕|개월|기저귀|울어/.test(text) ? {} : { chat: true }) } }) });
+  const from = (Array.isArray(d.src) ? d.src : []).filter(x => x && /^https?:\/\//.test(x.u || '')).slice(0, 3).map(x => ({ t: String(x.t || '').slice(0, 30), u: String(x.u).slice(0, 600) }));
+  if (say) out.push({ body: say, ...(d.fixed ? {} : { data: { ai: true, ...(from.length ? { from } : {}), ...(AI_HEALTH.test(text + say) || /접종|백신|검진|소아과/.test(text + say) || /아기|애기|신생아|수유|분유|모유|젖|먹여|먹이|재우|재워|이유식|트림|딸꾹|목욕|개월|기저귀|울어/.test(text) ? {} : { chat: true }) } }) });
   for (const a of acts) { let r = null; try { r = await aiDo(a, acts.length === 1 ? text : '', text); } catch (e) { console.warn('ai act', e); r = { body: '잠깐 문제가 생겨서 하지 못한 것이 있어요. 다시 말해 주세요.' }; } if (r) out.push(...[].concat(r)); }
   return out.length ? out : null;
 }
