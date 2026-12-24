@@ -58,7 +58,7 @@ function canEditEv(ev) {
 
 
 function milestones() {
-  const b = S.fam.baby_birth; if (!b) return [];
+  const b = S.fam.baby_birth; if (!b) return S.fam.due_date ? [{ k: String(S.fam.due_date).slice(0, 10), t: '출산 예정일', i: '🤰', big: true }] : [];
   const out = [50, 100, 200, 300, 500, 1000].map(n => ({ k: addDays(b, n), t: `생후 ${n}일`, i: '🎉', big: true }));
   for (let m = 1; m <= 24; m++) out.push({ k: addMonths(b, m), t: m % 12 === 0 ? (m === 12 ? '첫돌' : `${m / 12}번째 생일`) : `${m}개월`, i: m % 12 === 0 ? '🎂' : '🌙', big: m % 12 === 0 });
   return out;
@@ -134,7 +134,7 @@ function calItemM(x) {
     post: `${e.memo ? ' · ' + e.memo : ''} · ${nameOf(e.created_by)}` };
 }
 function calVaxM(now) {
-  if (!S.fam.baby_birth) return { noBirth: true };
+  if (!S.fam.baby_birth) return { noBirth: true, due: S.fam.due_date ? fmtDate(String(S.fam.due_date).slice(0, 10)) : null };
   const b = S.fam.baby_birth, days = Math.round((parseKey(now) - parseKey(b)) / 864e5);
   let mo = 0; while (addMonths(b, mo + 1) <= now) mo++;
   const dIn = Math.round((parseKey(now) - parseKey(addMonths(b, mo))) / 864e5);

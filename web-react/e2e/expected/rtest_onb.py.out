@@ -24,7 +24,7 @@ DIFF g-ok
 DIFF g-badcode
     ERR at 0
       O: Page.evaluate: TypeError: Cannot read properties of null (reading 'click')
-    at eval (eval at evaluate (:311:30), <anonymous>:1:31)
+    at eval (eval at evaluate (:311:30), <anonymous>:1:92)
     at UtilityScript.evaluate (<anonymous>:318:18)
     at UtilityS
       R: None
@@ -111,46 +111,46 @@ DIFF w-empty
       O: AvFile" type="file"></div><label>내 닉네임 <span class="muted" style="font-weight: 400;">(가족에게 보이는 호칭)</span></label><input id="wcNick" maxlength="20" required=""><div class="chips" id="wcChips"><button type="button">엄마</button><button type="button">아빠</button></div><div class="err" id="wcErr"></div><button class="primary"
       R: AvFile" type="file"></div><label>내 닉네임 <span class="muted" style="font-weight: 400;">(가족에게 보이는 호칭)</span></label><input autocomplete="off" id="wcNick" maxlength="20" placeholder="예: 지아 아빠"><div class="err" id="wcErr">닉네임을 입력해주세요.</div><button class="primary" style="margin-top: 10px;">다음</button></form></div></section>
 DIFF baby
-    dom at 277
-      O: lete="off" id="babyForm"><div id="obBabyList"><p class="muted" style="text-align: center; padding: 16px 0px; font-size: 13px;">아직 등록된 아기가 없어요.<br>아래 ＋ 아기 추가를 눌러주세요.</p></div><button class="ghost" id="obAddBaby" style="width: 100%; margin-top: 4px;" type="button">＋ 아기 추가 <span class="muted" style="font-weight: 400; font
-      R: lete="off" id="babyForm"><div id="obBabyList"><p class="muted" style="text-align: center; padding: 16px 0px; font-size: calc(13px*var(--fz,1));">아직 등록된 아기가 없어요.<br>아래 ＋ 아기 추가를 눌러주세요.</p></div><button class="ghost" id="obAddBaby" style="width: 100%; margin-top: 4px;" type="button">＋ 아기 추가 <span class="muted" style="font
+    dom at 107
+      O: <section class="screen" id="s-baby"><div class="gate"><div class="hero">👶</div><h1>아기 프로필</h1><p>우리 아기를 등록해주세요.<br>아래 ＋ 아기 추가를 누르면 입력창이 떠요.</p><form autocomplete="off" id="babyForm"><div id="obBabyList"><p class="muted" style="text-align: center; padding: 16px 0px; font-size: 13px;">아직 등록된 아기가 없어요.<br>아래 ＋
+      R: <section class="screen" id="s-baby"><div class="gate"><div class="hero">👶</div><h1>아기 프로필</h1><p>우리 아기를 등록해 주세요.<br>아직 태어나기 전이어도 괜찮아요.</p><form autocomplete="off" id="babyForm"><div id="obBabyList"><p class="muted" style="text-align: center; padding: 16px 0px; font-size: calc(13px*var(--fz,1));">아직 등록된 아기가
 DIFF b-sheet
-    dom at 277
-      O: lete="off" id="babyForm"><div id="obBabyList"><p class="muted" style="text-align: center; padding: 16px 0px; font-size: 13px;">아직 등록된 아기가 없어요.<br>아래 ＋ 아기 추가를 눌러주세요.</p></div><button class="ghost" id="obAddBaby" style="width: 100%; margin-top: 4px;" type="button">＋ 아기 추가 <span class="muted" style="font-weight: 400; font
-      R: lete="off" id="babyForm"><div id="obBabyList"><p class="muted" style="text-align: center; padding: 16px 0px; font-size: calc(13px*var(--fz,1));">아직 등록된 아기가 없어요.<br>아래 ＋ 아기 추가를 눌러주세요.</p></div><button class="ghost" id="obAddBaby" style="width: 100%; margin-top: 4px;" type="button">＋ 아기 추가 <span class="muted" style="font
-    sheet at 210
-      O: button data-close="">✕</button></div><div class="sec"><label>성별 <span class="muted" style="font-weight: 400; font-size: 12px;">· 선택 시 앱 테마색</span></label><div class="segpick" id="fGender"><button class="spk boy" data-g="M" type="button">👦 남아</button><button class="spk girl" data-g="F" type="button">👧 여아</button></div><
-      R: button data-close="">✕</button></div><div class="sec"><label>성별 <span class="muted" style="font-weight: 400; font-size: calc(12px*var(--fz,1));">· 선택 시 앱 테마색</span></label><div class="segpick" id="fGender"><button class="spk boy" data-g="M" type="button">👦 남아</button><button class="spk girl" data-g="F" type="button">👧 
+    dom at 107
+      O: <section class="screen" id="s-baby"><div class="gate"><div class="hero">👶</div><h1>아기 프로필</h1><p>우리 아기를 등록해주세요.<br>아래 ＋ 아기 추가를 누르면 입력창이 떠요.</p><form autocomplete="off" id="babyForm"><div id="obBabyList"><p class="muted" style="text-align: center; padding: 16px 0px; font-size: 13px;">아직 등록된 아기가 없어요.<br>아래 ＋
+      R: <section class="screen" id="s-baby"><div class="gate"><div class="hero">👶</div><h1>아기 프로필</h1><p>우리 아기를 등록해 주세요.<br>아직 태어나기 전이어도 괜찮아요.</p><form autocomplete="off" id="babyForm"><div id="obBabyList"><p class="muted" style="text-align: center; padding: 16px 0px; font-size: calc(13px*var(--fz,1));">아직 등록된 아기가
+    sheet at 145
+      O: eet"><div class="sheet-h"><h3 style="flex: 1 1 0%;">👶 아기 추가</h3><button data-close="">✕</button></div><div class="sec"><label>성별 <span class="muted" style="font-weight: 400; font-size: 12px;">· 선택 시 앱 테마색</span></label><div class="segpick" id="fGender"><button class="spk boy" data-g="M" type="button">👦 남아</button><butt
+      R: eet"><div class="sheet-h"><h3 style="flex: 1 1 0%;">👶 아기 추가</h3><button data-close="">✕</button></div><div class="sec"><div class="segpick" id="fBorn"><button aria-pressed="false" class="spk" data-b="1" type="button">👶 태어났어요</button><button aria-pressed="false" class="spk" data-b="0" type="button">🤰 태어나기 전</button></di
 DIFF b-add1
-    dom at 2097
-      O: by" style="width: 100%; margin-top: 4px;" type="button">＋ 아기 추가 <span class="muted" style="font-weight: 400; font-size: 12px;">(쌍둥이·형제자매는 더 추가)</span></button><div class="err" id="cErr2"></div><button class="primary" id="cGo" style="margin-top: 12px;">가족 만들기</button><button class="ghost" id="cBabyBack" style="margin-to
-      R: by" style="width: 100%; margin-top: 4px;" type="button">＋ 아기 추가 <span class="muted" style="font-weight: 400; font-size: calc(12px*var(--fz,1));">(쌍둥이·형제자매는 더 추가)</span></button><div class="err" id="cErr2"></div><button class="primary" id="cGo" style="margin-top: 12px;">가족 만들기</button><button class="ghost" id="cBabyBack
+    dom at 107
+      O: <section class="screen" id="s-baby"><div class="gate"><div class="hero">👶</div><h1>아기 프로필</h1><p>우리 아기를 등록해주세요.<br>아래 ＋ 아기 추가를 누르면 입력창이 떠요.</p><form autocomplete="off" id="babyForm"><div id="obBabyList"><div class="smlist"><div class="smrow" style="cursor: default;"><img src="data:image/svg+xml,%3Csvg%20xm
+      R: <section class="screen" id="s-baby"><div class="gate"><div class="hero">👶</div><h1>아기 프로필</h1><p>우리 아기를 등록해 주세요.<br>아직 태어나기 전이어도 괜찮아요.</p><form autocomplete="off" id="babyForm"><div id="obBabyList"><div class="smlist"><div class="smrow" style="cursor: default;"><img src="data:image/svg+xml,%3Csvg%20xmlns%3
 DIFF b-add2
-    dom at 3792
-      O: by" style="width: 100%; margin-top: 4px;" type="button">＋ 아기 추가 <span class="muted" style="font-weight: 400; font-size: 12px;">(쌍둥이·형제자매는 더 추가)</span></button><div class="err" id="cErr2"></div><button class="primary" id="cGo" style="margin-top: 12px;">가족 만들기</button><button class="ghost" id="cBabyBack" style="margin-to
-      R: by" style="width: 100%; margin-top: 4px;" type="button">＋ 아기 추가 <span class="muted" style="font-weight: 400; font-size: calc(12px*var(--fz,1));">(쌍둥이·형제자매는 더 추가)</span></button><div class="err" id="cErr2"></div><button class="primary" id="cGo" style="margin-top: 12px;">가족 만들기</button><button class="ghost" id="cBabyBack
+    dom at 107
+      O: <section class="screen" id="s-baby"><div class="gate"><div class="hero">👶</div><h1>아기 프로필</h1><p>우리 아기를 등록해주세요.<br>아래 ＋ 아기 추가를 누르면 입력창이 떠요.</p><form autocomplete="off" id="babyForm"><div id="obBabyList"><div class="smlist"><div class="smrow" style="cursor: default;"><img src="data:image/svg+xml,%3Csvg%20xm
+      R: <section class="screen" id="s-baby"><div class="gate"><div class="hero">👶</div><h1>아기 프로필</h1><p>우리 아기를 등록해 주세요.<br>아직 태어나기 전이어도 괜찮아요.</p><form autocomplete="off" id="babyForm"><div id="obBabyList"><div class="smlist"><div class="smrow" style="cursor: default;"><img src="data:image/svg+xml,%3Csvg%20xmlns%3
 DIFF b-add3
-    dom at 5491
-      O: by" style="width: 100%; margin-top: 4px;" type="button">＋ 아기 추가 <span class="muted" style="font-weight: 400; font-size: 12px;">(쌍둥이·형제자매는 더 추가)</span></button><div class="err" id="cErr2"></div><button class="primary" id="cGo" style="margin-top: 12px;">가족 만들기</button><button class="ghost" id="cBabyBack" style="margin-to
-      R: by" style="width: 100%; margin-top: 4px;" type="button">＋ 아기 추가 <span class="muted" style="font-weight: 400; font-size: calc(12px*var(--fz,1));">(쌍둥이·형제자매는 더 추가)</span></button><div class="err" id="cErr2"></div><button class="primary" id="cGo" style="margin-top: 12px;">가족 만들기</button><button class="ghost" id="cBabyBack
+    dom at 107
+      O: <section class="screen" id="s-baby"><div class="gate"><div class="hero">👶</div><h1>아기 프로필</h1><p>우리 아기를 등록해주세요.<br>아래 ＋ 아기 추가를 누르면 입력창이 떠요.</p><form autocomplete="off" id="babyForm"><div id="obBabyList"><div class="smlist"><div class="smrow" style="cursor: default;"><img src="data:image/svg+xml,%3Csvg%20xm
+      R: <section class="screen" id="s-baby"><div class="gate"><div class="hero">👶</div><h1>아기 프로필</h1><p>우리 아기를 등록해 주세요.<br>아직 태어나기 전이어도 괜찮아요.</p><form autocomplete="off" id="babyForm"><div id="obBabyList"><div class="smlist"><div class="smrow" style="cursor: default;"><img src="data:image/svg+xml,%3Csvg%20xmlns%3
 DIFF b-rm
-    dom at 3792
-      O: by" style="width: 100%; margin-top: 4px;" type="button">＋ 아기 추가 <span class="muted" style="font-weight: 400; font-size: 12px;">(쌍둥이·형제자매는 더 추가)</span></button><div class="err" id="cErr2"></div><button class="primary" id="cGo" style="margin-top: 12px;">가족 만들기</button><button class="ghost" id="cBabyBack" style="margin-to
-      R: by" style="width: 100%; margin-top: 4px;" type="button">＋ 아기 추가 <span class="muted" style="font-weight: 400; font-size: calc(12px*var(--fz,1));">(쌍둥이·형제자매는 더 추가)</span></button><div class="err" id="cErr2"></div><button class="primary" id="cGo" style="margin-top: 12px;">가족 만들기</button><button class="ghost" id="cBabyBack
+    dom at 107
+      O: <section class="screen" id="s-baby"><div class="gate"><div class="hero">👶</div><h1>아기 프로필</h1><p>우리 아기를 등록해주세요.<br>아래 ＋ 아기 추가를 누르면 입력창이 떠요.</p><form autocomplete="off" id="babyForm"><div id="obBabyList"><div class="smlist"><div class="smrow" style="cursor: default;"><img src="data:image/svg+xml,%3Csvg%20xm
+      R: <section class="screen" id="s-baby"><div class="gate"><div class="hero">👶</div><h1>아기 프로필</h1><p>우리 아기를 등록해 주세요.<br>아직 태어나기 전이어도 괜찮아요.</p><form autocomplete="off" id="babyForm"><div id="obBabyList"><div class="smlist"><div class="smrow" style="cursor: default;"><img src="data:image/svg+xml,%3Csvg%20xmlns%3
 DIFF b-back
     dom at 464
       O: AvFile" type="file"></div><label>내 닉네임 <span class="muted" style="font-weight: 400;">(가족에게 보이는 호칭)</span></label><input id="wcNick" maxlength="20" required=""><div class="chips" id="wcChips"><button type="button">엄마</button><button type="button">아빠</button></div><div class="err" id="wcErr"></div><button class="primary"
       R: AvFile" type="file"></div><label>내 닉네임 <span class="muted" style="font-weight: 400;">(가족에게 보이는 호칭)</span></label><input autocomplete="off" id="wcNick" maxlength="20" placeholder="예: 지아 아빠"><div class="err" id="wcErr"></div><button class="primary" style="margin-top: 10px;">다음</button></form></div></section>
 DIFF b-again
-    dom at 3792
-      O: by" style="width: 100%; margin-top: 4px;" type="button">＋ 아기 추가 <span class="muted" style="font-weight: 400; font-size: 12px;">(쌍둥이·형제자매는 더 추가)</span></button><div class="err" id="cErr2"></div><button class="primary" id="cGo" style="margin-top: 12px;">가족 만들기</button><button class="ghost" id="cBabyBack" style="margin-to
-      R: by" style="width: 100%; margin-top: 4px;" type="button">＋ 아기 추가 <span class="muted" style="font-weight: 400; font-size: calc(12px*var(--fz,1));">(쌍둥이·형제자매는 더 추가)</span></button><div class="err" id="cErr2"></div><button class="primary" id="cGo" style="margin-top: 12px;">가족 만들기</button><button class="ghost" id="cBabyBack
+    dom at 107
+      O: <section class="screen" id="s-baby"><div class="gate"><div class="hero">👶</div><h1>아기 프로필</h1><p>우리 아기를 등록해주세요.<br>아래 ＋ 아기 추가를 누르면 입력창이 떠요.</p><form autocomplete="off" id="babyForm"><div id="obBabyList"><div class="smlist"><div class="smrow" style="cursor: default;"><img src="data:image/svg+xml,%3Csvg%20xm
+      R: <section class="screen" id="s-baby"><div class="gate"><div class="hero">👶</div><h1>아기 프로필</h1><p>우리 아기를 등록해 주세요.<br>아직 태어나기 전이어도 괜찮아요.</p><form autocomplete="off" id="babyForm"><div id="obBabyList"><div class="smlist"><div class="smrow" style="cursor: default;"><img src="data:image/svg+xml,%3Csvg%20xmlns%3
 DIFF create-go
     dom at 517
       O: older="010-0000-0000" type="tel"><button class="ghost" id="obPick" style="flex: 0 0 auto; padding: 0px 14px; font-size: 20px;" title="연락처에서 불러오기" type="button">📇</button></div><div class="row" style="margin-top: 6px;"><input id="obLabel" placeholder="관계·호칭 (예: 외할머니)"></div><label style="margin-top: 8px;">공개 단계 <span cl
       R: older="010-0000-0000" type="tel"><button class="ghost" id="obPick" style="flex: 0 0 auto; padding: 0px 14px; font-size: calc(20px*var(--fz,1));" title="연락처에서 불러오기" type="button">📇</button></div><div class="row" style="margin-top: 6px;"><input id="obLabel" placeholder="관계·호칭 (예: 외할머니)"></div><label style="margin-top: 8p
     log at 283
-      O: from:members', 'members.select(["*"])', 'members.eq(["user_id","u-new"])', 'members.eq(["family_id","fnew"])', 'rpc:set_nickname:{"p_nickname":"지아아빠","p_real_name":"박지훈"}', 'rpc:add_baby:{"p_first":"하준","p_surname":null,"p_gender":"M","p_birth":null,"p_feed_interval_min":180}']
+      O: from:members', 'members.select(["*"])', 'members.eq(["user_id","u-new"])', 'members.eq(["family_id","fnew"])', 'rpc:set_nickname:{"p_nickname":"지아아빠","p_real_name":"박지훈"}', 'rpc:add_baby:{"p_first":"하준","p_surname":null,"p_gender":"M","p_birth":"2026-12-08","p_feed_interval_min":180}']
       R: from:members', 'members.select(["*"])', 'members.eq(["user_id","u-new"])', 'members.eq(["family_id","fnew"])', 'rpc:set_consents:{"p_terms":true,"p_privacy":true,"p_marketing":false}', 'rpc:set_nickname:{"p_nickname":"지아아빠","p_real_name":"박지훈"}', 'rpc:set_parent_kind:{"p_kind":"dad"}', 'rpc:add_baby:{"p_first":"하준","p_
 DIFF i-empty
     dom at 517

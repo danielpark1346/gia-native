@@ -219,12 +219,12 @@ function CreateFlow({ cur, resetN }) {
     <Sec id="baby" cur={cur}><div className="gate">
       <div className="hero">👶</div>
       <h1>아기 프로필</h1>
-      <p>우리 아기를 등록해주세요.<br />아래 ＋ 아기 추가를 누르면 입력창이 떠요.</p>
+      <p>우리 아기를 등록해 주세요.<br />아직 태어나기 전이어도 괜찮아요.</p>
       <form id="babyForm" autoComplete="off" onSubmit={create}>
         <div id="obBabyList">{f.babies.length
           ? <div className="smlist">{f.babies.map((b, i) => <div key={i} className="smrow" style={{ cursor: 'default' }}>
               <img src={b.img} style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover', flex: 'none' }} />
-              <span className="smtx"><b>{(b.sur || '') + b.first}</b><small>{b.gender === 'M' ? '남아' : b.gender === 'F' ? '여아' : '성별 미설정'}{b.birth ? ' · ' + b.birth : ''}</small></span>
+              <span className="smtx"><b>{(b.sur || '') + b.first}</b><small>{b.due ? `🤰 예정일 ${b.due}` : b.birth || ''}{b.gender ? (b.gender === 'M' ? ' · 남아' : ' · 여아') : b.due ? ' · 성별은 아직 몰라요' : ''}</small></span>
               <button type="button" className="ghost cbDel" data-i={i} style={{ flex: 'none', padding: '7px 11px' }} onClick={() => set({ babies: f.babies.filter((_, j) => j !== i) })}>✕</button></div>)}</div>
           : <p className="muted" style={{ textAlign: 'center', padding: '16px 0', fontSize: 'calc(13px*var(--fz,1))' }}>아직 등록된 아기가 없어요.<br />아래 ＋ 아기 추가를 눌러주세요.</p>}</div>
         <button type="button" className="ghost" id="obAddBaby" style={{ width: '100%', marginTop: 4 }} onClick={() => act.addBaby(b => setF(s => ({ ...s, babies: [...s.babies, b] })))}>＋ 아기 추가 <span className="muted" style={{ fontWeight: 400, fontSize: 'calc(12px*var(--fz,1))' }}>(쌍둥이·형제자매는 더 추가)</span></button>
@@ -325,7 +325,7 @@ export function Legal({ m }) {
   const box = { fontSize: 'calc(13px*var(--fz,1))', lineHeight: 1.7, color: 'var(--ink)' };
   if (m.which === 'privacy') return <>{head('개인정보처리방침')}<div className="sec" style={box}>
     <p className="muted">Gia(이하 "서비스")는 이용자의 개인정보를 소중히 다루며, 아래와 같이 개인정보처리방침을 둡니다.</p>
-    <p><b>1. 수집하는 항목</b><br />· 휴대전화번호(본인 인증용)<br />· 닉네임·실명, 가족 관계·호칭<br />· 프로필 사진, 아기 사진, 이용자가 올린 사진·영상·육아 기록·대화 내용<br />· 푸시 알림 발송을 위한 기기 토큰</p>
+    <p><b>1. 수집하는 항목</b><br />· 휴대전화번호(본인 인증용)<br />· 닉네임·실명, 가족 관계·호칭<br />· 아기 이름(태명)·생년월일 또는 출산 예정일·성별<br />· 프로필 사진, 아기 사진, 이용자가 올린 사진·영상·육아 기록·대화 내용<br />· 푸시 알림 발송을 위한 기기 토큰</p>
     <p><b>2. 이용 목적</b><br />· 가족 앨범 서비스 제공 및 본인 확인<br />· 가족 간 사진·기록 공유 및 알림 발송<br />· 서비스 운영·개선 및 문의 응대</p>
     <p><b>3. 보관 및 파기</b><br />개인정보는 서비스 이용 기간 동안 보관하며, 회원탈퇴 시 관련 데이터(가족 공간의 사진·기록·대화 등)를 지체 없이 삭제합니다. 관계 법령에 따라 보관이 필요한 경우 해당 기간 동안 보관 후 파기합니다.</p>
     <p><b>4. 제3자 제공·처리 위탁</b><br />서비스 제공을 위해 데이터 저장(클라우드 인프라) 및 푸시 알림 발송(FCM·APNs)에 한해 처리를 위탁하며, 그 외 이용자의 개인정보를 제3자에게 판매하거나 제공하지 않습니다.</p>

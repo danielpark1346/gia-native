@@ -38,7 +38,7 @@ function TodoCheck({ t, cls, pend, setPend }) {
 /* ----- 접종·검진 상자 ----- */
 function VaxBox({ v }) {
   const [all, setAll] = useState(false);
-  if (v.noBirth) return <><h3>💉 예방접종 · 건강검진</h3><p className="muted">설정에서 아기 생일을 넣으면 개월수에 맞춰 알려드려요.</p></>;
+  if (v.noBirth) return <><h3>💉 예방접종 · 건강검진</h3><p className="muted">{v.due ? `출산 예정일: ${v.due}. 태어난 뒤 생년월일을 넣으면 접종·검진 날짜를 알려드려요.` : '설정에서 아기 생일을 넣으면 개월수에 맞춰 알려드려요.'}</p></>;
   const BADGE = { done: ['done', '완료'], plan: ['plan', '예정'], now: ['now', '지금'], miss: ['past', '지남'] };
   const row = (r, i) => (
     <div key={r.key + ':' + i} className={'vxr ' + r.grp} {...(r.evId ? { 'data-ev': r.evId } : { 'data-vx': r.key })}>

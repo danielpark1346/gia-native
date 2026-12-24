@@ -28,6 +28,7 @@ export function createToday(sb) {
     rpc: {
       logSmsSend: (a0) => sb().rpc('log_sms_send', a0),
       updateBaby: (a0) => sb().rpc('update_baby', a0),
+      setBabyDue: (a0) => sb().rpc('set_baby_due', a0),   // 태어나기 전 아기의 출산 예정일
       addBaby: (a0) => sb().rpc('add_baby', a0),
       deleteBaby: (a0) => sb().rpc('delete_baby', a0),
       // 말로 기록 2단계 (규칙이 못 읽은 말): 배운 규칙 받기 · 처리 횟수 세기 · AI가 읽은 결과가 어떻게 됐는지 · AI 부르기(voice-ai 함수)

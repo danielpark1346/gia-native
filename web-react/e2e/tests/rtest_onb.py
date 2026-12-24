@@ -51,9 +51,9 @@ STEPS = [
   ('w-empty', "F:#wcNick:|C:#welcomeForm button.primary"),
   ('baby', "F:#wcNick:지아아빠|C:#welcomeForm button.primary"),
   ('b-sheet', "C:#obAddBaby"),
-  ('b-add1', "F:#fFirst:지아|F:#fSur:박|C:#fGender .spk[data-g='F']|F:#fBirth:2026-12-08|C:#obbSave"),
-  ('b-add2', "C:#obAddBaby|F:#fFirst:하준|C:#fGender .spk[data-g='M']|C:#obbSave"),
-  ('b-add3', "C:#obAddBaby|F:#fFirst:셋째|C:#obbSave"),
+  ('b-add1', "C:#fBorn [data-b='1']|F:#fFirst:지아|F:#fSur:박|C:#fGender .spk[data-g='F']|F:#fBirth:2026-12-08|C:#obbSave"),
+  ('b-add2', "C:#obAddBaby|C:#fBorn [data-b='1']|F:#fFirst:하준|F:#fBirth:2026-12-08|C:#fGender .spk[data-g='M']|C:#obbSave"),
+  ('b-add3', "C:#obAddBaby|C:#fBorn [data-b='0']|F:#fFirst:셋째|J:const e = document.querySelector('#fDue'); if (e) { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(e, '2027-03-01'); e.dispatchEvent(new Event('input', { bubbles: true })); }|C:#fGender [data-g='']|C:#obbSave"),
   ('b-rm', "C:#obBabyList .cbDel[data-i='2']"),
   ('b-back', "C:#cBabyBack"),
   ('b-again', "C:#welcomeForm button.primary"),
@@ -83,7 +83,7 @@ with sync_playwright() as p:
                 for part in js.split('|'):
                     if part == 'W': pg.wait_for_timeout(300); continue
                     op, rest = part[0], part[2:]
-                    if op == 'C': pg.evaluate("s => document.querySelector(s).click()", rest)
+                    if op == 'C': pg.evaluate("s => { const e = document.querySelector(s); if (!e && /fBorn|data-g=''/.test(s)) return; e.click(); }", rest)   # 옛 앱엔 '태어나기 전' 칸이 없음
                     elif op == 'F':
                         sel, v = rest.split(':', 1)
                         try: pg.fill(sel, v, timeout=3000)

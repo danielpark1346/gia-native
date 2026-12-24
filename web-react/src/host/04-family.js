@@ -23,6 +23,21 @@ function ageLabel(n) {
     return n === 0 ? '태어난 날 🎉' : `생후 ${n}일`;
 }
 
+// 태어나기 전: 'D-46' (예정일 당일은 '예정일이에요', 지나면 '예정일 +3일')
+function dueLabel() {
+  const d = S.fam.baby_birth ? null : S.fam.due_date; if (!d) return '';
+  const n = Math.round((Date.parse(String(d).slice(0, 10) + 'T00:00:00Z') - Date.parse(dkey(new Date()) + 'T00:00:00Z')) / 864e5);
+  return n > 0 ? `D-${n}` : n === 0 ? '오늘 예정일 🎉' : `예정일 +${-n}일`;
+}
+// 엄마·아빠에게 물어보기: 예정일이 됐으면 태어났는지(7일에 한 번), 생일이 아예 비어 있으면 넣어 달라고(한 번만)
+async function babyInfoAsk() {
+  if (!isParent() || !S.me || document.hidden || document.querySelector('.ask') || !document.getElementById('modal')?.classList.contains('hidden') || S.chatView === 'room') return;
+  const today = dkey(new Date()), b = S.babies.find(x => !x.baby_birth && (!x.due_date || x.due_date <= today)); if (!b) return;
+  const nm = b.baby_first || b.baby_name || '아기', k = 'gia_born_ask_' + b.id, at = LS.get(k, 0);
+  if (at && (!b.due_date || Date.now() - at < 7 * 864e5)) return;
+  LS.set(k, Date.now());
+  if (await ask(b.due_date ? `${nm}, 태어났나요?\n생년월일을 넣으면 개월 수에 맞춰 예방접종과 성장을 알려드려요.` : `${nm} 생일을 넣어 주세요\n개월 수에 맞춰 예방접종과 성장을 알려드려요.`, { ok: b.due_date ? '네, 생일 넣기' : '생일 넣기', no: b.due_date ? '아직이에요' : '나중에' })) settingsNav('baby', b.id);
+}
 function setActiveFam(fid) { ACTIVE_FAM = fid || ''; if (fid) { localStorage.setItem('jia_familyId', fid); if (MY_UID) localStorage.setItem('jia_fam_uid', MY_UID); } }
 function clearActiveFam() { ACTIVE_FAM = ''; ['jia_familyId', 'jia_fam_uid', 'jia_babyId'].forEach(k => localStorage.removeItem(k)); }
 
@@ -77,7 +92,7 @@ function byBaby(q) {
 function mirrorBaby() {   // 선택 아기를 S.fam에 반영 → 기존 코드(shortName/theme/guide/태그/수유간격)가 그대로 따라감
   const b = currentBaby(); if (!b) return;
   S.fam.baby_name = b.baby_name; S.fam.baby_first = b.baby_first; S.fam.baby_surname = b.baby_surname;
-  S.fam.baby_gender = b.baby_gender; S.fam.baby_birth = b.baby_birth; S.fam.baby_photo = b.baby_photo;
+  S.fam.baby_gender = b.baby_gender; S.fam.baby_birth = b.baby_birth; S.fam.due_date = b.baby_birth ? null : (b.due_date || null); S.fam.baby_photo = b.baby_photo;
   S.fam.feed_interval_min = b.feed_interval_min || S.fam.feed_interval_min;
 }
 
@@ -377,13 +392,13 @@ async function reactSettings(page, arg) {
   if (m.page === 'babies') {
     Object.assign(m, { parent, canNewSpace: !(S.spaces || []).some(s => s.is_parent),
       babies: S.babies.map(b => ({ id: b.id, avatar: babyAvatarFor(b), first: b.baby_first, viewing: b.id === S.babyId,
-        sub: (b.baby_gender === 'M' ? '남아' : b.baby_gender === 'F' ? '여아' : '성별 미설정') + (b.baby_birth ? ' · ' + b.baby_birth : '') })) });
+        sub: (b.baby_gender === 'M' ? '남아' : b.baby_gender === 'F' ? '여아' : '성별 미설정') + (b.baby_birth ? ' · ' + b.baby_birth : b.due_date ? ' · 예정일 ' + b.due_date : ' · 생일을 넣어 주세요') })) });
     A.newSpace = () => { closeModal(); startNewSpace(); };
   } else if (m.page === 'baby') {
     const isNew = arg === 'new';
     const b = isNew ? { baby_first: '', baby_surname: '', baby_gender: null, baby_birth: '', baby_photo: '', feed_interval_min: 180 } : (S.babies.find(x => x.id === arg) || currentBaby() || {});
     Object.assign(m, { isNew, canDelete: S.babies.length > 1,
-      baby: { id: isNew ? null : b.id, gender: b.baby_gender || null, surname: b.baby_surname || '', first: b.baby_first || '', birth: b.baby_birth || '', interval: b.feed_alarm === false ? 0 : (b.feed_interval_min || 180), photo: b.baby_photo || '', avatar: isNew ? babyAvatarURI(b.baby_gender) : babyAvatarFor(b) },
+      baby: { id: isNew ? null : b.id, gender: b.baby_gender || null, surname: b.baby_surname || '', first: b.baby_first || '', birth: b.baby_birth || '', due: b.baby_birth ? '' : (b.due_date || ''), interval: b.feed_alarm === false ? 0 : (b.feed_interval_min || 180), photo: b.baby_photo || '', avatar: isNew ? babyAvatarURI(b.baby_gender) : babyAvatarFor(b) },
       defaultAvatar: { M: babyAvatarURI('M'), F: babyAvatarURI('F'), none: babyAvatarURI(null) },
       intervals: feedIntervals() });   // 0 = 수유 알림 끄기(간격은 서버에 그대로 남음)
     A.back = () => { applyBabyTheme(); nav('babies'); };
@@ -396,13 +411,15 @@ async function reactSettings(page, arg) {
       } catch (err) { toast('실패: ' + (err.message || err)); } };
     A.resetBabyPhoto = async id => { if (!await ask('기본 이미지로 바꿀까요?', { ok: '바꾸기' })) return; const { error } = await DB.rpc.updateBaby({ p_id: id, p_photo: '' }); if (error) return toast(error.message); await loadBabies(); renderHeader(); nav('baby', id); toast('기본 이미지로 바꿨어요'); };
     A.saveBaby = async o => {
-      if (!o.first) return toast('아기 이름을 입력해주세요');
       const a = { p_first: o.first, p_surname: o.surname, p_gender: o.gender, p_birth: o.birth || null, p_feed_interval_min: o.interval };
       if (o.isNew) { const { data, error } = await DB.rpc.addBaby(a); if (error) return toast(error.message);
+        if (o.due && data) { const r = await DB.rpc.setBabyDue({ p_id: data, p_due: o.due }); if (r.error) toast('출산 예정일을 저장하지 못했어요. 아기 프로필에서 다시 넣어 주세요', 4000); }
         if (o.newFile && data) { try { const blob = await cropSquare(o.newFile, 400); const path = `${S.me.user_id}/baby/${crypto.randomUUID()}.jpg`;
           const { error: ue } = await DB.storage.upload(path, blob); if (!ue) await DB.rpc.updateBaby({ p_id: data, p_photo: path }); } catch (_) {} }
         await loadBabies(); loadAllBabies(); if (data) selectBaby(data); toast('아기를 추가했어요'); nav('babies'); }
-      else { const { error } = await DB.rpc.updateBaby({ p_id: o.id, ...a }); if (error) return toast(error.message); await loadBabies(); loadAllBabies(); applyBabyTheme(); renderHeader(); renderAlbum(); renderDay(); renderFeedStatus(); renderGuide(); scheduleNotify(); toast('저장했어요'); nav('babies'); }
+      else { const { error } = await DB.rpc.updateBaby({ p_id: o.id, ...a }); if (error) return toast(error.message);
+        if (o.due) { const r = await DB.rpc.setBabyDue({ p_id: o.id, p_due: o.due }); if (r.error) return toast('출산 예정일을 저장하지 못했어요. 다시 눌러 주세요'); }
+        await loadBabies(); loadAllBabies(); applyBabyTheme(); renderHeader(); renderAlbum(); renderDay(); renderFeedStatus(); renderGuide(); scheduleNotify(); toast('저장했어요'); nav('babies'); }
     };
     A.deleteBaby = async (id, first) => {
       if (!await ask(`${first} 아기를 삭제할까요?\n되돌릴 수 없어요.`, { ok: '삭제', bad: true })) return;
@@ -556,6 +573,7 @@ function profileModel(...a) { return PROFILE_M().profileModel(...a); }
 var _FAMILY_M = null;   // var: 시작 직후 다른 파일에서 먼저 불려도 되게
 function FAMILY_M() { return _FAMILY_M || (_FAMILY_M = GiaReact.models.createFamily({
     get ageDays() { return ageDays; },
+    get dueLabel() { return dueLabel; },
     get dkey() { return dkey; },
     get ageLabel() { return ageLabel; },
     get currentBaby() { return currentBaby; },

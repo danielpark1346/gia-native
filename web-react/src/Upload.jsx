@@ -314,7 +314,7 @@ export function OnbBaby({ m }) {
   return (
     <>
       <div className="sheet-h"><h3 style={{ flex: 1 }}>👶 아기 추가</h3><Close /></div>
-      <div className="sec"><BabyFields m={m} footer={v => <Foot><button className="primary" id="obbSave" onClick={() => act.save(v)}>추가</button></Foot>} /></div>
+      <div className="sec"><BabyFields m={m} footer={run => <Foot><button className="primary" id="obbSave" onClick={run(act.save)}>추가</button></Foot>} /></div>
     </>
   );
 }

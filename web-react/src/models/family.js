@@ -4,7 +4,7 @@
 export function createFamily(deps) {
   const D = deps;   // 바깥 이름: D.이름 (getter라 늘 지금 값)
   function babyNavModel() {
-    const n = D.ageDays(D.dkey(new Date())), age = n != null && n >= 0 ? D.ageLabel(n) : '';
+    const n = D.ageDays(D.dkey(new Date())), age = n != null && n >= 0 ? D.ageLabel(n) : D.dueLabel();
     const b = D.currentBaby();
     if (!b || !D.S.babies.length) return { key: 'bn', hiddenChip: true, age, groups: [] };
     const hasOwn = (D.S.spaces || []).some(s => s.is_parent);

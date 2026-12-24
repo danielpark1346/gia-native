@@ -195,11 +195,14 @@ async function createFamilyFlow({ phone, role, real, nick, av, babies: list, mar
     // 첫 아기 수유 알림 간격(가족 만들 때는 늘 3시간으로 만들어져서 여기서 반영. 0 = 알림 없음)
     if (first.feed != null && first.feed !== 180) { try { if (!S.babies[0]) await loadBabies();
       if (S.babies[0]) { await DB.rpc.updateBaby({ p_id: S.babies[0].id, p_feed_interval_min: first.feed }); await loadBabies(); } } catch (_) {} }
+    // 태어나기 전 아기: 출산 예정일
+    if (first.due) { try { if (!S.babies[0]) await loadBabies(); if (S.babies[0]) { await DB.rpc.setBabyDue({ p_id: S.babies[0].id, p_due: first.due }); await loadBabies(); } } catch (_) {} }
     // 추가 아기들
     for (const ex of list.slice(1)) { try {
       const { data: nid } = await DB.rpc.addBaby(
         { p_first: ex.first, p_surname: ex.sur || null, p_gender: ex.gender, p_birth: ex.birth, p_feed_interval_min: ex.feed ?? 180 }
       );
+      if (ex.due && nid) await DB.rpc.setBabyDue({ p_id: nid, p_due: ex.due });
       if (ex.photo && nid) await uploadBabyPhoto(ex.photo, path => DB.rpc.updateBaby({ p_id: nid, p_photo: path }));
     } catch (_) {} }
     if (list.length > 1) await loadBabies();
@@ -258,6 +261,7 @@ async function startApp() {
   _activeStart = Date.now(); setInterval(() => { if (document.visibilityState === 'visible') flushActive(); }, 60000);   // 체류 시간 집계
   setTimeout(maybeAskPush, 1200); renderBell(); clearSeenNotis(); refreshSections();   // 앱 실행 시 섹션 미확인/뱃지 갱신(리셋은 탭 방문/알림함 확인 때만)
   setTimeout(wgBoot, 2500);   // 홈 화면 위젯(새 앱에만 있음)에 지금 설정 알려주기
+  setTimeout(babyInfoAsk, 9000);   // 생일이 비었거나 출산 예정일이 지났으면 엄마·아빠에게 물어봄
   setTimeout(stickerGift, 3000);   // 새 가족 가입 축하(이모티콘 이용권 1회)
   setTimeout(checkPendingInvites, 1500);   // 내 번호로 와있는 가족 초대(수락/거절)
   renderBottleUI(); renderTimers();
@@ -274,8 +278,8 @@ function openOnbBabyModal(onAdd) {
   openReactSheet('onbBaby', { key: 'obb' + Date.now(), isNew: true, baby: {}, defaultAvatar: { M: babyAvatarURI('M'), F: babyAvatarURI('F'), none: babyAvatarURI(null) },
     intervals: feedIntervals() }, {
     previewTheme: g => setBoy(g === 'M'),
-    save: v => { if (!v.first) return toast('아기 이름을 입력해주세요');
-      const b = { first: v.first, sur: v.surname, gender: v.gender, birth: v.birth, photo: v.newFile, feed: v.interval ?? 180, img: v.newFile ? URL.createObjectURL(v.newFile) : babyAvatarURI(v.gender) };
+    save: v => {
+      const b = { first: v.first, sur: v.surname, gender: v.gender, birth: v.birth, due: v.due, photo: v.newFile, feed: v.interval ?? 180, img: v.newFile ? URL.createObjectURL(v.newFile) : babyAvatarURI(v.gender) };
       closeModal(); if (onAdd) onAdd(b); } });
   _modalThemeRestore = () => setBoy(false);   // 닫으면 테마 원복
   return;

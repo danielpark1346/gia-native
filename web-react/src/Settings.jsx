@@ -80,39 +80,72 @@ function Babies({ m }) {
 }
 
 /* ----- 아기 입력 칸 (설정·온보딩 공용). footer(values)로 아래 버튼을 그림 ----- */
+// 아기 정보 칸 (가입·아기 추가·수정에서 같이 씀). 이름·날짜·성별은 필수, 태어나기 전이면 출산 예정일을 받고 성별은 몰라도 됨
+const ymd = (n = 0) => { const d = new Date(Date.now() + n * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+export function babyMiss(v) {   // 빠진 것 하나를 [칸 id, 안내]로. 다 됐으면 null
+  if (v.born == null) return ['fBorn', '아기가 태어났는지 골라 주세요.'];
+  if (!v.first) return ['fFirst', v.born ? '아기 이름을 입력해 주세요.' : '이름이나 태명을 입력해 주세요.'];
+  if (v.born) {
+    if (!v.birth) return ['fBirth', '생년월일을 입력해 주세요.'];
+    if (v.birth > ymd()) return ['fBirth', '생년월일이 오늘보다 뒤예요. 아직 태어나기 전이면 위에서 ‘태어나기 전’을 눌러 주세요.'];
+    if (v.birth < '1990-01-01') return ['fBirth', '생년월일을 다시 확인해 주세요.'];
+    if (!v.gender) return ['fGender', '성별을 골라 주세요.'];
+  } else {
+    if (!v.due) return ['fDue', '출산 예정일을 입력해 주세요.'];
+    if (v.due < ymd(-42) || v.due > ymd(310)) return ['fDue', '출산 예정일을 다시 확인해 주세요.'];
+    if (!v.gender && !v.noGender) return ['fGender', '성별을 골라 주세요. 모르면 ‘아직 몰라요’를 누르면 돼요.'];
+  }
+  return null;
+}
 export function BabyFields({ m, footer }) {
   const act = useActions(), b = m.baby, fileRef = useRef(null);
-  const [gender, setGender] = useState(b.gender || null);
+  const [born, setBorn] = useState(b.birth ? true : b.due ? false : m.isNew ? null : true);
+  const [gender, setGender] = useState(b.gender || null), [noG, setNoG] = useState(!b.gender && !!b.due);
   const [sur, setSur] = useState(b.surname || ''), [first, setFirst] = useState(b.first || '');
-  const [birth, setBirth] = useState(b.birth || ''), [intv, setIntv] = useState(String(b.interval ?? 180));   // 0 = 알림 없음
+  const [birth, setBirth] = useState(b.birth || ''), [due, setDue] = useState(b.due || ''), [intv, setIntv] = useState(String(b.interval ?? 180));   // 0 = 알림 없음
   const [newFile, setNewFile] = useState(null);   // 새 아기: 추가 후 올릴 사진
-  const [avatar, setAvatar] = useState(m.isNew ? m.defaultAvatar[b.gender || 'none'] : b.avatar);
-  const pickGender = g => { setGender(g); act.previewTheme(g); if (!newFile) setAvatar(m.defaultAvatar[g]); };   // 기존과 같이: 사진을 새로 고르지 않았으면 성별 기본 이미지로 미리보기
+  const [avatar, setAvatar] = useState(m.isNew ? m.defaultAvatar[b.gender || 'none'] : b.avatar), [err, setErr] = useState('');
+  const pickGender = g => { setErr(''); setGender(g); setNoG(!g); act.previewTheme(g); if (!newFile && (m.isNew || !b.photo)) setAvatar(m.defaultAvatar[g || 'none']); };   // 사진을 따로 안 넣었으면 성별 기본 이미지로 미리보기
+  const pickBorn = v => { setErr(''); setBorn(v); if (v && noG) setNoG(false); };
+  const v = { id: b.id, isNew: m.isNew, first: first.trim(), surname: sur.trim(), gender, noGender: noG, born, birth: born ? birth || null : null, due: born === false ? due || null : null, interval: +intv, newFile };
+  const run = fn => () => { const x = babyMiss(v); if (!x) { setErr(''); return fn(v); }
+    setErr(x[1]); const el = document.getElementById(x[0]); if (el) { el.scrollIntoView({ block: 'center' }); if (el.tagName === 'INPUT' && el.type !== 'date') el.focus({ preventScroll: true }); } };
+  const small = { fontWeight: 400, fontSize: 'calc(12px*var(--fz,1))' };
   return (
     <>
-      <label>성별 <span className="muted" style={{ fontWeight: 400, fontSize: 'calc(12px*var(--fz,1))' }}>· 선택 시 앱 테마색</span></label>
+      <div className="segpick" id="fBorn">
+        <button type="button" data-b="1" className={'spk' + (born === true ? ' on' : '')} aria-pressed={born === true} onClick={() => pickBorn(true)}>👶 태어났어요</button>
+        <button type="button" data-b="0" className={'spk' + (born === false ? ' on' : '')} aria-pressed={born === false} onClick={() => pickBorn(false)}>🤰 태어나기 전</button>
+      </div>
+      {born == null ? null : <>
+      <div className="crow" style={{ marginTop: 4 }}>
+        <div style={{ flex: 1 }}><label>아기 성</label><input id="fSur" value={sur} onChange={e => setSur(e.target.value)} placeholder="박" maxLength={10} /></div>
+        <div style={{ flex: 2 }}><label>{born ? '아기 이름' : '이름 또는 태명'}</label><input id="fFirst" value={first} onChange={e => { setErr(''); setFirst(e.target.value); }} placeholder={born ? '지아' : '예: 콩이'} maxLength={20} /></div>
+      </div>
+      {born
+        ? <><label>생년월일</label><input id="fBirth" type="date" max={ymd()} value={birth} onChange={e => { setErr(''); setBirth(e.target.value); }} /></>
+        : <><label>출산 예정일</label><input id="fDue" type="date" min={ymd(-42)} max={ymd(310)} value={due} onChange={e => { setErr(''); setDue(e.target.value); }} /></>}
+      <p className="muted" id="fWhy" style={{ ...small, margin: '6px 2px 0', lineHeight: 1.5 }}>{born ? '개월 수에 맞춰 예방접종과 성장을 알려드려요.' : '태어나면 생년월일로 바꿔 주세요. 그때부터 개월 수를 세요.'}</p>
+      <label>성별 <span className="muted" style={small}>· 앱 색이 바뀌어요</span></label>
       <div className="segpick" id="fGender">
         <button type="button" data-g="M" className={'spk boy' + (gender === 'M' ? ' on' : '')} onClick={() => pickGender('M')}>👦 남아</button>
         <button type="button" data-g="F" className={'spk girl' + (gender === 'F' ? ' on' : '')} onClick={() => pickGender('F')}>👧 여아</button>
+        {born ? null : <button type="button" data-g="" className={'spk' + (noG ? ' on' : '')} onClick={() => pickGender(null)}>아직 몰라요</button>}
       </div>
-      <div className="crow" style={{ marginTop: 4 }}>
-        <div style={{ flex: 1 }}><label>아기 성</label><input id="fSur" value={sur} onChange={e => setSur(e.target.value)} placeholder="박" maxLength={10} /></div>
-        <div style={{ flex: 2 }}><label>아기 이름</label><input id="fFirst" value={first} onChange={e => setFirst(e.target.value)} placeholder="지아" maxLength={20} /></div>
-      </div>
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, margin: '10px 0 2px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 14, margin: '14px 0 2px' }}>
         <img id="bpAv" className="bp-av" src={avatar} alt="" />
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button type="button" className="ghost" id="bpPick" style={{ padding: '7px 14px' }} onClick={() => fileRef.current?.click()}>📷 사진 {m.isNew ? '선택' : '변경'}</button>
           {!m.isNew && b.photo ? <button type="button" className="ghost" id="bpReset" style={{ padding: '7px 14px' }} onClick={() => act.resetBabyPhoto(b.id)}>기본 이미지</button> : null}
         </div>
         <input type="file" id="bpFile" accept="image/*" hidden ref={fileRef} onChange={e => { const f = e.target.files[0]; if (!f) return;
           if (m.isNew) { setNewFile(f); try { setAvatar(URL.createObjectURL(f)); } catch (_) {} } else act.uploadBabyPhoto(b.id, f); }} />
       </div>
-      <label>생일 <span className="muted" style={{ fontWeight: 400, fontSize: 'calc(12px*var(--fz,1))' }}>(선택)</span></label>
-      <input id="fBirth" type="date" value={birth} onChange={e => setBirth(e.target.value)} />
-      <label>수유 알림 간격</label>
-      <select id="fInt" value={intv} onChange={e => setIntv(e.target.value)}>{m.intervals.map(o => <Opt key={o.v} v={o.v} t={o.t} />)}</select>
-      {footer({ id: b.id, isNew: m.isNew, first: first.trim(), surname: sur.trim(), gender, birth: birth || null, interval: +intv, newFile })}
+      {born ? <><label>수유 알림 간격</label>
+        <select id="fInt" value={intv} onChange={e => setIntv(e.target.value)}>{m.intervals.map(o => <Opt key={o.v} v={o.v} t={o.t} />)}</select></> : null}
+      </>}
+      {err ? <div className="err" id="fErr" role="alert">{err}</div> : null}
+      {footer(run)}
     </>
   );
 }
@@ -124,9 +157,9 @@ function Baby({ m }) {
     <>
       <BackHead title={m.isNew ? '👶 아기 추가' : '👶 ' + (b.first || '아기')} />
       <div className="sec">
-        <BabyFields m={m} footer={v => <>
+        <BabyFields m={m} footer={run => <>
           {!m.isNew && m.canDelete ? <button className="danger" id="bDel" style={{ width: '100%', marginTop: 8, padding: 8 }} onClick={() => act.deleteBaby(b.id, b.first)}>이 아기 삭제</button> : null}
-          <Foot><button className="primary" id="fSave" onClick={() => act.saveBaby(v)}>{m.isNew ? '추가' : '저장'}</button></Foot>
+          <Foot><button className="primary" id="fSave" onClick={run(act.saveBaby)}>{m.isNew ? '추가' : '저장'}</button></Foot>
         </>} />
       </div>
     </>
