@@ -56,7 +56,6 @@ public class GiaWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
 
     private static let service = "gia.widget"
     private static let account = "config"
-    private static let widgetKind = "GiaLogWidget"
 
     /// 위젯과 함께 쓰는 키체인 묶음 이름 (앞에 붙는 팀 번호는 Info.plist 의 AppIdentifierPrefix 에서 읽음)
     private static var group: String? {
@@ -121,7 +120,7 @@ public class GiaWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
         }
         WidgetCenter.shared.getCurrentConfigurations { result in
             var n = 0
-            if case .success(let list) = result { n = list.filter { $0.kind == GiaWidgetPlugin.widgetKind }.count }
+            if case .success(let list) = result { n = list.filter { GiaKinds.all.contains($0.kind) }.count }
             // live = 잠금화면 큰 카드: 1 켜짐 · 0 끔 · -1 휴대폰 설정에서 막힘 (iOS 17.2 부터 저절로 뜸)
             let placed = n
             Task { @MainActor in

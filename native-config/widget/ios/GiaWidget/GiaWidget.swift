@@ -182,7 +182,7 @@ enum GiaCache {
         d.set(out, forKey: "state")
         d.set(Date().timeIntervalSince1970, forKey: "stateAt")
         d.removeObject(forKey: "msg")
-        WidgetCenter.shared.reloadTimelines(ofKind: "GiaLogWidget")
+        GiaKinds.reload()
     }
 
     static func say(_ msg: String) {
@@ -241,7 +241,7 @@ enum GiaCache {
         d.set(sec, forKey: "stateAt")
         d.removeObject(forKey: "msg")
         d.removeObject(forKey: "undoAt")
-        WidgetCenter.shared.reloadTimelines(ofKind: "GiaLogWidget")
+        GiaKinds.reload()
     }
 
     /// 저장이 안 됐음: 누르기 전 모습으로
@@ -538,6 +538,11 @@ enum GiaText {
         if m < 60 { return "\(m)분" }
         if m < 48 * 60 { return "\(m / 60)시간" + (m % 60 > 0 && m < 600 ? " \(m % 60)분" : "") }
         return "\(m / (24 * 60))일"
+    }
+    /// 좁은 칸용: 38분 · 2시간 · 3일
+    static func brief(_ sec: TimeInterval) -> String {
+        let m = max(1, Int((sec / 60).rounded()))
+        return m < 60 ? "\(m)분" : m < 48 * 60 ? "\(m / 60)시간" : "\(m / (24 * 60))일"
     }
     static func ago(_ sec: TimeInterval) -> String { sec < 60 ? "방금" : dur(sec) + " 전" }
 }
@@ -1049,7 +1054,213 @@ struct GiaLogWidget: Widget {
         }
         .configurationDisplayName("Gia 아기 기록")
         .description("수유·수면·기저귀를 홈 화면에서 보고 바로 기록해요")
-        .supportedFamilies([.systemSmall, .systemMedium])   // 잠금화면은 큰 카드(실시간 현황)로 보여 줌
+        .supportedFamilies([.systemSmall, .systemMedium])
+    }
+}
+
+// MARK: - 잠금화면 시계 아래 칸 (네모 둘을 나란히 넣으면 한 줄이 꽉 참)
+//   왼쪽 칸 GiaLockFeed: 수유 시간 + 왼쪽 · 오른쪽 · 끝
+//   오른쪽 칸 GiaLockLog: 분유 · 수면 · 기저귀
+// 이 칸은 휴대폰이 색을 빼고 배경에 맞춰 그림 → 색 대신 진하기로 구별. 남이 볼 수 있어 아기 이름은 안 씀
+
+struct GiaLockView: View {
+    let e: GiaEntry
+    let feed: Bool
+
+    private var can: Bool { e.mode == .ready && e.quick }
+
+    var body: some View {
+        Group {
+            if e.mode != .ready {
+                Text(feed ? "Gia 앱을 열면\n여기서 기록해요" : "분유 · 수면 · 기저귀")
+                    .font(.system(size: 13, weight: .semibold))
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if feed {
+                feedRow
+            } else {
+                logRow
+            }
+        }
+        .containerBackground(for: .widget) { Color.clear }
+    }
+
+    // 단추 바탕. 켜져 있으면 진하게
+    private func plate(_ on: Bool) -> some View {
+        RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Color.white.opacity(on ? 0.42 : 0.18))
+    }
+
+    private func small(_ kind: String, _ text: String, _ strong: Bool) -> some View {
+        Button(intent: GiaTapIntent(kind: kind)) {
+            Text(text)
+                .font(.system(size: 12, weight: .bold))
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, 8)
+                .frame(height: 20)
+                .background(Capsule().fill(Color.white.opacity(strong ? 0.42 : 0.18)))
+        }
+        .buttonStyle(.plain)
+    }
+
+    // ───── 왼쪽 칸: 홈 화면 위젯의 윗줄과 같음 (안내 · 취소 · 끝 / 왼쪽 · 오른쪽) ─────
+
+    private var feedRow: some View {
+        VStack(spacing: 4) {
+            HStack(spacing: 4) {
+                Text(head).font(.system(size: 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.6)
+                Spacer(minLength: 0)
+                if e.state.timerOn && can && e.state.canFeed {
+                    small("cancel", "취소", false)
+                    small("stop", "끝", true)
+                }
+            }
+            .frame(height: 20)
+            HStack(spacing: 4) {
+                side("왼쪽", "L")
+                side("오른쪽", "R")
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var head: String {
+        if e.state.timerOn { return e.state.timerSide.isEmpty ? "⏸ 멈춤" : "🍼 수유 중" }
+        guard let at = e.state.feedAt else { return "🍼 수유" }
+        let ago = "🍼 " + GiaText.brief(e.date.timeIntervalSince(at)) + " 전"
+        guard let next = e.state.feedNext else { return ago }
+        let left = next.timeIntervalSince(e.date)
+        return left > 0 ? ago + " · 다음 " + GiaText.brief(left) + " 뒤" : ago
+    }
+
+    @ViewBuilder
+    private func side(_ name: String, _ kind: String) -> some View {
+        let on = e.state.timerOn && e.state.timerSide == kind
+        if can && e.state.canFeed {
+            Toggle(isOn: on, intent: GiaTapIntent(kind: kind)) { Text(name) }
+                .toggleStyle(GiaFlipStyle(on: AnyView(sideBox(name, kind, true)), off: AnyView(sideBox(name, kind, false))))
+        } else {
+            sideBox(name, kind, on)
+        }
+    }
+
+    // 쪽 이름 + 그쪽으로 먹인 시간. 도는 쪽은 저절로 올라감
+    private func sideBox(_ name: String, _ kind: String, _ on: Bool) -> some View {
+        let live = e.state.timerOn && e.state.timerSide == kind
+        let sec = e.state.timerOn ? e.state.timerSec(kind, at: e.date) : 0
+        return VStack(alignment: .leading, spacing: 0) {
+            Text(on ? name + " 먹이는 중" : name).font(.system(size: 11, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.6)
+            if on, live, let at = e.state.timerSideAt {
+                Text(at.addingTimeInterval(-(sec - max(0, e.date.timeIntervalSince(at)))), style: .timer)
+                    .font(.system(size: 18, weight: .bold))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+            } else {
+                Text(String(format: "%02d:%02d", Int(sec) / 60, Int(sec) % 60))
+                    .font(.system(size: 18, weight: .bold))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+            }
+        }
+        .padding(.horizontal, 7)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .background(plate(on))
+    }
+
+    // ───── 오른쪽 칸: 홈 화면 위젯의 아랫줄과 같음 (− 분유 ＋ / 수면 · 기저귀) ─────
+
+    private var logRow: some View {
+        VStack(spacing: 4) {
+            HStack(spacing: 0) {
+                if can && e.state.canFeed {
+                    step("ml_minus", "−")
+                    Button(intent: GiaTapIntent(kind: "bottle")) { bottle }.buttonStyle(.plain)
+                    step("ml_plus", "+")
+                } else {
+                    bottle
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(plate(false))
+            HStack(spacing: 4) {
+                if can && e.state.canSleep {
+                    Toggle(isOn: e.state.sleepOn, intent: GiaTapIntent(kind: "sleep")) { Text("수면") }
+                        .toggleStyle(GiaFlipStyle(on: AnyView(cell("😴 깨우기", slept, true)), off: AnyView(cell("😴 재우기", slept, false))))
+                } else {
+                    cell("😴 수면", slept, e.state.sleepOn)
+                }
+                if can && e.state.canDiaper {
+                    Button(intent: GiaTapIntent(kind: "diaper")) { cell("🧷 기저귀", diaper, false) }.buttonStyle(.plain)
+                } else {
+                    cell("🧷 기저귀", diaper, false)
+                }
+            }
+            .frame(maxHeight: .infinity)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var bottle: some View {
+        HStack(spacing: 4) {
+            Text("🍼 " + e.state.bottleName).font(.system(size: 12, weight: .semibold))
+            Text("\(e.botMl)ml").font(.system(size: 15, weight: .bold)).monospacedDigit()
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contentShape(Rectangle())
+    }
+
+    private func step(_ kind: String, _ mark: String) -> some View {
+        Button(intent: GiaTapIntent(kind: kind)) {
+            Text(mark)
+                .font(.system(size: 19, weight: .bold))
+                .frame(width: 32)
+                .frame(maxHeight: .infinity)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var slept: String {
+        guard let at = e.state.sleepAt else { return "기록 없음" }
+        let t = GiaText.brief(e.date.timeIntervalSince(at))
+        return e.state.sleepOn ? "자는 중 " + t : "깬 지 " + t
+    }
+    private var diaper: String { e.state.diaperAt.map { GiaText.brief(e.date.timeIntervalSince($0)) + " 전" } ?? "기록 없음" }
+
+    private func cell(_ name: String, _ value: String, _ on: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(name).font(.system(size: 11, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
+            Text(value).font(.system(size: 11, weight: .medium)).lineLimit(1).minimumScaleFactor(0.6).opacity(0.85)
+        }
+        .padding(.horizontal, 7)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .background(plate(on))
+    }
+}
+
+struct GiaLockFeedWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: GiaKinds.lockFeed, provider: GiaProvider()) { entry in
+            GiaLockView(e: entry, feed: true)
+        }
+        .configurationDisplayName("수유 (왼쪽 칸)")
+        .description("왼쪽·오른쪽을 눌러 수유를 시작하고 끝내요. 옆 칸에 '분유·수면·기저귀'도 넣으면 한 줄이 꽉 차요")
+        .supportedFamilies([.accessoryRectangular])
+    }
+}
+
+struct GiaLockLogWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: GiaKinds.lockLog, provider: GiaProvider()) { entry in
+            GiaLockView(e: entry, feed: false)
+        }
+        .configurationDisplayName("분유·수면·기저귀 (오른쪽 칸)")
+        .description("눌러서 바로 기록해요")
+        .supportedFamilies([.accessoryRectangular])
     }
 }
 
@@ -1159,6 +1370,8 @@ enum GiaLiveHost {
 struct GiaWidgets: WidgetBundle {
     var body: some Widget {
         GiaLogWidget()
+        GiaLockFeedWidget()
+        GiaLockLogWidget()
         GiaLiveWidget()
     }
 }

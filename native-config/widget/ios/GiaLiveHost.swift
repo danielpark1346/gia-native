@@ -64,7 +64,7 @@ enum GiaLiveHost {
 
     /// 서버가 조용히 깨움(다른 폰이나 앱에서 기록이 바뀜): 홈 화면 위젯과 떠 있는 카드를 새로 그림
     static func woke() async {
-        WidgetCenter.shared.reloadTimelines(ofKind: "GiaLogWidget")
+        GiaKinds.reload()
         await sync(front: false)
     }
 
@@ -320,6 +320,6 @@ enum GiaLiveHost {
         } else {
             await show(card, old)   // 저장이 안 됐음 → 누르기 전 모습으로
         }
-        WidgetCenter.shared.reloadTimelines(ofKind: "GiaLogWidget")
+        GiaKinds.reload()
     }
 }

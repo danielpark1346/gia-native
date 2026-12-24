@@ -1,6 +1,7 @@
 import ActivityKit
 import AppIntents
 import Foundation
+import WidgetKit
 
 // 잠금화면 큰 카드(실시간 현황)에서 앱과 위젯이 함께 쓰는 것. 이 파일은 두 곳에 모두 들어감.
 //
@@ -26,6 +27,18 @@ public struct GiaLiveAttributes: ActivityAttributes {
 
     public init(baby: String) {
         self.baby = baby
+    }
+}
+
+/// 우리 위젯의 이름들: 홈 화면 하나, 잠금화면 시계 아래 칸 둘
+enum GiaKinds {
+    static let home = "GiaLogWidget"
+    static let lockFeed = "GiaLockFeed"
+    static let lockLog = "GiaLockLog"
+    static let all = [home, lockFeed, lockLog]
+
+    static func reload() {
+        for k in all { WidgetCenter.shared.reloadTimelines(ofKind: k) }
     }
 }
 
