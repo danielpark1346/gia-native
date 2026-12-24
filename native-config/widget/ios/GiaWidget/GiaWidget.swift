@@ -1271,11 +1271,10 @@ struct GiaLockNowView: View {
     let e: GiaEntry
 
     var body: some View {
-        if family == .accessoryInline {
-            line
-        } else {
-            board.containerBackground(for: .widget) { Color.clear }
+        Group {
+            if family == .accessoryInline { line } else { board }
         }
+        .containerBackground(for: .widget) { Color.clear }
     }
 
     private var fed: String {
