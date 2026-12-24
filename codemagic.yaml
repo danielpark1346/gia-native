@@ -89,7 +89,7 @@ workflows:
               s = s.replace("</application>", add + "</application>", 1)
           if "GiaRadioService" not in s:   # 라디오: 앱을 꺼도 나오게 하는 서비스
               s = s.replace("</application>", '    <service android:name=".GiaRadioService" android:exported="false" android:foregroundServiceType="mediaPlayback" />\n    </application>', 1)
-              for q in ("FOREGROUND_SERVICE", "FOREGROUND_SERVICE_MEDIA_PLAYBACK", "WAKE_LOCK"):
+              for q in ("FOREGROUND_SERVICE", "FOREGROUND_SERVICE_MEDIA_PLAYBACK", "WAKE_LOCK", "POST_PROMOTED_NOTIFICATIONS"):   # 마지막 것: 수유 중 카드를 잠금화면 위쪽·나우 바에(안드로이드 16)
                   if f'android.permission.{q}"' not in s:
                       s = s.replace("<application", f'<uses-permission android:name="android.permission.{q}" />\n    <application', 1)
           if "xmlns:tools" not in s:
@@ -109,6 +109,7 @@ workflows:
           grep -n "media3-exoplayer" android/app/build.gradle || { echo "라디오 부품 연결 실패 → 중단"; exit 1; }
           grep -q "GiaRadioService" "$M" && grep -q "FOREGROUND_SERVICE_MEDIA_PLAYBACK" "$M" || { echo "라디오 서비스 등록 실패 → 중단"; exit 1; }
           grep -q "registerPlugin(GiaRadioPlugin.class)" "$A/java/com/giafamily/gia/MainActivity.java" || { echo "라디오 부품 등록 실패 → 중단"; exit 1; }
+          grep -q "POST_PROMOTED_NOTIFICATIONS" "$M" || { echo "수유 카드 권한 등록 실패 → 중단"; exit 1; }
           grep -q "GiaVoiceActivity" "$M" || { echo "위젯 마이크 창 등록 실패 → 중단"; exit 1; }
           grep -q "GiaWidgetProvider" "$M" || { echo "위젯 등록 실패 → 중단"; exit 1; }
           grep -q "registerPlugin(GiaFilePlugin.class)" "$A/java/com/giafamily/gia/MainActivity.java" || { echo "파일 저장 부품 등록 실패 → 중단"; exit 1; }

@@ -49,6 +49,7 @@ final class GiaWidget {
     static final String ACT_UNDO = "com.giafamily.gia.widget.UNDO";
     static final String ACT_TICK = "com.giafamily.gia.widget.TICK";
     static final String ACT_REFRESH = "com.giafamily.gia.widget.REFRESH";
+    static final String ACT_CARD_OFF = "com.giafamily.gia.widget.CARD_OFF";   // 잠금화면 수유 카드를 밀어서 치움
 
     private static final String PREFS = "gia_widget";
     private static final long MIN = 60_000L;
@@ -527,7 +528,7 @@ final class GiaWidget {
 
     /** 서버가 '바뀌었어요'라고 알려 줌 (다른 스레드에서 부름): 지금 바로 새로 받아 그림. 인터넷이 막혀 있으면 '작업'으로 다시 */
     static void pushed(Context c) {
-        if (ids(c).length + lockIds(c).length == 0) return;   // 위젯을 안 붙였음
+        if (!ready(c)) return;   // 이 휴대폰에서는 안 씀
         if (!fetch(c, null)) schedule(c, JOB_PUSH, true);
         render(c);
     }
@@ -560,13 +561,31 @@ final class GiaWidget {
         return !p.getString("token", "").isEmpty() && System.currentTimeMillis() - p.getLong("state_at", 0) > (timer ? MIN : STALE_MS);
     }
 
+    /** 앱이 열쇠를 맡겨 두었는지 (위젯을 안 붙였어도 수유 카드에 씀) */
+    static boolean ready(Context c) {
+        return !prefs(c).getString("token", "").isEmpty();
+    }
+
+    /** 지금 도는 수유가 시작한 시각 (없으면 0) */
+    static long timerStart(Context c) {
+        JSONObject s = shown(prefs(c)), t = s == null ? null : s.optJSONObject("timer");
+        return t == null ? 0 : t.optLong("start");
+    }
+
     // ───────── 그리기 ─────────
 
     static void render(Context c) {
         Context app = c.getApplicationContext();
         int[] ids = ids(app), lock = lockIds(app);
+        SharedPreferences sp = prefs(app);
+        boolean card = false;
+        try {
+            card = GiaFeedCard.sync(app, !ready(app) || sp.getBoolean("dead", false) ? null : shown(sp));   // 수유 중이면 잠금화면·알림줄 카드
+        } catch (Throwable ignored) {
+        }
         if (ids.length == 0 && lock.length == 0) {
-            cancel(app, ACT_TICK);
+            if (card) later(app, ACT_TICK, 2 * MIN);   // 카드가 떠 있는 동안만: 다른 폰에서 끝냈는데 신호를 놓쳤을 때를 위해
+            else cancel(app, ACT_TICK);
             cancel(app, ACT_REFRESH);
             return;
         }
@@ -868,7 +887,7 @@ final class GiaWidget {
 
     // ───────── 누름 · 알람 ─────────
 
-    private static PendingIntent openApp(Context c) {
+    static PendingIntent openApp(Context c) {
         Intent i = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
         if (i == null) i = new Intent(c, MainActivity.class);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -923,7 +942,7 @@ final class GiaWidget {
         v.setOnClickPendingIntent(id, openVoice(c));
     }
 
-    private static PendingIntent action(Context c, String act, String kind) {
+    static PendingIntent action(Context c, String act, String kind) {
         Intent i = new Intent(c, GiaWidgetProvider.class).setAction(act).setData(Uri.parse("gia-widget://" + kind)).putExtra("kind", kind);
         if (ACT_TAP.equals(act) || ACT_UNDO.equals(act)) i.addFlags(Intent.FLAG_RECEIVER_FOREGROUND);   // 급한 줄로: 폰이 바빠도 누름이 밀리지 않게
         return PendingIntent.getBroadcast(c, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);

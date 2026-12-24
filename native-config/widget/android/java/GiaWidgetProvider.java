@@ -21,6 +21,8 @@ public class GiaWidgetProvider extends AppWidgetProvider {
         } else if (GiaWidget.ACT_UNDO.equals(act)) {
             GiaWidget.undo(c);
             GiaWidget.render(c);
+        } else if (GiaWidget.ACT_CARD_OFF.equals(act)) {
+            GiaFeedCard.off(c);
         } else if (GiaWidget.ACT_REFRESH.equals(act)) {
             GiaWidget.refresh(c);
         } else if (GiaWidget.ACT_TICK.equals(act)) {

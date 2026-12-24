@@ -14,7 +14,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 
 /**
  * 앱 화면(JS)과 홈 화면 위젯을 잇는 부품. JS에서는 Capacitor.Plugins.GiaWidget 으로 부름.
- *   status()  → { placed: 붙여 둔 위젯 수, canPin: 앱에서 바로 붙일 수 있는지, platform }
+ *   status()  → { placed: 붙여 둔 위젯 수, canPin: 앱에서 바로 붙일 수 있는지, platform, card: 수유 중 잠금화면 카드가 되는지 }
  *   configure({ url, key, token, baby, quick, name, boy })  위젯에 보여줄 것 저장 + 새로 그림
  *   clear()   나가기·탈퇴: 저장한 것 모두 지움
  *   pin()     휴대폰의 "홈 화면에 추가할까요?" 창 띄움
@@ -31,6 +31,7 @@ public class GiaWidgetPlugin extends Plugin {
         r.put("placed", GiaWidget.ids(c).length + GiaWidget.lockIds(c).length);
         r.put("canPin", Build.VERSION.SDK_INT >= 26 && AppWidgetManager.getInstance(c).isRequestPinAppWidgetSupported());
         r.put("platform", "android");
+        r.put("card", Build.VERSION.SDK_INT >= 26);   // 수유 중 잠금화면 카드가 되는 앱
         r.put("baby", GiaWidget.picked(c));   // 위젯에서 이름을 눌러 바꾼 아기 (없으면 빈 글)
         call.resolve(r);
     }
@@ -110,7 +111,7 @@ public class GiaWidgetPlugin extends Plugin {
     }
 
     private static void reload(final Context c) {
-        if (GiaWidget.ids(c).length + GiaWidget.lockIds(c).length == 0) return;
+        if (!GiaWidget.ready(c)) return;
         GiaWidget.render(c);
         new Thread(() -> {
             try {
