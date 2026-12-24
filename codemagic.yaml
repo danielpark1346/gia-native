@@ -81,6 +81,7 @@ workflows:
           if "GiaWidgetProvider" not in s:
               add = rec("GiaWidgetProvider", "gia_widget_label", "gia_widget_info") + rec("GiaLockWidgetProvider", "gia_widget_lock_label", "gia_widget_lock_info")
               add += '    <service android:name=".GiaWidgetJob" android:exported="true" android:permission="android.permission.BIND_JOB_SERVICE" />\n'
+              add += '        <activity android:name=".GiaVoiceActivity" android:exported="false" android:theme="@style/GiaVoiceTheme" android:launchMode="singleInstance" android:taskAffinity="" android:excludeFromRecents="true" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode" />\n'
               add += '        <meta-data android:name="SamsungBasicInteraction" android:value="SEP10" />\n    '
               s = s.replace("</application>", add + "</application>", 1)
           if "ACCESS_NETWORK_STATE" not in s:   # 인터넷이 될 때만 도는 작업에 필요
@@ -88,6 +89,7 @@ workflows:
           open(p, "w", encoding="utf-8").write(s)
           PY
           echo "--- 위젯 등록 확인 ---"; grep -n "GiaWidgetProvider\|GiaLockWidgetProvider\|GiaWidgetJob\|ACCESS_NETWORK_STATE" "$M"
+          grep -q "GiaVoiceActivity" "$M" || { echo "위젯 마이크 창 등록 실패 → 중단"; exit 1; }
           grep -q "GiaWidgetProvider" "$M" || { echo "위젯 등록 실패 → 중단"; exit 1; }
           grep -q "registerPlugin(GiaWidgetPlugin.class)" "$A/java/com/giafamily/gia/MainActivity.java" || { echo "위젯 부품 등록 실패 → 중단"; exit 1; }
           ls "$A/res/layout/gia_widget.xml" "$A/res/xml/gia_widget_info.xml" "$A/res/values-night/gia_widget.xml"

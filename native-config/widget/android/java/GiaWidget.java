@@ -96,17 +96,25 @@ final class GiaWidget {
 
     /** 서버 함수 호출. 연결이 안 되면 null */
     private static JSONObject rpc(Context c, Network net, String fn, JSONObject body) {
+        JSONObject b = body == null ? new JSONObject() : body;
+        try {
+            if (b.optString("p_baby", "").isEmpty()) {   // 줄에 적힌 누름은 그때 보던 아기 것
+                String baby = babyId(prefs(c));
+                if (!baby.isEmpty()) b.put("p_baby", baby);
+            }
+        } catch (Exception ignored) {
+        }
+        return post(c, net, "/rest/v1/rpc/" + fn, "p_token", b);
+    }
+
+    private static JSONObject post(Context c, Network net, String path, String tokenName, JSONObject b) {
         SharedPreferences p = prefs(c);
         String url = p.getString("url", ""), key = p.getString("key", ""), token = p.getString("token", "");
         if (url.isEmpty() || token.isEmpty()) return null;
         HttpURLConnection h = null;
         try {
-            JSONObject b = body == null ? new JSONObject() : body;
-            b.put("p_token", token);
-            String baby = b.optString("p_baby", "");   // 줄에 적힌 누름은 그때 보던 아기 것
-            if (baby.isEmpty()) baby = babyId(p);
-            if (!baby.isEmpty()) b.put("p_baby", baby);
-            URL u = new URL(url + "/rest/v1/rpc/" + fn);
+            b.put(tokenName, token);
+            URL u = new URL(url + path);
             h = (HttpURLConnection) (net != null ? net.openConnection(u) : u.openConnection());
             h.setConnectTimeout(6000);
             h.setReadTimeout(8000);
@@ -788,15 +796,42 @@ final class GiaWidget {
     }
 
     /** 위젯 → GiaWidgetProvider 로 가는 신호 */
-    /** 마이크: 앱을 열면서 '말로 기록' 창을 바로 띄움. 위젯은 마이크를 쓸 수 없어서 듣는 것은 앱이 함(GiaWidgetPlugin.launch) */
+    /** 마이크: 앱을 열지 않고 홈 화면 위에 작은 창을 띄워 바로 들음. 위젯은 마이크를 쓸 수 없어서 듣는 것은 작은 창(GiaVoiceActivity)이 함 */
     static final String EXTRA_GO = "gia_go";
 
     private static PendingIntent openVoice(Context c) {
-        Intent i = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
-        if (i == null) i = new Intent(c, MainActivity.class);
-        i.putExtra(EXTRA_GO, "voice");
-        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        Intent i = new Intent(c, GiaVoiceActivity.class).setAction("com.giafamily.gia.widget.VOICE");
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
         return PendingIntent.getActivity(c, 7, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    static String currentBaby(Context c) {
+        return babyId(prefs(c));
+    }
+
+    /** 말한 글을 서버 widget-voice 로 (다른 스레드에서 부름) */
+    static JSONObject voice(Context c, JSONObject body) {
+        return post(c, null, "/functions/v1/widget-voice", "token", body);
+    }
+
+    /** 말로 남긴 기록을 확정하거나 되돌리고, 위젯을 새 상태로 그림 */
+    static void said(final Context c, final String id, final String baby, final String label, final boolean undo) {
+        new Thread(() -> {
+            JSONObject r = null;
+            for (int i = 0; i < 2 && r == null; i++) {
+                try {
+                    r = rpc(c, null, "widget_say_done", new JSONObject().put("p_id", id).put("p_baby", baby).put("p_undo", undo));
+                } catch (Exception ignored) {
+                }
+            }
+            SharedPreferences p = prefs(c);
+            SharedPreferences.Editor e = p.edit();
+            keep(p, e, r);
+            boolean late = undo && r != null && !r.optBoolean("undone");
+            e.putString("msg", !undo ? label + " 기록했어요" : r == null ? "연결이 안 돼서 못 되돌렸어요" : late ? "이미 기록됐어요. 앱에서 지울 수 있어요" : "되돌렸어요")
+                    .putLong("msg_at", System.currentTimeMillis()).remove("undo_at").commit();
+            render(c);
+        }, "gia-said").start();
     }
 
     /** 엄마·아빠에게만(말로 기록은 부모만 됨). 자리가 좁을 때(타이머·되돌리기·고르는 줄)는 감춤 */

@@ -13,4 +13,14 @@
     <string name="gia_widget_desc">수유·수면·기저귀를 홈 화면에서 보고 바로 기록해요</string>
     <string name="gia_widget_lock_label">Gia 잠금화면</string>
     <string name="gia_widget_lock_desc">마지막 수유와 다음 수유 시각을 잠금화면에서 봐요</string>
+    <!-- 위젯 마이크의 작은 창: 뒤의 홈 화면이 살짝 어둡게 비쳐 보임 -->
+    <style name="GiaVoiceTheme" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.35</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowDisablePreview">true</item>
+    </style>
 </resources>
