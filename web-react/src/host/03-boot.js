@@ -86,7 +86,7 @@ async function boot() {
   if (!SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.includes('여기에')) return show('setup');
   if (!window.supabase || !supabase.createClient) return bootFail(new Error('supabase 라이브러리 없음'));
   sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true },
-    global: { fetch: (url, opts = {}) => { const u = typeof url === 'string' ? url : (url && url.url) || '', fid = (VFAM && CHAT_REQ.test(u)) ? VFAM : ACTIVE_FAM; if (fid) { if (u.includes('/rest/v1') || u.includes('/storage/v1') || /\/functions\/v1\/(?:media|gia-ai|gia-hosp|voice-ai)/.test(u)) { /* 사진·영상 주소 받기(media 함수)에도 '지금 보는 스페이스'를 알려줌 → 다른 스페이스 사진이 안 뜨던 문제 */ const h = new Headers(opts.headers || {}); if (!h.get('x-family-id')) h.set('x-family-id', fid);   /* 요청이 스페이스를 직접 정했으면 그대로 둠 */ opts = { ...opts, headers: h }; } } return fetch(url, withTimeout(url, opts)); } } });
+    global: { fetch: (url, opts = {}) => { const u = typeof url === 'string' ? url : (url && url.url) || '', fid = (VFAM && CHAT_REQ.test(u)) ? VFAM : ACTIVE_FAM; if (fid) { if (u.includes('/rest/v1') || u.includes('/storage/v1') || /\/functions\/v1\/(?:media|gia-ai|gia-album|gia-hosp|voice-ai)/.test(u)) { /* 사진·영상 주소 받기(media 함수)에도 '지금 보는 스페이스'를 알려줌 → 다른 스페이스 사진이 안 뜨던 문제 */ const h = new Headers(opts.headers || {}); if (!h.get('x-family-id')) h.set('x-family-id', fid);   /* 요청이 스페이스를 직접 정했으면 그대로 둠 */ opts = { ...opts, headers: h }; } } return fetch(url, withTimeout(url, opts)); } } });
   BOOT_STEP = '로그인 정보 확인';
   await adoptOldSession();
   const { data: { session } } = await DB.auth.getSession();
