@@ -31,19 +31,22 @@ Deno.serve(async (req) => {
   if (hs) {   // 점검용
     const { data: cfg } = await admin.from("push_config").select("hook_secret").eq("id", 1).single();
     if (!cfg || hs !== cfg.hook_secret) return json({ off: "forbidden" }, 403);
-    const b = await req.json().catch(() => ({})); const out: Record<string, unknown> = {}; if (b.sido) test = { sido: String(b.sido), sgg: String(b.sgg || "") };
+    const b = await req.json().catch(() => ({})); const out: Record<string, unknown> = {}; if (b.sido) test = { sido: String(b.sido), sgg: String(b.sgg || ""), on: b.on } as any;
     for (const [n, op, q] of b.probe || []) { try { const t = await get(op, q); const it = parse(t); out[n] = { total: (t.match(/<totalCount>(\d+)/) || [])[1], n: it.length, first: it.slice(0, 2), names: it.slice(0, 12).map((x) => x.dutyName) }; } catch (e) { out[n] = String((e as Error).message); } }
     if (!test) return json(out);
   }
   try {
     if (!raw) return json({ off: "nokey" });
-    let p: any = test;
+    let p: any = test, on = test ? String((test as any).on || "") : "";
     if (!p) {
     const auth = req.headers.get("Authorization") ?? "", fam = req.headers.get("x-family-id") ?? "";
     const { data: u } = await createClient(URL_, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } } }).auth.getUser(), uid = u?.user?.id;
     if (!uid) return json({ off: "auth" }, 401);
     if (!/^[0-9a-f-]{36}$/i.test(fam)) return json({ off: "family" }, 400);
-    p = (await admin.from("ai_prefs").select("sido, sgg").eq("user_id", uid).eq("family_id", fam).maybeSingle()).data;
+    const q = await req.json().catch(() => ({})), SD = /^(?:서울특별시|부산광역시|대구광역시|인천광역시|광주광역시|대전광역시|울산광역시|세종특별자치시|경기도|강원특별자치도|충청북도|충청남도|전북특별자치도|전라남도|경상북도|경상남도|제주특별자치도)$/;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(String(q.on || ""))) on = String(q.on);
+    if (SD.test(String(q.sido || "")) && /^[가-힣 ]{2,24}[시군구]$/.test(String(q.sgg || ""))) p = { sido: String(q.sido), sgg: String(q.sgg) };   // 대화에서 말한 다른 동네. 저장하지 않음
+    else p = (await admin.from("ai_prefs").select("sido, sgg").eq("user_id", uid).eq("family_id", fam).maybeSingle()).data;
     }
     if (!p?.sido) return json({ off: "region" });
     const sido = String(p.sido), sgg = String(p.sgg || "").startsWith(sido) ? String(p.sgg).slice(sido.length).trim() : String(p.sgg || "").trim();
@@ -62,14 +65,14 @@ Deno.serve(async (req) => {
     if (!near && !moon) return json({ off: "error" });
 
     // 지금 여는지: 한국 시각. 날짜가 정해진 공휴일만 앎(설·추석 같은 날은 모름 → 앱이 전화로 확인하라고 안내)
-    const k = new Date(Date.now() + 9 * 3600e3), md = `${k.getUTCMonth() + 1}-${k.getUTCDate()}`, hol = ["1-1", "3-1", "5-5", "6-6", "8-15", "10-3", "10-9", "12-25"].includes(md), wd = hol ? 8 : k.getUTCDay() || 7, now = k.getUTCHours() * 60 + k.getUTCMinutes();
+    const k = new Date(on ? Date.parse(on + "T00:00:00Z") : Date.now() + 9 * 3600e3), md = `${k.getUTCMonth() + 1}-${k.getUTCDate()}`, hol = ["1-1", "3-1", "5-5", "6-6", "8-15", "10-3", "10-9", "12-25"].includes(md), wd = hol ? 8 : k.getUTCDay() || 7, now = k.getUTCHours() * 60 + k.getUTCMinutes();
     const mins = (v: string) => { const m = /^(\d{2})(\d{2})$/.exec(v); return m ? +m[1] * 60 + +m[2] : null; };
     const show = (m: number) => `${m >= 1440 ? "다음 날 " : ""}${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
-    const today = (x: any) => { const t = (x.t || {})[wd]; if (!t) return { now: false, hours: "", left: 0 }; const a = mins(t[0]); let b = mins(t[1]); if (a === null || b === null) return { now: false, hours: "", left: 0 }; if (b <= a) b += 1440; return { now: now >= a && now < b, hours: b === 1440 ? `${show(a)}~24:00` : `${show(a)}~${show(b)}`, left: b - now }; };
+    const today = (x: any) => { const t = (x.t || {})[wd]; if (!t) return { now: false, hours: "", left: 0 }; const a = mins(t[0]); let b = mins(t[1]); if (a === null || b === null) return { now: false, hours: "", left: 0 }; if (b <= a) b += 1440; return { now: !on && now >= a && now < b, hours: b === 1440 ? `${show(a)}~24:00` : `${show(a)}~${show(b)}`, left: on ? b : b - now }; };
     const ids = new Set((moon?.items || []).map((x) => x.id)), kid = (n: string) => /소아|어린이병원|아동병원/.test(n);
     const row = (x: any) => ({ name: x.name, addr: x.addr, tel: x.tel, moon: ids.has(x.id), kid: kid(x.name), ...today(x) });
-    const list = (near?.items || []).map(row).filter((x) => x.kid || x.moon).sort((a, b) => +b.now - +a.now || +b.moon - +a.moon || (b.hours ? 1 : 0) - (a.hours ? 1 : 0) || b.left - a.left || a.name.localeCompare(b.name, "ko"));
+    const list = (near?.items || []).map(row).filter((x) => x.kid || x.moon).sort((a, b) => +b.now - +a.now || +b.kid - +a.kid || (b.hours ? 1 : 0) - (a.hours ? 1 : 0) || b.left - a.left || a.name.localeCompare(b.name, "ko"));
     const here = new Set((near?.items || []).map((x) => x.id)), far = (moon?.items || []).filter((x) => !here.has(x.id)).map(row).filter((x) => x.now).sort((a, b) => b.left - a.left);
-    return json({ region: [sido, sgg].filter(Boolean).join(" "), hol, at: near?.at || moon?.at, now: `${k.getUTCHours()}:${String(k.getUTCMinutes()).padStart(2, "0")}`, items: list.slice(0, 7), total: list.length, open: list.filter((x) => x.now).length, moon: far.slice(0, 3) });
+    return json({ region: [sido, sgg].filter(Boolean).join(" "), hol, at: near?.at || moon?.at, now: `${k.getUTCHours()}:${String(k.getUTCMinutes()).padStart(2, "0")}`, items: list.slice(0, 12), total: list.length, open: list.filter((x) => x.now).length, moon: on ? [] : far.slice(0, 3) });
   } catch (e) { console.error("gia-hosp", String((e as Error)?.name || e)); return json({ off: "error" }); }
 });

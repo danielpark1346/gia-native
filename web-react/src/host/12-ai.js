@@ -209,7 +209,7 @@ typing: AI.busy && AI.seen, doing: AI.doing,
 const aiActions = {
   chip: c => aiSend(c.t, c.k), ask: k => aiSend(k === 'due' ? '부모급여·아동수당 신청 알려줘' : '', k),
   consent: (id, yes) => aiConsentPick(id, yes),
-  undo: id => aiUndo(id), confirm: (id, yes) => aiConfirm(id, yes), dueOff: () => aiDueOff(),
+  undo: id => aiUndo(id), confirm: (id, yes) => aiConfirm(id, yes), ev: (id, how) => aiEvPick(id, how), dueOff: () => aiDueOff(),
   regions: () => aiRegions(), intro: v => aiIntroPick(v),
   vaxDone: (id, key) => aiVaxMark(id, key), vaxAdd: key => aiVaxAdd(key),
   go: t => { if (t === 'region') aiSettings(true); else if (t === 'album') setTab('album'); else if (t === 'cal') setTab('cal'); else if (t === 'feed') setTab('feed'); else setTab('today'); } };
@@ -278,10 +278,10 @@ function aiIntent(text) {
 }
 // ----- 우리 앱 자료 찾아 답하기 -----
 const AI_FIND = { photo: '사진첩을 살펴보는 중', comment: '댓글을 살펴보는 중', like: '좋아요를 세는 중', event: '캘린더를 넘겨 보는 중', growth: '성장 기록을 찾는 중', visit: '누가 다녀갔는지 보는 중', health: '건강 기록을 찾는 중' };
-async function aiFind(what, text) {
-  const b = aiBaby(), now = Date.now(), ev = what === 'event', d0 = parseKey(dkey(new Date())).getTime(), data = x => ({ intro: true, app: true, ...x });   // intro: 가족 자료가 든 답은 AI 회사로 보내는 대화에서 빠짐
+async function aiFind(what, text, opt = {}) {
+  const b = aiBaby(), now = Date.now(), ev = what === 'event', d0 = parseKey(dkey(new Date())).getTime(), data = x => ({ intro: true, app: true, ctx: { k: 'find', what }, ...x });   // intro: 가족 자료가 든 답은 AI 회사로 보내는 대화에서 빠짐
   if (what === 'age') { const d = aiDays(); return { body: d == null ? '아직 태어난 날이 적혀 있지 않아요.' : d < 0 ? '아직 태어나기 전이에요.' : `${b.name}${(b.name.charCodeAt(b.name.length - 1) - 44032) % 28 > 0 ? '이는' : '는'} 오늘로 ${GiaReact.ageText(d)}이에요.`, data: data() }; }
-  const w = GiaReact.whenOf(text, now, ev) || (ev ? { from: d0, to: d0 + 31 * 864e5, label: '앞으로 한 달' } : { from: d0, to: d0 + 864e5, label: '오늘', one: true });
+  const one = ev && (opt.day || (GiaReact.dayOf(text, now) || {}).day), w = opt.when || (one ? { from: parseKey(one).getTime(), to: parseKey(one).getTime() + 864e5, label: one === dkey(new Date()) ? '오늘' : one === addDays(dkey(new Date()), 1) ? '내일' : fmtDate(one), one: true } : null) || GiaReact.whenOf(text, now, ev) || (ev ? { from: d0, to: d0 + 31 * 864e5, label: '앞으로 한 달' } : { from: d0, to: d0 + 864e5, label: '오늘', one: true });
   AI.doing = AI_FIND[what] || ''; aiDraw();
   let r = null; try { const x = await DB.rpc.aiFind({ p_what: what, p_from: new Date(w.from).toISOString(), p_to: new Date(w.to).toISOString(), p_baby: b.id }); r = x.error ? null : x.data; } catch (_) {}
   if (!r) return { body: '지금은 자료를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 물어봐 주세요.' };
@@ -308,12 +308,81 @@ async function aiFind(what, text) {
   if (what === 'health') { const it = r.items || []; return it.length ? { kind: 'stat', body: `건강 기록 ${it.length}개`, data: data({ title: '🏥 최근 건강 기록', rows: it.map(x => ({ h: '', t: x.t, s: x.on ? fmtDate(String(x.on)) : '', u: '' })), go: 'cal', goText: '캘린더 보기' }) } : { body: '아직 남겨 둔 건강 기록이 없어요.', data: data() }; }
   return { body: '아직 그 자료는 찾아볼 수 없어요.' };
 }
+// ----- 이어지는 대화: 바로 앞에서 무슨 얘기를 했는지 (30분 안, 마지막 답) -----
+function aiCtx() { for (let i = AI.msgs.length - 1, n = 0; i >= 0 && n < 3; i--) { const m = AI.msgs[i]; if (m.role !== 'ai') continue; n++; if (Date.now() - m.at > 30 * 6e4) return null; if (m.data && m.data.ctx) return m.data.ctx; if (m.data && m.data.ev && m.data.evAsk) return null; } return null; }
+const aiPend = () => { const l = AI.msgs.filter(m => m.role === 'ai').slice(-1)[0]; return l && l.data && l.data.ev && l.data.evAsk && Date.now() - l.at < 30 * 6e4 ? l : null; };
+const AI_TALK = { hosp: '소아과 찾기', find: '앱 자료(사진·일정 등) 찾기', stat: '수유·잠·기저귀 기록', ask: '안내' };
+async function aiFollow(text) {
+  const p = aiPend(), c0 = aiCtx(); if (p || (c0 && c0.k === 'ev')) await TAB.load('cal');
+  if (p) { const c = GiaReact.patchEvent(p.data.ev, text);   // 일정을 넣을지 묻는 중에 한 말
+    if (c) { aiEvClose(p, c.yes || c.no ? null : 'moved'); if (c.no) { aiEvClose(p, 'no'); return { body: '알겠어요. 넣지 않았어요.' }; }
+      if (c.yes) { if (!p.data.ev.need) return aiEvSave(p); p.data = { ...p.data, evAsk: true }; return aiEvCard(p.data.ev); } return aiEvCard({ ...p.data.ev, ...c }); } }
+  const ctx = aiCtx(); if (!ctx) return null;
+  if (ctx.k === 'ev' && ctx.id && /바꿔|바꾸|변경|옮겨|미뤄|당겨|수정|말고|아니/.test(text)) { const e = await aiEvGet(ctx.id), c = e && GiaReact.patchEvent(aiEvOf(e), text); if (c && !c.yes && !c.no) return aiEvCard({ ...aiEvOf(e), op: 'move', ...c }); }
+  if (ctx.k === 'ev' && ctx.id && /^(?:그거|그\s*일정|방금\s*(?:거|일정)|아까\s*(?:거|일정))?\s*(?:지워|삭제|취소)/.test(text)) { const e = await aiEvGet(ctx.id); if (e) return aiEvCard({ ...aiEvOf(e), op: 'del' }); }
+  const hosp = ctx.k === 'hosp', rg = hosp ? await aiRegions() : null, f = GiaReact.followUp(text, ctx, { regions: rg, mine: AI.prefs && AI.prefs.sido }); if (!f) return null;
+  if (hosp) { if (f.region && f.region.many) return { body: `${f.region.many.slice(0, 5).join(', ')} 중에 어디예요?`, data: { ctx } };
+    AI.doing = AI_DOING.hosp; aiDraw(); if (f.more) return { body: '찾은 곳은 위 카드의 "더 보기"에 모두 있어요. 다른 동네를 말해 주시면 거기도 찾아볼게요.', data: { ctx } };
+    return aiAsk('hosp', { region: f.region || ctx.region, day: f.region ? ctx.day : f.day || (f.when ? dkey(new Date(f.when.from)) : ctx.day) }); }
+  if (f.more) return null;
+  if (ctx.k === 'find') return aiFind(ctx.what, text, { when: f.when, day: f.day });
+  if (ctx.k === 'stat' && f.when && ['feed', 'sleep', 'diaper'].includes(ctx.what)) return aiAsk(ctx.what, { when: f.when });
+  return null;
+}
+// ----- 말로 캘린더에 넣기: 알아들은 것을 카드로 보여주고, 한 번 확인받고 저장 -----
+const aiEvOf = e => ({ id: e.id, title: e.title, day: evDay(e), time: e.all_day ? null : toLocalInput(e.starts_at).slice(11, 16), allDay: !!e.all_day, kind: e.kind, old: `${fmtDate(evDay(e))}${e.all_day ? '' : ' ' + fmtTime(e.starts_at)}` });
+async function aiEvGet(id) { if (!evById(id)) await loadEvents(); return evById(id) || null; }
+const aiEvWhen = e => { const d = Math.round((parseKey(e.day) - parseKey(dkey(new Date()))) / 864e5), near = d === 0 ? '오늘, ' : d === 1 ? '내일, ' : d === 2 ? '모레, ' : ''; return `${near}${fmtDate(e.day)} ${e.allDay || !e.time ? '종일' : fmtTime(fromLocalInput(`${e.day}T${e.time}`).toISOString())}`; };
+function aiEvCard(e) {
+  const x = { op: e.op || 'add', id: e.id || null, title: e.title || '', day: e.day || null, time: e.time || null, allDay: !e.time, kind: e.kind || 'etc', old: e.old || null }, D = (b, more) => ({ kind: 'stat', body: b, data: { intro: true, ev: { ...x, ...(more || {}) }, evAsk: true } });
+  if (x.op === 'add' && !x.title) return { ...D('무슨 일정이에요? "소아과"처럼 말해 주세요.', { need: 'title' }), kind: 'text' };
+  if (!x.day) return { ...D(`${x.title ? `"${x.title}" ` : ''}언제로 넣을까요? "금요일 3시"처럼 말해 주세요.`, { need: 'day' }), kind: 'text' };
+  if (x.op === 'add' && x.day < dkey(new Date())) return { ...D('지난 날짜예요. 날짜를 다시 말해 주세요.', { need: 'day', day: null }), kind: 'text' };
+  const r = D(x.op === 'del' ? `${x.title} 일정을 지울까요?` : x.op === 'move' ? `${x.title} 일정을 바꿀까요?` : `${x.title} 일정을 넣을까요?`);
+  r.data.title = `📅 ${r.body}`; r.data.kpis = [aiKpi(`${aiEvIcon(x.kind)} ${x.title}`, aiEvWhen(x), x.op === 'move' && x.old ? `원래 ${x.old}` : '', null)];
+  r.data.note = x.op === 'add' ? `가족 모두에게 보이고, ${remindLabel(x.allDay ? 1440 : 60, x.allDay)}에 알려드려요.` : ''; return r;
+}
+function aiEvClose(m, how) { m.data = { ...m.data, evAsk: false, ...(how ? { evDone: how } : {}) }; if (typeof m.id === 'number') DB.rpc.aiMark({ p_id: m.id, p_patch: { evAsk: false, ...(how ? { evDone: how } : {}) } }).then(() => {}, () => {}); }
+async function aiEvSave(m) {
+  const e = m.data.ev, at = e.day ? fromLocalInput(`${e.day}T${e.time || '09:00'}`) : null, fail = { body: '캘린더에 저장하지 못했어요. 잠시 뒤에 다시 말해 주세요.' }; AI.doing = '캘린더에 적는 중'; aiDraw();
+  if (e.op !== 'add') { const old = await aiEvGet(e.id); if (!old) return { body: '그 일정을 찾지 못했어요. 이미 지워졌을 수 있어요.' }; if (!canEditEv(old)) return { body: '이 일정은 만든 사람만 바꿀 수 있어요.' };
+    if (e.op === 'del') { const { error } = await DB.babyEvents.deleteById(e.id); if (error) return fail; aiEvClose(m, 'yes'); loadEvents(); return { body: `${e.title} 일정을 지웠어요.`, data: { intro: true } }; }
+    const { error } = await DB.babyEvents.updateById({ title: e.title, starts_at: at.toISOString(), all_day: !!e.allDay }, e.id); if (error) return fail; aiEvClose(m, 'yes'); loadEvents();
+    const back = { title: old.title, starts_at: old.starts_at, all_day: old.all_day };
+    return { kind: 'rec', body: `${e.title} 일정을 바꿨어요`, data: { intro: true, icon: '📅', sub: aiEvWhen(e), ctx: { k: 'ev', id: e.id } }, undo: async () => { const r = await DB.babyEvents.updateById(back, e.id); if (r.error) throw r.error; loadEvents(); } }; }
+  const id = uuid4(), row = { id, title: e.title, kind: e.kind || 'etc', starts_at: at.toISOString(), all_day: !!e.allDay, remind_min: e.allDay ? 1440 : 60, notify_scope: 'all', notify_chon: null, notify_phones: [], vis_chon: 99, vis_side: null, memo: '' };
+  const { error } = await DB.babyEvents.insert(row); if (error) return fail; aiEvClose(m, 'yes'); loadEvents();
+  return { kind: 'rec', body: `${e.title} 일정을 넣었어요`, data: { intro: true, icon: '📅', sub: aiEvWhen(e), ctx: { k: 'ev', id } }, undo: async () => { const r = await DB.babyEvents.deleteById(id); if (r.error) throw r.error; loadEvents(); } };
+}
+async function aiEvPick(id, how) {   // 카드의 단추: 넣기 · 고치기 · 취소
+  const m = AI.msgs.find(x => x.id === id); if (!m || !m.data || !m.data.evAsk || AI.busy) return; const e = m.data.ev; await TAB.load('cal');
+  if (how === 'no') { aiEvClose(m, 'no'); return aiDraw(); }
+  if (how === 'edit') { aiEvClose(m, 'form'); aiDraw(); if (e.op === 'add') return openEventFormR({ e: { title: e.title }, editing: false, day: e.day, time: e.time || '10:00', allDay: !e.time, kind: e.kind, rmin: e.time ? 60 : 1440 }); const old = await aiEvGet(e.id); return old && openEventForm({ ev: old }); }
+  AI.busy = true; aiDraw(true); let r; try { r = await aiEvSave(m); } catch (_) { r = { body: '캘린더에 저장하지 못했어요. 잠시 뒤에 다시 말해 주세요.' }; }
+  AI.busy = false; AI.doing = ''; const out = aiAdd({ role: 'ai', ...r }); aiDraw(true); aiStore([out]);
+}
+async function aiEvent(text, given) {
+  const p = given || GiaReact.parseEvent(text); if (!p) return null; await TAB.load('cal');
+  if (p.op === 'add') return aiEvCard(p);
+  await loadEvents(); const t0 = dkey(new Date()), nz = x => String(x || '').replace(/\s+/g, ''), all = (S.events || []).filter(e => e.kind !== 'todo' && evDay(e) >= t0 && !e.done).sort((a, b) => (a.starts_at < b.starts_at ? -1 : 1));   // 바꾸거나 지울 일정 찾기
+  const ctx = aiCtx(); let hit = p.title ? all.filter(e => nz(e.title).includes(nz(p.title)) || nz(p.title).includes(nz(e.title))) : []; if (!p.title && ctx && ctx.k === 'ev') hit = all.filter(e => e.id === ctx.id);
+  const same = p.day ? (hit.length ? hit : p.title ? [] : all).filter(e => evDay(e) === p.day) : []; if (same.length) hit = same;
+  if (!hit.length) return { body: `${p.title ? `"${p.title}" ` : ''}일정을 캘린더에서 찾지 못했어요. 일정 이름을 다시 말해 주세요.` };
+  const exact = hit.filter(e => nz(e.title) === nz(p.title)); if (exact.length) hit = exact;
+  if (hit.length > 1 && p.op === 'del') return { kind: 'stat', body: '어느 일정을 지울까요?', data: { intro: true, title: '📅 어느 일정을 지울까요?', asks: hit.slice(0, 4).map(e => ({ k: 'e:del:' + e.id, t: `${e.title} · ${aiEvOf(e).old}` })) } };
+  const e = aiEvOf(hit[0]); if (p.op === 'del') return aiEvCard({ ...e, op: 'del' });
+  const day = p.day && !same.length ? p.day : e.day; if (!p.time && day === e.day) return { kind: 'text', body: `${e.title} 일정(${e.old})을 언제로 바꿀까요?`, data: { intro: true, ev: { ...e, op: 'move', need: 'day' }, evAsk: true } };
+  return aiEvCard({ ...e, op: 'move', day, ...(p.time ? { time: p.time } : {}) });
+}
 async function aiAnswer(text) {
   if (AI_CRISIS.test(text)) return { body: AI_CRISIS_TEXT };
   if (AI_URGENT.test(text)) return { body: AI_URGENT_TEXT };
+  const fu = await aiFollow(text); if (fu) return fu;   // 앞말에 이어진 말
+  const ev = await aiEvent(text); if (ev) return ev;   // 일정 넣기·바꾸기·지우기
   const f = GiaReact.findIntent(text); if (f) return aiFind(f, text);   // 우리 앱 자료를 묻는 말
   const q = aiIntent(text);
-  if (q) return aiAsk(q);
+  if (q === 'hosp') { const rg = GiaReact.regionOf(text, await aiRegions(), AI.prefs && AI.prefs.sido, true), d = GiaReact.dayOf(text); if (rg && rg.many) return { body: `${rg.many.slice(0, 5).join(', ')} 중에 어디예요?`, data: { ctx: { k: 'hosp' } } }; return aiAsk('hosp', { region: rg, day: d && d.day }); }
+  if (q) return aiAsk(q, { when: GiaReact.whenOf(text) });
   if (aiQuestion(text) || !aiBaby().born) return aiFree(text);   // 질문은 기록으로 읽지 않고 바로 물어봄
   let r = await voiceParse(text);
   const ok = x => x && x.items && x.items.length && !(x.fails && x.fails.length);
@@ -339,8 +408,11 @@ async function aiFree(text) {
   if (!AI.consent) return { body: AI_HEALTH.test(text) ? AI_HEALTH_TEXT : '인터넷 연결을 확인하고 다시 물어봐 주세요.' };
   if (!AI.consent.chat) return aiConsentAsk(text);
   AI.doing = '곰곰이 생각하는 중'; aiDraw();
-  let d = null; try { const r = await DB.rpc.giaAi({ text, baby: aiBaby().id }); d = r.error ? null : r.data; } catch (_) {}
-  if (d && d.app) { const w = GiaReact.appWhat(d.app.what); if (w) return AI_FIND[w] || w === 'age' ? aiFind(w, `${d.app.when || ''} ${text}`) : aiAsk(w); }   // AI는 '무엇을 찾을지'만 알려주고, 자료는 앱이 직접 찾음
+  let d = null; try { const r = await DB.rpc.giaAi({ text, baby: aiBaby().id, last: aiCtx() ? AI_TALK[aiCtx().k] || '' : '' }); d = r.error ? null : r.data; } catch (_) {}
+  if (d && d.app && d.app.what === '일정추가') { const m = /^(\d{4}-\d{2}-\d{2})?\s*(\d{2}:\d{2})?$/.exec(d.app.at || ''), own = GiaReact.parseEvent(text + ' 일정 넣어줘'), t = !d.app.when || (/가족|아기/.test(d.app.when) && !/가족|아기/.test(text)) ? (own && own.title) || d.app.when : d.app.when;   // 이름은 지우고 보냈으므로 내가 쓴 말에서 다시 찾음
+    await TAB.load('cal'); return aiEvCard({ op: 'add', title: String(t || '').slice(0, 60), ...(x => ({ day: x.day || (m && m[1]) || null, time: x.time || (m && m[2]) || null }))(GiaReact.momentOf(text)), kind: GiaReact.evKind(t || '') }); }
+  if (d && d.app && d.app.what === '소아과') { const rg = d.app.when ? GiaReact.regionOf(d.app.when, await aiRegions(), AI.prefs && AI.prefs.sido, true) : null; if (d.app.when && !rg) return { body: '어느 구(시·군)인지 알려주시면 찾아볼게요. 예: "송파구"', data: { ctx: { k: 'hosp' } } }; return aiAsk('hosp', { region: rg && !rg.many ? rg : null }); }
+  if (d && d.app) { const w = GiaReact.appWhat(d.app.what); if (w) return AI_FIND[w] || w === 'age' ? aiFind(w, `${d.app.when || ''} ${text}`) : aiAsk(w, { when: GiaReact.whenOf(d.app.when || '') }); }   // AI는 '무엇을 찾을지'만 알려주고, 자료는 앱이 직접 찾음
   if (d && d.text) return { body: String(d.text).slice(0, 1000), ...(d.fixed ? {} : { data: { ai: true } }) };
   if (d && d.off === 'consent') { AI.consent = { ...AI.consent, chat: false }; return aiConsentAsk(text); }
   if (AI_HEALTH.test(text)) return { body: AI_HEALTH_TEXT };
@@ -417,10 +489,11 @@ async function aiStat(from, to) {
   return error ? null : data;
 }
 const aiFeedText = s => `${s.feeds}회` + (s.ml > 0 ? ` · ${s.ml}ml` : '');
-async function aiAsk(kind) {
+async function aiAsk(kind, opt = {}) {
+  if (kind.startsWith('e:del:')) { await TAB.load('cal'); const e = await aiEvGet(kind.slice(6)); return e ? aiEvCard({ ...aiEvOf(e), op: 'del' }) : { body: '그 일정을 찾지 못했어요. 이미 지워졌을 수 있어요.' }; }
   if (kind.startsWith('f:')) return aiFind(kind.slice(2), kind === 'f:event' ? '이번 주' : '오늘');
   const b = aiBaby(), now = Date.now(), day0 = parseKey(dkey(new Date())).getTime();
-  if (kind === 'help') return { body: '이런 걸 할 수 있어요.\n· "분유 80 먹었어", "기저귀 갈았어", "방금 잠들었어"처럼 말하면 바로 기록해요. 잘못 남겼으면 카드의 되돌리기를 누르세요.\n· 오늘 수유량, 어젯밤 잠, 이번 주 리포트, 다음 예방접종을 알려드려요.\n· 육아하다 궁금한 것은 편하게 물어보세요(진단이나 약 용량은 알려드리지 않아요).\n· "오늘 사진 올라왔어?", "내일 일정 뭐야?", "몸무게 몇이야?"처럼 우리 앱에 있는 것도 물어보세요.\n· 지금 문 연 동네 소아과를 찾아드려요.\n· 정부 혜택, 청약 공고, 아이 적금과 대출 금리를 찾아드려요.\n· 아침마다 밤사이 기록을 정리해서 보내드려요. 오른쪽 위 ⓘ에서 시각을 바꾸거나 끌 수 있어요.' };
+  if (kind === 'help') return { body: '이런 걸 할 수 있어요.\n· "분유 80 먹었어", "기저귀 갈았어", "방금 잠들었어"처럼 말하면 바로 기록해요. 잘못 남겼으면 카드의 되돌리기를 누르세요.\n· 오늘 수유량, 어젯밤 잠, 이번 주 리포트, 다음 예방접종을 알려드려요.\n· 육아하다 궁금한 것은 편하게 물어보세요(진단이나 약 용량은 알려드리지 않아요).\n· "오늘 사진 올라왔어?", "내일 일정 뭐야?", "몸무게 몇이야?"처럼 우리 앱에 있는 것도 물어보세요.\n· "내일 3시 소아과 넣어줘"처럼 말하면 캘린더에 넣어 드려요.\n· 지금 문 연 동네 소아과를 찾아드려요.\n· 정부 혜택, 청약 공고, 아이 적금과 대출 금리를 찾아드려요.\n· 아침마다 밤사이 기록을 정리해서 보내드려요. 오른쪽 위 ⓘ에서 시각을 바꾸거나 끌 수 있어요.' };
   if (kind === 'loan') {   // 신생아 특례대출: 숫자(금리·한도·소득 기준)는 자주 바뀌어서 말하지 않고, 정부 공식 안내로 연결만 함
     const d = aiDays(), in2y = d != null && d >= 0 && d < 730, M = 'https://www.myhome.go.kr/hws/portal/cont/';
     const when = in2y ? `${b.name} 기준으로는 태어난 지 2년이 안 돼서 시기 조건에 들어요(${fmtDate(addDays(String(S.fam.baby_birth).slice(0, 10), 729))}까지).` : d == null ? '아기가 태어난 뒤 2년 안에 신청하는 제도예요.' : `${b.name} 기준으로는 태어난 지 2년이 지나서 시기 조건에 들지 않아요. 일반 버팀목·디딤돌은 아래 주택금융 안내에서 볼 수 있어요.`;
@@ -443,17 +516,20 @@ async function aiAsk(kind) {
     return { kind: 'stat', body: `신혼·부부 혜택 ${rows.length}건`, data: { title: '💍 확인해 볼 신혼·부부 혜택', rows,
       note: `해당할 수 있는 것을 고른 거예요. 혼인 기간·소득·무주택 같은 조건은 각 안내에서 꼭 확인해 주세요.${ask} ${src}`, asks, ...(where ? {} : { go: 'region', goText: '사는 곳 알려주기' }) } };
   }
-  if (kind === 'hosp') {   // 동네 소아과: 공공 자료의 진료시간으로 지금 여는 곳 먼저. 후기는 네이버 지도로 연결만 함(점수·순위를 매기지 않음)
-    let g = null; try { const r = await DB.rpc.giaHosp(); g = r.error ? null : r.data; } catch (_) {}
-    const em = '숨쉬기 힘들어하거나 축 처지는 등 급하면 병원을 찾지 말고 바로 119에 전화하세요.';
-    if (g && (g.off === 'region' || g.off === 'sgg')) return { kind: 'stat', body: '사는 곳을 알려주세요', data: { title: '🏥 동네 소아과', note: `사는 시·군·구까지 알려주시면 지금 문 연 소아과를 찾아드려요. ${em}`, go: 'region', goText: '사는 곳 알려주기' } };
-    if (!g || !g.items) return { body: `병원 정보를 불러오지 못했어요. 잠시 뒤에 다시 물어봐 주세요. 급하면 119에 전화하면 지금 문 연 병원을 알려줘요.` };
-    const nv = x => `https://map.naver.com/p/search/${encodeURIComponent((String(x.addr).split(' ').slice(1, 3).join(' ') + ' ' + x.name).trim())}`;
-    const row = (x, h) => ({ h, t: x.name, u: nv(x), tel: x.tel, s: [x.now ? '진료 중' : '', x.hours ? `오늘 ${x.hours}` : '오늘 진료 없음', x.moon ? '달빛어린이병원' : '', String(x.addr).split(' ').slice(1).join(' ')].filter(Boolean).join(' · ') });
-    const rows = [...g.items.filter(x => x.now).map(x => row(x, '지금 여는 곳')), ...(g.moon || []).map(x => row(x, '조금 멀지만 지금 여는 달빛어린이병원')), ...g.items.filter(x => !x.now).slice(0, g.open >= 4 ? 0 : 4).map(x => row(x, '지금은 닫은 곳'))].slice(0, 9);
-    const note = `${g.now} 기준이에요. 점심시간이나 임시 휴진은 다를 수 있으니 꼭 전화해 보고 가세요.${g.hol ? ' 오늘은 공휴일 진료시간으로 봤어요.' : ''} 병원을 누르면 네이버 지도에서 후기와 길을 볼 수 있어요. ${em} 출처: 국립중앙의료원 병·의원 정보`;
-    if (!rows.length) return { kind: 'stat', body: '소아과를 찾지 못했어요', data: { title: `🏥 ${g.region} 소아과`, note } };
-    return { kind: 'stat', body: `${g.region} 소아과${g.open ? ` · 지금 ${g.open}곳 진료 중` : ''}`, data: { title: `🏥 ${g.region} 소아과${g.open ? ` · 지금 ${g.open}곳 진료 중` : ' · 지금 연 곳이 없어요'}`, rows, note } };
+  if (kind === 'hosp') {   // 동네 소아과: 공공 자료의 진료시간으로 지금 여는 곳, 늦게까지 하는 곳 먼저. 후기는 네이버 지도로 연결만 함(점수·순위를 매기지 않음)
+    const rg = opt.region || null, on = opt.day && opt.day !== dkey(new Date()) ? opt.day : null; let g = null;
+    try { const r = await DB.rpc.giaHosp({ ...(rg ? { sido: rg.sido, sgg: rg.sgg } : {}), ...(on ? { on } : {}) }); g = r.error ? null : r.data; } catch (_) {}
+    const em = '숨쉬기 힘들어하거나 축 처지는 등 급하면 바로 119에 전화하세요.', ctx = { k: 'hosp', region: rg, day: on };
+    if (g && (g.off === 'region' || g.off === 'sgg')) return { kind: 'stat', body: '사는 곳을 알려주세요', data: { title: '🏥 동네 소아과', note: `"송파구 소아과"처럼 동네를 말해 주세요. 사는 곳을 적어 두면 다음부터 바로 찾아드려요. ${em}`, go: 'region', goText: '사는 곳 적어 두기', ctx } };
+    if (!g || !g.items) return { body: '병원 정보를 불러오지 못했어요. 잠시 뒤에 다시 물어봐 주세요. 급하면 119에 전화하면 지금 문 연 병원을 알려줘요.', data: { ctx } };
+    const nv = x => `https://map.naver.com/p/search/${encodeURIComponent((String(x.addr).split(' ').slice(1, 3).join(' ') + ' ' + x.name).trim())}`, dong = x => { const m = /\(([^,)]*(?:동|읍|면|리|가))[,)]/.exec(x.addr); return m ? m[1] : String(x.addr).split(' ').slice(2, 4).join(' ').replace(/,$/, ''); };
+    const row = (x, h) => ({ h, t: x.name, u: nv(x), tel: x.tel, s: [on ? (x.hours || '쉬는 날') : x.now ? `진료 중 · ${String(x.hours).split('~')[1] || ''}까지` : x.hours ? `오늘 ${x.hours}` : '오늘 쉬어요', x.moon ? '달빛어린이병원' : '', dong(x)].filter(Boolean).join(' · ') });
+    const place = String(g.region).split(' ').pop(), when = on ? fmtDate(on) : '';
+    const rows = on ? g.items.filter(x => x.hours).map(x => row(x, '')) : [...g.items.filter(x => x.now).map(x => row(x, '')), ...(g.moon || []).map(x => row(x, '조금 멀지만 지금 여는 달빛어린이병원')), ...g.items.filter(x => !x.now).slice(0, g.open >= 4 ? 0 : 4).map(x => row(x, '지금은 닫은 곳'))];
+    const title = on ? `🏥 ${when} 여는 ${place} 소아과` : g.open ? `🏥 ${place}에 지금 ${g.open}곳이 진료 중이에요` : `🏥 ${place}에 지금 연 소아과가 없어요`;
+    const note = `${on ? '' : g.now + ' 기준, 늦게까지 하는 곳부터예요. '}누르면 네이버 지도에서 후기를 볼 수 있어요. 임시 휴진이 있을 수 있으니 전화해 보고 가세요.${g.hol ? ' 공휴일 진료시간으로 봤어요.' : ''} ${em}`, src = '출처: 국립중앙의료원 병·의원 정보';
+    if (!rows.length) return { kind: 'stat', body: '소아과를 찾지 못했어요', data: { title: on ? `🏥 ${when}에 여는 ${place} 소아과를 못 찾았어요` : title, note: `다른 동네를 말해 주시면 거기서 찾아볼게요. ${em}`, ctx } };
+    return { kind: 'stat', body: title.slice(3), data: { title, rows: rows.slice(0, 12), few: 3, note, src, ctx } };
   }
   if (kind === 'home') {   // 청약·분양 공고 (LH·청약홈)
     const links = { t: '청약홈 열기', u: 'https://www.applyhome.co.kr' };
@@ -516,19 +592,21 @@ async function aiAsk(kind) {
     if (!s.sleep_n) return { kind: 'stat', body: '어젯밤 수면 기록이 없어요', data: { title: '🌙 어젯밤 잠', note: `어제 저녁 7시부터 남긴 수면 기록이 없어요.${s.feeds ? ` 그 사이 수유는 ${aiFeedText(s)}였어요.` : ''}` } };
     return { kind: 'stat', body: `어젯밤 ${hm(s.sleep_min)} 잤어요`, data: { title: '🌙 어젯밤 잠 (어제 저녁 7시 ~ 오늘 아침 9시)', kpis: [aiKpi('모두', hm(s.sleep_min)), aiKpi('가장 길게', hm(s.sleep_max)), aiKpi('잠든 횟수', `${s.sleep_n}번`), aiKpi('밤 수유', `${s.feeds}회`)] } };
   }
-  const s = await aiStat(day0, now + 1000);
+  const w = opt.when && opt.when.from < now && !(opt.when.label === '오늘') ? opt.when : null, lb = w ? w.label : '오늘', days = w && !w.one ? Math.max(1, Math.round((Math.min(w.to, now) - w.from) / 864e5)) : 1, ctx = { k: 'stat', what: kind }, avg = (v, f) => (days > 1 ? { d: `하루 평균 ${f(v / days)}`, up: null } : {}), none = `${lb}${w ? '에는' : '은 아직'}`;
+  const s = await aiStat(w ? w.from : day0, w ? Math.min(w.to, now + 1000) : now + 1000), n1 = v => `${Math.round(v * 10) / 10}회`, K = (l, v, a) => ({ ...aiKpi(l, v), ...(a || {}) });
   if (!s) return { body: '기록을 불러오지 못했어요. 잠시 뒤에 다시 물어봐 주세요.' };
-  if (kind === 'sleep') return s.sleep_n ? { kind: 'stat', body: `오늘 ${hm(s.sleep_min)} 잤어요`, data: { title: '😴 오늘 잠', kpis: [aiKpi('모두', hm(s.sleep_min)), aiKpi('가장 길게', hm(s.sleep_max)), aiKpi('잠든 횟수', `${s.sleep_n}번`)] } }
-    : { kind: 'stat', body: '오늘 수면 기록이 없어요', data: { title: '😴 오늘 잠', note: '오늘은 아직 수면 기록이 없어요.' } };
-  if (kind === 'diaper') return s.diapers ? { kind: 'stat', body: `오늘 기저귀 ${s.diapers}회`, data: { title: '🧷 오늘 기저귀', kpis: [aiKpi('모두', `${s.diapers}회`), ...(s.pee || s.poo ? [aiKpi('소변', `${s.pee}회`), aiKpi('대변', `${s.poo}회`)] : [])] } }
-    : { kind: 'stat', body: '오늘 기저귀 기록이 없어요', data: { title: '🧷 오늘 기저귀', note: '오늘은 아직 기저귀 기록이 없어요.' } };
+  if (kind === 'sleep') return s.sleep_n ? { kind: 'stat', body: `${lb} ${hm(s.sleep_min)} 잤어요`, data: { title: `😴 ${lb} 잠`, kpis: [K('모두', hm(s.sleep_min), avg(s.sleep_min, hm)), aiKpi('가장 길게', hm(s.sleep_max)), aiKpi('잠든 횟수', `${s.sleep_n}번`)], ctx } }
+    : { kind: 'stat', body: `${lb} 수면 기록이 없어요`, data: { title: `😴 ${lb} 잠`, note: `${none} 수면 기록이 없어요.`, ctx } };
+  if (kind === 'diaper') return s.diapers ? { kind: 'stat', body: `${lb} 기저귀 ${s.diapers}회`, data: { title: `🧷 ${lb} 기저귀`, kpis: [K('모두', `${s.diapers}회`, avg(s.diapers, n1)), ...(s.pee || s.poo ? [aiKpi('소변', `${s.pee}회`), aiKpi('대변', `${s.poo}회`)] : [])], ctx } }
+    : { kind: 'stat', body: `${lb} 기저귀 기록이 없어요`, data: { title: `🧷 ${lb} 기저귀`, note: `${none} 기저귀 기록이 없어요.`, ctx } };
+  if (w && kind === 'feed') return { kind: 'stat', body: s.feeds ? `${lb} 수유 ${aiFeedText(s)}` : `${lb} 수유 기록이 없어요`, data: { title: `🍼 ${lb} 수유`, ...(s.feeds ? { kpis: [K('모두', `${s.feeds}회`, avg(s.feeds, n1)), ...(s.bottle ? [K('분유·유축', `${s.bottle}회` + (s.ml > 0 ? ` · ${s.ml}ml` : ''), s.ml > 0 ? avg(s.ml, v => Math.round(v) + 'ml') : null)] : []), ...(s.breast ? [aiKpi('모유', `${s.breast}회` + (s.breast_min > 0 ? ` · ${hm(s.breast_min)}` : ''))] : [])] } : { note: `${none} 수유 기록이 없어요.` }), ctx } };
   // 수유(오늘) · 다음 수유
   const r = await aiStat(now - 48 * 3600e3, now + 1000), last = r && r.last_feed;
   const lastNote = last ? `마지막 수유는 ${hm((now - last) / 6e4)} 전(${fmtTime(new Date(last).toISOString())})이에요. 다음 수유는 ${fmtTime(new Date(last + intervalMin() * 6e4).toISOString())}쯤이에요.` : '최근 이틀 동안 수유 기록이 없어요.';
-  if (kind === 'next') return { kind: 'stat', body: last ? `마지막 수유 ${hm((now - last) / 6e4)} 전` : '수유 기록이 없어요', data: { title: '🍼 다음 수유', note: lastNote } };
-  if (!s.feeds) return { kind: 'stat', body: '오늘 수유 기록이 없어요', data: { title: '🍼 오늘 수유', note: '오늘은 아직 수유 기록이 없어요. ' + lastNote } };
+  if (kind === 'next') return { kind: 'stat', body: last ? `마지막 수유 ${hm((now - last) / 6e4)} 전` : '수유 기록이 없어요', data: { title: '🍼 다음 수유', note: lastNote, ctx } };
+  if (!s.feeds) return { kind: 'stat', body: '오늘 수유 기록이 없어요', data: { title: '🍼 오늘 수유', note: '오늘은 아직 수유 기록이 없어요. ' + lastNote, ctx } };
   return { kind: 'stat', body: `오늘 수유 ${aiFeedText(s)}`, data: { title: '🍼 오늘 수유',
-    kpis: [aiKpi('모두', `${s.feeds}회`), ...(s.bottle ? [aiKpi('분유·유축', `${s.bottle}회` + (s.ml > 0 ? ` · ${s.ml}ml` : ''))] : []), ...(s.breast ? [aiKpi('모유', `${s.breast}회` + (s.breast_min > 0 ? ` · ${hm(s.breast_min)}` : ''))] : [])], note: lastNote } };
+    kpis: [aiKpi('모두', `${s.feeds}회`), ...(s.bottle ? [aiKpi('분유·유축', `${s.bottle}회` + (s.ml > 0 ? ` · ${s.ml}ml` : ''))] : []), ...(s.breast ? [aiKpi('모유', `${s.breast}회` + (s.breast_min > 0 ? ` · ${hm(s.breast_min)}` : ''))] : [])], note: lastNote, ctx } };
 }
 
 // ----- 설정 (ⓘ) -----

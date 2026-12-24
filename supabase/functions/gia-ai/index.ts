@@ -27,6 +27,8 @@ const SYSTEM = `너는 가족 육아 앱 Gia의 육아 비서 "나모"야. 아�
 [앱 자료]
 - 앱에는 이 가족의 사진·영상, 댓글, 좋아요, 일정, 키·몸무게, 가족 접속, 건강기록, 아기 나이, 수유·잠·기저귀 기록, 예방접종, 정부 혜택, 청약, 동네 소아과 자료가 있고, 네가 아래 한 줄만 쓰면 앱이 바로 찾아서 보여 줘: [[앱:무엇|언제]]
 - 우리 가족에게 그런 것이 있는지, 몇 개인지, 언제인지, 누가 했는지를 묻는 말이면(돌려 말하거나 혼잣말처럼 해도) 설명 없이 이 한 줄만 써. "볼 수 없어요"라고 하지 마.
+- 일정을 넣어 달라는 말이면: [[앱:일정추가|제목|YYYY-MM-DD HH:MM]] ("저장", "잊지 않게 해줘", "챙겨줘"도 같은 뜻이야. 저장할 수 없다고 하지 마. 시각을 말하지 않았으면 날짜만, 날짜도 모르면 비워 둠). 그냥 "3시"는 오후 3시. 다른 동네의 소아과를 찾으면: [[앱:소아과|그 동네의 시·군·구 이름]] (잠실이면 송파구처럼 바꿔서).
+- [바로 앞 대화]가 있으면 그에 이어진 말로 읽어. 앞에서 소아과를 찾던 중에 동네만 말했으면 그 동네 소아과를 찾아 달라는 뜻이야.
 - 예: "장인어른은 앱 좀 보시나" → [[앱:접속|최근]] / "우리 애 저번보다 컸나" → [[앱:성장|]] / "새로 찍은 거 누가 올렸나" → [[앱:사진|최근]] / "주말에 뭐 하기로 했지" → [[앱:일정|이번 주]]
 - 무엇은 사진, 댓글, 좋아요, 일정, 성장, 접속, 건강기록, 나이, 수유, 잠, 기저귀, 접종, 혜택, 청약, 소아과 중 하나. 언제는 오늘, 어제, 내일, 이번 주, 지난주, 이번 달, 지난달, 최근 중 하나이고, 말하지 않았으면 비워 둬.
 - 일반적인 육아 지식을 묻는 질문에는 이 줄을 쓰지 말고 답해.
@@ -60,13 +62,15 @@ function masker(baby: string[], names: string[]) {
   };
 }
 const statLine = (s: any, div: number) => { const r = (x: number) => Math.round((Number(x || 0) / div) * 10) / 10; return `수유 ${r(s.feeds)}회(분유·유축 ${r(s.bottle)}회 ${Math.round(Number(s.ml || 0) / div)}ml, 모유 ${r(s.breast)}회 ${Math.round(Number(s.breast_min || 0) / div)}분), 기저귀 ${r(s.diapers)}회(소변 ${r(s.pee)}, 대변 ${r(s.poo)}), 수면 기록 ${s.sleep_n ? Math.round(Number(s.sleep_min || 0) / div / 6) / 10 + "시간" : "없음"}`; };
-function context(b: any) {
+function context(b: any, last = "") {
   const L: string[] = [];
   if (b.days != null) L.push(`생후 ${b.days}일${b.days >= 60 ? ` (약 ${Math.floor(b.days / 30.44)}개월)` : ` (약 ${Math.floor(b.days / 7)}주)`}`);
   else if (b.due_in != null) L.push(b.due_in >= 0 ? `아직 태어나지 않음. 출산 예정일까지 ${b.due_in}일` : `아직 태어나지 않음. 예정일에서 ${-b.due_in}일 지남`);
   else L.push("태어난 날을 모름");
   let t = `[아기 정보] ${L.join(", ")}`;
   if (b.day1) t += `\n[기록 요약] 최근 24시간: ${statLine(b.day1, 1)}` + (Number(b.days) >= 7 && b.week ? `\n최근 7일 하루 평균: ${statLine(b.week, 7)}` : "");
+  const k = new Date(Date.now() + 9 * 3600e3); t += `\n[지금] ${k.toISOString().slice(0, 16).replace("T", " ")} ${"일월화수목금토"[k.getUTCDay()]}요일 (한국)`;
+  if (last) t += `\n[바로 앞 대화] ${last}`;
   return t;
 }
 
@@ -104,7 +108,7 @@ Deno.serve(async (req) => {
       const { data: c } = await admin.from("ai_chat_config").select("*").eq("id", 1).single();
       const outs = await Promise.all((Array.isArray(body.tests) ? body.tests : []).slice(0, 12).map(async (q: string) => {
         if (CRISIS.test(q)) return { q, fixed: "crisis" }; if (URGENT.test(q)) return { q, fixed: "urgent" };
-        const r = await callClaude(KEY, body.model || c.model, context(body.ctx || { days: 16 }), [{ role: "user", content: q }]);
+        const r = await callClaude(KEY, body.model || c.model, context(body.ctx || { days: 16 }, String(body.last || "")), [{ role: "user", content: q }]);
         return { q, a: r.txt || null, err: r.err || null, tin: r.tin, tout: r.tout };
       }));
       return json({ model: body.model || c.model, outs });
@@ -128,11 +132,11 @@ Deno.serve(async (req) => {
     const past: any[] = b.recent || []; if (past.length && past[past.length - 1].role === "me" && clean(past[past.length - 1].body, 300) === text) past.pop();   // 동의하고 다시 물은 것
     for (const m of [...past, { role: "me", body: text }]) { const role = m.role === "me" ? "user" : "assistant", c = mask(clean(m.body, 500)); if (!c) continue;
       const l = msgs[msgs.length - 1]; if (l && l.role === role) l.content += "\n" + c; else if (l || role === "user") msgs.push({ role, content: c }); }
-    const r: any = await callClaude(KEY, b.model, context(b), msgs).catch((e) => ({ err: String(e?.name || "network"), tin: 0, tout: 0 }));   // 늦거나 끊겨도 횟수를 돌려줌
+    const r: any = await callClaude(KEY, b.model, context(b, ["소아과 찾기", "앱 자료(사진·일정 등) 찾기", "수유·잠·기저귀 기록", "안내"].includes(body?.last) ? body.last : ""), msgs).catch((e) => ({ err: String(e?.name || "network"), tin: 0, tout: 0 }));   // 늦거나 끊겨도 횟수를 돌려줌
     await admin.rpc("ai_chat_done", { p_user: uid, p_in: r.tin, p_out: r.tout, p_cost: (r.tin * Number(b.price_in) + r.tout * Number(b.price_out)) / 1e6, p_err: !!r.err });
     if (r.err) { console.error("gia-ai", r.err); return json({ off: r.err === "refusal" ? "refusal" : "error" }); }
-    const ap = /\[\[\s*앱\s*:\s*([가-힣]+)\s*(?:\|\s*([가-힣 ]*))?\]\]/.exec(r.txt);   // 앱 자료를 묻는 말: 무엇을 찾을지만 돌려주고, 찾는 것은 앱이 함
-    if (ap) return json({ app: { what: ap[1], when: (ap[2] || "").trim() }, left: b.left });
+    const ap = /\[\[\s*앱\s*:\s*([가-힣]+)\s*(?:\|([^|\]]*))?(?:\|([^|\]]*))?\]\]/.exec(r.txt);   // 앱 자료를 묻는 말: 무엇을 찾을지만 돌려주고, 찾는 것은 앱이 함
+    if (ap) return json({ app: { what: ap[1], when: (ap[2] || "").trim(), at: (ap[3] || "").trim() }, left: b.left });
     return json({ text: r.txt, left: b.left });
   } catch (e) { console.error("gia-ai", String((e as Error)?.name || e)); return json({ off: "error" }); }
 });

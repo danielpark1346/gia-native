@@ -51,6 +51,7 @@ async function aiVaxDone(key) {
   try { await loadEvents(); } catch (_) {}
   return null;
 }
+function aiEvIcon(k) { return (EVK[k] || EVK.etc).i; }
 function aiVaxAdd(key) { const v = VAX.find(x => x.key === key); if (v) openEventForm({ vx: v }); }
 // 나모: 앞으로 두 달 안의 예방접종·검진 (캘린더에 넣은 일정 + 표준 일정). [{ t, when }] 가까운 순서
 async function aiVaxNext() {
