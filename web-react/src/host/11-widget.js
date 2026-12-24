@@ -12,12 +12,18 @@ function wgPlugin() {
 const wgCfg = () => LS.get('gia_wg', null) || {};
 const wgSave = c => LS.set('gia_wg', c);
 function wgRole() { const me = S.me || {}; return isParent() ? 'parent' : (me.chon ?? 99) <= 1 ? 'family' : (me.chon ?? 99) < 99 ? 'view' : 'none'; }   // 부모: 전부 / 가족(1촌): 수유만 / 친척: 보기만 / 친구: 없음
-async function wgStatus() { const P = wgPlugin(); if (!P) return null; try { const s = await P.status(); if (s.supported === false) { wgPlugin.off = true; return null; } return { placed: +s.placed || 0, canPin: !!s.canPin, ios: s.platform === 'ios' }; } catch (_) { return null; } }
+async function wgStatus() { const P = wgPlugin(); if (!P) return null; try { const s = await P.status(); if (s.supported === false) { wgPlugin.off = true; return null; } return { placed: +s.placed || 0, canPin: !!s.canPin, ios: s.platform === 'ios', baby: s.baby || '' }; } catch (_) { return null; } }
 // 위젯에 지금 설정을 알려줌. setup=true: 위젯을 아직 안 붙였어도 미리 준비(추가 버튼을 눌렀을 때)
-async function wgSync(setup) {
+// 위젯에서 이름을 눌러 아기를 바꿨으면 앱의 설정도 그 아기로 (앱을 켰을 때 위젯이 예전 아기로 돌아가지 않게)
+async function wgPull() {
+  const c = wgCfg(); if (!c.tok || c.fam !== ACTIVE_FAM) return;
+  const st = await wgStatus(); if (st && st.baby && st.baby !== c.baby && S.babies.some(b => b.id === st.baby)) wgSave({ ...wgCfg(), baby: st.baby });
+}
+async function wgSync(setup, mine) {   // mine: 앱 설정에서 방금 고른 아기가 우선
   const P = wgPlugin(); if (!P || !S.me || wgSync.busy) return false;
   wgSync.busy = true;
   try {
+    if (!mine) await wgPull();
     let c = wgCfg();
     if (c.uid && c.uid !== S.me.user_id) { try { await P.clear(); } catch (_) {} c = {}; wgSave(c); }   // 다른 사람이 들어옴 → 앞사람 것은 비움
     if (c.fam && c.fam !== ACTIVE_FAM && !setup) return false;   // 위젯은 다른 가족 것을 보여주는 중 → 건드리지 않음
@@ -58,8 +64,9 @@ function wgRefresh() { const P = wgPlugin(); if (P && wgCfg().tok) { try { P.ref
 // 앱을 켰을 때: 설정 맞추기 + 위젯에서 방금 누른 기록을 바로 확정(앱에서 안 보이는 일이 없게) + 엄마·아빠에게 한 번만 안내
 // 위젯의 마이크를 눌러 앱이 열림 → '말로 기록' 창을 바로 띄우고 듣기 시작. 위젯이 보여주는 가족·아기 기준으로 기록
 let _wgGoAt = 0;
-function wgGo(go) {
+async function wgGo(go) {
   if (go !== 'voice' || Date.now() - _wgGoAt < 2500) return; _wgGoAt = Date.now();   // 같은 누름이 두 길로 와도 한 번만
+  await wgPull();
   const c = wgCfg();
   if (c.fam && c.fam !== ACTIVE_FAM && (S.spaces || []).some(s => s.family_id === c.fam)) return navTarget({ fam: c.fam, target: 'voice' });   // 다른 스페이스를 보던 중 → 옮긴 뒤 이어서
   wgVoice();
