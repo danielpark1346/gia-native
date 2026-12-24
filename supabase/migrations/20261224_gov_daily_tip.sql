@@ -71,3 +71,10 @@ language sql stable security definer set search_path = public, pg_temp as $$
   t as (select i, k, w, g from u where same = 1 order by k, w, g limit p_n)
   select jsonb_agg(i order by k, w, g) from t
 $$;
+
+-- 이미 아기가 있거나 기다리는 집에 난임 지원을 먼저 권하지 않음 ('다른 혜택 보기' 목록에는 그대로)
+do $do$
+declare s text := pg_get_functiondef('private.gov_tips(ai_prefs,text,integer,integer)'::regprocedure); t text;
+begin
+  t := replace(s, 'where not (i ->> ''id'') = any(p.gov_told)', 'where nm !~ ''난임'' and not (i ->> ''id'') = any(p.gov_told)'); if t = s then raise exception 'd1'; end if; execute t;
+end $do$;
