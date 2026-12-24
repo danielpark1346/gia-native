@@ -33,7 +33,7 @@ MOCK = r"""() => {
       const w = f.find(x => ['insert', 'update', 'delete', 'upsert'].includes(x[0])); res({ data: w ? null : r, error: null }); };
     return (...a) => { if (['insert', 'update', 'delete', 'upsert'].includes(k)) L(t + '.' + k + '(' + JSON.stringify(a).slice(0, 220) + ')'); if (k === 'eq' && f.some(x => ['update', 'delete'].includes(x[0]))) L(t + '.eq(' + JSON.stringify(a) + ')');
       return q(t, f.concat([[k, ...a]])); }; } });
-  sb = { from: t => q(t, []), rpc: async () => ({ data: null, error: null }), storage: { from: () => ({}) }, functions: { invoke: async () => ({ data: null, error: null }) }, auth: {} };
+  sb = { from: t => q(t, []), rpc: async () => ({ data: null, error: null }), storage: { from: () => ({}) }, functions: { invoke: async (_n, o) => ({ data: o && o.body && o.body.op === 'put' ? { mode: 'supabase' } : null, error: null }) }, auth: {} };
   ask = async m => window.confirm(m); window.confirm = m => { L('confirm:' + m.split('\n')[0]); return true; }; toast = m => L('toast:' + m);
   try { scheduleNotify = () => {}; } catch (_) {}
   S.logDate = '2026-12-18'; S.babyId = null;

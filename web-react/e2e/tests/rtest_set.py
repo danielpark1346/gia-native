@@ -12,7 +12,7 @@ PREP = r"""() => {
       return (...a) => { window._log.push(path.concat(k).join('.') + '(' + JSON.stringify(a).slice(0, 80) + ')'); return mk(path.length ? path.concat(k) : [a[0], k]); }; } };
     return new Proxy({}, h); };
   sb = { from: t => { window._log.push('from:' + t); return mk([t]); }, rpc: (n, a) => { window._log.push('rpc:' + n + ':' + JSON.stringify(a || {})); return Promise.resolve({ data: RPC[n] ?? null, error: null }); },
-         storage: { from: () => ({ upload: async () => ({ error: null }) }) }, functions: { invoke: async () => ({ data: null, error: null }) }, auth: { signOut: async () => {} } };
+         storage: { from: () => ({ upload: async () => ({ error: null }) }) }, functions: { invoke: async (_n, o) => ({ data: o && o.body && o.body.op === 'put' ? { mode: 'supabase' } : null, error: null }) }, auth: { signOut: async () => {} } };
   S.babies = [{ id: 'b1', baby_first: '지아', baby_surname: '박', baby_gender: 'F', baby_birth: '2026-12-08', baby_photo: '', feed_interval_min: 180 },
               { id: 'b2', baby_first: '하윤', baby_surname: '박', baby_gender: 'M', baby_birth: '', baby_photo: '', feed_interval_min: 240 }];
   S.babyId = 'b1'; S.spaces = [{ is_parent: false }]; S.blocked = new Set(['01077778888']);

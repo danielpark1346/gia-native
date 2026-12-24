@@ -16,7 +16,7 @@ MOCK = r"""() => {
     auth: { signInWithOtp: async o => { L('otp:' + o.phone); return { error: null }; },
             verifyOtp: async o => o.token === '123456' ? { data: { session: {} }, error: null } : { data: null, error: { message: 'Token has expired or is invalid' } },
             getSession: async () => ({ data: { session: { user: { id: 'u-new' } } } }) },
-    storage: { from: () => ({ upload: async p => { L('upload:' + p.split('/')[1]); return { error: null }; } }) }, functions: { invoke: async () => ({ data: null, error: null }) } };
+    storage: { from: () => ({ upload: async p => { L('upload:' + p.split('/')[1]); return { error: null }; } }) }, functions: { invoke: async (_n, o) => ({ data: o && o.body && o.body.op === 'put' ? { mode: 'supabase' } : null, error: null }) } };
   window._realAfterAuth = afterAuth;
   afterAuth = async () => L('afterAuth'); startApp = () => L('startApp'); setTab = t => L('setTab:' + t);
   const T = f => { try { f(); } catch (e) { L('const:' + e.message.slice(0, 20)); } };

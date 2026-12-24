@@ -9,6 +9,7 @@ STUB = r"""() => {
   const L = x => window._log.push(x);
   compress = async f => ({ blob: new Blob(['x']), w: 10, h: 10 }); videoPoster = async () => ({ blob: new Blob(['p']), w: 320, h: 240, duration: 4 });
   uploadResumable = async (path, f, t, prog) => { prog && prog(5, 10); L('tus:' + path + ':' + t); };
+  Object.defineProperty(sb, 'functions', { configurable: true, value: { invoke: async (_n, o) => ({ data: o && o.body && o.body.op === 'put' ? { mode: 'supabase' } : null, error: null }) } });
   sb.storage = { from: () => ({ upload: async (p, b, o) => { L('up:' + p); return { error: null }; }, remove: async a => L('rm:' + a.join(',')), download: async p => ({ data: await (await fetch('a.png')).blob(), error: null }) }) };
   sb.from = t => { const ops = []; const q = new Proxy({}, { get: (o, k) => {
       if (k === 'then') return res => res({ data: ops.some(x => x[0] === 'insert') ? { id: 'NEWPOST' } : null, error: null });
