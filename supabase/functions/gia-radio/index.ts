@@ -14,6 +14,7 @@
 //   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { ST } from "./stations.ts";
+import { nowOf } from "./now.ts";
 
 const CORS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
@@ -53,6 +54,11 @@ function expiry(url: string): number | null {
 }
 const HALF_DAY = 12 * 3600e3, keepMs = (src: string, url: string) => { if (src.startsWith("bmbc")) return 0; const e = expiry(url); return e != null ? Math.max(0, Math.min(HALF_DAY, (e * 1000 - Date.now()) / 2)) : new URL(url).search ? 30 * 60e3 : HALF_DAY; };
 
+// 라디오 표: 앱을 꺼도 도는 라디오 부품이 다음 방송으로 넘길 때 씀. 로그인 정보가 아니라 '방송 주소만 물어볼 수 있는 표'(30일). 누구 것인지는 적혀 있지 않음
+async function sig(t: string) { const k = await crypto.subtle.importKey("raw", new TextEncoder().encode("gia-radio|" + Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]); return Array.from(new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(t))), (b) => b.toString(16).padStart(2, "0")).join("").slice(0, 40); }
+async function newPass() { const t = `${Math.floor(Date.now() / 1000) + 30 * 86400}.${crypto.randomUUID().slice(0, 8)}`; return `${t}.${await sig(t)}`; }
+async function passOk(p: unknown) { const m = /^(\d{10})\.([0-9a-f]{8})\.([0-9a-f]{40})$/.exec(String(p || "")); return !!m && +m[1] * 1000 > Date.now() && (await sig(`${m[1]}.${m[2]}`)) === m[3]; }
+
 const mem = new Map<string, { url: string; until: number }>();
 let sw: { at: number; on: Set<string> } = { at: 0, on: new Set() };
 
@@ -72,18 +78,22 @@ Deno.serve(async (req) => {
     const hs = req.headers.get("x-push-secret");
     if (hs) {   // 점검용: 방송마다 주소를 받아 정말 열리는지 확인
       const { data: cfg } = await admin.from("push_config").select("hook_secret").eq("id", 1).single(); if (!cfg || hs !== cfg.hook_secret) return json({ off: "forbidden" }, 403);
+      if (Array.isArray(body.now)) { const t = Date.now(), o = await nowOf(admin, body.now, () => true); return json({ ms: Date.now() - t, now: o }); }
       const ids: string[] = Array.isArray(body.ids) ? body.ids : ST.filter((x) => !body.grp || x[3] === body.grp).map((x) => x[0]), out: Record<string, string> = {}, todo = [...ids];
       await Promise.all(Array.from({ length: 8 }, async () => { for (let id; (id = todo.shift()); ) { try { const u = await open(id, !!body.fresh); if (!u) { out[id] = "주소 없음"; continue; }
         const r = await fetch(u, { signal: AbortSignal.timeout(8000) }), ct = r.headers.get("content-type") || "", cors = r.headers.get("access-control-allow-origin") || "-"; let h = ""; if (/m3u8|mpegurl/i.test(u + ct)) h = (await r.text()).slice(0, 7); else await r.body?.cancel(); out[id] = `${r.status} ${h || ct} cors:${cors}`; } catch (e) { out[id] = String((e as Error).message || e).slice(0, 80); } } }));
       return json({ n: ids.length, bad: Object.fromEntries(Object.entries(out).filter(([, v]) => !/^200 /.test(v) || (/mpegurl|m3u8/i.test(v)))), out: body.all ? out : undefined });
     }
+    if (!((body.op === "url" || body.op === "now") && await passOk(body.pass))) {
     const { data: u } = await createClient(URL_, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } }).auth.getUser();
     if (!u?.user?.id) return json({ off: "auth" }, 401);
+    }
     if (Date.now() - sw.at > 60e3) { const { data } = await admin.from("radio_groups").select("grp").eq("on_air", true); if (data) sw = { at: Date.now(), on: new Set(data.map((x: any) => x.grp)) }; }
+    if (body.op === "now") return json({ now: await nowOf(admin, Array.isArray(body.keys) ? body.keys.slice(0, 40) : [], (id) => { const s = ST.find((x) => x[0] === id); return !!s && sw.on.has(s[3]); }) });
     if (body.op === "url") {
       const s = ST.find((x) => x[0] === String(body.id || "")); if (!s || !sw.on.has(s[3])) return json({ off: "closed" });
       try { const url = await open(s[0], body.fresh === true); return url ? json({ url }) : json({ off: "none" }); } catch (e) { console.error("gia-radio", s[0], String((e as Error).message)); return json({ off: "none" }); }
     }
-    return json({ items: ST.filter((x) => sw.on.has(x[3])).map((x) => x.slice(0, 5)) });
+    return json({ items: ST.filter((x) => sw.on.has(x[3])).map((x) => x.slice(0, 5)), pass: await newPass() });
   } catch (e) { console.error("gia-radio", String((e as Error)?.name || e)); return json({ off: "error" }); }
 });

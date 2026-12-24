@@ -388,7 +388,7 @@ const Lullaby = (() => {
 renderLullaby();
 
 /* ===== 라디오: 틀기·목록은 src/radio.js, 화면은 src/Radio.jsx. 여기서는 앱의 것(서버·저장·자장가)만 이어 줌 ===== */
-GiaReact.radio.setup({ api: a0 => DB.rpc.giaRadio(a0), LS, onPlay: () => GiaReact.live(document.getElementById('radioSlot'), 'radioBar', { get: () => ({ key: 'rb' }) }, { open: () => openRadio('mood') }), stopLullaby: () => { if (Lullaby.current) { Lullaby.stop(false); renderLullaby(); } } });
+GiaReact.radio.setup({ api: a0 => DB.rpc.giaRadio(a0), LS, url: SUPABASE_URL + '/functions/v1/gia-radio', key: SUPABASE_ANON_KEY, onPlay: () => GiaReact.live(document.getElementById('radioSlot'), 'radioBar', { get: () => ({ key: 'rb' }) }, { open: () => openRadio('mood') }), stopLullaby: () => { if (Lullaby.current) { Lullaby.stop(false); renderLullaby(); } } });
 function openRadio(tab) { openReactSheet('radio', { key: 'rd', tab: tab || (GiaReact.radio.favs().length ? 'fav' : 'mood') }, {}, true); }
 /* ===== React 수유 탭 (web-react/src/FeedTab.jsx) ===== */
 const FT = { status: false, pet: false, timers: false, bot: false, guide: false };

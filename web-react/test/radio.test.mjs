@@ -20,3 +20,8 @@ test('라디오: 전 세계 목록에서 앱에서 못 트는 것과 어른용�
   const r = cleanStations([s('Good FM', 'https://a.com/1'), s('good fm 128k', 'https://a.com/2'), s('Http FM', 'http://a.com/3'), s('Sexy Radio', 'https://a.com/4'), s('Late', 'https://a.com/5', { tags: 'erotic' }), s('Dead', 'https://a.com/6', { lastcheckok: 0 }), s('List', 'https://a.com/7.m3u8'), s('Hls', 'https://a.com/8', { hls: 1 }), s('KBS Cool FM', 'https://a.com/9'), s('Signed', 'https://a.com/10?token=abc'), s('Essex FM', 'https://a.com/11'), s('Adult Contemporary Hits', 'https://a.com/12')]);
   assert.deepEqual(r.map(x => x.name), ['Good FM', 'Essex FM', 'Adult Contemporary Hits']); assert.equal(r[0].desc, 'pop · hits');
 });
+test('라디오: 지금 프로그램은 모아서 한 번에, 1분 안에는 다시 묻지 않음', async () => {
+  const { setup, askNow, nowOf } = await import('../src/radio.js'), calls = []; setup({ api: async b => { calls.push(b); return { data: { now: Object.fromEntries((b.keys || []).map(k => [k, { t: 'x ' + k, k: 'p' }])) } }; } });
+  askNow([{ url: 'gia:a' }, { url: 'gia:b' }]); askNow([{ url: 'gia:c' }, { url: 'https://s/1', uuid: 'u1' }, null]); await new Promise(r => setTimeout(r, 180)); askNow([{ url: 'gia:a' }]); await new Promise(r => setTimeout(r, 180));
+  assert.equal(calls.length, 1); assert.deepEqual(calls[0].keys, ['gia:a', 'gia:b', 'gia:c', 'rb:u1']); assert.equal(nowOf({ url: 'gia:b' }).t, 'x gia:b');
+});

@@ -59,10 +59,24 @@ export const byCountry = (cc, max = 20) => rb(`stations/search?countrycode=${cc}
 export const byName = (q, max = 20) => rb(`stations/search?name=${encodeURIComponent(q)}&hidebroken=true&is_https=true&order=clickcount&reverse=true&limit=${max * 5}`).then(d => cleanStations(d, max));
 
 /* ===== 틀기 ===== */
-export const R = { st: null, s: 'off', list: [], end: 0, min: 0, last: null };   // s: off · load · on · pause · fail
+export const R = { st: null, s: 'off', list: [], end: 0, min: 0, last: null, vol: 1, now: {} };   // s: off · load · on · pause · fail
 const X = { el: null, hls: null, seq: 0, tries: 0, t: 0, tick: null, at: 0, moved: 0, wake: 0, set: { api: null, stopLullaby: null, LS: null, toast: null } };
+/* 새 앱(라디오 부품이 있는 빌드): 소리는 휴대폰 부품(GiaRadio)이 틂 → 앱을 나가거나 화면을 꺼도 계속 나오고 상태표시줄·잠금화면에 단추가 뜸. 없는 앱·웹은 아래의 <audio> 로 */
+function nat() { try { const C = window.Capacitor; if (!C || !C.isNativePlatform || !C.isNativePlatform() || (C.isPluginAvailable && !C.isPluginAvailable('GiaRadio'))) return null; return (C.Plugins && C.Plugins.GiaRadio) || null; } catch (_) { return null; } }
+const isIos = () => { try { const C = window.Capacitor; return C && C.getPlatform ? C.getPlatform() === 'ios' : /iPhone|iPad/.test(navigator.userAgent); } catch (_) { return false; } };
+function fromNat(s) {   // 부품이 알려 준 상태를 그대로 받음(앱을 껐다 켜도 나오던 방송이 이어서 보임)
+  if (!s || !s.s) return; if (typeof s.vol === 'number') R.vol = s.vol;
+  if (Array.isArray(s.list) && s.list.length) { const had = R.list.length === s.list.length && R.list.every((x, i) => x.url === s.list[i].url); if (!had) R.list = s.list.map(x => ({ ...x })); }
+  if (s.s === 'off') { R.st = null; R.end = 0; R.min = 0; } else { const st = R.list[s.at] || R.list.find(x => x.url === s.url) || R.st; if (st && (!R.st || R.st.url !== st.url)) { R.st = st; remember(st); } R.end = s.end || 0; if (!R.end) R.min = 0; bar(); }
+  R.s = s.s; emit();
+}
+function wireNat(N) { if (X.nat) return; X.nat = true; try { N.addListener('state', fromNat); } catch (_) {} }
+function bar() { if (X.shown0) return; X.shown0 = 1; try { X.set.onPlay && X.set.onPlay(); } catch (_) {} }   // 화면 아래 작은 줄은 처음 틀 때 붙임
+function remember(st) { R.last = { name: st.name, url: st.url, desc: st.desc || '', ...(st.uuid ? { uuid: st.uuid } : {}) }; try { X.set.LS && X.set.LS.set('jia_radio_last', R.last); } catch (_) {} }
+/** 앱을 켰을 때: 앱이 꺼진 동안에도 나오던 라디오가 있으면 이어받음 */
+export async function boot() { const N = nat(); if (!N) return; wireNat(N); try { fromNat(await N.state()); } catch (_) {} }
 const emit = () => { try { bump('radio'); } catch (_) {} };
-export function setup(o) { Object.assign(X.set, o); if (R.last == null && X.set.LS) R.last = X.set.LS.get('jia_radio_last', null) || false; }
+export function setup(o) { Object.assign(X.set, o); if (X.set.LS) { const v = Number(X.set.LS.get('jia_radio_vol', 1)); if (v >= 0 && v <= 1) R.vol = v; const c = X.set.LS.get('jia_radio_ko', null); if (c && c.pass && c.at > Date.now() - 20 * 864e5) X.pass = c.pass; } if (R.last == null && X.set.LS) R.last = X.set.LS.get('jia_radio_last', null) || false; }
 function el() {
   if (X.el) return X.el;
   const a = new Audio(); a.preload = 'none'; X.el = a;   // crossOrigin 을 정하지 않음: CORS 가 없는 방송도 나오게
@@ -96,42 +110,67 @@ async function start(st, fresh) {
 }
 const SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
 export function play(st, list) {
-  if (!st) return; const a = el(); try { X.set.stopLullaby && X.set.stopLullaby(); } catch (_) {}
+  if (!st) return; const N = nat();
+  if (N) {
+    wireNat(N); try { X.set.stopLullaby && X.set.stopLullaby(); } catch (_) {}
+    if (list && list.length) R.list = list.slice(0, 60); else if (!R.list.some(x => x.url === st.url)) R.list = [st];
+    R.st = st; R.s = 'load'; remember(st); bar(); emit(); if (st.uuid) rb('url/' + st.uuid).catch(() => {});
+    const q = ++X.seq; Promise.resolve(R.list.some(x => /^gia:/.test(x.url)) && !X.pass ? koList().catch(() => null) : null).then(() => { if (q !== X.seq) return;
+      return N.play({ list: R.list.map(x => ({ name: x.name, url: x.url, desc: x.desc || '', k: keyOf(x) })), at: Math.max(0, R.list.findIndex(x => x.url === st.url)), api: X.set.url || '', key: X.set.key || '', pass: X.pass || '' }); })
+      .catch(() => { if (q === X.seq) { R.s = 'fail'; emit(); } });
+    return;
+  }
+  const a = el(); try { X.set.stopLullaby && X.set.stopLullaby(); } catch (_) {}
   if (!X.wake) { X.wake = 1; try { a.src = SILENT; const p = a.play(); if (p && p.catch) p.catch(() => {}); } catch (_) {} }   // 누른 순간에 소리 길을 열어 둠(주소를 받아 오는 동안 막히지 않게)
   R.st = st; X.tries = 0; if (list && list.length) R.list = list.slice(0, 60); else if (!R.list.some(x => x.url === st.url)) R.list = [st];
-  R.last = { name: st.name, url: st.url, desc: st.desc || '' }; try { X.set.LS && X.set.LS.set('jia_radio_last', R.last); } catch (_) {}
-  if (!X.shown0) { X.shown0 = 1; try { X.set.onPlay && X.set.onPlay(); } catch (_) {} }   // 화면 아래 작은 줄은 처음 틀 때 붙임
+  remember(st); bar(); a.volume = R.vol;
   if (st.uuid) rb('url/' + st.uuid).catch(() => {});   // Radio Browser 약속: 튼 방송을 한 번 알려 줌(누구인지는 보내지 않음)
   start(st); media();
 }
-export function stop() { X.seq++; clearTimeout(X.t); R.st = null; R.s = 'off'; R.end = 0; R.min = 0; X.tries = 0; drop(); if (X.el) try { X.el.volume = 1; } catch (_) {} media(); emit(); }
-export function resume() { if (R.st) { X.tries = 0; start(R.st, R.s === 'fail'); } else if (R.last) play(R.last); }
+export function stop() { const N = nat(); if (N) { X.seq++; N.stop().catch(() => {}); R.st = null; R.s = 'off'; R.end = 0; R.min = 0; emit(); return; } X.seq++; clearTimeout(X.t); R.st = null; R.s = 'off'; R.end = 0; R.min = 0; X.tries = 0; drop(); if (X.el) try { X.el.volume = R.vol; } catch (_) {} media(); emit(); }
+export function resume() { const N = nat(); if (N && R.st) { R.s = 'load'; emit(); N.resume().catch(() => {}); return; } if (R.st) { X.tries = 0; start(R.st, R.s === 'fail'); } else if (R.last) play(R.last); }
 export function toggle(st, list) { if (st && (!R.st || R.st.url !== st.url)) return play(st, list); if (R.st && (R.s === 'pause' || R.s === 'fail')) return resume(); if (R.st) return stop(); return resume(); }
-export function step(d) { const l = R.list, i = l.findIndex(x => R.st && x.url === R.st.url); if (l.length < 2) return; play(l[(i + d + l.length) % l.length]); }
-export function hold(on) { if (on) { if (!R.st || R.s === 'pause' || R.s === 'fail') return; X.held = true; X.seq++; clearTimeout(X.t); drop(); R.s = 'pause'; emit(); } else if (X.held) { X.held = false; if (R.st && R.s === 'pause') start(R.st); } }   // 말로 기록할 때 잠깐 멈춤
-export function sleep(min) { R.min = min || 0; R.end = min ? Date.now() + min * 60e3 : 0; if (X.el) try { X.el.volume = 1; } catch (_) {} emit(); }
+export function step(d) { const N = nat(); if (N && R.list.length > 1) { N.step({ d }).catch(() => {}); return; } const l = R.list, i = l.findIndex(x => R.st && x.url === R.st.url); if (l.length < 2) return; play(l[(i + d + l.length) % l.length]); }
+export function hold(on) { const N = nat(); if (N) { if (!on || (R.st && (R.s === 'on' || R.s === 'load'))) N.hold({ on: !!on }).catch(() => {}); return; } if (on) { if (!R.st || R.s === 'pause' || R.s === 'fail') return; X.held = true; X.seq++; clearTimeout(X.t); drop(); R.s = 'pause'; emit(); } else if (X.held) { X.held = false; if (R.st && R.s === 'pause') start(R.st); } }   // 말로 기록할 때 잠깐 멈춤
+export function sleep(min) { R.min = min || 0; R.end = min ? Date.now() + min * 60e3 : 0; const N = nat(); if (N) N.sleep({ min: R.min }).catch(() => {}); else if (X.el) try { X.el.volume = R.vol; } catch (_) {} emit(); }
+/* 소리 크기 0~1. 새 안드로이드 앱은 휴대폰 음악 소리, 새 아이폰 앱과 웹은 라디오 소리. 옛 아이폰 앱은 애플이 막아서 못 바꿈 */
+export const canVol = () => !!nat() || !isIos();
+export function setVol(v) { R.vol = Math.max(0, Math.min(1, v)); const N = nat(); if (N) N.volume({ v: R.vol }).catch(() => {}); else { if (X.el) try { X.el.volume = R.vol; } catch (_) {} try { X.set.LS && X.set.LS.set('jia_radio_vol', R.vol); } catch (_) {} } emit(); }
 export const leftMin = (now = Date.now()) => (R.end ? Math.max(0, Math.ceil((R.end - now) / 60e3)) : 0);
-function sleepCheck() { if (!R.end || !R.st) return; const l = R.end - Date.now(); if (l <= 0) return stop(); if (l < 20000) { try { X.el.volume = Math.max(0.05, l / 20000); } catch (_) {} } const m = leftMin(); if (m !== X.shown) { X.shown = m; emit(); } }
+function sleepCheck() { if (!R.end || !R.st) return; const l = R.end - Date.now(); if (nat()) { if (l <= 0) return; } else if (l <= 0) return stop(); else if (l < 20000) { try { X.el.volume = R.vol * Math.max(0.05, l / 20000); } catch (_) {} } const m = leftMin(); if (m !== X.shown) { X.shown = m; emit(); } }
 function media() {   // 잠금화면·이어폰 버튼
   const ms = typeof navigator !== 'undefined' && navigator.mediaSession; if (!ms) return;
   try {
     if (!R.st) { ms.metadata = null; ms.playbackState = 'none'; return; }
-    ms.metadata = new window.MediaMetadata({ title: R.st.name, artist: 'Gia 라디오', artwork: [{ src: new URL('icons/gia-192.png', location.href).href, sizes: '192x192', type: 'image/png' }] }); ms.playbackState = R.s === 'pause' ? 'paused' : 'playing';
+    ms.metadata = new window.MediaMetadata({ title: R.st.name, artist: (nowOf(R.st) || {}).t || 'Gia 라디오', artwork: [{ src: new URL('icons/gia-192.png', location.href).href, sizes: '192x192', type: 'image/png' }] }); ms.playbackState = R.s === 'pause' ? 'paused' : 'playing';
     const on = (k, f) => { try { ms.setActionHandler(k, f); } catch (_) {} };
     on('play', () => resume()); on('pause', () => { X.mine = true; try { X.el.pause(); } catch (_) {} setTimeout(() => { X.mine = false; }, 0); X.seq++; clearTimeout(X.t); R.s = 'pause'; ms.playbackState = 'paused'; emit(); }); on('stop', () => stop());
     const many = R.list.length > 1; on('nexttrack', many ? () => step(1) : null); on('previoustrack', many ? () => step(-1) : null);
   } catch (_) {}
 }
 
+/* ===== 지금 나오는 프로그램·곡 ===== 화면에 보이는 방송만 물어봄. 한 번 받은 것은 1분 동안 다시 묻지 않음 */
+export const keyOf = s => (/^gia:/.test(s.url) ? s.url : s.uuid ? 'rb:' + s.uuid : s.url);
+export const nowOf = s => { const n = s && R.now[keyOf(s)]; return n && n.v ? n.v : null; };
+const Q = { ks: new Set(), t: 0 };
+export function askNow(list) {   // 화면 여러 곳에서 물어도 0.1초 모아 한 번에(서버에 묻는 횟수를 줄임)
+  const t = Date.now(); for (const s of list || []) { if (!s) continue; const k = keyOf(s); if (!(R.now[k] && R.now[k].at > t - 58e3)) Q.ks.add(k); }
+  if (!Q.ks.size || Q.t || !X.set.api) return; Q.t = setTimeout(sendNow, 100);
+}
+async function sendNow() {
+  const t = Date.now(), ks = [...Q.ks].slice(0, 40); Q.ks.clear(); Q.t = 0; ks.forEach(k => { R.now[k] = { v: R.now[k] ? R.now[k].v : null, at: t }; });
+  try { const r = await X.set.api({ op: 'now', keys: ks }), d = r && !r.error && r.data && r.data.now; if (!d) return; let ch = false; for (const k of ks) { const v = d[k] || null, o = R.now[k].v; if (JSON.stringify(v) !== JSON.stringify(o)) ch = true; R.now[k] = { v, at: t }; } if (ch) { emit(); media(); } } catch (_) {}
+}
+
 /* ===== 내 방송(♥): 이 휴대폰에만 ===== */
 export const favs = () => (X.set.LS ? X.set.LS.get('jia_radio_favs', []) : []);
 export const isFav = url => favs().some(f => f.url === url);
-export function toggleFav(st) { const l = favs(), had = l.some(f => f.url === st.url); X.set.LS.set('jia_radio_favs', had ? l.filter(f => f.url !== st.url) : [{ name: st.name, url: st.url, desc: st.desc || '' }, ...l]); emit(); return !had; }
+export function toggleFav(st) { const l = favs(), had = l.some(f => f.url === st.url); X.set.LS.set('jia_radio_favs', had ? l.filter(f => f.url !== st.url) : [{ name: st.name, url: st.url, desc: st.desc || '', ...(st.uuid ? { uuid: st.uuid } : {}) }, ...l]); emit(); return !had; }
 
 /* ===== 방송사 목록: 하루에 한 번 새로 받고, 못 받으면 저장해 둔 것 ===== */
 let koP = null;
 export function koList() {
   if (koP) return koP; const c = X.set.LS && X.set.LS.get('jia_radio_ko', null);
-  const net = Promise.resolve().then(() => X.set.api({})).then(r => { const l = r && !r.error && r.data && r.data.items; if (!Array.isArray(l)) throw new Error('off'); X.set.LS && X.set.LS.set('jia_radio_ko', { at: Date.now(), l }); return l; });
+  const net = Promise.resolve().then(() => X.set.api({})).then(r => { const l = r && !r.error && r.data && r.data.items; if (!Array.isArray(l)) throw new Error('off'); X.pass = r.data.pass || X.pass; X.set.LS && X.set.LS.set('jia_radio_ko', { at: Date.now(), l, pass: X.pass }); return l; });
   koP = net.catch(() => { koP = null; if (c && c.l) return c.l; throw new Error('off'); }); return koP;
 }
