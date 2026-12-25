@@ -44,6 +44,7 @@ export function createChat(sb) {
       // 가족별 비공개 채널(접속중 표시·입력중): 그 가족 회원만 들어올 수 있음(realtime.messages 권한 규칙)
       famChannel: (fid, cfg) => sb().channel('fam:' + fid, { ...(cfg || {}), config: { ...((cfg && cfg.config) || {}), private: true } }),
       remove: ch => sb().removeChannel(ch),
+      sleep: () => sb().removeAllChannels(), // 모든 채널을 나가고 연결도 끊음
     },
     // 서버 함수(rpc)
     rpc: {

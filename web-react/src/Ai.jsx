@@ -29,7 +29,7 @@ const Kpis = ({ rows }) =>
 
 /* ----- 혜택 목록: 이름 · 어디서 주는지 · 자세히(정부 안내 페이지) ----- */
 const GRP = ['우리 동네', '시·도', '전국', '공식 안내'];
-function GovRows({ rows: all0, few = 3 }) {
+function GovRows({ rows: all0, few = 3, onNo }) {
   const [all, setAll] = useState(false),
     n = (all0 || []).length,
     rows = few && !all && n > few ? all0.slice(0, few) : all0,
@@ -43,10 +43,10 @@ function GovRows({ rows: all0, few = 3 }) {
           head = hd && hd !== last;
         last = hd;
         return (
-          <div key={i}>
+          <div key={r.t + i}>
             {head ? <small className="ai-gh">{hd}</small> : null}
             {r.d && r.d.length ? (
-              <Ben r={r} open={i === 0} />
+              <Ben r={r} open={i === 0} onNo={onNo} />
             ) : r.tel ? (
               <div className="ai-gr">
                 <a className="ai-gt" href={r.u} target="_blank" rel="noopener">
@@ -88,7 +88,7 @@ function GovRows({ rows: all0, few = 3 }) {
 }
 
 /* ----- 혜택 하나: 접으면 '무엇을 받는지', 펼치면 조건·기한·신청 방법 ----- */
-function BenBody({ r }) {
+function BenBody({ r, onNo }) {
   return (
     <>
       <dl className="ai-bd">
@@ -99,15 +99,45 @@ function BenBody({ r }) {
           </div>
         ))}
       </dl>
-      {r.u ? (
-        <a className="ai-btn on" href={r.u} target="_blank" rel="noopener">
-          신청 안내 보기
-        </a>
-      ) : null}
+      <div className="ai-btns">
+        {r.u ? (
+          <a className="ai-btn on" href={r.u} target="_blank" rel="noopener">
+            신청 안내 보기
+          </a>
+        ) : null}
+        {onNo ? (
+          <button type="button" className="ai-btn" data-govno="1" onClick={() => onNo(r)}>
+            관심 없음
+          </button>
+        ) : null}
+      </div>
     </>
   );
 }
-function Ben({ r, open }) {
+// 관심 없음으로 뺀 혜택: 접어 두고, 펼치면 하나씩 되돌리기
+function GovHid({ l, onBack }) {
+  const [on, setOn] = useState(false);
+  return (
+    <div className="ai-gov" id="govHid">
+      <button type="button" className="ai-more" aria-expanded={on} onClick={() => setOn(!on)}>
+        관심 없음으로 뺀 혜택 {l.length}개 {on ? '접기' : '보기'}
+      </button>
+      {on
+        ? [...l].reverse().map(t => (
+            <div className="ai-gr" key={t}>
+              <span>
+                <b>{t}</b>
+              </span>
+              <button type="button" className="ai-btn" data-govback="1" onClick={() => onBack(t)}>
+                다시 보기
+              </button>
+            </div>
+          ))
+        : null}
+    </div>
+  );
+}
+function Ben({ r, open, onNo }) {
   const [on, setOn] = useState(!!open);
   return (
     <div className={'ai-ben' + (on ? ' on' : '')}>
@@ -121,7 +151,7 @@ function Ben({ r, open }) {
       </button>
       {on ? (
         <div className="ai-bb">
-          <BenBody r={r} />
+          <BenBody r={r} onNo={onNo} />
         </div>
       ) : null}
     </div>
@@ -496,6 +526,9 @@ function AiCard({ it }) {
               <button type="button" className="ai-btn" data-ask="gov" onClick={() => act.chip({ k: 'gov', t: '🎁 받을 수 있는 혜택' })}>
                 다른 혜택 보기
               </button>
+              <button type="button" className="ai-btn" data-govno="1" onClick={() => act.govNo(it.id, it.tips[0])}>
+                관심 없음
+              </button>
             </div>
             <p className="ai-note">조건은 신청할 때 한 번 더 확인해 주세요.</p>
           </div>
@@ -503,7 +536,7 @@ function AiCard({ it }) {
         {it.gov ? (
           <div className="ai-card">
             <b className="ai-ct">🎁 새로 올라온 혜택</b>
-            <GovRows rows={it.gov} />
+            <GovRows rows={it.gov} onNo={r => act.govNo(it.id, r)} />
             <p className="ai-note">대상인지는 각 안내에서 확인해 주세요.</p>
           </div>
         ) : null}
@@ -634,7 +667,8 @@ function AiCard({ it }) {
             ))}
           </div>
         ) : null}
-        <GovRows rows={it.rows || d.rows} few={d.few} />
+        <GovRows rows={it.rows || d.rows} few={d.few} onNo={r => act.govNo(it.id, r)} />
+        {it.hid ? <GovHid l={it.hid} onBack={act.govBack} /> : null}
         {d.note && !d.picked ? (
           <p className="ai-note" style={{ whiteSpace: 'pre-line' }}>
             {d.note}

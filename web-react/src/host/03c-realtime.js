@@ -15,10 +15,12 @@ function joinFamChannels() {
     S.online = on;
     renderPeople();
   }, 300);
+  if (RT.off) return; // 앱이 내려가 있음: 다시 열 때 붙음
   fams.forEach(fid => {
     if (FAM_CH[fid]) return;
     const ch = DB.realtime.famChannel(fid, { config: { presence: { key: S.me.user_id } } });
     FAM_CH[fid] = ch;
+    ch._joinedOnce = RT.slept.has(fid); // 쉬었다 온 가족은 붙자마자 놓친 것을 채움
     ch.on('presence', { event: 'sync' }, sync)
       .on('broadcast', { event: 'typing' }, ({ payload: t }) => {
         if (!t || t.uid === S.me?.user_id) return;
@@ -248,6 +250,36 @@ function famTrack(meta) {
     } catch (_) {}
   });
 }
+
+/* 앱을 내리면 실시간 연결을 끊고, 다시 열면 붙음 → 동시접속·배터리·데이터를 아낌.
+   잠깐 사진을 고르거나 다른 앱을 보고 오는 동안은 그대로 둠. 아이폰은 곧 앱을 멈추므로 빨리 끊음.
+   알림은 푸시로 오므로 상관없음. PC 앱은 이 연결로 알림을 띄우므로 끊지 않음. */
+const RT = { off: false, t: null, q: Promise.resolve(), slept: new Set() };
+function rtSleep() {
+  RT.t = null;
+  if (!document.hidden || RT.off || !Object.keys(FAM_CH).length) return;
+  RT.off = true;
+  Object.keys(FAM_CH).forEach(f => {
+    RT.slept.add(f);
+    delete FAM_CH[f];
+  });
+  RT.q = Promise.resolve(DB.realtime.sleep()).catch(() => {});
+}
+async function rtWake() {
+  clearTimeout(RT.t);
+  RT.t = null;
+  if (!RT.off) return;
+  await RT.q; // 나가는 중이면 다 나간 뒤에
+  if (document.hidden || !RT.off || !S.me) return;
+  RT.off = false;
+  joinFamChannels();
+}
+document.addEventListener('visibilitychange', () => {
+  if (window.giaDesktop) return;
+  if (!document.hidden) return void rtWake();
+  clearTimeout(RT.t);
+  RT.t = setTimeout(rtSleep, isNative() && window.Capacitor.getPlatform() === 'ios' ? 3000 : 20000);
+});
 
 function subscribe() {
   joinFamChannels(); // 실시간은 가족 채널 신호로 (v367) — 예전 postgres_changes 구독은 없앰

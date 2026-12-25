@@ -253,10 +253,11 @@ function aiItem(m) {
           n = 3 - home.length,
           tips = d.tip ? [].concat(d.tip).slice(0, n) : [],
           gov = Array.isArray(d.gov) ? d.gov.slice(0, n - tips.length) : []; // 소식은 다 합쳐 세 개까지
+        const some = l => (l.length ? l : null);
         return {
           home: home.length ? aiHomeRows(home) : null,
-          gov: gov.length ? aiGovRows(gov) : null,
-          tips: tips.length ? tips.slice(0, 1).map(aiBen) : null,
+          gov: some(aiNoRows(aiGovRows(gov), d.sw)),
+          tips: some(aiNoRows(tips.slice(0, 1).map(aiBen), d.sw)),
         };
       })(),
       vax:
@@ -282,9 +283,21 @@ function aiItem(m) {
       canOff: !!(AI.prefs && AI.prefs.due) && d.left != null,
     };
   if (m.kind === 'rec') return { ...base, sub: d.sub || '', canUndo: !!AI.undo[m.id] && !d.undone && !d.ask && !d.cancel };
-  if (m.kind === 'stat' && m.body === '내 맞춤 소식' && Array.isArray(d.rows)) return { ...base, rows: GiaReact.pickFew(d.rows) };
+  if (m.kind === 'stat' && m.body === '내 맞춤 소식' && Array.isArray(d.rows)) return { ...base, rows: aiNoRows(GiaReact.pickFew(d.rows), d.sw) };
   if (m.kind === 'stat' && Array.isArray(d.gov))
-    return { ...base, rows: aiGovRows(d.gov), data: { ...d, note: d.note || '대상인지는 각 안내에서 확인해 주세요.' } }; // 서버가 보낸 '새 혜택'
+    return { ...base, rows: aiNoRows(aiGovRows(d.gov), d.sw), data: { ...d, note: d.note || '대상인지는 각 안내에서 확인해 주세요.' } }; // 서버가 보낸 '새 혜택'
+  if (m.kind === 'stat' && /^(?:🎁|💍)/.test(d.title || '')) {
+    const rows = aiNoRows(d.rows || [], d.sw),
+      hid = (AI.prefs && AI.prefs.gov_no) || [];
+    return {
+      ...base,
+      rows,
+      hid: hid.length ? hid : null, // 관심 없음으로 뺀 것 (다시 보기)
+      ...((d.rows || []).length && !rows.length
+        ? { data: { ...d, note: '여기 있던 혜택은 모두 관심 없음으로 빼 두셨어요. 새 혜택이 나오면 알려드릴게요.' } }
+        : {}),
+    };
+  }
   return base;
 }
 // 오늘 아침 브리핑이 없는 날에도 방을 열면 시기에 맞는 인사가 먼저 (저장하지 않음)
@@ -339,6 +352,7 @@ function aiBen(x) {
     ['준비물', ok(b.docs)],
   ].filter(r => r[1]);
   return {
+    id: x.id,
     t: x.name,
     b: mine || b.get || '',
     s: b.get ? [ok(b.who), ok(b.until)].filter(Boolean).join(' · ') : String(x.summary || '').slice(0, 80),
@@ -349,12 +363,29 @@ function aiBen(x) {
 }
 // 큰 도움이 되는 것부터: 받는 돈이 큰 순서, 그다음은 서버가 정한 순서
 const aiKey = t => String(t || '').replace(/[^가-힣0-9A-Za-z]|사업$/g, ''); // 구와 정부에 같은 이름으로 두 번 올라온 것은 하나만
-function aiGovRows(items) {
+// 관심 없음으로 한 혜택은 빼고, 그 자리에 대신 넣어 둔 것(sw)이 있으면 그것을 보여줌
+const aiIsBen = r => !!(r && r.d && r.d.length);
+function aiNoRows(rows, sw) {
+  const no = new Set(((AI.prefs && AI.prefs.gov_no) || []).map(aiKey)),
+    seen = new Set();
+  return (rows || [])
+    .map(r => {
+      let x = r;
+      for (let i = 0; i < 40 && aiIsBen(x) && no.has(aiKey(x.t)); i++) x = (sw || {})[aiKey(x.t)];
+      return x && x !== r ? { ...x, ...(r.h != null ? { h: r.h } : {}), ...(r.k ? { k: r.k } : {}) } : x;
+    })
+    .filter(x => {
+      if (!x || (aiIsBen(x) && (no.has(aiKey(x.t)) || seen.has(aiKey(x.t))))) return false;
+      if (aiIsBen(x)) seen.add(aiKey(x.t));
+      return true;
+    });
+}
+function aiGovRows(items, max = 10) {
   return (items || [])
     .map((x, i) => [x, i])
     .sort((a, c) => aiWon(c[0]) - aiWon(a[0]) || (c[0].brief && c[0].brief.get ? 1 : 0) - (a[0].brief && a[0].brief.get ? 1 : 0) || a[1] - c[1])
     .filter((x, i, l) => l.findIndex(y => aiKey(y[0].name) === aiKey(x[0].name)) === i)
-    .slice(0, 10)
+    .slice(0, max)
     .map(x => aiBen(x[0]));
 }
 // 청약 공고 한 줄: 이름 · 어디·종류·신혼 특별공급 · 접수 날짜

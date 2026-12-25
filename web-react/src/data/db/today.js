@@ -74,6 +74,7 @@ export function createToday(sb) {
       giaHosp: a0 => sb().functions.invoke('gia-hosp', { body: a0 || {} }), // 동네 소아과(지금 여는 곳)
       aiInsight: a0 => sb().rpc('ai_insight', a0), // 지금까지의 기록을 센 값(재미있는 점 찾기)
       aiFind: a0 => sb().rpc('ai_find', a0), // 앱 자료 찾기(사진·댓글·일정…): 묻는 사람이 볼 수 있는 것만
+      govHide: a0 => sb().rpc('gov_hide', a0), // 혜택 '관심 없음'
       govList: () => sb().rpc('gov_list'),
       govRegions: () => sb().rpc('gov_regions'), // 정부·지자체 혜택
       voiceAi: a0 => sb().functions.invoke('voice-ai', { body: a0 }),

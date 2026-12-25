@@ -150,6 +150,8 @@ const aiActions = {
   intro: v => aiIntroPick(v),
   vaxDone: (id, key) => aiVaxMark(id, key),
   vaxAdd: key => aiVaxAdd(key),
+  govNo: (id, r) => aiGovNo(id, r),
+  govBack: name => aiGovBack(name),
   go: t => {
     if (t === 'region') aiSettings(true);
     else if (t === 'aiset') aiSettings();
@@ -231,7 +233,7 @@ async function aiSend(text, kind) {
   }
   let reply;
   try {
-    reply = kind ? aiTag(await aiAsk(kind), kind.replace(/^f:/, '')) : await aiAnswer(text);
+    reply = kind ? aiTag(await aiAsk(kind), kind.replace(/^f:/, '')) : (await aiGovSay(text)) || (await aiAnswer(text));
   } catch (e) {
     console.warn('ai', e);
     reply = { body: '잠깐 문제가 생겼어요. 다시 말해 주세요.' };

@@ -531,6 +531,109 @@ async function aiAsk(kind, opt = {}) {
   };
 }
 
+// ----- 혜택 '관심 없음' -----
+const aiGovMsg = id => AI.msgs.find(m => m.id === id);
+const aiGovShown = m => {
+  const it = aiItem(m);
+  return [...(it.tips || []), ...(it.gov || []), ...(it.rows || [])].filter(aiIsBen);
+};
+// 그 자리에 대신 보여줄 혜택 하나: 이 카드와 최근 아침 소식에 이미 나온 것은 빼고, 도움이 큰 것부터
+async function aiGovNext(m, r) {
+  let g = null;
+  try {
+    const x = await DB.rpc.govList();
+    g = x.error ? null : x.data;
+  } catch (_) {}
+  if (!g) return null;
+  const d = (m && m.data) || {},
+    out = new Set([aiKey(r.t), ...((AI.prefs && AI.prefs.gov_no) || []).map(aiKey)]);
+  [...(d.rows || []), ...Object.values(d.sw || {})].forEach(x => out.add(aiKey(x.t)));
+  if (m) aiGovShown(m).forEach(x => out.add(aiKey(x.t)));
+  const wed = r.k === 'wed' || /^💍/.test(d.title || ''),
+    tip = !m || m.kind === 'brief';
+  if (tip) AI.msgs.forEach(x => x.kind === 'brief' && x.data && [].concat(x.data.tip || []).forEach(t => out.add(aiKey(t.name))));
+  const pick = l => aiGovRows(l, 99).find(x => aiIsBen(x) && !out.has(aiKey(x.t))) || null;
+  return wed ? pick(g.wed) : pick(g.items) || (tip ? pick(g.wed) : null);
+}
+let _govNoQ = Promise.resolve(); // 연달아 눌러도 차례대로
+function aiGovNo(id, r, quiet) {
+  if (roGuard() || !r) return Promise.resolve(null);
+  const k = aiKey(r.t);
+  AI.prefs = { ...(AI.prefs || {}), gov_no: [...((AI.prefs && AI.prefs.gov_no) || []).filter(x => aiKey(x) !== k), r.t] }; // 누르자마자 빠짐
+  aiDraw();
+  return (_govNoQ = _govNoQ.then(async () => {
+    const m = aiGovMsg(id);
+    let next = null;
+    const swap = async () => {
+        next = await aiGovNext(m, r);
+        if (m && next) m.data = { ...m.data, sw: { ...(m.data && m.data.sw), [k]: next } };
+        aiDraw();
+      },
+      save = async () => {
+        try {
+          const { data, error } = await DB.rpc.govHide({ p_name: r.t, p_on: true, p_msg: typeof id === 'number' ? id : null, p_new: next });
+          return !error && !!data;
+        } catch (_) {
+          return false;
+        }
+      };
+    await swap();
+    const ok = await save();
+    if (ok && !next) {
+      await swap(); // 하나를 빼면 서버 목록에 다음 혜택이 올라오므로 한 번 더 찾아봄
+      if (next) await save();
+    }
+    if (!ok) {
+      AI.prefs = { ...AI.prefs, gov_no: (AI.prefs.gov_no || []).filter(x => aiKey(x) !== k) };
+      aiDraw();
+      toast('저장하지 못했어요. 잠시 뒤에 다시 눌러 주세요');
+      return null;
+    }
+    if (!quiet) toast('앞으로 이 혜택은 빼고 알려드릴게요', 4500, { label: '되돌리기', fn: () => aiGovBack(r.t) });
+    return { next };
+  }));
+}
+function aiGovBack(name) {
+  const k = aiKey(name),
+    old = (AI.prefs && AI.prefs.gov_no) || [];
+  AI.prefs = { ...(AI.prefs || {}), gov_no: old.filter(x => aiKey(x) !== k) };
+  aiDraw();
+  return (_govNoQ = _govNoQ.then(async () => {
+    let ok = false;
+    try {
+      const { data, error } = await DB.rpc.govHide({ p_name: name, p_on: false });
+      ok = !error && !!data;
+    } catch (_) {}
+    if (ok) return void toast('다시 알려드릴게요');
+    AI.prefs = { ...AI.prefs, gov_no: [...(AI.prefs.gov_no || []), name] };
+    aiDraw();
+    toast('되돌리지 못했어요. 잠시 뒤에 다시 눌러 주세요');
+  }));
+}
+// 말로도: "이건 관심 없어", "백일상 대여 관심없어"
+async function aiGovSay(text) {
+  if (!/관심\s*(?:이|은)?\s*없/.test(text) || /보여|목록|다시|되돌|취소/.test(text)) return null;
+  const m = AI.msgs
+    .slice(-12)
+    .reverse()
+    .find(x => x.role === 'ai' && aiGovShown(x).length);
+  if (!m) return null;
+  const l = aiGovShown(m),
+    ws = text
+      .split(/[\s,.!?~]+/)
+      .map(w => w.replace(/(?:에는|에|은|는|이|가|을|를|도)$/, ''))
+      .filter(w => w.length > 1 && !/관심|없|혜택|지원금?$|이거|그거|저거|이건|그건|나는|우리|별로/.test(w)),
+    hit = l.map(r => [r, ws.filter(w => aiKey(r.t).includes(aiKey(w)) && aiKey(w)).length]).sort((a, b) => b[1] - a[1]);
+  const r = hit[0][1] > 0 && (hit.length < 2 || hit[0][1] > hit[1][1]) ? hit[0][0] : l.length === 1 && !ws.length ? l[0] : null;
+  if (!r) {
+    if (ws.length && !hit[0][1]) return null; // 혜택 이야기가 아님
+    return { body: '어떤 혜택을 뺄까요? 이름을 말씀해 주시거나, 혜택을 눌러 펼친 뒤 "관심 없음"을 눌러 주세요.' };
+  }
+  const x = await aiGovNo(m.id, r, true);
+  if (!x) return { body: '저장하지 못했어요. 잠시 뒤에 다시 말씀해 주세요.' };
+  return { body: `네, 앞으로 이 혜택은 빼고 알려드릴게요.\n· 뺀 혜택: ${r.t}${x.next ? `\n· 대신 넣은 혜택: ${x.next.t}` : ''}` };
+}
+
 // ----- 설정 (ⓘ) -----
 async function aiPrefsSave(patch) {
   try {

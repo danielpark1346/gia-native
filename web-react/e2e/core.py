@@ -79,6 +79,13 @@ with sync_playwright() as p:
     S = Server(); ctx = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True, locale='ko-KR', timezone_id='Asia/Seoul', service_workers='block')
     ctx.route(re.compile(r'https://[^/]*supabase\.co/'), S.handle); ctx.route('https://media.test/**', S.media)
     ctx.route(re.compile(r'https://(?!media\.test)(?![^/]*supabase\.co)'), lambda r: r.abort())
+    # 실시간 연결(웹소켓)도 가짜: 들어오기·나가기에 '됐음'으로 답하고, 열고 닫은 횟수를 셈
+    ctx.add_init_script("""(() => { window.WSN = { open: 0, closed: 0 }; window.WebSocket = class extends EventTarget {
+      static CONNECTING = 0; static OPEN = 1; static CLOSING = 2; static CLOSED = 3;
+      constructor(u) { super(); this.url = u; this.readyState = 0; setTimeout(() => { if (this.readyState) return; this.readyState = 1; WSN.open++; this.fire('open', {}); }, 20); }
+      fire(k, o) { const e = Object.assign(new Event(k), o); this['on' + k] && this['on' + k](e); this.dispatchEvent(e); }
+      send(t) { const j = JSON.parse(t), ok = { status: 'ok', response: { postgres_changes: [] } }; const r = Array.isArray(j) ? [j[0], j[1], j[2], 'phx_reply', ok] : { ref: j.ref, topic: j.topic, event: 'phx_reply', payload: ok }; setTimeout(() => this.readyState === 1 && this.fire('message', { data: JSON.stringify(r) }), 5); }
+      close(code = 1000, reason = '') { if (this.readyState > 1) return; if (this.readyState === 1) WSN.closed++; this.readyState = 3; setTimeout(() => this.fire('close', { code, reason, wasClean: true }), 5); } }; })()""")
     pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:200])); E = pg.evaluate
     def wait(js, ms=9000):
         try: pg.wait_for_function(js, timeout=ms); return True
@@ -110,6 +117,13 @@ with sync_playwright() as p:
         ok('화면에 알려줌', wait("() => /실패|못했/.test(document.body.innerText)", 4000)); ok('타이머 기록을 잃지 않음', E("() => BT.start > 0 && BT.botMl === 90"), E('() => BT')); pg.wait_for_timeout(3500)
         e = [x for x in S.errs if x['k'] == 'save']; ok('오류 기록에 남음 (내용 없이 표 이름과 번호만)', any(x['w'] == 'POST baby_logs' and '42501' in x['m'] for x in e), S.errs); S.reject.clear()
         print('5) 다시 켜기'); pg.reload(); ok('로그인이 그대로', wait("() => typeof SCR !== 'undefined' && SCR.cur === 'app' && S.me", 12000)); pg.wait_for_timeout(1500)
+        print('5-2) 앱을 내렸다 다시 열 때 실시간 연결')
+        ST = "() => Object.values(FAM_CH).map(c => c.state).join()"
+        ok('켜져 있을 때 연결됨', wait("() => Object.values(FAM_CH).some(c => c.state === 'joined')", 8000), [E(ST), E('() => WSN')]); w0 = E('() => WSN')
+        E("() => { window._hid = true; Object.defineProperty(document, 'hidden', { configurable: true, get: () => window._hid }); rtSleep(); }"); pg.wait_for_timeout(2500)
+        ok('내리면 연결이 실제로 끊김', E('() => WSN')['closed'] > w0['closed'] and not E("() => sb.realtime.isConnected()"), E('() => WSN'))
+        E("() => { window._hid = false; document.dispatchEvent(new Event('visibilitychange')); }")
+        ok('다시 열면 새로 붙음', wait("() => Object.values(FAM_CH).some(c => c.state === 'joined')", 8000) and E('() => WSN')['open'] > w0['open'], [E(ST), E('() => WSN')])
         ok('화면 오류 없음', not errs, errs[:4]); un = [x for x in S.errs if x['k'] in ('error', 'promise', 'react')]; ok('숨은 오류 없음', not un, un[:4])
     except Exception as ex: ok('끝까지 진행됨', False, str(ex)[:500]); print('   ', errs[:4], [x[0] for x in S.log][-15:])
     ctx.close()
