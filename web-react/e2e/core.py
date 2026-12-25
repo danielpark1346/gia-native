@@ -117,6 +117,13 @@ with sync_playwright() as p:
         E("() => { BT = { ...T0(), start: Date.now() - 6e5, B: 600, botOn: true, botKind: 'formula', botMl: 90 }; renderTimers(); }"); pg.wait_for_timeout(300); pg.tap('#bfSave'); pg.wait_for_timeout(500)
         ok('화면에 알려줌', wait("() => /실패|못했/.test(document.body.innerText)", 4000)); ok('타이머 기록을 잃지 않음', E("() => BT.start > 0 && BT.botMl === 90"), E('() => BT')); pg.wait_for_timeout(3500)
         e = [x for x in S.errs if x['k'] == 'save']; ok('오류 기록에 남음 (내용 없이 표 이름과 번호만)', any(x['w'] == 'POST baby_logs' and '42501' in x['m'] for x in e), S.errs); S.reject.clear()
+        print('4-1) 앱을 켜 둔 채 자정이 지났을 때'); E("() => { BT = T0(); btSave(); const y = addDays(dkey(new Date()), -1); DAY.now = y; S.logDate = y; loadDay(); }")
+        ok("'하루' 화면이 오늘로 넘어감", wait("() => S.logDate === dkey(new Date())", 3000), E('() => S.logDate'))
+        E("() => { S.logDate = addDays(dkey(new Date()), -3); return loadDay(); }"); ok('일부러 보던 지난 날짜는 그대로', E("() => S.logDate === addDays(dkey(new Date()), -3)"))
+        E("() => { BT = { ...T0(), start: Date.now() - 6e4, B: 60, botOn: true, botKind: 'formula', botMl: 70 }; setTab('feed'); renderTimers(); }"); pg.wait_for_timeout(400); pg.tap('#bfSave'); pg.wait_for_timeout(1500)
+        ok('저장하면 그 기록이 있는 날로', E("() => S.logDate === dkey(new Date(Date.now() - 6e4))"), E('() => S.logDate'))
+        k = E("async () => { const real = DB.babyLogs.selectByStartedAtGteStartedAtLt; await loadDay(); const n = S.logs.length; const q = { eq: () => q, or: () => q, then: r => r({ data: null, error: { message: 'x' } }) }; DB.babyLogs.selectByStartedAtGteStartedAtLt = () => q; await loadDay(); const m = S.logs.length; DB.babyLogs.selectByStartedAtGteStartedAtLt = real; return [n, m, !!DAY.t]; }")
+        ok('못 받아 와도 보던 기록이 사라지지 않음', k[0] > 0 and k[0] == k[1] and k[2], k)
         print('5) 다시 켜기'); pg.reload(); ok('로그인이 그대로', wait("() => typeof SCR !== 'undefined' && SCR.cur === 'app' && S.me", 12000)); pg.wait_for_timeout(1500)
         print('5-1) 작은 미리보기가 없는 옛 사진'); S.errs.clear(); S.miss = True
         n = E('''async () => { const mk = () => { const i = new Image(); i.src = 'https://media.test/o/u/old-t.jpg?e=1&s=x'; document.body.append(i); return i; }, w = ms => new Promise(r => setTimeout(r, ms)); const a = mk(); await w(900); const b = mk(); await w(900); return [a, b].map(i => i.naturalWidth); }''')

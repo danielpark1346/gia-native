@@ -309,7 +309,8 @@ function reactEnv() {
  *  수유
  * ========================================================= */
 async function loadFeeds() {
-  const { data } = await byBaby(DB.babyLogs.selectByKindIn(FEED));
+  const { data, error } = await byBaby(DB.babyLogs.selectByKindIn(FEED));
+  if (error && S.feeds?.length && S.feeds[0].baby_id === S.babyId) return; // 못 받았으면 보던 기록을 지우지 않음
   S.feeds = devFilter(data);
   renderFeedStatus();
   renderFeedList();

@@ -99,6 +99,9 @@ async function startApp() {
     if (!document.hidden) renderFeedStatus();
   }, 30000);
   setInterval(btWatch, 10000);
+  setInterval(() => {
+    if (!document.hidden && S.me && dayRoll()) loadDay();
+  }, 30000);
   ['pageshow', 'focus', 'online'].forEach(k =>
     window.addEventListener(k, () => {
       try {

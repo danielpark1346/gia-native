@@ -7,12 +7,32 @@ function devFilter(rows) {
 /* =========================================================
  *  오늘의 지아 (육아 기록)
  * ========================================================= */
+// 앱을 켜 둔 채 자정이 지나면 '오늘'도 따라 넘어감(안 그러면 새벽에 남긴 기록이 어제 화면에 없어 날아간 것처럼 보임).
+// 지난 날짜를 일부러 보고 있을 때는 그대로 둠
+const DAY = { now: S.logDate, got: null, t: null, n: 0 };
+function dayRoll() {
+  const t = dkey(new Date());
+  if (DAY.now === t) return false;
+  const moved = S.logDate === DAY.now;
+  DAY.now = t;
+  if (moved) S.logDate = t;
+  return moved;
+}
 async function loadDay() {
+  dayRoll();
   const day = S.logDate,
     s = parseKey(day),
     e = parseKey(addDays(day, 1));
-  const { data } = await byBaby(DB.babyLogs.selectByStartedAtGteStartedAtLt(s.toISOString(), e.toISOString()));
+  const { data, error } = await byBaby(DB.babyLogs.selectByStartedAtGteStartedAtLt(s.toISOString(), e.toISOString()));
   if (S.logDate !== day) return; // 날짜를 빠르게 넘기면 늦게 온 예전 날짜 결과가 덮어쓰지 않게
+  const who = S.babyId + ' ' + day;
+  clearTimeout(DAY.t);
+  if (error) {
+    // 못 받았을 뿐 기록이 없는 것이 아님 → 보던 기록은 그대로 두고 잠시 뒤 다시 받음
+    if (DAY.n++ < 4) DAY.t = setTimeout(loadDay, 3000 * DAY.n);
+    if (DAY.got === who) return;
+  } else DAY.n = 0;
+  DAY.got = error ? null : who;
   S.logs = devFilter(data);
   renderDay();
   sleepSync();

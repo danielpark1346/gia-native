@@ -473,6 +473,7 @@ async function feedSaveFn() {
   }
   if (error) return toast('저장 실패: ' + error.message);
   toast(`수유 완료 · ${parts.join(' + ')} 🍼`);
+  if (!bid || bid === S.babyId) S.logDate = dkey(started_at); // '하루' 화면이 방금 남긴 기록이 있는 날을 보여 주게
   BT = T0();
   btSave();
   renderTimers();
