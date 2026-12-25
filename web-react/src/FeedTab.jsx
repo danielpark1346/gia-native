@@ -227,12 +227,14 @@ function FeedWeekBody({ w, parent, wd }) {
         이 주엔 수유 기록이 없어요.
       </p>
     );
+  // 막대 위 숫자는 켜 둔 지표 수만큼 줄이 쌓임 → 그만큼 위쪽을 비워 안 잘리게
+  const lines = ['formula', 'pumped', 'breast'].filter(k => show[k]).length;
   const data = w.data,
     W = 340,
-    H = 200,
     PL = 8,
     PR = 8,
-    PT = 28,
+    PT = 12 + lines * 10,
+    H = 172 + PT,
     PB = 34,
     pw = W - PL - PR,
     ph = H - PT - PB,
