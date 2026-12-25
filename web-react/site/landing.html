@@ -219,8 +219,26 @@
     .float{font-size:12px;padding:7px 10px}
     .store{min-width:0;flex:1}.store b{white-space:nowrap}
   }
-  @media (prefers-reduced-motion:reduce){.face{animation:none}}
+  @media (prefers-reduced-motion:reduce){.face{animation:none}.hot.wink::after{animation:none}.float,#try .screen img{transition:none}}
   .screen img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+  /* 첫 화면 휴대폰: 아래 탭을 누르면 화면과 말풍선이 바뀜 */
+  #try{padding-bottom:46px}
+  #try .float.f3{bottom:21%}
+  #try .screen img{position:absolute;inset:0;opacity:0;transition:opacity .22s ease;pointer-events:none}
+  #try .screen img.on{opacity:1}
+  .hot{position:absolute;z-index:2;border:0;padding:0;margin:0;background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;border-radius:14px}
+  .hot[hidden]{display:none}
+  .hot:focus-visible{outline:3px solid var(--accent2);outline-offset:-3px}
+  .h-tab{bottom:0;width:20%;height:9.5%}
+  .h-top{top:25.5%;height:6.5%}
+  .h-back{top:0;left:0;width:26%;height:9%}
+  @media (hover:hover){.hot:hover{background:rgba(255,92,138,.10)}}
+  .hot:active{background:rgba(255,92,138,.18)}
+  .hot.wink::after{content:"";position:absolute;left:50%;top:50%;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;border:2px solid #FF5C8A;animation:wink 1.7s ease-out infinite;pointer-events:none}
+  @keyframes wink{0%{transform:scale(.55);opacity:.95}80%,100%{transform:scale(1.25);opacity:0}}
+  .float{pointer-events:none;z-index:3;transform:translate(var(--dx,0),var(--dy,0));transition:transform .45s cubic-bezier(.3,1.4,.5,1),opacity .16s ease}
+  .float.out{opacity:0;transform:translate(var(--dx,0),calc(var(--dy,0px) + 10px)) scale(.9)}
+  .try-tip{position:absolute;bottom:0;left:0;right:0;margin:0;text-align:center;font-size:14px;font-weight:700;color:var(--sub)}
   .sl-h{display:flex;align-items:flex-end;justify-content:space-between;gap:20px}
   .sl-nav{display:flex;gap:8px;flex:none;margin-bottom:28px}.sl-nav button{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer}
   .sl-nav svg{width:20px;height:20px}.sl-nav button:disabled{opacity:.35;cursor:default}
@@ -288,11 +306,22 @@
         </div>
       </div>
 
-      <div class="visual" aria-hidden="true">
-        <div class="phone"><div class="screen"><img src="/img/app-feed.webp" width="640" height="1313" alt="" fetchpriority="high"></div></div>
-        <div class="float f1">🍼 모유수유 기록<small>엄마 · 방금 전</small></div>
-        <div class="float f2">💬 외할머니<small>"너무 귀엽다 💕"</small></div>
-        <div class="float f3">💉 B형간염 2차<small>내일 · 알림 받기</small></div>
+      <div class="visual" id="try">
+        <div class="phone"><div class="screen">
+          <img class="on" data-v="feed" src="/img/app-feed.webp" width="640" height="1313" alt="Gia 가족 피드 화면" fetchpriority="high">
+          <button type="button" class="hot h-top" data-go="feed" data-in="feed album" style="left:3%;width:39%" aria-label="피드 보기"></button>
+          <button type="button" class="hot h-top" data-go="album" data-in="feed album" style="left:43%;width:39%" aria-label="앨범 보기"></button>
+          <button type="button" class="hot h-back" data-go="back" data-in="chat" aria-label="대화방에서 돌아가기" hidden></button>
+          <button type="button" class="hot h-tab" data-go="day" style="left:0" aria-label="지아의 하루 보기"></button>
+          <button type="button" class="hot h-tab" data-go="cal" style="left:20%" aria-label="캘린더 보기"></button>
+          <button type="button" class="hot h-tab" data-go="feed" style="left:40%" aria-label="홈 보기"></button>
+          <button type="button" class="hot h-tab" data-go="feeding" style="left:60%" aria-label="수유 보기"></button>
+          <button type="button" class="hot h-tab" data-go="chat" style="left:80%" aria-label="대화 보기"></button>
+        </div></div>
+        <div class="float f1" aria-hidden="true">🍼 모유수유 기록<small>엄마 · 방금 전</small></div>
+        <div class="float f2" aria-hidden="true">💬 외할머니<small>"너무 귀엽다 💕"</small></div>
+        <div class="float f3" aria-hidden="true">💉 B형간염 2차<small>내일 · 알림 받기</small></div>
+        <p class="try-tip" id="tryTip" aria-live="polite">👆 아래 탭을 눌러 보세요</p>
       </div>
     </div>
   </div>
@@ -495,6 +524,35 @@ addEventListener('mousemove',function(e){if(!m)return;if(!e.buttons)return up();
 function up(e){if(!m)return;var v=e&&e.timeStamp-m.lt>80?0:m.v,x=u.scrollLeft+v*260,b=0,moved=Math.abs(u.scrollLeft-m.s)>4;m=null;if(!moved){u.classList.remove('drag');return}
 L.forEach(function(l,i){if(Math.abs(P(i)-x)<Math.abs(P(b)-x))b=i});u.scrollTo({left:P(b),behavior:'smooth'});q=setTimeout(function(){u.classList.remove('drag')},600)}
 addEventListener('mouseup',up);addEventListener('blur',function(){up()});f()})();
+</script>
+<script>
+/* 첫 화면 휴대폰 체험: 탭마다 화면·말풍선이 바뀜 */
+(function () {
+  var box = document.getElementById('try'); if (!box) return;
+  var scr = box.querySelector('.screen'), hot = [].slice.call(box.querySelectorAll('.hot')), fl = [].slice.call(box.querySelectorAll('.float')), tip = document.getElementById('tryTip');
+  // 말풍선: [제목, 작은 글씨, 옆으로, 위아래]
+  var V = {
+    feed: { img: 'app-feed', alt: 'Gia 가족 피드 화면', tip: '사진을 올리면 가족이 바로 봐요', b: [['🍼 모유수유 기록', '엄마 · 방금 전', 0, 0], ['💬 외할머니', '"너무 귀엽다 💕"', 0, 0], ['💉 B형간염 2차', '내일 · 알림 받기', 0, 0]] },
+    album: { img: 's-album', alt: 'Gia 앨범 화면', tip: '사진이 날짜별로 알아서 모여요', b: [['📷 사진 정리', '날짜별로 자동', 4, 26], ['💕 엄마', '"이날 진짜 예뻤지"', -4, 40], ['🔒 가족만 보기', '초대한 사람만', 6, -30]] },
+    day: { img: 's-day', alt: 'Gia 지아의 하루 화면', tip: '수유·수면·기저귀를 하루 한눈에', b: [['😴 수면 9시간 40분', '오늘 잔 시간', -4, -34], ['🍼 수유 4회', '엄마·아빠가 함께 기록', 2, -52], ['📈 성장일지', '키·몸무게도 차곡차곡', 0, -22]] },
+    cal: { img: 's-calendar', alt: 'Gia 캘린더 화면', tip: '병원·접종·할 일을 가족이 같이 봐요', b: [['💉 접종 알림', '하루 전에 알려 드려요', 2, 34], ['✅ 기저귀 주문하기', '아빠가 할게요', -2, 24], ['👨‍👩‍👧 가족 일정', '다 같이 보는 달력', 4, -14]] },
+    feeding: { img: 's-feeding', alt: 'Gia 수유 화면', tip: '다음 수유 시간까지 알려 드려요', b: [['⏰ 다음 수유', '오후 5:18 예정', -2, -20], ['🤱 이번엔 왼쪽부터', '지난번을 기억해요', 2, 6], ['🎙️ "분유 120 먹었어"', '말로도 기록돼요', 0, -34]] },
+    chat: { img: 's-chat', alt: 'Gia 가족 대화방 화면', tip: '왼쪽 위 ‹ 를 누르면 돌아가요', b: [['💌 외할머니', '스티커를 보냈어요', 0, 44], ['💬 삼촌', '"주말에 보러 갈게"', 0, -46], ['🔒 우리 가족만', '초대받은 사람만 봐요', 2, 44]] }
+  };
+  var now = 'feed', last = 'feed', timer = 0, pics = { feed: scr.querySelector('img') };
+  function pic(k) { if (pics[k]) return pics[k]; var m = new Image(); m.width = 640; m.height = 1313; m.alt = ''; m.decoding = 'async'; m.src = '/img/' + V[k].img + '.webp'; scr.insertBefore(m, hot[0]); return (pics[k] = m); }
+  function all() { Object.keys(V).forEach(pic); }
+  function show(k) { var m = pic(k); function on() { if (now !== k) return; Object.keys(pics).forEach(function (q) { pics[q].classList.toggle('on', q === k); pics[q].alt = q === k ? V[k].alt : ''; }); }
+    if (m.complete && m.naturalWidth) on(); else { m.addEventListener('load', on, { once: true }); m.addEventListener('error', function () { pics[k] = null; m.remove(); if (now === k) go('feed'); }, { once: true }); } }
+  function wink(k) { hot.forEach(function (h) { h.classList.toggle('wink', h.dataset.go === k); }); }
+  function go(k) { if (k === 'back') k = last; if (k === now || !V[k]) return; if (k === 'chat') last = now; now = k; show(k);
+    hot.forEach(function (h) { var w = h.dataset.in; h.hidden = w ? w.split(' ').indexOf(k) < 0 : k === 'chat'; }); wink(k === 'chat' ? 'back' : ''); tip.textContent = V[k].tip;
+    fl.forEach(function (f) { f.classList.add('out'); }); clearTimeout(timer);
+    timer = setTimeout(function () { V[k].b.forEach(function (b, i) { var f = fl[i], n = document.createElement('small'); f.textContent = b[0]; n.textContent = b[1]; f.appendChild(n); f.style.setProperty('--dx', b[2] + 'px'); f.style.setProperty('--dy', b[3] + 'px'); setTimeout(function () { if (now === k) f.classList.remove('out'); }, i * 90); }); }, 170); }
+  hot.forEach(function (h) { h.addEventListener('click', function () { var kb = document.activeElement === h && h.matches(':focus-visible'); go(h.dataset.go); if (kb && h.hidden) { var n = hot.filter(function (x) { return !x.hidden; })[0]; if (n) n.focus(); } }); });
+  box.addEventListener('pointerenter', all, { once: true }); if (window.requestIdleCallback) requestIdleCallback(all, { timeout: 4000 }); else setTimeout(all, 2500);
+  wink('cal');
+})();
 </script>
 </body>
 </html>
