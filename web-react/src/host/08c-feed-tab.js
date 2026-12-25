@@ -40,7 +40,8 @@ function timerElsewhere(t) {
   }
   return false;
 }
-async function sleepBtnFn() {
+// wakeAt: 수유 타이머를 눌러서 깬 것으로 볼 때의 시각
+async function sleepBtnFn(wakeAt) {
   if (sleepBtnFn.busy) return;
   if (!SL.start) {
     SL = { start: Date.now(), baby: S.babyId || null, fam: ACTIVE_FAM };
@@ -51,7 +52,9 @@ async function sleepBtnFn() {
     return;
   }
   if (timerElsewhere(SL)) return;
-  const mins = (Date.now() - SL.start) / 6e4;
+  const wake = typeof wakeAt === 'number',
+    end = wake ? wakeAt : Date.now(),
+    mins = (end - SL.start) / 6e4;
   const long =
     mins > 16 * 60 ? await ask(`수면 타이머가 ${hm(mins)} 동안 켜져 있었어요\n그대로 기록할까요?`, { ok: '기록하기', no: '기록 없이 끄기' }) : true;
   if (long === null) return; // 그냥 닫으면 타이머는 계속
@@ -73,7 +76,11 @@ async function sleepBtnFn() {
     sleepBtnFn.busy = true;
     try {
       if (
-        await timerAway(to, [{ kind: 'sleep', started_at: new Date(SL.start).toISOString(), ended_at: new Date().toISOString() }], `수면 ${hm(mins)}`)
+        await timerAway(
+          to,
+          [{ kind: 'sleep', started_at: new Date(SL.start).toISOString(), ended_at: new Date(end).toISOString() }],
+          `수면 ${hm(mins)}`,
+        )
       ) {
         SL = { start: null };
         LS.set('jia_sleep', SL);
@@ -89,7 +96,7 @@ async function sleepBtnFn() {
     gone = false;
   try {
     if (SL.row) {
-      const r = await DB.babyLogs.endSleep(SL.row, { ended_at: new Date().toISOString() });
+      const r = await DB.babyLogs.endSleep(SL.row, { ended_at: new Date(end).toISOString() });
       error = r.error;
       gone = !error && !(r.data || []).length;
     } // 재울 때 남긴 기록에 깬 시각만 채움
@@ -98,7 +105,7 @@ async function sleepBtnFn() {
         max_chon: LS.get('jia_log_vis', 99),
         kind: 'sleep',
         started_at: new Date(SL.start).toISOString(),
-        ended_at: new Date().toISOString(),
+        ended_at: new Date(end).toISOString(),
         baby_id: timerBaby(SL),
       }));
   } catch (e) {
@@ -112,13 +119,20 @@ async function sleepBtnFn() {
     LS.set('jia_sleep', SL);
     renderTimers();
     logsChanged();
-    return toast('다른 곳에서 이미 깬 걸로 기록했어요');
+    return toast(wake ? wakeSay(mins) : '다른 곳에서 이미 깬 걸로 기록했어요', wake ? 3500 : undefined);
   }
-  toast(`수면 ${hm((Date.now() - SL.start) / 6e4)} 기록 완료 😴`);
+  toast(wake ? wakeSay(mins) : `수면 ${hm(mins)} 기록 완료 😴`, wake ? 3500 : undefined);
   SL = { start: null };
   LS.set('jia_sleep', SL);
   renderTimers();
   logsChanged();
+}
+
+const wakeSay = mins => `수유를 시작해서 깬 걸로 했어요 · 수면 ${hm(mins)} 기록 😴`;
+// 자는 중에 수유 타이머를 누르면 깬 것으로 보고 수면을 끝냄 (서버에서도 같은 일을 함: private.wake_on_feed)
+function wakeByFeed(at) {
+  if (!SL.start || at <= SL.start || (SL.baby && SL.baby !== S.babyId) || (SL.fam && SL.fam !== ACTIVE_FAM)) return;
+  sleepBtnFn(at);
 }
 
 /* 젖병 (수유 타이머에 통합 — 젖병 버튼으로 먹은 시간 카운트, 종류·ml은 시작 시 선택) */
@@ -621,6 +635,7 @@ function tapSide(s) {
   btSave();
   renderTimers();
   renderBottleUI();
+  if (BT.side) wakeByFeed(BT.sideAt);
 }
 // (← 04f-daydata.js)
 // (← 08-today.js)

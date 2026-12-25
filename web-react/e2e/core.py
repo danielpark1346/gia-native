@@ -124,6 +124,15 @@ with sync_playwright() as p:
         ok('저장하면 그 기록이 있는 날로', E("() => S.logDate === dkey(new Date(Date.now() - 6e4))"), E('() => S.logDate'))
         k = E("async () => { const real = DB.babyLogs.selectByStartedAtGteStartedAtLt; await loadDay(); const n = S.logs.length; const q = { eq: () => q, or: () => q, then: r => r({ data: null, error: { message: 'x' } }) }; DB.babyLogs.selectByStartedAtGteStartedAtLt = () => q; await loadDay(); const m = S.logs.length; DB.babyLogs.selectByStartedAtGteStartedAtLt = real; return [n, m, !!DAY.t]; }")
         ok('못 받아 와도 보던 기록이 사라지지 않음', k[0] > 0 and k[0] == k[1] and k[2], k)
+        print('4-2) 자는 중에 수유 타이머를 누르면 깬 걸로'); nz = len(S.log)
+        k = E("""async () => { BT = T0(); btSave(); const t0 = Date.now() - 80 * 6e4, w = ms => new Promise(r => setTimeout(r, ms)), got = []; const ri = DB.babyLogs.insert, re = DB.babyLogs.endSleep;
+          DB.babyLogs.insert = r => (got.push(['new', r.kind, r.started_at, r.ended_at]), Promise.resolve({ error: null })); DB.babyLogs.endSleep = (id, x) => (got.push(['end', id, x.ended_at]), Promise.resolve({ data: [{ id }], error: null }));
+          SL = { start: t0, baby: S.babyId, fam: ACTIVE_FAM }; tapSide('L'); const at = BT.sideAt; await w(300); const one = [SL.start, BT.side, got.splice(0)];
+          SL = { start: t0, baby: S.babyId, fam: ACTIVE_FAM, row: 'r1' }; tapSide('L'); await w(200); const pause = [SL.start === t0, got.length]; tapSide('R'); const at2 = BT.sideAt; await w(300); const two = [SL.start, got.splice(0)];
+          SL = { start: t0, baby: 'other', fam: ACTIVE_FAM }; tapSide('L'); await w(200); const other = [SL.start === t0, got.length];
+          DB.babyLogs.insert = ri; DB.babyLogs.endSleep = re; SL = { start: null }; LS.set('jia_sleep', SL); BT = T0(); btSave(); renderTimers(); return { one, pause, two, other, iso: [new Date(t0).toISOString(), new Date(at).toISOString(), new Date(at2).toISOString()] }; }""")
+        ok('수면이 끝나고 누른 시각으로 기록됨, 수유 타이머는 돎', k['one'] == [None, 'L', [['new', 'sleep', k['iso'][0], k['iso'][1]]]], k); ok('서버에 있던 자는 중 기록에 깬 시각만 채움', k['two'] == [None, [['end', 'r1', k['iso'][2]]]], k)
+        ok('잠깐 멈출 때는 그대로', k['pause'] == [True, 0], k); ok('다른 아기의 수면은 그대로', k['other'] == [True, 0], k)
         print('5) 다시 켜기'); pg.reload(); ok('로그인이 그대로', wait("() => typeof SCR !== 'undefined' && SCR.cur === 'app' && S.me", 12000)); pg.wait_for_timeout(1500)
         print('5-1) 작은 미리보기가 없는 옛 사진'); S.errs.clear(); S.miss = True
         n = E('''async () => { const mk = () => { const i = new Image(); i.src = 'https://media.test/o/u/old-t.jpg?e=1&s=x'; document.body.append(i); return i; }, w = ms => new Promise(r => setTimeout(r, ms)); const a = mk(); await w(900); const b = mk(); await w(900); return [a, b].map(i => i.naturalWidth); }''')
