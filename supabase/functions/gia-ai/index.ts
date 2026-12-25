@@ -1,10 +1,4 @@
-// 나모 자유 대화 (3단계): 앱이 스스로 답하지 못하는 질문을 Claude 에게 보내 답을 받음.
-// - 선택 동의(ai_consents.chat)를 한 엄마·아빠만. 동의·하루 한도·비용 한도는 DB(ai_chat_begin)에서 확인.
-// - 이름·전화번호·이메일은 여기서 지우고 보냄. 아기는 '아기'로만. 보내는 것: 질문, 최근 대화 몇 줄(보여 준 카드 내용 포함), 생후 며칠, 기록 요약 숫자.
-// - 질문과 답의 내용은 이 함수의 로그·통계에 남기지 않음(대화는 앱이 본인 방에만 저장).
-// - 모르거나 바뀔 수 있는 사실은 웹에서 찾아봄(find_web: 찾아서 추리는 것은 싼 모델). 이름은 이미 가린 뒤라 검색어에 들어갈 수 없고, 사는 곳·기록 숫자도 넣지 않게 지시. 찾은 곳은 답 아래에 적음.
-// - 가벼운 말(고마워, ㅋㅋ)은 싼 모델, 나머지는 config 의 model 이 생각하고 답함.
-// - 진단·약 용량은 답하지 않도록 지시. 급한 증상과 자해·자살 표현은 앱(12-ai.js)과 여기서 먼저 걸러 정해 둔 안내를 줌.
+// 나모 자유 대화. 하는 일과 지키는 것은 README.md
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const CORS: Record<string, string> = {
@@ -99,7 +93,7 @@ const TOOLS = [
   { name: "show", description: "우리 가족의 자료나 앱이 가진 정보를 찾아 화면에 보여 줌. 있는지, 몇 개인지, 언제인지, 누가 했는지 묻는 말에 씀. 사진=올라온 사진·영상을 이 방에 바로 보여 줌(사진 보내 줘도 이것), 찍은사진=그날 '찍은' 사진을 물을 때, 일정=캘린더에 적어 둔 일(병원 예약, 약속, 하기로 한 일), 성장=키·몸무게, 접속=가족이 앱에 들어왔는지, 나이=생후 며칠, 수유=먹은 횟수와 양, 다음수유=마지막 수유와 다음 먹일 때, 접종=다음 예방접종·검진 날, 소아과=지금 또는 그날 문 연 동네 소아과, 혜택=받을 수 있는 정부·지역 지원, 신청기한=부모급여·아동수당 신청 기한, 청약=아파트 청약 공고, 기록패턴=지금까지의 기록에서 재미있는 점·패턴을 찾고 하루 리듬을 그림으로 보여 줌, 맞춤소식=챙겨 볼 소식 모음, 사용법=나모가 할 수 있는 일. 일반적인 육아 지식을 묻는 말(보통 몇 번 먹어?)에는 쓰지 않음",
     input_schema: { type: "object", properties: { what: { type: "string", enum: SHOW }, when: WHEN_, from: S_("지난 때를 물었을 때 시작 날 YYYY-MM-DD(작년 이맘때면 1년 전 오늘의 2주 전). 정확히 모르면 빈 글"), to: S_("끝 날 YYYY-MM-DD. 모르면 빈 글"), who: S_("특정 가족을 말했을 때 그 사람(외할머니, {가족1} 등). 없으면 빈 글"), region: S_("소아과를 찾을 때 말한 동네의 시·군·구 이름(잠실이면 송파구). 없으면 빈 글") }, required: ["what"] } },
   { name: "look", description: "일정이나 육아 기록의 내용을 네가 직접 읽어 옴(화면에는 안 보임). 읽고 생각해야 답할 수 있는 물음에만 씀. 견주는 물음이면 두 기간이 다 들어가게 넉넉히. 사진 속 모습, 댓글, 대화, 건강기록은 읽을 수 없음",
-    input_schema: { type: "object", properties: { what: { type: "array", items: { type: "string", enum: ["일정", "육아기록", "키몸무게", "사진수"] }, description: "육아기록=날마다 수유·잠·기저귀 횟수와 양" }, from: S_("시작 날 YYYY-MM-DD"), to: S_("끝 날 YYYY-MM-DD") }, required: ["what", "from", "to"] } },
+    input_schema: { type: "object", properties: { what: { type: "array", items: { type: "string", enum: ["일정", "육아기록", "키몸무게", "사진수"] }, description: "육아기록=날마다 수유(모유는 왼쪽·오른쪽 따로도)·잠·기저귀 횟수와 양, 모유 좌우 평균" }, from: S_("시작 날 YYYY-MM-DD"), to: S_("끝 날 YYYY-MM-DD") }, required: ["what", "from", "to"] } },
   { name: "find_web", description: "인터넷에서 찾아 봄. 찾은 사실과 글의 주소를 돌려줌. 한 번 물을 때 두 번까지. 바뀔 수 있는 사실이나 확실히 모르는 사실에만 씀",
     input_schema: { type: "object", properties: { query: S_("검색어. 일반 낱말로 짧게. 이름, 사는 곳, 기록은 넣지 않음. 예: 첫만남이용권 금액 2026"), want: S_("찾은 글에서 알아낼 것 한 문장. 예: 첫째와 둘째 금액, 언제까지 써야 하는지"), official: { type: "boolean", description: "정부 지원, 법, 접종, 건강, 제품 회수처럼 공식 기관의 글이어야 하면 true" } }, required: ["query", "want"] } },
   { name: "record", description: "이미 일어난 아기 일을 육아 기록에 남김. 일 하나에 문장 하나, 짧은 표준 문장으로. 예: 분유 80 먹었어 / 모유 왼쪽 10분 먹었어 / 유축 60 했어 / 소변 봤어 / 대변 봤어 / 2시에 잠들었어 / 방금 깼어 / 체온 36.8도 / 몸무게 4.2kg. 시각을 말했으면 문장 앞에 넣음. 사용자가 말하지 않은 숫자나 시각을 넣지 않음. 힘들다, 지친다, 아프다, 하기 싫다 같은 마음을 말한 것에는 쓰지 않음(모유수유 너무 힘들어 → reply)",
@@ -256,14 +250,17 @@ const costOf = (r: any, p: { in: number; out: number }, f: { in: number; out: nu
 // 읽어 온 자료를 짧은 글로. 메모·약·체온·댓글·사진은 넣지 않음
 const K = (t: number | string) => new Date(new Date(t).getTime() + 9 * 3600e3), DK = (t: number | string) => K(t).toISOString().slice(0, 10), DL = (k: string) => `${+k.slice(5, 7)}/${+k.slice(8, 10)}(${"일월화수목금토"[new Date(k + "T00:00:00Z").getUTCDay()]})`, HM = (m: number) => m >= 60 ? `${Math.floor(m / 60)}시간${Math.round(m % 60) ? ` ${Math.round(m % 60)}분` : ""}` : `${Math.round(m)}분`;
 function span(a: any) { const ok = (s: unknown) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || "")) && !isNaN(Date.parse(String(s))), now = DK(Date.now()), d = (k: string, n: number) => new Date(Date.parse(k) + n * 864e5).toISOString().slice(0, 10); let f = ok(a.from) ? String(a.from) : d(now, -7), t = ok(a.to) ? String(a.to) : now; if (f > t) [f, t] = [t, f]; if (Date.parse(t) - Date.parse(f) > 62 * 864e5) f = d(t, -62); return { f, t, a: new Date(f + "T00:00:00+09:00"), b: new Date(Date.parse(t + "T00:00:00+09:00") + 864e5) }; }
+const LR = (x: any, v = 0) => [["왼쪽", x.ln, x.lm], ["오른쪽", x.rn, x.rm]].map(([n, c, m]) => `${n} ${c}번 ${Math.round(m)}분${v && c ? `(하루 평균 ${(c / v).toFixed(1)}번 ${(m / v).toFixed(1)}분, 한 번 평균 ${(m / c).toFixed(1)}분)` : ""}`).join(", ");
 function logText(logs: any[], s: { f: string; t: string }) {
-  const by: Record<string, any> = {}, today = DK(Date.now()), D = (k: string) => by[k] ||= { fe: 0, bo: 0, ml: 0, br: 0, bm: 0, pee: 0, poo: 0, sl: 0, sn: 0, sx: 0 };
+  const by: Record<string, any> = {}, today = DK(Date.now()), D = (k: string) => by[k] ||= { fe: 0, bo: 0, ml: 0, br: 0, bm: 0, ln: 0, lm: 0, rn: 0, rm: 0, pee: 0, poo: 0, sl: 0, sn: 0, sx: 0 };
   for (const l of logs) { const k = DK(l.started_at), x = D(k);
-    if (l.kind === "breast") { x.fe++; x.br++; x.bm += (Number(l.left_sec || 0) + Number(l.right_sec || 0)) / 60; } else if (l.kind === "formula" || l.kind === "pumped") { x.fe++; x.bo++; x.ml += Number(l.amount_ml || 0); }
+    if (l.kind === "breast") { x.fe++; x.br++; const a = Number(l.left_sec || 0) / 60, b = Number(l.right_sec || 0) / 60; x.bm += a + b; if (a) x.ln++, x.lm += a; if (b) x.rn++, x.rm += b; } else if (l.kind === "formula" || l.kind === "pumped") { x.fe++; x.bo++; x.ml += Number(l.amount_ml || 0); }
     else if (l.kind === "diaper") { if (/pee|both/.test(l.detail || "")) x.pee++; if (/poo|both/.test(l.detail || "")) x.poo++; } else if (l.kind === "sleep" && l.ended_at) { const m = (+new Date(l.ended_at) - +new Date(l.started_at)) / 6e4; if (m > 0 && m < 720) { x.sl += m; x.sn++; x.sx = Math.max(x.sx, m); } } }
   const out: string[] = []; for (let t = Date.parse(s.f); t <= Date.parse(s.t) && out.length < 63; t += 864e5) { const k = new Date(t).toISOString().slice(0, 10); if (k > today) break; const x = by[k];
-    out.push(`${DL(k)}${k === today ? " 오늘(아직 진행 중)" : ""}: ` + (x ? `수유 ${x.fe}회(분유·유축 ${x.bo}회 ${x.ml}ml, 모유 ${x.br}회 ${Math.round(x.bm)}분), 소변 ${x.pee}, 대변 ${x.poo}, 잠 ${x.sn ? `${HM(x.sl)}(${x.sn}번, 가장 길게 ${HM(x.sx)})` : "기록 없음"}` : "기록 없음")); }
-  return "[육아기록: 하루마다]\n" + out.join("\n");
+    out.push(`${DL(k)}${k === today ? " 오늘(아직 진행 중)" : ""}: ` + (x ? `수유 ${x.fe}회(분유·유축 ${x.bo}회 ${x.ml}ml, 모유 ${x.br}회 ${Math.round(x.bm)}분${x.bm ? `[${LR(x)}]` : ""}), 소변 ${x.pee}, 대변 ${x.poo}, 잠 ${x.sn ? `${HM(x.sl)}(${x.sn}번, 가장 길게 ${HM(x.sx)})` : "기록 없음"}` : "기록 없음")); }
+  const all = Object.keys(by).filter((k) => by[k].bm && k >= s.f && k <= s.t), past = all.filter((k) => k < today), ds = past.length ? past : all, A: any = { ln: 0, lm: 0, rn: 0, rm: 0 };
+  for (const k of ds) for (const q in A) A[q] += by[k][q];
+  return "[육아기록: 하루마다]\n" + out.join("\n") + (ds.length ? `\n[모유 좌우 합계: ${past.length ? "오늘 빼고, " : ""}좌우 시간을 적은 ${ds.length}일] ${LR(A, ds.length)}` : "");
 }
 const evText = (evs: any[], mask: (s: string) => string) => "[일정]\n" + (evs.length ? evs.map((e) => `${DL(DK(e.starts_at))} ${e.all_day ? "종일" : K(e.starts_at).toISOString().slice(11, 16)} ${mask(clean(e.title, 60))}${e.done ? " (끝냄)" : ""}`).join("\n") : "이 기간에 적어 둔 일정이 없음");
 async function readData(db: any, fam: string, baby: string | null, a: any, mask: (s: string) => string) {
@@ -290,7 +287,7 @@ Deno.serve(async (req) => {
       if (!KEY) return json({ off: "nokey" });
       const { data: c } = await admin.from("ai_chat_config").select("*").eq("id", 1).single();
       const fake = (a: any, mask: (s: string) => string) => { const s = span(a), w: string[] = Array.isArray(a.what) ? a.what : [], t0 = Date.parse(DK(Date.now()) + "T00:00:00+09:00"), L: any[] = [], E = [[1, "11:00", "지아 1차 영유아검진, BCG"], [2, "", "모유클리닉 방문"], [4, "15:00", "김미영 생일 모임"], [6, "10:30", "소아과"]].map(([d, h, t]) => ({ title: t, starts_at: new Date(t0 + Number(d) * 864e5 + (h ? Number(String(h).slice(0, 2)) * 36e5 + Number(String(h).slice(3)) * 6e4 : 9 * 36e5)).toISOString(), all_day: !h, done: false })).filter((e) => e.starts_at >= s.a.toISOString() && e.starts_at < s.b.toISOString());
-        for (let d = 0; d < 16; d++) for (let h = d ? 0.5 : 1; h < (d ? 24 : 18); h += d < 7 ? 3.1 : 2.5) { const at = new Date(t0 - d * 864e5 + h * 36e5).toISOString(); if (at < s.a.toISOString() || at >= s.b.toISOString()) continue; L.push({ kind: "formula", amount_ml: 70, started_at: at }); if (Math.round(h) % 2) L.push({ kind: "diaper", detail: "both", started_at: at }); L.push({ kind: "sleep", started_at: at, ended_at: new Date(Date.parse(at) + (d < 7 ? 80 : 60) * 6e4).toISOString() }); }
+        for (let d = 0; d < 16; d++) for (let h = d ? 0.5 : 1; h < (d ? 24 : 18); h += d < 7 ? 3.1 : 2.5) { const at = new Date(t0 - d * 864e5 + h * 36e5).toISOString(); if (at < s.a.toISOString() || at >= s.b.toISOString()) continue; L.push({ kind: "formula", amount_ml: 70, started_at: at }); if (d % 2) L.push({ kind: "breast", left_sec: 600, right_sec: 420, started_at: at }); if (Math.round(h) % 2) L.push({ kind: "diaper", detail: "both", started_at: at }); L.push({ kind: "sleep", started_at: at, ended_at: new Date(Date.parse(at) + (d < 7 ? 80 : 60) * 6e4).toISOString() }); }
         return [`기간 ${s.f} ~ ${s.t}`, w.includes("일정") ? evText(E, mask) : "", w.includes("육아기록") ? logText(L, s) : "", w.includes("키몸무게") ? "[키·몸무게: 최근 것부터]\n2026-12-22: 3.9kg\n2026-12-15: 3.5kg\n2026-12-08: 3.3kg, 50cm" : "", w.includes("사진수") ? "[날마다 찍은 사진 수]\n12/22(화) 12장, 12/23(수) 8장" : ""].filter(Boolean).join("\n\n"); };
       if (["low", "medium", "high"].includes(body.effort)) EFFORT.level = body.effort; else EFFORT.level = "medium";
       const M = masker(["지아", "박지아"], ["지아 아빠", "김미영"], "지아");
