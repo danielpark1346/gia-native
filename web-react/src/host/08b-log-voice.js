@@ -107,6 +107,7 @@ function logModalR(l, edit, k, K, defStart) {
         if (error) return error.message;
         closeModal();
         toast(edit ? '수정했어요' : `${K.name} 기록 완료`);
+        if (!edit && ['breast', 'formula', 'pumped', 'solid'].includes(k)) wakeByFeed(st.getTime()); // 자는 중이었으면 이때 깬 것으로
         S.logDate = dkey(row.started_at);
         logsChanged();
         return null;
