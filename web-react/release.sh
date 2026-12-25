@@ -38,5 +38,7 @@ done
 cp site/terms.html site/privacy.html site/join.html site/account-deletion.html "$DEPLOY/"   # 약관·처리방침은 site/ 가 원본. 앱 안의 약관 창도 같은 글을 씀(src/Legal.jsx)
 cp "$APP/host.js.map" "$DEPLOY/"; cp "$APP/host/"*.map "$DEPLOY/host/"   # 웹 디버깅용(OTA 묶음엔 안 넣음)
 
+echo "5-2) 서버 감시 함수"; node monitor/build.mjs
+
 echo "6) OTA 묶음"; bash /home/claude/make_ota.sh "$VER"
 unzip -l "$DEPLOY/ota/$VER.zip" | grep -c "react/chunks/" | xargs -I{} echo "   묶음 안 화면 파일: {}개"
