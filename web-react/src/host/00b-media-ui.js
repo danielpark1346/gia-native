@@ -24,7 +24,8 @@ document.addEventListener('fullscreenchange', () => {
   if (el && el.tagName === 'VIDEO') _nativeFsToViewer(el);
 });
 document.addEventListener('webkitbeginfullscreen', e => _nativeFsToViewer(e.target), true); // 아이폰: 영상 전체화면 시작
-const _resigned = new Set();
+const _resigned = new Set(),
+  _fixedTo = new Map(); // 고친 주소: 같은 깨진 사진이 나중에 다른 자리에 또 그려지면 이걸로 바로 바꿈
 document.addEventListener(
   'error',
   async e => {
@@ -39,7 +40,12 @@ document.addEventListener(
     if (wasThumb) path = path.replace(/-t\.jpg$/i, '.jpg'); // 썸네일이 깨졌으면 원본으로
     const keys = Object.keys(S.urls).filter(k => S.urls[k] && S.urls[k].url === src);
     const once = path + (wasThumb || src.includes('/render/image/') ? '|t' : '|o');
-    if (_resigned.has(once)) return void mediaGone(once, src, path, el.tagName);
+    if (_resigned.has(once)) {
+      const good = _fixedTo.get(once);
+      if (good && good !== src && el.tagName === 'IMG') el.src = good;
+      else if (good && once.endsWith('|o')) mediaGone(once, src, path, el.tagName); // 원본이 새 주소로도 안 열릴 때만 (작은 미리보기가 없는 건 정상)
+      return;
+    }
     _resigned.add(once); // 같은 파일·종류는 한 번만 (무한 반복 방지)
     try {
       const { data, error } = await DB.storage.createSignedUrl(path, URL_TTL);
@@ -60,6 +66,7 @@ document.addEventListener(
       }
       const now = Date.now();
       let fresh = data.signedUrl;
+      _fixedTo.set(once, fresh);
       for (const k of keys) S.urls[k] = { url: data.signedUrl, exp: now + URL_REUSE }; // 썸네일 자리(t800: 등)가 깨졌으면 원본으로
       if (!keys.length) S.urls[path] = { url: data.signedUrl, exp: now + URL_REUSE };
       const all = new Set([el, ...document.querySelectorAll('img, video')].filter(x => x === el || x.getAttribute('src') === src)); // 같은 깨진 주소를 쓰는 화면 속 모든 사진·영상

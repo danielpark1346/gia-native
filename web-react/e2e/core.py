@@ -56,6 +56,7 @@ class Server:
         q = route.request; cors = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*'}
         if q.method == 'PUT': s.files.append((urllib.parse.urlparse(q.url).path, len(q.post_data_buffer or b''))); return route.fulfill(status=200, headers=cors, body='{}')
         if q.method == 'OPTIONS': return route.fulfill(status=200, headers=cors, body='')
+        if 'old-t.jpg' in q.url: return route.fulfill(status=404, headers=cors, body='{}')
         return route.fulfill(status=200, headers={**cors, 'Content-Type': 'image/jpeg'}, body=JPG)
     def did(s, k): return [x for x in s.log if x[0] == k]
 PAGE = '<!doctype html><title>약관 원본</title>TERMS-PAGE'
@@ -117,6 +118,9 @@ with sync_playwright() as p:
         ok('화면에 알려줌', wait("() => /실패|못했/.test(document.body.innerText)", 4000)); ok('타이머 기록을 잃지 않음', E("() => BT.start > 0 && BT.botMl === 90"), E('() => BT')); pg.wait_for_timeout(3500)
         e = [x for x in S.errs if x['k'] == 'save']; ok('오류 기록에 남음 (내용 없이 표 이름과 번호만)', any(x['w'] == 'POST baby_logs' and '42501' in x['m'] for x in e), S.errs); S.reject.clear()
         print('5) 다시 켜기'); pg.reload(); ok('로그인이 그대로', wait("() => typeof SCR !== 'undefined' && SCR.cur === 'app' && S.me", 12000)); pg.wait_for_timeout(1500)
+        print('5-1) 작은 미리보기가 없는 옛 사진'); S.errs.clear(); S.miss = True
+        n = E('''async () => { const mk = () => { const i = new Image(); i.src = 'https://media.test/o/u/old-t.jpg?e=1&s=x'; document.body.append(i); return i; }, w = ms => new Promise(r => setTimeout(r, ms)); const a = mk(); await w(900); const b = mk(); await w(900); return [a, b].map(i => i.naturalWidth); }''')
+        ok('원본으로 바꿔 보여줌 (같은 사진이 두 군데여도)', n == [1200, 1200], n); pg.wait_for_timeout(3500); ok("'파일 없음'으로 잘못 적지 않음", not [x for x in S.errs if x['k'] == 'media'], S.errs)
         print('5-2) 앱을 내렸다 다시 열 때 실시간 연결')
         ST = "() => Object.values(FAM_CH).map(c => c.state).join()"
         ok('켜져 있을 때 연결됨', wait("() => Object.values(FAM_CH).some(c => c.state === 'joined')", 8000), [E(ST), E('() => WSN')]); w0 = E('() => WSN')
