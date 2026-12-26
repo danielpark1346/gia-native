@@ -34,3 +34,20 @@ test('나모: 기록과 그냥 하는 말 가르기', () => {
   for (const s of ['아니 내가배고파', '나 밥 먹었어', '오늘 너무 힘들다', '심심해', '안녕', '고마워', 'ㅋㅋㅋ', '나 오늘 한숨도 못 잤어', '아내가 화났어', '너는 이름이 뭐야', '졸려']) assert.equal(isRec(s), false, s);
   for (const s of ['분유 80 먹었어', '맘마 먹었어', '방금 잠들었어', '응가했어', '내가 분유 먹였어', '내가 기저귀 갈았어', '낮잠 깼어', '80 먹음', '지아 똥 쌌어', '왼쪽 먹였어']) assert.equal(isRec(s), true, s);
 });
+
+import { nightSay, briefPick, briefMore } from '../src/brief.js';
+test('아침 브리핑: 한마디 + 하나만', () => {
+  const c = (feeds, sleep_max, x) => ({ baby: 'b', name: '지아', night: { feeds, sleep_max }, ...x });
+  assert.equal(nightSay(c(6, 267), c(7, 187)), '밤새 6번 먹고, 제일 길게 4시간 27분 잤어요. 어제보다 1시간 20분 더 길게 잤네요!');
+  assert.equal(nightSay(c(6, 187), c(7, 267)), '밤새 6번 먹고, 제일 길게 3시간 7분 잤어요.');
+  assert.equal(nightSay(c(3, 900)), '밤새 3번 먹었어요.');
+  assert.equal(nightSay(c(0, 0)), '밤사이 남긴 기록은 없어요.');
+  assert.equal(nightSay(c(0, 0, { dday: 12 })), '만날 날까지 12일 남았어요.');
+  assert.equal(nightSay(c(2, 60), null, true), '지아: 밤새 2번 먹고, 제일 길게 1시간 잤어요.');
+  const vax = [{ done: true }, { done: false }], due = { left: 41 };
+  assert.deepEqual(briefPick({ vax, due }), { k: 'vax', i: 1 });
+  assert.equal(briefPick({ due, tips: [{}] }), null);
+  assert.equal(briefPick({ due: { left: 14 }, gov: [{}] }).k, 'due');
+  assert.equal(briefPick({ gov: [{}], home: [{}] }).k, 'gov');
+  assert.deepEqual(briefMore({ vax, gov: null, home: [{}], tips: [{}], due }, { k: 'vax', i: 1 }), ['접종·검진 1개', '혜택 1개', '청약 1개', '신청 기한']);
+});

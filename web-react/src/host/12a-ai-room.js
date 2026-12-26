@@ -242,7 +242,7 @@ function aiItem(m) {
     const cards = d.cards || [],
       c0 = cards[0] || {},
       h = new Date(m.at).getHours();
-    return {
+    const it = {
       ...base,
       hello: `${h < 11 ? '좋은 아침이에요' : '안녕하세요'}, ${S.me.nickname || ''}${h < 11 ? '! ☀️' : '!'}`,
       sub: c0.dday != null ? '' : c0.days != null ? `${c0.name} ${GiaReact.ageText(c0.days)}이에요.` : '',
@@ -271,8 +271,16 @@ function aiItem(m) {
                 : `${fmtDate(String(v.from).slice(0, 10))} ~ ${fmtDate(String(v.to).slice(0, 10))} 사이에 받아요`,
             }))
           : null,
-      due: d.due ? `부모급여·아동수당 신청 ${d.due.left === 0 ? '오늘까지' : 'D-' + d.due.left}` : '',
+      dueT: d.due ? `부모급여·아동수당 신청 ${d.due.left === 0 ? '오늘까지' : 'D-' + d.due.left}` : '',
     };
+    const y = AI.msgs.filter(x => x.kind === 'brief' && x.id < m.id && x.data && m.at - x.at < 30 * 36e5).pop(), // 어제 브리핑
+      was = c => ((y && y.data.cards) || []).find(x => x.baby === c.baby),
+      got = { vax: it.vax, gov: it.gov, home: it.home, tips: it.tips, due: d.due };
+    it.say = cards.map(c => GiaReact.nightSay(c, was(c), cards.length > 1)).filter(Boolean);
+    if (cards.some(c => (c.night || {}).feeds >= 4)) it.say.push('밤새 고생 많으셨어요.');
+    it.pick = GiaReact.briefPick(got);
+    it.more = GiaReact.briefMore(got, it.pick);
+    return it;
   }
   if (m.kind === 'due')
     return {

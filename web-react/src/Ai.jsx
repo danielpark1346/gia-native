@@ -442,6 +442,156 @@ function Stage({ s }) {
   );
 }
 
+/* ----- 아침 브리핑: 한마디 + 오늘 챙길 것 하나. 나머지는 눌러야 펼쳐짐 ----- */
+function VaxRow({ it, v }) {
+  const act = useActions();
+  return (
+    <div className="ai-vx">
+      <span>
+        <b>{v.t}</b>
+        <small>{v.when}</small>
+      </span>
+      {v.done ? (
+        <i className="ai-vd">완료로 남겼어요</i>
+      ) : (
+        <span className="ai-btns" style={{ marginTop: 6 }}>
+          <button type="button" className="ai-btn on" data-vx={v.key} onClick={() => act.vaxDone(it.id, v.key)}>
+            받았어요
+          </button>
+          <button type="button" className="ai-btn" data-vxadd={v.key} onClick={() => act.vaxAdd(v.key)}>
+            캘린더에 넣기
+          </button>
+        </span>
+      )}
+    </div>
+  );
+}
+function BriefTip({ it }) {
+  const act = useActions(),
+    t = it.tips[0];
+  return (
+    <div className="ai-card" id="aiTip">
+      <small className="ai-gh0">🎁 이런 혜택도 있어요</small>
+      <b className="ai-ct ai-tt">{t.t}</b>
+      {t.b ? <p className="ai-big">{t.b}</p> : null}
+      <dl className="ai-bd">
+        {t.d
+          .filter(x => !(x[0] === '받는 것' && t.b))
+          .map(([k, v]) => (
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+      </dl>
+      <div className="ai-btns">
+        {t.u ? (
+          <a className="ai-btn on" href={t.u} target="_blank" rel="noopener">
+            신청 안내 보기
+          </a>
+        ) : null}
+        <button type="button" className="ai-btn" data-ask="gov" onClick={() => act.chip({ k: 'gov', t: '🎁 받을 수 있는 혜택' })}>
+          다른 혜택 보기
+        </button>
+        <button type="button" className="ai-btn" data-govno="1" onClick={() => act.govNo(it.id, t)}>
+          관심 없음
+        </button>
+      </div>
+      <p className="ai-note">조건은 신청할 때 한 번 더 확인해 주세요.</p>
+    </div>
+  );
+}
+function Brief({ it }) {
+  const act = useActions(),
+    [on, setOn] = useState(false),
+    p = it.pick,
+    rest = (l, k) => (l || []).filter((x, i) => !(p && p.k === k && p.i === i)),
+    vax = rest(it.vax, 'vax'),
+    gov = rest(it.gov, 'gov'),
+    home = rest(it.home, 'home');
+  return (
+    <>
+      <div className="ai-say" id="aiBrief">
+        {it.hello}
+        {it.say.length ? '\n' + it.say.join('\n') : ''}
+        {p ? '\n오늘은 이것 하나만 챙기면 돼요.' : '\n오늘은 급하게 챙길 건 없어요.'}
+      </div>
+      {p ? (
+        <div className="ai-card" id="aiPick">
+          <b className="ai-ct">
+            {p.k === 'vax' ? '💉 접종·검진' : p.k === 'due' ? '📌 ' + it.dueT : p.k === 'gov' ? '🎁 새로 올라온 혜택' : '🏢 새로 올라온 청약 공고'}
+          </b>
+          {p.k === 'vax' ? (
+            <>
+              <VaxRow it={it} v={it.vax[p.i]} />
+              <p className="ai-note">표준 일정으로 계산했어요. 실제 날짜는 병원과 상의해 주세요.</p>
+            </>
+          ) : p.k === 'due' ? (
+            <div className="ai-btns">
+              <button type="button" className="ai-btn on" data-ai="due" onClick={() => act.ask('due')}>
+                신청 방법 보기
+              </button>
+            </div>
+          ) : p.k === 'gov' ? (
+            <>
+              <GovRows rows={[it.gov[0]]} onNo={r => act.govNo(it.id, r)} />
+              <p className="ai-note">대상인지는 안내에서 확인해 주세요.</p>
+            </>
+          ) : (
+            <>
+              <GovRows rows={[it.home[0]]} />
+              <p className="ai-note">자격과 일정은 공고문에서 꼭 확인해 주세요.</p>
+            </>
+          )}
+        </div>
+      ) : null}
+      <button type="button" className="ai-chip due" id="aiBriefMore" aria-expanded={on} onClick={() => setOn(!on)}>
+        {on ? '접기' : it.more.length ? `더 보기 · ${it.more.join(', ')}` : '밤사이 기록 자세히'}
+      </button>
+      {on ? (
+        <>
+          {(it.cards || []).map((c, i) => (
+            <div className="ai-card" key={i}>
+              <b className="ai-ct">{c.title}</b>
+              {c.note ? <p className="ai-note">{c.note}</p> : <Kpis rows={c.kpis} />}
+            </div>
+          ))}
+          <Stage s={it.stage} />
+          {vax.length ? (
+            <div className="ai-card" id="aiVax">
+              <b className="ai-ct">💉 접종·검진</b>
+              {vax.map(v => (
+                <VaxRow key={v.key} it={it} v={v} />
+              ))}
+              <p className="ai-note">표준 일정으로 계산했어요. 실제 날짜는 병원과 상의해 주세요.</p>
+            </div>
+          ) : null}
+          {it.tips ? <BriefTip it={it} /> : null}
+          {gov.length ? (
+            <div className="ai-card">
+              <b className="ai-ct">🎁 새로 올라온 혜택</b>
+              <GovRows rows={gov} onNo={r => act.govNo(it.id, r)} />
+              <p className="ai-note">대상인지는 각 안내에서 확인해 주세요.</p>
+            </div>
+          ) : null}
+          {home.length ? (
+            <div className="ai-card" id="aiHome">
+              <b className="ai-ct">🏢 새로 올라온 청약 공고</b>
+              <GovRows rows={home} />
+              <p className="ai-note">자격과 일정은 공고문에서 꼭 확인해 주세요.</p>
+            </div>
+          ) : null}
+          {it.dueT && !(p && p.k === 'due') ? (
+            <button type="button" className="ai-chip due" data-ai="due" onClick={() => act.ask('due')}>
+              📌 {it.dueT}
+            </button>
+          ) : null}
+        </>
+      ) : null}
+    </>
+  );
+}
+
 /* ----- AI가 보낸 것 하나 ----- */
 function AiCard({ it }) {
   const act = useActions();
@@ -457,103 +607,7 @@ function AiCard({ it }) {
         <Stage s={it.stage} />
       </>
     );
-  if (it.kind === 'brief')
-    return (
-      <>
-        <div className="ai-say">
-          {it.hello}
-          {it.sub ? (
-            <>
-              <br />
-              <em>{it.sub}</em>
-            </>
-          ) : null}
-        </div>
-        <Stage s={it.stage} />
-        {(it.cards || []).map((c, i) => (
-          <div className="ai-card" key={i}>
-            <b className="ai-ct">{c.title}</b>
-            {c.note ? <p className="ai-note">{c.note}</p> : <Kpis rows={c.kpis} />}
-          </div>
-        ))}
-        {it.vax ? (
-          <div className="ai-card" id="aiVax">
-            <b className="ai-ct">💉 접종·검진</b>
-            {it.vax.map(v => (
-              <div key={v.key} className="ai-vx">
-                <span>
-                  <b>{v.t}</b>
-                  <small>{v.when}</small>
-                </span>
-                {v.done ? (
-                  <i className="ai-vd">완료로 남겼어요</i>
-                ) : (
-                  <span className="ai-btns" style={{ marginTop: 6 }}>
-                    <button type="button" className="ai-btn on" data-vx={v.key} onClick={() => act.vaxDone(it.id, v.key)}>
-                      받았어요
-                    </button>
-                    <button type="button" className="ai-btn" data-vxadd={v.key} onClick={() => act.vaxAdd(v.key)}>
-                      캘린더에 넣기
-                    </button>
-                  </span>
-                )}
-              </div>
-            ))}
-            <p className="ai-note">표준 일정으로 계산했어요. 실제 날짜는 병원과 상의해 주세요.</p>
-          </div>
-        ) : null}
-        {it.tips ? (
-          <div className="ai-card" id="aiTip">
-            <small className="ai-gh0">🎁 오늘은 이 혜택을 챙겨 왔어요</small>
-            <b className="ai-ct ai-tt">{it.tips[0].t}</b>
-            {it.tips[0].b ? <p className="ai-big">{it.tips[0].b}</p> : null}
-            <dl className="ai-bd">
-              {it.tips[0].d
-                .filter(x => !(x[0] === '받는 것' && it.tips[0].b))
-                .map(([k, v]) => (
-                  <div key={k}>
-                    <dt>{k}</dt>
-                    <dd>{v}</dd>
-                  </div>
-                ))}
-            </dl>
-            <div className="ai-btns">
-              {it.tips[0].u ? (
-                <a className="ai-btn on" href={it.tips[0].u} target="_blank" rel="noopener">
-                  신청 안내 보기
-                </a>
-              ) : null}
-              <button type="button" className="ai-btn" data-ask="gov" onClick={() => act.chip({ k: 'gov', t: '🎁 받을 수 있는 혜택' })}>
-                다른 혜택 보기
-              </button>
-              <button type="button" className="ai-btn" data-govno="1" onClick={() => act.govNo(it.id, it.tips[0])}>
-                관심 없음
-              </button>
-            </div>
-            <p className="ai-note">조건은 신청할 때 한 번 더 확인해 주세요.</p>
-          </div>
-        ) : null}
-        {it.gov ? (
-          <div className="ai-card">
-            <b className="ai-ct">🎁 새로 올라온 혜택</b>
-            <GovRows rows={it.gov} onNo={r => act.govNo(it.id, r)} />
-            <p className="ai-note">대상인지는 각 안내에서 확인해 주세요.</p>
-          </div>
-        ) : null}
-        {it.home ? (
-          <div className="ai-card" id="aiHome">
-            <b className="ai-ct">🏢 새로 올라온 청약 공고</b>
-            <GovRows rows={it.home} />
-            <p className="ai-note">자격과 일정은 공고문에서 꼭 확인해 주세요.</p>
-          </div>
-        ) : null}
-        {it.due ? (
-          <button type="button" className="ai-chip due" data-ai="due" onClick={() => act.ask('due')}>
-            📌 {it.due}
-          </button>
-        ) : null}
-      </>
-    );
+  if (it.kind === 'brief') return <Brief it={it} />;
   if (it.kind === 'due')
     return (
       <div className="ai-card">
