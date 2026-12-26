@@ -91,6 +91,7 @@ async function startApp() {
   setTimeout(stickerGift, 3000); // 새 가족 가입 축하(이모티콘 이용권 1회)
   setTimeout(checkPendingInvites, 1500); // 내 번호로 와있는 가족 초대(수락/거절)
   setTimeout(checkJoinAsks, 4000); // 먼저 가입한 할머니·할아버지가 보낸 초대 요청
+  setTimeout(firstGuideStart, 6500); // 처음 가입한 사람에게 앨범 화면 안내(한 번만)
   renderBottleUI();
   renderTimers();
   setInterval(() => {

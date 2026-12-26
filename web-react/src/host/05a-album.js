@@ -459,3 +459,92 @@ function closeCmtSheet() {
     return;
   }
 }
+
+/* ===== 처음 가입한 사람 안내: 앨범 화면에서 한 번만, 세 가지를 하나씩 짚어 줌 =====
+   ① 오른쪽 위 ＋ (사진·영상 올리기, 여러 장 한 번에) ② 앨범 보기(글 없이 여러 장) ③ 내 스토리(24시간 뒤 사라짐)
+   다른 창이 떠 있으면 기다렸다가, 1분 안에 못 띄우면 다음 실행 때 다시 */
+const GUIDE_KEY = 'jia_guide1';
+function firstGuideSteps() {
+  const s = [{ sel: '#btnAdd', t: '사진·영상은 여기서 올려요', d: '오른쪽 위 ＋ 버튼을 누르면 돼요. 여러 장도 한 번에 고를 수 있어요.' }];
+  if (!isFriendMe())
+    s.push({
+      sel: '#albumView [data-v="grid"]',
+      t: '앨범에 한꺼번에 넣기',
+      d: '앨범 보기로 바꾸면 글 없이 사진·영상을 여러 장 한꺼번에 넣을 수 있어요.',
+    });
+  s.push({
+    sel: '#stories .story[data-mine="1"]',
+    t: '스토리는 잠깐만 보여요',
+    d: '올린 뒤 24시간이 지나면 사라져요. 지금 모습을 가볍게 나눠 보세요.',
+  });
+  return s;
+}
+function firstGuideWanted() {
+  if (!S.me || isGod() || (S.dev && S.dev.chon !== 0) || LS.get(GUIDE_KEY, null)) return false;
+  const m = S.members && S.members[S.me.user_id];
+  return !!m && (m.visit_count || 0) <= 3; // 처음 몇 번 들어온 사람만 (오래 쓴 가족에게는 안 띄움)
+}
+function firstGuideStart(tries = 0) {
+  if (!firstGuideWanted() || document.getElementById('fgWrap')) return;
+  const busy =
+    S.tab !== 'album' ||
+    document.hidden ||
+    [...document.querySelectorAll('#modalSlot .modal, .ask, .sheet.open, #cmtSheet.open')].some(e => e.getBoundingClientRect().height > 0);
+  if (busy) {
+    if (tries < 20) setTimeout(() => firstGuideStart(tries + 1), 3000);
+    return;
+  }
+  if (S.albumView !== 'feed') setAlbumView('feed');
+  mainTop();
+  setTimeout(
+    () =>
+      firstGuideShow(
+        firstGuideSteps().filter(x => document.querySelector(x.sel)),
+        0,
+      ),
+    350,
+  );
+}
+function firstGuideShow(steps, i) {
+  document.getElementById('fgWrap')?.remove();
+  const st = steps[i],
+    el = st && document.querySelector(st.sel);
+  if (!el) {
+    if (st && i + 1 < steps.length) return firstGuideShow(steps, i + 1);
+    LS.set(GUIDE_KEY, Date.now());
+    return;
+  }
+  const r = el.getBoundingClientRect(),
+    pad = 6,
+    last = i === steps.length - 1;
+  const w = document.createElement('div');
+  w.id = 'fgWrap';
+  w.className = 'fg-wrap';
+  w.setAttribute('role', 'dialog');
+  w.setAttribute('aria-label', '처음 안내');
+  const hole = document.createElement('div');
+  hole.className = 'fg-hole';
+  Object.assign(hole.style, {
+    left: r.left - pad + 'px',
+    top: r.top - pad + 'px',
+    width: r.width + pad * 2 + 'px',
+    height: r.height + pad * 2 + 'px',
+  });
+  const card = document.createElement('div');
+  card.className = 'fg-card';
+  const below = r.top + r.height / 2 < innerHeight / 2;
+  card.style[below ? 'top' : 'bottom'] = (below ? r.bottom + 16 : innerHeight - r.top + 16) + 'px';
+  card.innerHTML = `<small class="fg-n">${i + 1} / ${steps.length}</small><b></b><p></p><div class="fg-btns"><button type="button" class="fg-skip">${last ? '' : '건너뛰기'}</button><button type="button" class="primary fg-next">${last ? '알겠어요' : '다음'}</button></div>`;
+  card.querySelector('b').textContent = st.t;
+  card.querySelector('p').textContent = st.d;
+  const done = () => {
+    LS.set(GUIDE_KEY, Date.now());
+    w.remove();
+  };
+  card.querySelector('.fg-next').onclick = () => (last ? done() : firstGuideShow(steps, i + 1));
+  card.querySelector('.fg-skip').onclick = done;
+  if (last) card.querySelector('.fg-skip').style.visibility = 'hidden';
+  w.append(hole, card);
+  document.body.appendChild(w);
+  card.querySelector('.fg-next').focus({ preventScroll: true });
+}
