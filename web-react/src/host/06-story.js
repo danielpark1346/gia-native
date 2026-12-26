@@ -39,6 +39,20 @@ function renderStories() {
         nick: S.members[uid].nickname || '가족',
       };
     })
+    .concat(
+      // 같은 쪽 친구(이름·사진만 앎): 동그라미로만 보임
+      Object.values(S.peers || {}).map(m => ({
+        phone: m.phone,
+        uid: m.user_id,
+        uids: [m.user_id],
+        hasStory: false,
+        unseen: false,
+        temp: 0,
+        on: false,
+        mine: false,
+        nick: m.nickname || '친구',
+      })),
+    )
     .sort((a, b) => b.mine - a.mine || b.on - a.on || b.unseen - a.unseen || b.temp - a.temp || a.nick.localeCompare(b.nick, 'ko')); // 내 스토리 → 온라인 → 안 본 스토리 → 관심랭킹순
   {
     // React 스토리 줄 (Album.jsx Stories)

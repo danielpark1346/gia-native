@@ -328,8 +328,31 @@ async function openGodFamilies() {
 function FAMILY_DATA() {
   return FAMILY_DATA.v || (FAMILY_DATA.v = GiaReact.familyData.createFamilyData({ db: DB, st: S, sign: ps => signUrls(ps, VFAM || undefined) }));
 }
-function loadMembers() {
-  return FAMILY_DATA().loadMembers();
+async function loadMembers() {
+  const r = await FAMILY_DATA().loadMembers();
+  await loadPeers();
+  return r;
+}
+// 친구끼리 보이기: 같은 쪽 친구의 이름·사진만 받아 둠(전화번호는 서버가 주지 않음).
+// 번호 대신 'peer:계정' 을 열쇠로 써서 이름·사진 찾기(nameOf·avUrl)가 그대로 되게 함. 대화·프로필 대상은 아님
+async function loadPeers() {
+  S.peers = {};
+  if (!isFriendMe()) return;
+  try {
+    const { data } = await DB.rpc.friendPeers();
+    (data || []).forEach(m => {
+      if (!m.user_id || S.members[m.user_id] || isBlockedUid(m.user_id)) return;
+      const key = 'peer:' + m.user_id;
+      S.peers[m.user_id] = { ...m, phone: key, role: 'family', chon: 99, _peer: true };
+      if (!S.phoneOf[m.user_id]) S.phoneOf[m.user_id] = key;
+      S.memByPhone[S.phoneOf[m.user_id]] ||= S.peers[m.user_id];
+    });
+    await signUrls(
+      Object.values(S.peers)
+        .map(m => m.avatar_path)
+        .filter(Boolean),
+    );
+  } catch (_) {}
 }
 // ===== 신고 · 차단 (UGC 안전장치) =====
 function loadBlocks() {

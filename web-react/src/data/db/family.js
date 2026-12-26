@@ -46,6 +46,7 @@ export function createFamily(sb) {
       getFamily: () => sb().rpc('get_family'),
       allSpaces: () => sb().rpc('all_spaces'),
       uidPhoneMap: () => sb().rpc('uid_phone_map'),
+      friendPeers: () => sb().rpc('friend_peers'), // 같은 쪽 친구의 이름·사진(전화번호 없음)
       myBlocks: () => sb().rpc('my_blocks'),
       unblockUser: a0 => sb().rpc('unblock_user', a0),
       blockUser: a0 => sb().rpc('block_user', a0),
