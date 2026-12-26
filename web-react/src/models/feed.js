@@ -361,6 +361,13 @@ export function createFeed(deps) {
         data: days.map(dk => {
           const fs = (feeds || []).filter(f => D.dkey(f.started_at) === dk),
             br = fs.filter(f => f.kind === 'breast');
+          // 밤 수유 = 밤 9시~아침 7시 사이 시작한 수유, 낮 수유 = 그 밖 (유축 제외)
+          const real = fs.filter(f => f.kind !== 'pump'),
+            isNight = f => {
+              const h = new Date(f.started_at).getHours();
+              return h >= 21 || h < 7;
+            },
+            nCnt = real.filter(isNight).length;
           const fMl = fs.filter(f => f.kind === 'formula').reduce((a, f) => a + (f.amount_ml || 0), 0),
             pMl = fs.filter(f => f.kind === 'pumped').reduce((a, f) => a + (f.amount_ml || 0), 0);
           const lMin = Math.round(br.reduce((a, f) => a + (f.left_sec || 0) / 60, 0)),
@@ -368,7 +375,9 @@ export function createFeed(deps) {
           const dd = new Date(dk + 'T00:00:00+09:00');
           return {
             dk,
-            cnt: fs.filter(f => f.kind !== 'pump').length,
+            cnt: real.length,
+            nCnt,
+            dCnt: real.length - nCnt,
             fMl,
             pMl,
             brN: br.length,

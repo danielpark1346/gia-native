@@ -364,6 +364,16 @@ function FeedWeekBody({ w, parent, wd }) {
               data.map(d => (d.cnt ? d.cnt + '회' : '—')),
             )}
             {row(
+              '🌙 밤',
+              data.map(d => (d.cnt ? d.nCnt + '회' : '—')),
+              'muted',
+            )}
+            {row(
+              '☀️ 낮',
+              data.map(d => (d.cnt ? d.dCnt + '회' : '—')),
+              'muted',
+            )}
+            {row(
               '🍼 분유',
               data.map(d => (d.fMl ? d.fMl + '㎖' : '—')),
             )}
