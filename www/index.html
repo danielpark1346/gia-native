@@ -248,6 +248,18 @@ h2,h3{margin:0;letter-spacing:-.02em}
 .pweye{position:absolute;right:8px;top:50%;transform:translateY(-50%);color:var(--sub);font-size:calc(13px*var(--fz,1));font-weight:700;padding:8px}
 .err{color:var(--danger);font-size:calc(13px*var(--fz,1));min-height:18px;margin:10px 0 0}
 .crow{display:flex;gap:10px}
+.gpick{display:flex;flex-direction:column;gap:10px;margin-top:16px;text-align:left}
+.gpick>button{display:flex;align-items:center;gap:12px;width:100%;padding:15px 14px;border-radius:16px;border:1.5px solid var(--line2);background:var(--s1);color:var(--ink);text-align:left}
+.gpick>button:active{background:var(--s2)}.gpick.dim>button{opacity:.55}
+.gpick i{font-style:normal;font-size:calc(28px*var(--fz,1));flex:none;width:36px;text-align:center}
+.gpick span{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.gpick b{font-size:calc(15.5px*var(--fz,1));font-weight:700;letter-spacing:-.02em;word-break:keep-all}
+.gpick b u{text-decoration:none;display:inline-block;margin-left:6px;padding:2px 7px;border-radius:999px;background:var(--accent);color:#fff;font-size:calc(11px*var(--fz,1));font-weight:700;vertical-align:1px}
+.gpick small{color:var(--sub);font-size:calc(13px*var(--fz,1));line-height:1.4;word-break:keep-all}
+.gpick em{font-style:normal;color:var(--sub);font-size:calc(20px*var(--fz,1));flex:none}
+.gpnote{display:flex;flex-direction:column;gap:5px;text-align:left;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin:14px 0 4px}
+.gpnote b{font-size:calc(14.5px*var(--fz,1))}.gpnote small{color:var(--sub);font-size:calc(13px*var(--fz,1));line-height:1.5;word-break:keep-all}
+.gpnote button{margin-top:8px;width:100%}
 .segpick{display:flex;gap:8px;margin-bottom:4px}
 .segpick .spk{flex:1;padding:12px 8px;border-radius:12px;border:1.5px solid var(--line2);background:var(--s2);color:var(--sub);font-size:calc(15px*var(--fz,1));font-weight:600}
 .segpick .spk.on{border-color:var(--accent);color:var(--ink);background:var(--soft)}
@@ -1837,7 +1849,7 @@ body.boy .home-tab.on .home-ic{box-shadow:0 0 0 2px var(--accent),0 3px 10px rgb
 <span id="viewerSlot" style="display:contents"><div id="viewer" class="viewer hidden"><div class="viewer-box" id="viewerBox"></div><div id="viewerNav"></div><div class="viewer-bar"><button id="viewerSave">⬇ 저장</button><button id="viewerShare"><svg class="i" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-4px;width:18px;height:18px;margin-right:5px"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4"/></svg>공유</button></div><button id="viewerX" class="viewer-x">✕</button></div></span>
 
 <span id="toastSlot" style="display:contents"></span><span id="appEnvSlot" hidden></span><span id="layerSlot" style="display:contents"></span>
-<script type="module" src="react/gia-react.js?v=gia-v531"></script>
+<script type="module" src="react/gia-react.js?v=gia-v532"></script>
 <script>
 // React 화면 파일을 못 불러왔으면 빈 화면 대신 안내 (앱 OTA는 '정상 실행' 신호를 안 보내서 이전 버전으로 자동 되돌아감)
 // 화면 파일(모듈)은 문서를 다 읽은 뒤 실행되므로, 확인도 그 뒤(DOMContentLoaded)에 함
@@ -1849,6 +1861,6 @@ document.addEventListener('DOMContentLoaded', () => {
   document.body.appendChild(d);
 });
 </script>
-<script defer src="host.js?v=gia-v531"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
+<script defer src="host.js?v=gia-v532"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
 </body>
 </html>
