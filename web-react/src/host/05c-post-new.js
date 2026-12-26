@@ -95,7 +95,7 @@ async function goToAlbumDay(k) {
   goToDay(k);
 }
 /* ----- 앨범에 사진 한꺼번에 추가: 올리기·이어 올리기는 04c-media.js BULK ----- */
-function openBulkAdd() {
+function openBulkAdd(initFiles) {
   if (roGuard()) return;
   const b = BULK().state();
   if (b && b.running) return toast('앞에 고른 사진을 아직 올리고 있어요. 끝나면 이어서 추가해 주세요', 3500);
@@ -105,6 +105,7 @@ function openBulkAdd() {
       key: 'bk' + Date.now(),
       today: dkey(new Date()),
       max: GiaReact.bulk.BULK_MAX,
+      initFiles: initFiles || null,
       accept: mediaAccept(),
       visEnv: visEnvMe(),
       vis: { max: LS.get('jia_vis', 99), side: LS.get('jia_vis_side', null) },

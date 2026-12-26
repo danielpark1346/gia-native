@@ -402,3 +402,61 @@ else document.addEventListener('DOMContentLoaded', applyDisplay);
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) applyDisplay();
 }); // 폰 설정을 바꾸고 돌아오면 다시 맞춤
+
+/* ===== 다른 앱에서 '공유 → Gia' 로 들어온 사진·영상 받기 (네이티브 전용) =====
+   안드로이드/ iOS 공유 시트에서 Gia를 고르면, 네이티브가 파일을 캐시에 복사하고
+   아래를 호출함. 웹은 그 파일을 읽어 '앨범에 한꺼번에 올리기' 창을 바로 띄움. */
+async function giaShareReceive(items) {
+  try {
+    const list = Array.isArray(items) ? items : items && items.files;
+    if (!list || !list.length) return;
+    if (!(isParent() || isGod())) {
+      toast('사진 올리기는 엄마·아빠만 할 수 있어요');
+      return;
+    }
+    const conv = (window.Capacitor && Capacitor.convertFileSrc) || (p => p);
+    const files = [];
+    for (const it of list.slice(0, GiaReact.bulk.BULK_MAX)) {
+      try {
+        const url = conv(it.path || it.uri || it);
+        const r = await fetch(url);
+        const b = await r.blob();
+        const name = it.name || (it.path || '').split('/').pop() || 'shared';
+        files.push(new File([b], name, { type: it.type || b.type || '' }));
+      } catch (e) {
+        console.warn('share file', e);
+      }
+    }
+    if (!files.length) return;
+    setTab('album');
+    setAlbumView('grid');
+    openBulkAdd(files);
+  } catch (e) {
+    console.warn('giaShareReceive', e);
+  }
+}
+// 네이티브가 부르는 창구: window.__giaShared(json) 또는 Capacitor 플러그인 이벤트
+if (typeof window !== 'undefined') {
+  window.__giaShared = raw => {
+    let v = raw;
+    try {
+      if (typeof raw === 'string') v = JSON.parse(raw);
+    } catch (_) {}
+    giaShareReceive(v);
+  };
+  try {
+    const P = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.GiaShare;
+    if (P && P.addListener) {
+      P.addListener('shared', giaShareReceive);
+      // 앱이 공유로 처음 켜졌을 때(이벤트를 놓쳤을 수 있음) 한 번 당겨오기
+      if (P.consume)
+        setTimeout(
+          () =>
+            P.consume()
+              .then(r => r && giaShareReceive(r))
+              .catch(() => {}),
+          1500,
+        );
+    }
+  } catch (_) {}
+}

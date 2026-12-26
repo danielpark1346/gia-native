@@ -1,5 +1,5 @@
 import { captureTimes } from './data/mediaTime.js';
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useActions } from './actions.js';
 import { Avatar } from './Feed.jsx';
 import { VisPicker, TagEditor, Foot, Fold, visTag, withVis } from './Forms.jsx';
@@ -371,9 +371,7 @@ export function BulkAdd({ m }) {
   const [err, setErr] = useState('');
   const { vis, setVis, sel, setSel } = useVis(m);
   const run = useRef(0);
-  const pick = async e => {
-    const all = [...e.target.files];
-    e.target.value = '';
+  const doPick = async all => {
     if (!all.length) return;
     const id = ++run.current,
       fs = all.slice(0, m.max);
@@ -388,6 +386,14 @@ export function BulkAdd({ m }) {
     setStep(null);
     setList(r);
   };
+  const pick = async e => {
+    const all = [...e.target.files];
+    e.target.value = '';
+    doPick(all);
+  };
+  useEffect(() => {
+    if (m.initFiles && m.initFiles.length) doPick(m.initFiles.slice(0, m.max)); // 다른 앱에서 공유로 들어온 사진
+  }, []);
   const up = (list || []).filter(x => !x.dup),
     dup = (list || []).length - up.length,
     noDay = up.filter(x => !x.t).length;
