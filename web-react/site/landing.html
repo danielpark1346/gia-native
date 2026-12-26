@@ -232,6 +232,7 @@
   .h-tab{bottom:0;width:20%;height:9.5%}
   .h-top{top:25.5%;height:6.5%}
   .h-back{top:0;left:0;width:26%;height:9%}
+  .h-ctab{top:10.6%;width:31%;height:5.6%}
   @media (hover:hover){.hot:hover{background:rgba(255,92,138,.10)}}
   .hot:active{background:rgba(255,92,138,.18)}
   .hot.wink::after{content:"";position:absolute;left:50%;top:50%;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;border:2px solid #FF5C8A;animation:wink 1.7s ease-out infinite;pointer-events:none}
@@ -311,6 +312,9 @@
           <img class="on" data-v="feed" src="/img/app-feed.webp" width="640" height="1313" alt="Gia 가족 피드 화면" fetchpriority="high">
           <button type="button" class="hot h-top" data-go="feed" data-in="feed album" style="left:3%;width:39%" aria-label="피드 보기"></button>
           <button type="button" class="hot h-top" data-go="album" data-in="feed album" style="left:43%;width:39%" aria-label="앨범 보기"></button>
+          <button type="button" class="hot h-ctab" data-go="cal" data-in="cal todo health" style="left:3%" aria-label="캘린더 보기" hidden></button>
+          <button type="button" class="hot h-ctab" data-go="todo" data-in="cal todo health" style="left:35%" aria-label="할 일 보기" hidden></button>
+          <button type="button" class="hot h-ctab" data-go="health" data-in="cal todo health" style="left:66%" aria-label="건강기록 보기" hidden></button>
           <button type="button" class="hot h-back" data-go="back" data-in="chat" aria-label="대화방에서 돌아가기" hidden></button>
           <button type="button" class="hot h-tab" data-go="day" style="left:0" aria-label="지아의 하루 보기"></button>
           <button type="button" class="hot h-tab" data-go="cal" style="left:20%" aria-label="캘린더 보기"></button>
@@ -321,7 +325,7 @@
         <div class="float f1" aria-hidden="true">🍼 모유수유 기록<small>엄마 · 방금 전</small></div>
         <div class="float f2" aria-hidden="true">💬 외할머니<small>"너무 귀엽다 💕"</small></div>
         <div class="float f3" aria-hidden="true">💉 B형간염 2차<small>내일 · 알림 받기</small></div>
-        <p class="try-tip" id="tryTip" aria-live="polite">👆 아래 탭을 눌러 보세요</p>
+        <p class="try-tip" id="tryTip" aria-live="polite">👆 빛나는 곳을 눌러 보세요</p>
       </div>
     </div>
   </div>
@@ -536,6 +540,8 @@ addEventListener('mouseup',up);addEventListener('blur',function(){up()});f()})()
     album: { img: 's-album', alt: 'Gia 앨범 화면', tip: '사진이 날짜별로 알아서 모여요', b: [['📷 사진 정리', '날짜별로 자동', 4, 26], ['💕 엄마', '"이날 진짜 예뻤지"', -4, 40], ['🔒 가족만 보기', '초대한 사람만', 6, -30]] },
     day: { img: 's-day', alt: 'Gia 지아의 하루 화면', tip: '수유·수면·기저귀를 하루 한눈에', b: [['😴 수면 9시간 40분', '오늘 잔 시간', -4, -34], ['🍼 수유 4회', '엄마·아빠가 함께 기록', 2, -52], ['📈 성장일지', '키·몸무게도 차곡차곡', 0, -22]] },
     cal: { img: 's-calendar', alt: 'Gia 캘린더 화면', tip: '병원·접종·할 일을 가족이 같이 봐요', b: [['💉 접종 알림', '하루 전에 알려 드려요', 2, 34], ['✅ 기저귀 주문하기', '아빠가 할게요', -2, 24], ['👨‍👩‍👧 가족 일정', '다 같이 보는 달력', 4, -14]] },
+    todo: { img: 's-todo', alt: 'Gia 할 일 화면', tip: '할 일을 엄마·아빠가 같이 챙겨요', b: [['📋 할 일 목록', '엄마·아빠가 같이 봐요', 2, 30], ['✅ 다 하면 체크', '진행 중 · 완료로 정리', -2, 20], ['➕ 바로 추가', '"기저귀 주문하기"', 0, -30]] },
+    health: { img: 's-health', alt: 'Gia 건강기록 화면', tip: '병원·접종 기록이 한곳에 모여요', b: [['🏥 병원·접종 일정', '캘린더에서 자동으로', 2, 30], ['📎 서류 사진도', '결과지·영수증 보관', -2, 20], ['🔒 볼 사람은 내가', '가족 범위를 골라요', 0, -30]] },
     feeding: { img: 's-feeding', alt: 'Gia 수유 화면', tip: '다음 수유 시간까지 알려 드려요', b: [['⏰ 다음 수유', '오후 5:18 예정', -2, -20], ['🤱 이번엔 왼쪽부터', '지난번을 기억해요', 2, 6], ['🎙️ "분유 120 먹었어"', '말로도 기록돼요', 0, -34]] },
     chat: { img: 's-chat', alt: 'Gia 가족 대화방 화면', tip: '왼쪽 위 ‹ 를 누르면 돌아가요', b: [['💌 외할머니', '스티커를 보냈어요', 0, 44], ['💬 삼촌', '"주말에 보러 갈게"', 0, -46], ['🔒 우리 가족만', '초대받은 사람만 봐요', 2, 44]] }
   };
@@ -544,14 +550,16 @@ addEventListener('mouseup',up);addEventListener('blur',function(){up()});f()})()
   function all() { Object.keys(V).forEach(pic); }
   function show(k) { var m = pic(k); function on() { if (now !== k) return; Object.keys(pics).forEach(function (q) { pics[q].classList.toggle('on', q === k); pics[q].alt = q === k ? V[k].alt : ''; }); }
     if (m.complete && m.naturalWidth) on(); else { m.addEventListener('load', on, { once: true }); m.addEventListener('error', function () { pics[k] = null; m.remove(); if (now === k) go('feed'); }, { once: true }); } }
+  // 화면마다 다음에 누를 곳 하나가 빛남: 피드 → 앨범 → 하루 → 캘린더 → 할 일 → 건강기록 → 수유 → 대화 → 돌아가기
+  var seen = { feed: 1 }, NEXT = { feed: 'album', album: 'day', day: 'cal', cal: 'todo', todo: 'health', health: 'feeding', feeding: 'chat', chat: 'back' };
   function wink(k) { hot.forEach(function (h) { h.classList.toggle('wink', h.dataset.go === k); }); }
   function go(k) { if (k === 'back') k = last; if (k === now || !V[k]) return; if (k === 'chat') last = now; now = k; show(k);
-    hot.forEach(function (h) { var w = h.dataset.in; h.hidden = w ? w.split(' ').indexOf(k) < 0 : k === 'chat'; }); wink(k === 'chat' ? 'back' : ''); tip.textContent = V[k].tip;
+    hot.forEach(function (h) { var w = h.dataset.in; h.hidden = w ? w.split(' ').indexOf(k) < 0 : k === 'chat'; }); seen[k] = 1; wink(k === 'feeding' && seen.chat ? 'feed' : NEXT[k]); tip.textContent = V[k].tip;
     fl.forEach(function (f) { f.classList.add('out'); }); clearTimeout(timer);
     timer = setTimeout(function () { V[k].b.forEach(function (b, i) { var f = fl[i], n = document.createElement('small'); f.textContent = b[0]; n.textContent = b[1]; f.appendChild(n); f.style.setProperty('--dx', b[2] + 'px'); f.style.setProperty('--dy', b[3] + 'px'); setTimeout(function () { if (now === k) f.classList.remove('out'); }, i * 90); }); }, 170); }
   hot.forEach(function (h) { h.addEventListener('click', function () { var kb = document.activeElement === h && h.matches(':focus-visible'); go(h.dataset.go); if (kb && h.hidden) { var n = hot.filter(function (x) { return !x.hidden; })[0]; if (n) n.focus(); } }); });
   box.addEventListener('pointerenter', all, { once: true }); if (window.requestIdleCallback) requestIdleCallback(all, { timeout: 4000 }); else setTimeout(all, 2500);
-  wink('cal');
+  wink(NEXT.feed);
 })();
 </script>
 </body>
