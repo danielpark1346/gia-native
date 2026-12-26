@@ -299,7 +299,7 @@ async function afterAuth() {
   let fid = localStorage.getItem('jia_familyId');
   if (!fid || !S.spaces.find(s => s.family_id === fid)) fid = (S.spaces.find(s => s.is_parent) || S.spaces[0]).family_id;
   localStorage.setItem('jia_fam_uid', uid);
-  setActiveFam(fid);
+  setActiveFam(fid, true);
   BOOT_STEP = '내 정보';
   const { data: me, error: meErr } = await DB.members.selectByUserIdFamilyIdOne(uid, fid);
   if (meErr && isNetErr(meErr)) return bootFail(meErr);
@@ -317,7 +317,7 @@ async function afterAuth() {
       try {
         await DB.rpc.setGod2();
       } catch (_) {}
-      setActiveFam(godFam);
+      setActiveFam(godFam, true);
       S.me = { ...me, family_id: godFam };
     }
   } catch (_) {}

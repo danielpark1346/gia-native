@@ -107,6 +107,19 @@ async function setDev(patch) {
     S.dev = { chon: base.chon ?? 99, side: base.side || 'B', ...patch };
   }
   LS.set('jia_dev', S.dev);
+  // 다른 가족을 둘러보는 중에 개발자 모드를 끄거나 다른 촌수로 바꾸면: 둘러보기를 끝내고 내 가족으로 돌아감
+  // (안 그러면 다시 켤 때 '둘러보던 가족'이 남아 있어 개발자 모드가 도로 켜졌음)
+  if (S.godView && !isGod()) {
+    try {
+      localStorage.removeItem('jia_godfam');
+      localStorage.removeItem(CKEY);
+    } catch (_) {}
+    try {
+      await DB.rpc.setGod({ p_on: false });
+    } catch (_) {}
+    location.reload();
+    return;
+  }
   if (wasGod !== isGod()) {
     const { error } = await DB.rpc.setGod({ p_on: isGod() });
     if (error) toast('모든 권한 전환 실패: ' + error.message);

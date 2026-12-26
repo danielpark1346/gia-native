@@ -60,7 +60,13 @@ async function babyInfoAsk() {
   )
     settingsNav('baby', b.id);
 }
-function setActiveFam(fid) {
+// keepGod: 앱을 켤 때만 true. 그 밖의 전환(스페이스 이동·초대 수락)은 '다른 가족 둘러보기'를 끝냄
+function setActiveFam(fid, keepGod) {
+  if (!keepGod) {
+    try {
+      localStorage.removeItem('jia_godfam');
+    } catch (_) {}
+  }
   ACTIVE_FAM = fid || '';
   if (fid) {
     localStorage.setItem('jia_familyId', fid);
