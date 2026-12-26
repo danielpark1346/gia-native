@@ -465,15 +465,17 @@ function closeCmtSheet() {
    다른 창이 떠 있으면 기다렸다가, 1분 안에 못 띄우면 다음 실행 때 다시 */
 const GUIDE_KEY = 'jia_guide1';
 function firstGuideSteps() {
-  const s = [{ sel: '#btnAdd', t: '사진·영상은 여기서 올려요', d: '오른쪽 위 ＋ 버튼을 누르면 돼요. 여러 장도 한 번에 고를 수 있어요.' }];
+  const s = [{ sel: ['#btnAdd'], view: 'feed', t: '피드에 사진·영상 올리기', d: '오른쪽 위 ＋ 버튼을 누르면 글과 함께 올릴 수 있어요.' }];
   if (!isFriendMe())
     s.push({
-      sel: '#albumView [data-v="grid"]',
-      t: '앨범에 한꺼번에 넣기',
-      d: '앨범 보기로 바꾸면 글 없이 사진·영상을 여러 장 한꺼번에 넣을 수 있어요.',
+      sel: ['#albumView [data-v="grid"]', '#btnAdd'],
+      view: 'grid',
+      t: '앨범 모드에서는 한 번에 여러 장',
+      d: `앨범으로 바꾸고 ＋ 버튼을 누르면 글 없이 사진·영상을 한 번에 여러 장(최대 ${GiaReact.bulk.BULK_MAX}장) 넣을 수 있어요.`,
     });
   s.push({
-    sel: '#stories .story[data-mine="1"]',
+    sel: ['#stories .story[data-mine="1"]'],
+    view: 'feed',
     t: '스토리는 잠깐만 보여요',
     d: '올린 뒤 24시간이 지나면 사라져요. 지금 모습을 가볍게 나눠 보세요.',
   });
@@ -507,44 +509,63 @@ function firstGuideStart(tries = 0) {
 }
 function firstGuideShow(steps, i) {
   document.getElementById('fgWrap')?.remove();
-  const st = steps[i],
-    el = st && document.querySelector(st.sel);
-  if (!el) {
-    if (st && i + 1 < steps.length) return firstGuideShow(steps, i + 1);
+  const st = steps[i];
+  const done = () => {
     LS.set(GUIDE_KEY, Date.now());
-    return;
+    document.getElementById('fgWrap')?.remove();
+    if (S.albumView !== 'feed') setAlbumView('feed'); // 안내 중에 앨범 모드로 바꿨으면 원래대로
+  };
+  if (!st) return done();
+  if (st.view && S.albumView !== st.view) {
+    setAlbumView(st.view);
+    return setTimeout(() => firstGuidePaint(steps, i, done), 300); // 화면이 바뀐 뒤 위치를 잼
   }
-  const r = el.getBoundingClientRect(),
-    pad = 6,
-    last = i === steps.length - 1;
+  firstGuidePaint(steps, i, done);
+}
+function firstGuidePaint(steps, i, done) {
+  const st = steps[i],
+    els = st.sel.map(q => document.querySelector(q)).filter(Boolean);
+  if (!els.length) return i + 1 < steps.length ? firstGuideShow(steps, i + 1) : done();
+  const pad = 6,
+    last = i === steps.length - 1,
+    rs = els.map(e => e.getBoundingClientRect());
   const w = document.createElement('div');
   w.id = 'fgWrap';
   w.className = 'fg-wrap';
   w.setAttribute('role', 'dialog');
   w.setAttribute('aria-label', '처음 안내');
-  const hole = document.createElement('div');
-  hole.className = 'fg-hole';
-  Object.assign(hole.style, {
-    left: r.left - pad + 'px',
-    top: r.top - pad + 'px',
-    width: r.width + pad * 2 + 'px',
-    height: r.height + pad * 2 + 'px',
+  const shade = document.createElement('div');
+  shade.className = 'fg-shade';
+  w.appendChild(shade);
+  rs.forEach((r, k) => {
+    const hole = document.createElement('div');
+    hole.className = 'fg-hole' + (k ? ' fg-hole2' : '');
+    Object.assign(hole.style, {
+      left: r.left - pad + 'px',
+      top: r.top - pad + 'px',
+      width: r.width + pad * 2 + 'px',
+      height: r.height + pad * 2 + 'px',
+    });
+    w.appendChild(hole);
   });
+  // 어둡게: 구멍 자리만 뚫은 SVG 가림막(구멍이 여러 개여도 됨)
+  const W = innerWidth,
+    H = innerHeight,
+    holes = rs.map(r => `M${r.left - pad},${r.top - pad}h${r.width + pad * 2}v${r.height + pad * 2}h${-(r.width + pad * 2)}z`).join('');
+  shade.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><path fill-rule="evenodd" fill="rgba(20,14,10,.58)" d="M0,0H${W}V${H}H0Z${holes}"/></svg>`;
+  const top = Math.min(...rs.map(r => r.top)),
+    bot = Math.max(...rs.map(r => r.bottom));
   const card = document.createElement('div');
   card.className = 'fg-card';
-  const below = r.top + r.height / 2 < innerHeight / 2;
-  card.style[below ? 'top' : 'bottom'] = (below ? r.bottom + 16 : innerHeight - r.top + 16) + 'px';
-  card.innerHTML = `<small class="fg-n">${i + 1} / ${steps.length}</small><b></b><p></p><div class="fg-btns"><button type="button" class="fg-skip">${last ? '' : '건너뛰기'}</button><button type="button" class="primary fg-next">${last ? '알겠어요' : '다음'}</button></div>`;
+  const below = (top + bot) / 2 < H / 2;
+  card.style[below ? 'top' : 'bottom'] = (below ? bot + 16 : H - top + 16) + 'px';
+  card.innerHTML = `<small class="fg-n">${i + 1} / ${steps.length}</small><b></b><p></p><div class="fg-btns"><button type="button" class="fg-skip">건너뛰기</button><button type="button" class="primary fg-next">${last ? '알겠어요' : '다음'}</button></div>`;
   card.querySelector('b').textContent = st.t;
   card.querySelector('p').textContent = st.d;
-  const done = () => {
-    LS.set(GUIDE_KEY, Date.now());
-    w.remove();
-  };
   card.querySelector('.fg-next').onclick = () => (last ? done() : firstGuideShow(steps, i + 1));
   card.querySelector('.fg-skip').onclick = done;
   if (last) card.querySelector('.fg-skip').style.visibility = 'hidden';
-  w.append(hole, card);
+  w.appendChild(card);
   document.body.appendChild(w);
   card.querySelector('.fg-next').focus({ preventScroll: true });
 }
