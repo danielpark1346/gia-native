@@ -373,10 +373,19 @@ function ggTrackLater(id, kind, place) {
 function defaultCmtVis() {
   // 한 번 바꾸면 그 뒤로는 본인이 고른 설정(범위·쪽)을 그대로 기억.
   // 고른 적이 없으면: 친가·외가 가족은 자기 쪽에만(엄마·아빠는 늘 봄), 엄마·아빠와 양쪽 가족은 전체
+  const me = S.me || {};
+  const mine = me.role !== 'parent' && (me.side === 'P' || me.side === 'M') ? me.side : null;
+  // 2026-12-27: 이미 쓰던 친가·외가 가족도 한 번은 '자기 쪽만'으로 맞춤(예전에 고른 값은 이때 한 번만 비움)
+  if (mine && !LS.get('jia_cmt_vis_v2', null)) {
+    try {
+      localStorage.removeItem('jia_cmt_vis');
+      localStorage.removeItem('jia_cmt_vis_side');
+    } catch (_) {}
+    LS.set('jia_cmt_vis_v2', 1);
+  }
   const m = LS.get('jia_cmt_vis', null);
   if (m !== null) return { max_chon: m, vis_side: LS.get('jia_cmt_vis_side', null) };
-  const me = S.me || {};
-  return { max_chon: 99, vis_side: me.role !== 'parent' && (me.side === 'P' || me.side === 'M') ? me.side : null };
+  return { max_chon: 99, vis_side: mine };
 }
 // (← 05-feed.js)
 // 지금 남아 있는 기록 가운데 마지막 수유. 시각을 잘못 적어 앞날로 남은 것은 세지 않음
