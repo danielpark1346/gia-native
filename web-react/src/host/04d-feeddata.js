@@ -372,9 +372,19 @@ function ggTrackLater(id, kind, place) {
 // 댓글 기본 공개범위: 최근 쓴 설정 → 없으면 내가 속한 쪽(아빠쪽/엄마쪽), 부부·양쪽은 전체
 function defaultCmtVis() {
   // 한 번 바꾸면 그 뒤로는 본인이 고른 설정(범위·쪽)을 그대로 기억.
-  // 고른 적이 없으면: 친가·외가 가족은 자기 쪽에만(엄마·아빠는 늘 봄), 엄마·아빠와 양쪽 가족은 전체
+  // 고른 적이 없으면: 자기 쪽에만(아래 mine). 양쪽 다 속한 가족과 엄마·아빠 구분이 없는 부모는 전체
   const me = S.me || {};
-  const mine = me.role !== 'parent' && (me.side === 'P' || me.side === 'M') ? me.side : null;
+  // 내 쪽: 친가·외가 가족·친척·친구는 소속된 쪽, 엄마는 엄마쪽, 아빠는 아빠쪽 (배우자는 어느 쪽 댓글이든 늘 봄)
+  const mine =
+    me.role === 'parent'
+      ? me.parent_kind === 'mom'
+        ? 'M'
+        : me.parent_kind === 'dad'
+          ? 'P'
+          : null
+      : me.side === 'P' || me.side === 'M'
+        ? me.side
+        : null;
   // 2026-12-27: 이미 쓰던 친가·외가 가족도 한 번은 '자기 쪽만'으로 맞춤(예전에 고른 값은 이때 한 번만 비움)
   if (mine && !LS.get('jia_cmt_vis_v2', null)) {
     try {
