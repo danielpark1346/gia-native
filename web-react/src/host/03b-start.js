@@ -90,6 +90,7 @@ async function startApp() {
   setTimeout(babyInfoAsk, 9000); // 생일이 비었거나 출산 예정일이 지났으면 엄마·아빠에게 물어봄
   setTimeout(stickerGift, 3000); // 새 가족 가입 축하(이모티콘 이용권 1회)
   setTimeout(checkPendingInvites, 1500); // 내 번호로 와있는 가족 초대(수락/거절)
+  setTimeout(checkJoinAsks, 4000); // 먼저 가입한 할머니·할아버지가 보낸 초대 요청
   renderBottleUI();
   renderTimers();
   setInterval(() => {

@@ -303,6 +303,73 @@ const SCREEN_ACT = {
     SCR.reset++;
     show('create');
   },
+  // ----- 할머니·할아버지·가족이 먼저 가입한 경우 -----
+  gpStart: () => {
+    const o = onbGet() || {};
+    SCR.acct = { phone: SCR.lost.raw, real: o.real || '', nick: o.nick || '' };
+    SCR.gpN = (SCR.gpN || 0) + 1;
+    show('gp');
+  },
+  // ② 내가 먼저 만들어 두기: 이름이 있으면 바로 프로필·아기 단계로
+  gpCreate: w => {
+    SCR.acct = { ...SCR.acct, rel: w.rel, side: w.side, label: w.label };
+    SCR.reset++;
+    show(SCR.acct.real ? (SCR.acct.nick ? 'baby' : 'welcome') : 'create');
+  },
+  // ① 아이 엄마·아빠에게 초대 요청 보내기
+  askSend: async w => {
+    try {
+      const { data, error } = await DB.rpc.askSend({ p_to: w.to, p_rel: w.rel, p_side: w.side, p_label: w.label || null, p_name: w.name || null });
+      if (error) throw error;
+      if (!data || !data.ok) return { error: (data && data.why) || 'fail' };
+      const o = onbGet();
+      if (o && !o.real && w.name) LS.set('gia_onb', { ...o, real: w.name }); // 방금 적은 이름을 가입 정보에도
+      if (data.invited) {
+        await afterAuth(); // 이미 초대돼 있던 사람: 바로 들어감
+        return null;
+      }
+      SCR.ask = (await DB.rpc.askMine()).data || null;
+      SCR.askName = w.name || '';
+      show('wait');
+      return null;
+    } catch (e) {
+      return { error: String(e.message || e) };
+    }
+  },
+  askPoll: async say => {
+    try {
+      const { data } = await DB.rpc.askMine();
+      if (data && data.status === 'accepted') return afterAuth(); // 수락됨 → 초대로 바로 입장
+      if (data && data.status !== (SCR.ask || {}).status) {
+        SCR.ask = data;
+        renderScreens();
+      }
+      if (say && SCR.cur === 'wait') toast('아직 수락 전이에요. 수락하면 저절로 넘어가요');
+    } catch (_) {
+      if (say) toast('확인하지 못했어요. 잠시 후 다시 해 주세요');
+    }
+  },
+  askCancel: async () => {
+    if (!SCR.ask || !(await ask('보낸 요청을 취소할까요?', { ok: '요청 취소', bad: true }))) return;
+    try {
+      await DB.rpc.askCancel({ p_id: SCR.ask.id });
+    } catch (_) {}
+    SCR.ask = null;
+    show('lost');
+  },
+  askLeave: () => {
+    SCR.ask = null;
+    show('lost');
+  },
+  askShare: () => {
+    const a = SCR.ask || {},
+      who = (SCR.askName || (onbGet() || {}).real || '').trim();
+    return nativeShare({
+      title: 'Gia 초대 요청',
+      text: `[Gia] ${who ? who + '(' + (a.label || '가족') + ')' : a.label || '가족'}님이 아이 사진과 하루를 같이 보고 싶어 해요 💌\n\n📲 앱 받기 (내 폰에 맞는 스토어로 열려요)\n${WEB_ORIGIN}/join\n\nGia에서 이 문자를 받은 번호로 가입하면 초대 요청이 바로 보여요. 수락만 누르면 돼요.`,
+      url: WEB_ORIGIN + '/join',
+    });
+  },
   deleteAccount: () => accountDelete(),
   addBaby: cb => openOnbBabyModal(cb),
   createFamily: async f => {
@@ -314,6 +381,8 @@ const SCREEN_ACT = {
       await createFamilyFlow(f);
       onbClear();
       SCR.acct = null;
+      SCR.keeper = !!f.keeper;
+      S.keeper = !!f.keeper;
       SCR.inviteN++;
       show('invite');
       return null;

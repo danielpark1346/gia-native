@@ -581,6 +581,43 @@ export function PendingInvite({ m }) {
   );
 }
 
+/* ----- 초대 요청: 먼저 가입한 할머니·할아버지·가족이 "함께하고 싶어요"라고 보낸 것 ----- */
+export function JoinAsk({ m }) {
+  const act = useActions();
+  return (
+    <>
+      <H>💌 초대 요청</H>
+      <div className="sec" style={{ textAlign: 'center' }}>
+        <p style={{ fontSize: 'calc(16px*var(--fz,1))', margin: '10px 0 4px' }}>
+          <b>{m.who}</b> 님이
+          <br />
+          <b style={{ color: 'var(--accent)' }}>{m.as}</b>
+          <br />
+          {m.fname}의 하루를 같이 보고 싶어 해요.
+        </p>
+        <p className="muted" id="jaWho" style={{ fontSize: 'calc(13px*var(--fz,1))' }}>
+          전화번호 끝자리 <b>{m.p4}</b> · 아는 분이 맞는지 확인해 주세요.
+          <br />
+          초대하면 가족에게 공개한 사진과 기록을 볼 수 있어요.
+        </p>
+        <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
+          <button className="ghost" id="jaNo" style={{ flex: 1, padding: 11 }} onClick={() => act.decline()}>
+            괜찮아요
+          </button>
+          <button className="primary" id="jaYes" style={{ flex: 1, padding: 11 }} onClick={() => act.accept()}>
+            초대하기
+          </button>
+        </div>
+        {m.count > 1 ? (
+          <p className="muted" style={{ fontSize: 'calc(12px*var(--fz,1))', marginTop: 10 }}>
+            기다리는 요청 {m.count}건
+          </p>
+        ) : null}
+      </div>
+    </>
+  );
+}
+
 /* ----- 관심온도 ----- */
 export function VisitHistory({ m }) {
   const act = useActions();

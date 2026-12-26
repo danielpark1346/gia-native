@@ -285,6 +285,14 @@ async function afterAuth() {
         SCR.nick = { solo: true, label: '', chonText: '', n: (SCR.nick ? SCR.nick.n : 0) + 1 };
         return show('nick');
       } // 방금 가입: 내 정보 먼저
+      // 아이 엄마·아빠에게 보낸 초대 요청이 아직 열려 있으면 기다리는 화면으로
+      try {
+        const { data: a } = await DB.rpc.askMine();
+        if (a && a.status === 'open') {
+          SCR.ask = a;
+          return show('wait');
+        }
+      } catch (_) {}
       return show('lost');
     }
   }
@@ -371,7 +379,7 @@ async function otpVerify(phone, code) {
   /* OTP 인증 번호를 서버 join 체크용으로 기록 */ return { verified: !!(data && data.session) };
 }
 // 가족 만들기 (서버): 첫 아기로 가족 생성 → 닉네임·실명 → 본인 프로필 사진 → 아기 사진 → 추가 아기들. 실패하면 throw
-async function createFamilyFlow({ keep, phone, role, real, nick, av, babies: list, marketing, ai }) {
+async function createFamilyFlow({ keep, phone, role, real, nick, av, babies: list, marketing, ai, keeper }) {
   const uploadBabyPhoto = async (file, apply) => {
     try {
       const blob = await cropSquare(file, 400);
@@ -382,15 +390,18 @@ async function createFamilyFlow({ keep, phone, role, real, nick, av, babies: lis
   };
   {
     const first = list[0];
-    const { data: cf, error } = await DB.rpc.createFamily({
+    const base = {
       p_baby_surname: first.sur,
       p_baby_first: first.first,
       p_gender: first.gender,
       p_birth: first.birth,
-      p_role: role,
       p_phone: phone,
       p_real_name: real || null,
-    });
+    };
+    // 할머니·할아버지·가족이 먼저 만들어 두는 공간: 엄마·아빠가 들어오면 관리 권한이 넘어감(서버가 처리)
+    const { data: cf, error } = keeper
+      ? await DB.rpc.createFamilyKeeper({ ...base, p_rel: keeper.rel, p_side: keeper.side, p_label: keeper.label || null })
+      : await DB.rpc.createFamily({ ...base, p_role: role });
     if (error) throw error;
     const {
       data: { session },
@@ -409,7 +420,7 @@ async function createFamilyFlow({ keep, phone, role, real, nick, av, babies: lis
       } catch (_) {}
     // 2단계에서 정한 닉네임·실명 저장
     try {
-      const nk = nick || first.first + ' ' + (role === 'dad' ? '아빠' : '엄마');
+      const nk = nick || first.first + ' ' + (keeper ? keeper.label : role === 'dad' ? '아빠' : '엄마');
       await DB.rpc.setNickname({ p_nickname: nk, p_real_name: real || null });
       if (S.me) S.me.nickname = nk;
     } catch (_) {}

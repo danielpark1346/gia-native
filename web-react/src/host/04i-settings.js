@@ -535,10 +535,16 @@ async function reactSettings(page, arg) {
     Object.assign(m, {
       nickname: S.me.nickname,
       phoneText: fmtPhone(S.me.phone),
-      chonName: CHON[S.me.chon ?? 99].n,
-      roleText: parent ? '부모 (모든 사진 보기·기록·사진 올리기)' : `${CHON[S.me.chon ?? 99].n}에게 공개된 사진을 볼 수 있어요`,
+      chonName: parent && S.keeper ? '공간을 맡아 둔 가족' : CHON[S.me.chon ?? 99].n,
+      roleText:
+        parent && S.keeper
+          ? '모든 사진 보기·기록·사진 올리기'
+          : parent
+            ? '부모 (모든 사진 보기·기록·사진 올리기)'
+            : `${CHON[S.me.chon ?? 99].n}에게 공개된 사진을 볼 수 있어요`,
       parent,
       babySub: S.babies.length > 1 ? `아기 ${S.babies.length}명` : S.fam.baby_name,
+      keeper: parent && !!S.keeper,
       admin: isDev(),
       standalone,
       widget: !!wgPlugin() && wgRole() !== 'none',

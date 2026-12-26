@@ -78,6 +78,15 @@ function Menu({ m }) {
           </div>
         </div>
       </div>
+      {m.keeper ? (
+        <div className="sec gpnote" id="mKeeper" style={{ marginTop: 0, marginBottom: 8 }}>
+          <b>🏡 지금은 내가 이 공간을 맡고 있어요</b>
+          <small>아이 엄마·아빠를 초대하면 관리 권한이 엄마·아빠에게 넘어가요. 올린 사진과 기록은 그대로예요.</small>
+          <button type="button" className="primary" id="mKeeperInv" onClick={() => act.nav('invite')}>
+            엄마·아빠 초대하기
+          </button>
+        </div>
+      ) : null}
       <div className="smlist">
         <Row id="mProfile" ic="👤" label="내 프로필" onClick={() => act.profile()} />
         {m.parent ? <Row id="mBaby" ic="👶" label="아기 프로필" sub={m.babySub} onClick={() => act.nav('babies')} /> : null}

@@ -471,7 +471,7 @@ function Lost({ cur, phone }) {
           가족에게 받은 초대코드로 들어갈 수 있어요.
         </p>
         <form id="lostForm" autoComplete="off" onSubmit={go}>
-          <button type="button" className="primary" id="loCreate" disabled={!!busy} onClick={() => act.newSpace()}>
+          <button type="button" className="primary" id="loCreate" disabled={!!busy} onClick={() => act.show('who')}>
             스페이스 만들기
           </button>
           <div className="gate-or">
@@ -519,6 +519,310 @@ function Lost({ cur, phone }) {
   );
 }
 
+/* ===== 스페이스 만들기 → 누가 만드나요? (엄마·아빠 / 할머니·할아버지·가족) ===== */
+const Pick = ({ id, ic, t, d, tag, onClick, disabled }) => (
+  <button type="button" id={id} disabled={disabled} onClick={onClick}>
+    <i>{ic}</i>
+    <span>
+      <b>
+        {t}
+        {tag ? <u>{tag}</u> : null}
+      </b>
+      <small>{d}</small>
+    </span>
+    <em>›</em>
+  </button>
+);
+function Who({ cur }) {
+  const act = useActions();
+  return (
+    <Sec id="who" cur={cur}>
+      <div className="gate">
+        <div className="hero">🏡</div>
+        <h1>누가 만드나요?</h1>
+        <p>아이와 어떤 사이인지 골라 주세요.</p>
+        <div className="gpick">
+          <Pick id="whoParent" ic="🤱" t="엄마·아빠가 만들어요" d="아이의 엄마나 아빠예요" onClick={() => act.newSpace()} />
+          <Pick id="whoGp" ic="👵" t="할머니·할아버지·가족이 만들어요" d="손주·조카의 사진과 하루를 같이 보고 싶어요" onClick={() => act.gpStart()} />
+        </div>
+        <button type="button" className="ghost" id="whoBack" style={{ marginTop: 14, width: '100%' }} onClick={() => act.show('lost')}>
+          ← 이전
+        </button>
+      </div>
+    </Sec>
+  );
+}
+
+/* ===== 할머니·할아버지·가족: 어떤 사이인지 → ① 엄마·아빠에게 초대 요청 ② 내가 먼저 만들어 두기 ===== */
+const REL = [
+  ['gma', '👵 할머니'],
+  ['gpa', '👴 할아버지'],
+  ['etc', '그 외 가족'],
+];
+const iga = w => ((String(w).charCodeAt(String(w).length - 1) - 0xac00) % 28 > 0 ? '이' : '가'); // 삼촌이 · 할머니가
+const askErr = w =>
+  w === 'bad_phone'
+    ? '전화번호를 다시 확인해 주세요.'
+    : w === 'self'
+      ? '내 번호가 아니라, 아이 엄마나 아빠의 번호를 넣어 주세요.'
+      : w === 'declined'
+        ? '이 번호로는 지금 요청을 보낼 수 없어요.'
+        : w === 'too_many' || w === 'too_many_open'
+          ? '요청을 너무 많이 보냈어요. 내일 다시 해 주세요.'
+          : '보내지 못했어요. 잠시 후 다시 해 주세요.';
+function Gp({ cur, acct, n }) {
+  const act = useActions();
+  const [rel, setRel] = useState(null),
+    [side, setSide] = useState(null),
+    [label, setLabel] = useState(''),
+    [step, setStep] = useState('pick'),
+    [name, setName] = useState(''),
+    [err, setErr] = useState(''),
+    [busy, setBusy] = useState(false);
+  const toRef = useRef(null);
+  useEffect(() => {
+    setRel(null);
+    setSide(null);
+    setLabel('');
+    setStep('pick');
+    setName((acct && acct.real) || '');
+    setErr('');
+    setBusy(false);
+  }, [n]);
+  const who = () => ({ rel, side, label: rel === 'etc' ? label.trim() : '' });
+  const ready = !!(rel && side && (rel !== 'etc' || label.trim()));
+  const need = () =>
+    setErr(
+      !rel
+        ? '할머니·할아버지·그 외 가족 중에서 골라 주세요.'
+        : !side
+          ? '아빠 쪽인지 엄마 쪽인지 골라 주세요.'
+          : '어떻게 부르는 사이인지 적어 주세요. (예: 이모)',
+    );
+  const send = async e => {
+    e.preventDefault();
+    setErr('');
+    if (!name.trim()) return setErr('내 이름을 적어 주세요. 엄마·아빠가 누구인지 알아볼 수 있게요.');
+    const to = onlyDigits(toRef.current && toRef.current.value);
+    if (to.length < 10) return setErr('아이 엄마나 아빠의 전화번호를 넣어 주세요.');
+    setBusy(true);
+    const r = await act.askSend({ ...who(), to, name: name.trim() });
+    setBusy(false);
+    if (r && r.error) setErr(askErr(r.error));
+  };
+  const pick = async () => {
+    const r = await act.pickContact();
+    if (r && r.phone && toRef.current) toRef.current.value = act.fmtPhone(r.phone);
+  };
+  return (
+    <Sec id="gp" cur={cur}>
+      {step === 'pick' ? (
+        <div className="gate">
+          <div className="hero">👵</div>
+          <h1>아이와 어떤 사이세요?</h1>
+          <p>알려 주시면 맞는 길로 안내해 드릴게요.</p>
+          <div className="segpick" id="gpRel">
+            {REL.map(([r, t]) => (
+              <button
+                key={r}
+                type="button"
+                data-r={r}
+                className={'spk' + (rel === r ? ' on' : '')}
+                onClick={() => {
+                  setRel(r);
+                  setErr('');
+                }}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+          {rel === 'etc' ? (
+            <input
+              id="gpLabel"
+              maxLength={10}
+              placeholder="어떻게 부르는 사이인가요? (예: 이모, 삼촌)"
+              value={label}
+              onChange={e => setLabel(e.target.value)}
+              style={{ marginTop: 8 }}
+            />
+          ) : null}
+          <label style={{ marginTop: 14 }}>어느 쪽 가족인가요?</label>
+          <div className="segpick" id="gpSide">
+            {[
+              ['P', '👨 아이 아빠 쪽'],
+              ['M', '👩 아이 엄마 쪽'],
+            ].map(([x, t]) => (
+              <button
+                key={x}
+                type="button"
+                data-s={x}
+                className={'spk' + (side === x ? ' on' : '')}
+                onClick={() => {
+                  setSide(x);
+                  setErr('');
+                }}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+          <div className="err" id="gpErr">
+            {err}
+          </div>
+          <div className={'gpick' + (ready ? '' : ' dim')} style={{ marginTop: 10 }}>
+            <Pick
+              id="gpAsk"
+              ic="💌"
+              t="엄마·아빠에게 초대 요청 보내기"
+              tag="추천"
+              d="엄마·아빠가 수락하면 바로 들어가요"
+              onClick={() => (ready ? (setErr(''), setStep('ask')) : need())}
+            />
+            <Pick
+              id="gpMake"
+              ic="🏡"
+              t="내가 먼저 만들어 두기"
+              d="사진을 먼저 올려 두고, 엄마·아빠는 나중에 초대해요"
+              onClick={() => (ready ? act.gpCreate(who()) : need())}
+            />
+          </div>
+          <button type="button" className="ghost" id="gpBack" style={{ marginTop: 14, width: '100%' }} onClick={() => act.show('who')}>
+            ← 이전
+          </button>
+        </div>
+      ) : (
+        <div className="gate">
+          <div className="hero">💌</div>
+          <h1>초대 요청 보내기</h1>
+          <p>
+            아이 엄마나 아빠의 전화번호를 알려 주세요.
+            <br />
+            그분이 Gia에서 수락하면 자동으로 들어가요.
+          </p>
+          <form id="gpForm" autoComplete="off" onSubmit={send}>
+            <label>내 이름</label>
+            <input id="gpName" maxLength={20} placeholder="홍길동" value={name} onChange={e => setName(e.target.value)} />
+            <label>아이 엄마·아빠 전화번호</label>
+            <div className="row">
+              <input id="gpTo" type="tel" inputMode="numeric" placeholder="010-0000-0000" ref={toRef} onInput={() => setErr('')} />
+              <button
+                type="button"
+                className="ghost"
+                id="gpPickC"
+                title="연락처에서 불러오기"
+                style={{ flex: '0 0 auto', padding: '0 14px', fontSize: 'calc(20px*var(--fz,1))' }}
+                onClick={pick}
+              >
+                📇
+              </button>
+            </div>
+            <small className="muted gate-hint">이 번호는 요청을 전하는 데만 쓰고, 30일이 지나면 지워요.</small>
+            <div className="err" id="gpErr2">
+              {err}
+            </div>
+            <button className="primary" id="gpSend" style={{ marginTop: 10 }} disabled={busy}>
+              {busy ? '보내는 중…' : '요청 보내기'}
+            </button>
+            <button
+              type="button"
+              className="ghost"
+              id="gpBack2"
+              style={{ marginTop: 8 }}
+              onClick={() => {
+                setErr('');
+                setStep('pick');
+              }}
+            >
+              ← 이전
+            </button>
+          </form>
+        </div>
+      )}
+    </Sec>
+  );
+}
+
+/* ===== 요청을 보내고 기다리는 화면: 수락되면 저절로 넘어감 ===== */
+function Wait({ cur, ask }) {
+  const act = useActions(),
+    [busy, setBusy] = useState('');
+  const a = ask || {},
+    no = a.status === 'declined';
+  useEffect(() => {
+    if (cur !== 'wait' || no) return;
+    const t = setInterval(() => {
+      if (document.visibilityState === 'visible') act.askPoll();
+    }, 8000);
+    const vis = () => document.visibilityState === 'visible' && act.askPoll();
+    document.addEventListener('visibilitychange', vis);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener('visibilitychange', vis);
+    };
+  }, [cur, no]);
+  const run = async (k, f) => {
+    setBusy(k);
+    await f();
+    setBusy('');
+  };
+  return (
+    <Sec id="wait" cur={cur}>
+      <div className="gate">
+        <div className="hero">{no ? '🙏' : '💌'}</div>
+        <h1>{no ? '이번에는 연결되지 않았어요' : '요청을 보냈어요'}</h1>
+        {no ? (
+          <p>
+            요청이 받아들여지지 않았어요.
+            <br />
+            아이 엄마·아빠와 이야기해 본 뒤 다시 해 주세요.
+          </p>
+        ) : (
+          <p>
+            <b id="wtTo">{a.to}</b> 님이 Gia에서 수락하면
+            <br />이 화면이 저절로 넘어가요.
+          </p>
+        )}
+        {no ? null : (
+          <div className="gpnote">
+            <b>아직 Gia를 안 쓰는 분이라면</b>
+            <small>앱을 깔고 그 번호로 가입하면 내 요청이 바로 보여요.</small>
+            <button type="button" className="primary" id="wtShare" disabled={!!busy} onClick={() => act.askShare()}>
+              카톡·문자로 알리기
+            </button>
+          </div>
+        )}
+        {no ? (
+          <button type="button" className="primary" id="wtBackWho" style={{ marginTop: 12 }} onClick={() => act.askLeave()}>
+            다른 방법 보기
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="ghost"
+            id="wtCheck"
+            style={{ marginTop: 10, width: '100%' }}
+            disabled={!!busy}
+            onClick={() => run('chk', () => act.askPoll(true))}
+          >
+            {busy === 'chk' ? '확인하는 중…' : '수락했는지 확인'}
+          </button>
+        )}
+        <div className="lostlinks">
+          {no ? null : (
+            <button type="button" id="wtCancel" disabled={!!busy} onClick={() => run('can', () => act.askCancel())}>
+              요청 취소
+            </button>
+          )}
+          <button type="button" id="wtOther" onClick={() => act.otherPhone()}>
+            다른 번호로 로그인
+          </button>
+        </div>
+      </div>
+    </Sec>
+  );
+}
+
 /* ===== 새 가족 만들기: 1단계 본인 → 2단계 닉네임·프로필 → 3단계 아기 → 가족 초대 ===== */
 const FRESH = () => ({ real: '', role: null, agPriv: false, agTerms: false, agAd: false, nick: '', av: null, babies: [] });
 // acct: 이미 가입한 사람이 '스페이스 만들기'를 누른 경우 { phone, real, nick } → 번호 인증·약관·이름을 다시 묻지 않음
@@ -531,6 +835,8 @@ function CreateFlow({ cur, resetN, acct }) {
     [err2, setErr2] = useState(''),
     [busy, setBusy] = useState(false);
   const v = usePhoneVerify(setErr, 'create');
+  const keep = acct && acct.rel ? acct : null, // 할머니·할아버지·가족이 먼저 만들어 두는 경우
+    kLabel = keep ? (keep.rel === 'gma' ? '할머니' : keep.rel === 'gpa' ? '할아버지' : keep.label || '가족') : '';
   const first = useRef(true);
   useEffect(() => {
     if (first.current) {
@@ -552,7 +858,7 @@ function CreateFlow({ cur, resetN, acct }) {
       setErr('본인 실명을 입력해주세요.');
       return;
     }
-    if (!f.role) {
+    if (!keep && !f.role) {
       setErr('엄마·아빠 중에서 선택해주세요.');
       return;
     }
@@ -591,7 +897,8 @@ function CreateFlow({ cur, resetN, acct }) {
     const r = await act.createFamily({
       keep: !!acct,
       phone: acct ? acct.phone : v.phone(),
-      role: f.role,
+      role: keep ? keep.rel : f.role,
+      keeper: keep ? { rel: keep.rel, side: keep.side, label: kLabel } : null,
       real: f.real.trim() || null,
       nick: f.nick.trim(),
       av: f.av,
@@ -618,7 +925,7 @@ function CreateFlow({ cur, resetN, acct }) {
     }
     setBusy(false);
   };
-  const ok = !!(f.role && (acct || v.st.verified) && f.babies.length);
+  const ok = !!((keep || f.role) && (acct || v.st.verified) && f.babies.length);
   const regNote = n => (
     <p className="muted" style={{ fontSize: 'calc(12px*var(--fz,1))', marginTop: 6, color: '#E8893B' }}>
       {n === 'space' ? (
@@ -645,7 +952,9 @@ function CreateFlow({ cur, resetN, acct }) {
           <p style={{ marginTop: 0 }}>
             <b style={PEN(28)}>우리 가족 SNS를 시작해요</b>
             <br />
-            <span style={{ color: 'var(--sub)' }}>{acct ? '아기에게 나는 누구인가요?' : '먼저 본인 정보를 입력해주세요.'}</span>
+            <span style={{ color: 'var(--sub)' }}>
+              {keep ? '먼저 본인 이름을 알려 주세요.' : acct ? '아기에게 나는 누구인가요?' : '먼저 본인 정보를 입력해주세요.'}
+            </span>
           </p>
           <form id="createForm" autoComplete="off" onSubmit={next1}>
             {acct && acct.real ? null : (
@@ -654,8 +963,8 @@ function CreateFlow({ cur, resetN, acct }) {
                 <input id="cReal" maxLength={20} placeholder="홍길동" required value={f.real} onChange={e => set({ real: e.target.value })} />
               </>
             )}
-            <label>나는</label>
-            <div className="segpick" id="cRole">
+            {keep ? null : <label>나는</label>}
+            <div className="segpick" id="cRole" style={keep ? { display: 'none' } : undefined}>
               {[
                 ['mom', '🤱 엄마'],
                 ['dad', '🧑 아빠'],
@@ -687,7 +996,7 @@ function CreateFlow({ cur, resetN, acct }) {
             <button className="primary" id="cNext1" style={{ marginTop: 12 }}>
               다음
             </button>
-            <button type="button" className="ghost" id="cBack" style={{ marginTop: 8 }} onClick={() => act.show(acct ? 'lost' : 'gate')}>
+            <button type="button" className="ghost" id="cBack" style={{ marginTop: 8 }} onClick={() => act.show(keep ? 'gp' : acct ? 'who' : 'gate')}>
               {acct ? '← 이전' : '← 이미 초대받았어요 (참여하기)'}
             </button>
           </form>
@@ -713,7 +1022,7 @@ function CreateFlow({ cur, resetN, acct }) {
             <input
               id="wcNick"
               maxLength={20}
-              placeholder={f.role === 'mom' ? '예: 지아 엄마' : '예: 지아 아빠'}
+              placeholder={keep ? `예: 지아 ${kLabel}` : f.role === 'mom' ? '예: 지아 엄마' : '예: 지아 아빠'}
               autoComplete="off"
               value={f.nick}
               onChange={e => set({ nick: e.target.value })}
@@ -732,10 +1041,19 @@ function CreateFlow({ cur, resetN, acct }) {
           <div className="hero">👶</div>
           <h1>아기 프로필</h1>
           <p>
-            우리 아기를 등록해 주세요.
+            {keep ? '손주·조카를 등록해 주세요.' : '우리 아기를 등록해 주세요.'}
             <br />
             아직 태어나기 전이어도 괜찮아요.
           </p>
+          {keep ? (
+            <div className="gpnote" id="cKeepNote">
+              <b>
+                지금은 {kLabel}
+                {iga(kLabel)} 이 공간을 맡아요
+              </b>
+              <small>나중에 아이 엄마·아빠를 초대하면, 관리 권한이 엄마·아빠에게 넘어가요. 올린 사진과 기록은 그대로예요.</small>
+            </div>
+          ) : null}
           <form id="babyForm" autoComplete="off" onSubmit={create}>
             <div id="obBabyList">
               {f.babies.length ? (
@@ -793,7 +1111,7 @@ function CreateFlow({ cur, resetN, acct }) {
               className="ghost"
               id="cBabyBack"
               style={{ marginTop: 8 }}
-              onClick={() => act.show(acct && acct.nick ? 'create' : 'welcome')}
+              onClick={() => act.show(acct && acct.nick ? (keep && acct.real ? 'gp' : 'create') : 'welcome')}
             >
               ← 이전
             </button>
@@ -805,7 +1123,7 @@ function CreateFlow({ cur, resetN, acct }) {
 }
 
 /* ===== 가족 초대 (새 가족 마지막 단계) ===== */
-function Invite({ cur, n }) {
+function Invite({ cur, n, keeper }) {
   const act = useActions();
   const phoneRef = useRef(null);
   const [label, setLabel] = useState(''),
@@ -815,7 +1133,8 @@ function Invite({ cur, n }) {
     [err, setErr] = useState('');
   useEffect(() => {
     setList([]);
-  }, [n]); // 가족을 새로 만들 때마다 명단 비움
+    setChon(keeper ? '0m' : '2');
+  }, [n]); // 가족을 새로 만들 때마다 명단 비움 (맡아 둔 사람은 엄마·아빠부터)
   const sideL = s => (s === 'P' ? '아빠쪽' : s === 'M' ? '엄마쪽' : '양쪽');
   const add = async () => {
     const phone = onlyDigits(phoneRef.current && phoneRef.current.value);
@@ -850,7 +1169,13 @@ function Invite({ cur, n }) {
     <Sec id="invite" cur={cur}>
       <div className="gate">
         <div className="hero">👨‍👩‍👧</div>
-        <h1>가족을 초대해요</h1>
+        <h1>{keeper ? '아이 엄마·아빠를 초대해요' : '가족을 초대해요'}</h1>
+        {keeper ? (
+          <div className="gpnote" id="obKeepNote">
+            <b>엄마·아빠가 들어오면 관리 권한이 넘어가요</b>
+            <small>아래 공개 단계에서 엄마나 아빠를 고르고 번호를 넣어 주세요. 다른 가족도 같이 초대할 수 있어요.</small>
+          </div>
+        ) : null}
         <p>
           초대할 가족의 전화번호를 등록해주세요.
           <br />
@@ -888,8 +1213,8 @@ function Invite({ cur, n }) {
             </span>
           </label>
           <select id="obChon" value={chon} onChange={e => setChon(e.target.value)}>
-            <option value="0m">👩 엄마 (배우자 · 관리자)</option>
-            <option value="0d">👨 아빠 (배우자 · 관리자)</option>
+            <option value="0m">{keeper ? '👩 아이 엄마 (관리자)' : '👩 엄마 (배우자 · 관리자)'}</option>
+            <option value="0d">{keeper ? '👨 아이 아빠 (관리자)' : '👨 아빠 (배우자 · 관리자)'}</option>
             <option value="1">가족 (가장 가까운 가족)</option>
             <option value="2">친척 (할머니·삼촌 등)</option>
             <option value="99">친구 (모두 공개)</option>
@@ -1028,8 +1353,11 @@ export function Screens({ m }) {
       </Sec>
       <Gate key={'g' + (m.gateN || 0)} cur={m.cur} />
       <Lost cur={m.cur} phone={(m.lost || {}).phone} />
+      <Who cur={m.cur} />
+      <Gp cur={m.cur} acct={m.acct || null} n={m.gpN || 0} />
+      <Wait cur={m.cur} ask={m.ask || null} />
       <CreateFlow cur={m.cur} resetN={m.reset || 0} acct={m.acct || null} />
-      <Invite cur={m.cur} n={m.inviteN} />
+      <Invite cur={m.cur} n={m.inviteN} keeper={!!m.keeper} />
       <Nick cur={m.cur} nk={m.nick} />
     </>
   );

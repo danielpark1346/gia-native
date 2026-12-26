@@ -56,6 +56,13 @@ export function createFamily(sb) {
       revokeInviteCode: a0 => sb().rpc('revoke_invite_code', a0),
       deleteAccount: () => sb().rpc('delete_account'),
       memberStats: () => sb().rpc('member_stats'),
+      // 할머니·할아버지가 먼저 가입: 초대 요청 / 먼저 만들어 두기
+      askSend: a0 => sb().rpc('ask_send', a0),
+      askMine: () => sb().rpc('ask_mine'),
+      askCancel: a0 => sb().rpc('ask_cancel', a0),
+      familyAsks: () => sb().rpc('family_asks'),
+      askAnswer: a0 => sb().rpc('ask_answer', a0),
+      createFamilyKeeper: a0 => sb().rpc('create_family_keeper', a0),
     },
     // 표 visit_log
     visitLog: {

@@ -118,6 +118,49 @@ function applyRoleUI() {
   return;
 }
 
+// 내 번호로 온 '초대 요청'(할머니·할아버지·가족이 먼저 가입해서 보낸 것) → 초대할지 묻는 카드. + 내가 이 공간을 맡아 둔 사람인지
+async function checkJoinAsks() {
+  try {
+    const { data } = await DB.rpc.familyAsks();
+    S.keeper = !!(data && data.keeper);
+    const list = isParent() && data && Array.isArray(data.asks) ? data.asks : [];
+    if (!list.length) return;
+    if (RF.modal && RF.modal.open) return setTimeout(checkJoinAsks, 20000); // 다른 창이 열려 있으면 조금 뒤에
+    const a = list[0],
+      who = (a.name || '').trim() || '가족',
+      jong = (a.label.charCodeAt(a.label.length - 1) - 0xac00) % 28,
+      asWho = a.label + (jong > 0 && jong !== 8 ? '으로' : '로'), // 할머니로 · 삼촌으로
+      answer = async ok => {
+        const { data: r, error } = await DB.rpc.askAnswer({ p_id: a.id, p_ok: ok });
+        closeModal();
+        if (error || !r || !r.ok) return toast(error ? '처리하지 못했어요. 잠시 후 다시 해 주세요' : '이미 끝난 요청이에요');
+        toast(ok ? `${who}님을 ${asWho} 초대했어요. 곧 들어와요 ✨` : '요청을 받지 않았어요');
+        if (ok)
+          try {
+            await loadMembers();
+          } catch (_) {}
+        setTimeout(checkJoinAsks, 800);
+      };
+    return openReactSheet(
+      'joinAsk',
+      {
+        key: a.id,
+        who,
+        as: (a.side === 'P' ? '아빠 쪽 ' : a.side === 'M' ? '엄마 쪽 ' : '') + asWho,
+        p4: a.p4,
+        fname: shortName(),
+        count: list.length,
+      },
+      {
+        accept: () => answer(true),
+        decline: async () => {
+          if (await ask(`${who}님의 요청을 받지 않을까요?`, { ok: '받지 않기', bad: true })) answer(false);
+        },
+      },
+    );
+  } catch (_) {}
+}
+
 async function checkPendingInvites() {
   // 내 번호로 온, 아직 수락 안 한 가족 초대 → 수락/거절 카드
   try {

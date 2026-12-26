@@ -152,6 +152,7 @@ const SHEETS = {
   iosGuide: Misc.IosGuide,
   pushAsk: Misc.PushAsk,
   pendingInvite: Misc.PendingInvite,
+  joinAsk: Misc.JoinAsk,
   visitHistory: Misc.VisitHistory,
   godFamilies: Misc.GodFamilies,
   devPicker: Misc.DevPicker,
@@ -343,7 +344,7 @@ export { setProfileOpener } from './profile.js';
 export { parseHash } from './Frame.jsx';
 export { runBack } from './backstack.js';
 export { chatBottom } from './chatShared.jsx';
-export const version = 'react-202';
+export const version = 'react-203';
 export * as chatData from './data/chatSync.js'; // 채팅 데이터 계층 (host.js에서 GiaReact.chatData로 씀)
 export * as feedData from './data/feedData.js'; // 피드 데이터 계층
 export * as familyData from './data/familyData.js'; // 가족 데이터 계층
