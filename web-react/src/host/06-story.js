@@ -19,7 +19,11 @@ function renderStories() {
   const temps = {};
   giaRanking().forEach(r => (temps[r.phone] = r.temp)); // 전화번호별 관심온도
   const stMap = activeStoriesByPhone();
+  // 가족·친척에게는 친구가 동그라미로 안 보임(엄마·아빠와 친구 본인들에게만 보임)
+  const hideFriends = !isParent() && !isGod() && !isFriendMe();
+  const isFr = u => S.members[u].role !== 'parent' && (S.members[u].chon ?? 0) >= 99;
   const people = Object.entries(byPhone)
+    .filter(([, uids]) => !hideFriends || uids.includes(S.me.user_id) || !uids.every(isFr))
     .map(([phone, uids]) => {
       const uid = uids.find(u => S.members[u].avatar_path) || uids[0];
       const st = stMap[phone] || [];
