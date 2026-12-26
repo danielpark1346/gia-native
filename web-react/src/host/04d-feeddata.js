@@ -225,6 +225,9 @@ function FEED_M() {
       get cmtBadge() {
         return cmtBadge;
       },
+      get cmtVisOf() {
+        return cmtVisOf;
+      },
       get defaultCmtVis() {
         return defaultCmtVis;
       },
@@ -338,7 +341,10 @@ function FEED_M() {
 }
 // (← 05-feed.js)
 function devCommentVis(c) {
-  return !isBlockedUid(c.created_by) && (!S.dev || isGod() || devVis(c.max_chon, c.vis_side));
+  return (
+    !isBlockedUid(c.created_by) &&
+    (!S.dev || isGod() || (devVis(c.max_chon, c.vis_side) && ((c.min_chon ?? 0) < 99 || S.dev.chon === 0 || S.dev.chon >= 99)))
+  );
 }
 // (← 05-feed.js)
 function captionTags(s) {
@@ -393,9 +399,18 @@ function defaultCmtVis() {
     } catch (_) {}
     LS.set('jia_cmt_vis_v2', 1);
   }
+  // 친구는 '친구끼리만'으로 시작(2026-12-27, 친구끼리만이 생긴 날 한 번 맞춤)
+  const friend = me.role !== 'parent' && (me.chon ?? 0) >= 99;
+  if (friend && (LS.get('jia_cmt_vis_v2', 0) || 0) < 2) {
+    try {
+      localStorage.removeItem('jia_cmt_vis');
+      localStorage.removeItem('jia_cmt_vis_side');
+    } catch (_) {}
+    LS.set('jia_cmt_vis_v2', 2);
+  }
   const m = LS.get('jia_cmt_vis', null);
   if (m !== null) return { max_chon: m, vis_side: LS.get('jia_cmt_vis_side', null) };
-  return { max_chon: 99, vis_side: mine };
+  return { max_chon: friend ? CMT_FO : 99, vis_side: mine };
 }
 // (← 05-feed.js)
 // 지금 남아 있는 기록 가운데 마지막 수유. 시각을 잘못 적어 앞날로 남은 것은 세지 않음

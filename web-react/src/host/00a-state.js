@@ -111,6 +111,11 @@ const VIS_SIDE = [
   ['M', '👩 엄마쪽만'],
 ];
 const VIS_ENV = { range: VIS_RANGE, side: VIS_SIDE }; // React VisPicker용
+/* 댓글 '친구끼리만': 화면에서는 범위 값 199로 다루고, 서버에는 max_chon 99 + min_chon 99로 적음(엄마·아빠·쓴 사람은 늘 봄) */
+const CMT_FO = 199;
+const VIS_FO = { v: String(CMT_FO), t: '🧑‍🤝‍🧑 친구끼리만' };
+const cmtVisOf = c => ((c.min_chon ?? 0) >= 99 ? CMT_FO : (c.max_chon ?? 99)); // 서버 댓글 → 화면 값
+const cmtVisRow = max => (max >= CMT_FO ? { max_chon: 99, min_chon: 99 } : { max_chon: max, min_chon: 0 }); // 화면 값 → 서버 칸
 /* 친구(99촌)가 올릴 때는 공개 범위가 항상 '친구까지' (자기보다 좁은 범위로는 올릴 수 없음) */
 const FRIEND_VIS = { max_chon: 99, vis_side: null };
 function visEnvMe() {

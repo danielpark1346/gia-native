@@ -1,6 +1,6 @@
 // 화면 계산: feed — 본체(host)에서 옮겨 옴 (tools/extract_model.mjs).
 // 바깥 상태·도우미는 deps(D)로 받음: D.이름 은 본체의 지금 값을 그대로 읽음.
- 
+
 // 수유 가이드: 생후 날짜(주차)에 맞는 일반 참고 정보. 의학적 판단은 담당 소아청소년과에.
 // g = [시기 이름, 하루 횟수, 간격], tips = 그 시기에 도움이 되는 것
 const GUIDE = [
@@ -234,7 +234,8 @@ export function createFeed(deps) {
     const ids = new Set(all.map(c => c.id));
     const one = c => {
       const mine = D.isMyUid(c.created_by) || D.isGod(),
-        restricted = (c.max_chon ?? 99) !== 99 || c.vis_side;
+        vmax = D.cmtVisOf(c), // 199 = 친구끼리만
+        restricted = vmax !== 99 || c.vis_side;
       return {
         id: c.id,
         author: D.personM(c.created_by),
@@ -242,10 +243,10 @@ export function createFeed(deps) {
         ...(c.sticker ? { stk: D.stkSrc(c.sticker) } : {}),
         ago: D.shortAgo(c.created_at),
         edited: !!c.edited_at,
-        badge: restricted && (mine || D.isParent() || D.isGod()) ? D.cmtBadge(c.max_chon, c.vis_side) : null,
+        badge: restricted && (mine || D.isParent() || D.isGod()) ? D.cmtBadge(vmax, c.vis_side) : null,
         mine,
         canDel: mine || D.isParent(),
-        max: c.max_chon ?? 99,
+        max: vmax,
         side: c.vis_side || null,
       };
     };

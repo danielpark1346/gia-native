@@ -2,7 +2,8 @@
 function whoCanSee(maxChon, visSide) {
   const byPhone = {};
   Object.values(S.members).forEach(m => {
-    const ok = m.role === 'parent' || (m.chon <= maxChon && (!visSide || m.side === 'B' || m.side === visSide));
+    const fo = maxChon >= CMT_FO; // 친구끼리만
+    const ok = m.role === 'parent' || ((fo ? m.chon >= 99 : m.chon <= maxChon) && (!visSide || m.side === 'B' || m.side === visSide));
     if (ok) byPhone[m.phone] = m.nickname || '새 가족';
   });
   return Object.values(byPhone);

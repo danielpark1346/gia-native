@@ -1,4 +1,4 @@
-// 웹 푸시(VAPID) + 네이티브 FCM(안드로이드) + 네이티브 APNs(iOS). 가족 단위 발송.
+// 웹 푸시(VAPID) + 네이티브 FCM(안드로이드) + 네이티브 APNs(iOS). 가족 단위 발송. // v53: 친구끼리만 댓글(min_chon)은 친구·부모에게만
 // v52: 지아 AI 알림(ai_push) — 아침 브리핑·신청 기한을 그 사람에게만
 // v51: 차단한 사이(서로)에는 알림 없음, 하루 기록 알림은 부모와 가족·친척을 따로(가족·친척은 notify_log_kin — 처음엔 꺼짐, 알림함엔 그대로 남음)
 // v50: 앨범 한꺼번에 추가 알림(album_batch), 지정한 사람만 보는 글은 그 사람에게만 알림
@@ -480,8 +480,8 @@ Deno.serve(async (req) => {
       if (table === "post_comments") {
         const { data: post } = await sb.from("posts").select("id,created_by,max_chon,vis_side,allow_phones,family_id").eq("id", r.post_id).maybeSingle();
         if (!post) return ({ skipped: "no post" });
-        const cmc = r.max_chon ?? 99;
-        const canSeeCmt = (m: any) => m.role === "parent" || m.user_id === r.created_by || (sideOK(m, r.vis_side) && m.chon <= cmc);
+        const cmc = r.max_chon ?? 99, cmn = r.min_chon ?? 0; // min_chon 99 = 친구끼리만
+        const canSeeCmt = (m: any) => m.role === "parent" || m.user_id === r.created_by || (sideOK(m, r.vis_side) && m.chon <= cmc && m.chon >= cmn);
         const pFam = await membersOf(post.family_id);
         const pById: Record<string, any> = Object.fromEntries(pFam.map((m: any) => [m.user_id, m]));
         const { data: cs } = await sb.from("post_comments").select("created_by").eq("post_id", r.post_id);

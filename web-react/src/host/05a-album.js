@@ -28,15 +28,8 @@ function focusCard(pid, block, hl) {
 // 짧은 표시 라벨
 function visLabel(max_chon, vis_side) {
   const base = visShort(max_chon);
-  return vis_side === 'P'
-    ? max_chon >= 99
-      ? '아빠쪽만'
-      : `아빠쪽 ${base}`
-    : vis_side === 'M'
-      ? max_chon >= 99
-        ? '엄마쪽만'
-        : `엄마쪽 ${base}`
-      : base;
+  const all = max_chon >= 99 && max_chon < CMT_FO; // 친구끼리(199)는 쪽 이름 뒤에 그대로 붙임
+  return vis_side === 'P' ? (all ? '아빠쪽만' : `아빠쪽 ${base}`) : vis_side === 'M' ? (all ? '엄마쪽만' : `엄마쪽 ${base}`) : base;
 }
 
 function renderAlbumBar() {
@@ -191,9 +184,20 @@ function openCommentVisR({ max, side, isReply, ceil }, ok) {
     sideL = VIS_SIDE,
     mx = max,
     sd = side;
-  if (ceil) {
-    range = VIS_RANGE.filter(o => !(+o.v > ceil.max));
-    if (mx > ceil.max) mx = ceil.max;
+  // 친구끼리만: 친구와 엄마·아빠만 고를 수 있음. 친구끼리만인 댓글의 답글은 친구끼리만으로 고정
+  const foOk = isFriendMe() || isParent();
+  if (foOk && !(ceil && ceil.max < 99)) range = [...VIS_RANGE, VIS_FO];
+  if (mx >= CMT_FO && !range.includes(VIS_FO)) mx = 99;
+  if (ceil && ceil.max >= CMT_FO) {
+    range = [VIS_FO];
+    mx = CMT_FO;
+    if (ceil.side) {
+      sideL = VIS_SIDE.filter(([v]) => v === ceil.side);
+      sd = ceil.side;
+    }
+  } else if (ceil) {
+    range = range.filter(o => o === VIS_FO || !(+o.v > ceil.max));
+    if (mx > ceil.max && mx < CMT_FO) mx = ceil.max;
     if (ceil.side) {
       sideL = VIS_SIDE.filter(([v]) => v === ceil.side);
       sd = ceil.side;
@@ -314,7 +318,7 @@ function cmtActions(pid) {
       return {
         parent: top,
         name: nm,
-        max: Math.min(c.max_chon ?? 99, topC.max_chon ?? 99),
+        max: Math.max(cmtVisOf(c), cmtVisOf(topC)) >= CMT_FO ? CMT_FO : Math.min(c.max_chon ?? 99, topC.max_chon ?? 99),
         side: c.vis_side || topC.vis_side || null,
         prefill: isMyUid(c.created_by) ? '' : `@${nm} `,
       };
@@ -328,10 +332,14 @@ function cmtActions(pid) {
       let max_chon = max,
         vis_side = side || null;
       const p = P();
+      // 친구끼리만은 친구까지 보이는 게시물에서만 뜻이 있음(아니면 보통 범위로)
+      const fo = max >= CMT_FO && (!p || (p.max_chon ?? 99) >= 99 || (p.max_chon ?? 99) < 0);
+      if (max >= CMT_FO) max_chon = 99;
       if (p && (p.max_chon ?? 99) >= 0) {
         max_chon = Math.min(max_chon, p.max_chon ?? 99);
         if (p.vis_side) vis_side = p.vis_side;
       }
+      const min_chon = fo ? 99 : 0;
       if (p && !p._cmtLoaded) await loadPostComments(pid);
       const tempId = 'tmp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
       if (p) {
@@ -343,6 +351,7 @@ function cmtActions(pid) {
           ...(sticker ? { sticker } : {}),
           parent_id: parent,
           max_chon,
+          min_chon,
           vis_side,
           created_by: S.me.user_id,
           created_at: new Date().toISOString(),
@@ -357,6 +366,7 @@ function cmtActions(pid) {
         ...(sticker ? { sticker } : {}),
         parent_id: parent,
         max_chon,
+        min_chon,
         vis_side,
       });
       if (error) {
@@ -365,7 +375,7 @@ function cmtActions(pid) {
         toast('댓글 실패: ' + error.message);
         return false;
       }
-      if (!parent) saveCmtVisDefault(max_chon, vis_side);
+      if (!parent) saveCmtVisDefault(fo ? CMT_FO : max_chon, vis_side);
       if (p) {
         p.post_comments = (p.post_comments || []).filter(c => c.id !== tempId);
         if (!p.post_comments.some(c => c.id === data.id)) p.post_comments.push(data);
@@ -377,26 +387,30 @@ function cmtActions(pid) {
       const p = P(),
         c = p && p.post_comments.find(x => x.id === cid);
       if (!c) return false;
-      let max_chon = max,
-        vis_side = side || null;
+      let max_chon = max >= CMT_FO ? 99 : max,
+        vis_side = side || null,
+        fo = max >= CMT_FO && ((p.max_chon ?? 99) >= 99 || (p.max_chon ?? 99) < 0);
       const edited_at = new Date().toISOString();
       if (c.parent_id) {
         const pc = p.post_comments.find(x => x.id === c.parent_id);
         if (pc) {
           max_chon = Math.min(max_chon, pc.max_chon ?? 99);
           if (pc.vis_side) vis_side = pc.vis_side;
+          if (cmtVisOf(pc) >= CMT_FO) fo = true; // 친구끼리만인 댓글의 답글
         }
       } else if ((p.max_chon ?? 99) >= 0) {
         max_chon = Math.min(max_chon, p.max_chon ?? 99);
         if (p.vis_side) vis_side = p.vis_side;
       }
-      const { error } = await DB.postComments.updateById({ body, max_chon, vis_side, edited_at }, c.id);
+      if (max_chon < 99) fo = false;
+      const min_chon = fo ? 99 : 0;
+      const { error } = await DB.postComments.updateById({ body, max_chon, min_chon, vis_side, edited_at }, c.id);
       if (error) {
         toast('수정 실패: ' + error.message);
         return false;
       }
-      saveCmtVisDefault(max_chon, vis_side);
-      Object.assign(c, { body, max_chon, vis_side, edited_at });
+      saveCmtVisDefault(fo ? CMT_FO : max_chon, vis_side);
+      Object.assign(c, { body, max_chon, min_chon, vis_side, edited_at });
       rerenderCard(pid);
       toast('댓글을 수정했어요');
       return true;

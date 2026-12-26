@@ -203,7 +203,7 @@ function openStoryViewer(startPhone) {
       si: u0 < 0 ? 0 : u0,
       rx: STORY_RX,
       sendSvg: SVG.send,
-      defVis: defaultCmtVis(),
+      defVis: (d => (d.max_chon >= CMT_FO ? { ...d, max_chon: 99 } : d))(defaultCmtVis()), // 스토리 댓글에는 '친구끼리만'이 없음
       visEnv: VIS_ENV,
     };
     const svAct = {
