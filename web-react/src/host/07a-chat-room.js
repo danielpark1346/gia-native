@@ -241,8 +241,9 @@ async function openXRoom(fam, room, space) {
 function openRoom(room) {
   if (typeof room !== 'string' || !room) return;
   if (
-    (room === 'family' && S.famOut && !inFamily()) ||
-    (S.sideOut && ((room === 'paternal' && !canSeeSideRoom('P')) || (room === 'maternal' && !canSeeSideRoom('M'))))
+    !isGod() &&
+    ((room === 'family' && S.famOut && !inFamily()) ||
+      (S.sideOut && ((room === 'paternal' && !canSeeSideRoom('P')) || (room === 'maternal' && !canSeeSideRoom('M')))))
   ) {
     toast('참여하고 있지 않은 대화방이에요');
     if (VFAM) {

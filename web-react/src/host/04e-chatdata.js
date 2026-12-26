@@ -317,12 +317,13 @@ function totalUnread() {
 // (← 07-chat.js)
 /* ----- 받은편지함 ----- */
 function inboxRooms() {
-  const set = new Set([...(inFamily() ? ['family'] : []), ...Object.keys(S.rooms)]);
-  if (canSeeSideRoom('P')) set.add('paternal');
-  if (canSeeSideRoom('M')) set.add('maternal');
+  const god = isGod(); // 👑 개발자 모든 가족 보기: 그 가족의 모든 대화방을 읽기 전용으로
+  const set = new Set([...(god || inFamily() ? ['family'] : []), ...Object.keys(S.rooms)]);
+  if (god || canSeeSideRoom('P')) set.add('paternal');
+  if (god || canSeeSideRoom('M')) set.add('maternal');
   S.allMsgs.forEach(m => {
     const r = m.room || 'family';
-    if (r.startsWith('dm:') && visibleMsg(m)) set.add(r);
+    if ((god || r.startsWith('dm:')) && visibleMsg(m)) set.add(r);
   });
   if (S.room.startsWith('dm:') && S.chatView === 'room') set.add(S.room);
   const last = room => {
@@ -336,6 +337,7 @@ function inboxRooms() {
   return [...set]
     .filter(room => myConsent(room) !== 'declined')
     .map(room => ({ room, last: last(room), unread: unreadIn(room), req: myConsent(room) === 'pending' }))
+    .filter(x => !god || x.last || Object.keys(S.rooms).includes(x.room))
     .sort(
       (a, b) =>
         (b.last?.id || 0) - (a.last?.id || 0) ||
