@@ -371,10 +371,12 @@ function ggTrackLater(id, kind, place) {
 // (← 05-feed.js)
 // 댓글 기본 공개범위: 최근 쓴 설정 → 없으면 내가 속한 쪽(아빠쪽/엄마쪽), 부부·양쪽은 전체
 function defaultCmtVis() {
-  // 처음엔 양가 전체. 한 번 바꾸면 그 뒤로는 본인이 고른 설정(범위·쪽)을 그대로 기억
+  // 한 번 바꾸면 그 뒤로는 본인이 고른 설정(범위·쪽)을 그대로 기억.
+  // 고른 적이 없으면: 친가·외가 가족은 자기 쪽에만(엄마·아빠는 늘 봄), 엄마·아빠와 양쪽 가족은 전체
   const m = LS.get('jia_cmt_vis', null);
   if (m !== null) return { max_chon: m, vis_side: LS.get('jia_cmt_vis_side', null) };
-  return { max_chon: 99, vis_side: null };
+  const me = S.me || {};
+  return { max_chon: 99, vis_side: me.role !== 'parent' && (me.side === 'P' || me.side === 'M') ? me.side : null };
 }
 // (← 05-feed.js)
 // 지금 남아 있는 기록 가운데 마지막 수유. 시각을 잘못 적어 앞날로 남은 것은 세지 않음
