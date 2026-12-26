@@ -96,6 +96,22 @@ workflows:
               s = s.replace("<manifest ", '<manifest xmlns:tools="http://schemas.android.com/tools" ', 1)
           if "ACCESS_NETWORK_STATE" not in s:   # 인터넷이 될 때만 도는 작업에 필요
               s = s.replace("<application", '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n    <application', 1)
+          if "android.intent.action.SEND" not in s:
+              send = (
+                  '            <intent-filter>\n'
+                  '                <action android:name="android.intent.action.SEND" />\n'
+                  '                <category android:name="android.intent.category.DEFAULT" />\n'
+                  '                <data android:mimeType="image/*" />\n'
+                  '                <data android:mimeType="video/*" />\n'
+                  '            </intent-filter>\n'
+                  '            <intent-filter>\n'
+                  '                <action android:name="android.intent.action.SEND_MULTIPLE" />\n'
+                  '                <category android:name="android.intent.category.DEFAULT" />\n'
+                  '                <data android:mimeType="image/*" />\n'
+                  '                <data android:mimeType="video/*" />\n'
+                  '            </intent-filter>\n'
+              )
+              s = s.replace("category.LAUNCHER\" />\n            </intent-filter>", "category.LAUNCHER\" />\n            </intent-filter>\n" + send, 1)
           open(p, "w", encoding="utf-8").write(s)
           PY
           echo "--- 위젯 등록 확인 ---"; grep -n "GiaWidgetProvider\|GiaLockWidgetProvider\|GiaWidgetJob\|ACCESS_NETWORK_STATE" "$M"
@@ -114,6 +130,9 @@ workflows:
           grep -q "GiaWidgetProvider" "$M" || { echo "위젯 등록 실패 → 중단"; exit 1; }
           grep -q "registerPlugin(GiaFilePlugin.class)" "$A/java/com/giafamily/gia/MainActivity.java" || { echo "파일 저장 부품 등록 실패 → 중단"; exit 1; }
           grep -q "registerPlugin(GiaWidgetPlugin.class)" "$A/java/com/giafamily/gia/MainActivity.java" || { echo "위젯 부품 등록 실패 → 중단"; exit 1; }
+          grep -q "registerPlugin(GiaSharePlugin.class)" "$A/java/com/giafamily/gia/MainActivity.java" || { echo "공유 받기 부품 등록 실패 → 중단"; exit 1; }
+          grep -q "android.intent.action.SEND" "$M" || { echo "공유 받기(인텐트) 등록 실패 → 중단"; exit 1; }
+          ls "$A/java/com/giafamily/gia/GiaSharePlugin.java"
           ls "$A/res/layout/gia_widget.xml" "$A/res/xml/gia_widget_info.xml" "$A/res/values-night/gia_widget.xml"
       - name: "Android 12+ 스플래시 테마 주입 (v31: 브랜드 배경 + 가운데 로고)"
         script: |
@@ -245,6 +264,22 @@ workflows:
               s = s.replace("<manifest ", '<manifest xmlns:tools="http://schemas.android.com/tools" ', 1)
           if "ACCESS_NETWORK_STATE" not in s:   # 인터넷이 될 때만 도는 작업에 필요
               s = s.replace("<application", '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n    <application', 1)
+          if "android.intent.action.SEND" not in s:
+              send = (
+                  '            <intent-filter>\n'
+                  '                <action android:name="android.intent.action.SEND" />\n'
+                  '                <category android:name="android.intent.category.DEFAULT" />\n'
+                  '                <data android:mimeType="image/*" />\n'
+                  '                <data android:mimeType="video/*" />\n'
+                  '            </intent-filter>\n'
+                  '            <intent-filter>\n'
+                  '                <action android:name="android.intent.action.SEND_MULTIPLE" />\n'
+                  '                <category android:name="android.intent.category.DEFAULT" />\n'
+                  '                <data android:mimeType="image/*" />\n'
+                  '                <data android:mimeType="video/*" />\n'
+                  '            </intent-filter>\n'
+              )
+              s = s.replace("category.LAUNCHER\" />\n            </intent-filter>", "category.LAUNCHER\" />\n            </intent-filter>\n" + send, 1)
           open(p, "w", encoding="utf-8").write(s)
           PY
           echo "--- 위젯 등록 확인 ---"; grep -n "GiaWidgetProvider\|GiaLockWidgetProvider\|GiaWidgetJob\|ACCESS_NETWORK_STATE" "$M"
@@ -263,6 +298,9 @@ workflows:
           grep -q "GiaWidgetProvider" "$M" || { echo "위젯 등록 실패 → 중단"; exit 1; }
           grep -q "registerPlugin(GiaFilePlugin.class)" "$A/java/com/giafamily/gia/MainActivity.java" || { echo "파일 저장 부품 등록 실패 → 중단"; exit 1; }
           grep -q "registerPlugin(GiaWidgetPlugin.class)" "$A/java/com/giafamily/gia/MainActivity.java" || { echo "위젯 부품 등록 실패 → 중단"; exit 1; }
+          grep -q "registerPlugin(GiaSharePlugin.class)" "$A/java/com/giafamily/gia/MainActivity.java" || { echo "공유 받기 부품 등록 실패 → 중단"; exit 1; }
+          grep -q "android.intent.action.SEND" "$M" || { echo "공유 받기(인텐트) 등록 실패 → 중단"; exit 1; }
+          ls "$A/java/com/giafamily/gia/GiaSharePlugin.java"
           ls "$A/res/layout/gia_widget.xml" "$A/res/xml/gia_widget_info.xml" "$A/res/values-night/gia_widget.xml"
       - name: "Android 12+ 스플래시 테마 주입 (v31: 브랜드 배경 + 가운데 로고)"
         script: |
