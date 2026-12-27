@@ -65,9 +65,7 @@ function NamoHead({ m }) {
           <NamoLive mood={mood} onClick={() => !a.busy && !a.calm && (setSay('joy'), setTimeout(() => setSay(''), 1500))} />
         </span>
         <span className="nh-n" role="status">
-          <b>
-            나모 <i className="ai-tag">AI</i>
-          </b>
+          <b>Namo</b>
           <small className={a.busy ? 'on' : ''}>
             <span>{a.busy ? doing : ''}</span>
           </small>

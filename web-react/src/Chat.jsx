@@ -472,9 +472,7 @@ export function Inbox({ model }) {
         >
           <AiFace src={model.ai.av} boy={model.ai.boy} />
           <span className="itx">
-            <b>
-              나모 <i className="ai-tag">AI</i>
-            </b>
+            <b>Namo</b>
             <small>
               {model.ai.preview}
               {model.ai.ago ? ` · ${model.ai.ago}` : ''}
