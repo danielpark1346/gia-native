@@ -4,9 +4,81 @@ import { useBack, BACK } from './backstack.js';
 import { profProps } from './profile.js';
 import { RoomAvatar } from './chatShared.jsx';
 import { Icon } from './Icon.jsx';
-import { AiFace } from './Ai.jsx';
+import { NamoLive } from './NamoLive.jsx';
 
 // 채팅 탭의 작은 조각들: 상단 헤더(받은편지함/대화방), 답장 바, 입력 중 표시, 스티커 패널
+
+/* ----- 나모 방 위쪽: 가운데에 살아 움직이는 나모, 이름표 아래에 지금 하는 일 ----- */
+const THINK = ['곰곰이 생각하는 중', '더 알아보는 중', '답을 적는 중'];
+function NamoHead({ m }) {
+  const act = useActions(),
+    a = m.ai;
+  const [say, setSay] = useState('hi'), // 잠깐 하는 몸짓: 인사·말하기·기뻐하기
+    [hear, setHear] = useState(false),
+    [n, setN] = useState(0),
+    was = useRef(a.busy),
+    think = a.doing === THINK[0];
+  useEffect(() => {
+    const t = setTimeout(() => setSay(''), 2300);
+    return () => clearTimeout(t);
+  }, []);
+  // 답이 도착하면: 말하고 → 웃음 (급한 상황 안내에는 웃거나 뛰지 않음)
+  useEffect(() => {
+    const end = was.current && !a.busy;
+    was.current = a.busy;
+    if (a.busy) setSay('');
+    if (!end || a.calm) return;
+    setSay('talk');
+    const t = setTimeout(() => setSay('joy'), 1500),
+      u = setTimeout(() => setSay(''), 2900);
+    return () => {
+      clearTimeout(t);
+      clearTimeout(u);
+    };
+  }, [a.busy, a.calm]);
+  // 글을 쓰는 동안에는 귀 기울여 들음
+  useEffect(() => {
+    const el = document.getElementById('chatIn');
+    if (!el) return;
+    const f = () => setHear(!!el.value.trim());
+    el.addEventListener('input', f);
+    return () => el.removeEventListener('input', f);
+  }, []);
+  useEffect(() => {
+    if (a.busy) setHear(false);
+    setN(0);
+    if (!think || !a.busy) return;
+    const t = setInterval(() => setN(x => Math.min(x + 1, THINK.length - 1)), 2400);
+    return () => clearInterval(t);
+  }, [a.busy, a.doing]);
+  const doing = think ? THINK[n] : a.doing || '답을 적는 중';
+  const mood = a.busy ? (/찾|알아보|넘겨|살펴|추리|훑/.test(doing) ? 'find' : 'think') : a.calm ? 'calm' : say || (hear ? 'listen' : 'idle');
+  return (
+    <div className={'nh' + (a.boy ? ' boy' : '')}>
+      <button type="button" className="nh-b" id="chBack" aria-label="뒤로" onClick={() => act.back()}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M15 5l-7 7 7 7" />
+        </svg>
+      </button>
+      <div className="nh-c">
+        <span className="nh-f">
+          <NamoLive mood={mood} onClick={() => !a.busy && !a.calm && (setSay('joy'), setTimeout(() => setSay(''), 1500))} />
+        </span>
+        <span className="nh-n" role="status">
+          <b>
+            나모 <i className="ai-tag">AI</i>
+          </b>
+          <small className={a.busy ? 'on' : ''}>
+            <span>{a.busy ? doing : ''}</span>
+          </small>
+        </span>
+      </div>
+      <button type="button" className="nh-b" id="aiInfo" title="나모 설정" aria-label="나모 설정" onClick={() => act.info()}>
+        <Icon svg={m.infoSvg} />
+      </button>
+    </div>
+  );
+}
 
 /* ----- 채팅 상단 헤더 ----- */
 export function ChatHead({ m }) {
@@ -44,26 +116,7 @@ export function ChatHead({ m }) {
         </div>
       </>
     );
-  if (m.view === 'ai')
-    return (
-      <div className="ch-top">
-        <button className="ch-back" id="chBack" onClick={() => act.back()}>
-          ‹
-        </button>
-        <AiFace src={m.ai.av} size={38} boy={m.ai.boy} />
-        <div className="ch-tt">
-          <b>
-            나모 <i className="ai-tag">AI</i>
-          </b>
-          <small>{m.ai.sub}</small>
-        </div>
-        <span className="ch-acts">
-          <button className="icon ch-info" id="aiInfo" title="나모 설정" onClick={() => act.info()}>
-            <Icon svg={m.infoSvg} />
-          </button>
-        </span>
-      </div>
-    );
+  if (m.view === 'ai') return <NamoHead m={m} />;
   const r = m.room,
     prof = r.peerUid ? profProps(r.peerUid) : null;
   const info = () => act.info();

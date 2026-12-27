@@ -165,10 +165,17 @@ function aiDraw(bottom) {
   if (!aiInRoom()) return;
   if (bottom) AI.rev++;
   GiaReact.live($('#chat'), 'aiRoom', { get: aiModel }, aiActions);
+  reactChatHead(); // 위쪽 나모의 몸짓도 같이 바뀜
 }
 function aiHeadModel() {
   const b = aiBaby();
-  return { av: GiaReact.NAMO, boy: b.boy, sub: `육아 비서 · ${b.name}의 기록을 기억해요` };
+  const last = AI.msgs[AI.msgs.length - 1];
+  return {
+    boy: b.boy,
+    busy: !!(AI.busy && AI.seen),
+    doing: AI.doing || '',
+    calm: !!last && last.role === 'ai' && (last.body === AI_CRISIS_TEXT || last.body === AI_URGENT_TEXT), // 급한 안내 뒤에는 차분하게
+  };
 }
 
 // ----- 말 주고받기 -----

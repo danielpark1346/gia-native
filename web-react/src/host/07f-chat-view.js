@@ -283,6 +283,7 @@ function renderChatBars() {
 function reactChatHead() {
   const h = $('#chatHead');
   if (!h) return;
+  h.classList.toggle('ai-h', S.chatView !== 'inbox' && S.room === 'ai');
   if (S.chatView === 'inbox') {
     const HF = homeFam(),
       hasX = (S.overview || []).some(o => o.family_id !== HF);

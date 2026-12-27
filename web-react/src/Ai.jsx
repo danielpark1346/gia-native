@@ -819,26 +819,15 @@ function AiCard({ it }) {
   );
 }
 
-/* ----- 입력 중: 얼굴이 까딱이고 점 세 개가 튀고, 무엇을 하는지 한마디 ----- */
-const THINK = ['곰곰이 생각하는 중', '더 알아보는 중', '답을 적는 중'];
-function Typing({ doing, av, boy }) {
-  const [n, setN] = useState(0),
-    think = doing === THINK[0];
-  useEffect(() => {
-    setN(0);
-    if (!think) return;
-    const t = setInterval(() => setN(x => Math.min(x + 1, THINK.length - 1)), 2400);
-    return () => clearInterval(t);
-  }, [doing]);
+/* ----- 입력 중: 점 세 개. 무엇을 하는지는 위쪽 나모 이름표에 나옴 ----- */
+function Typing() {
   return (
-    <div className="ai-typing" id="aiBusy" role="status">
-      <AiFace src={av} size={30} boy={boy} />
+    <div className="ai-typing" id="aiBusy" aria-hidden="true">
       <span className="ai-dots">
         <i />
         <i />
         <i />
       </span>
-      <small>{think ? THINK[n] : doing || '입력 중'}</small>
     </div>
   );
 }
@@ -1058,7 +1047,6 @@ export function AiRoom({ model }) {
   return (
     <div className={'ai-room' + (model.boy ? ' boy' : '')} id="aiRoom">
       <div className="ai-hello">
-        <AiFace src={model.av} size={72} boy={model.boy} />
         <p>
           <b>{model.hello}</b>
           <br />
@@ -1082,7 +1070,7 @@ export function AiRoom({ model }) {
         ),
       )}
       {model.step ? <Step key={model.step.k} m={model.step} /> : null}
-      {model.typing ? <Typing doing={model.doing} av={model.av} boy={model.boy} /> : null}
+      {model.typing ? <Typing /> : null}
       {model.step ? null : (
         <div className="ai-chips" id="aiChips">
           <Chips list={model.chips} busy={model.busy} />

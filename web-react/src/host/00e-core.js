@@ -406,7 +406,9 @@ document.addEventListener('visibilitychange', () => {
 /* ===== 다른 앱에서 '공유 → Gia' 로 들어온 사진·영상 받기 (네이티브 전용) =====
    안드로이드/ iOS 공유 시트에서 Gia를 고르면, 네이티브가 파일을 캐시에 복사하고
    아래를 호출함. 웹은 그 파일을 읽어 '앨범에 한꺼번에 올리기' 창을 바로 띄움. */
+const SHARE_IN = false; // 다른 앱에서 '공유 → Gia': 파일 이름 처리와 친척 올리기를 고치고 실제 폰에서 확인한 뒤 켬
 async function giaShareReceive(items) {
+  if (!SHARE_IN) return;
   try {
     const list = Array.isArray(items) ? items : items && items.files;
     if (!list || !list.length) return;
