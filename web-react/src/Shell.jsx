@@ -367,7 +367,7 @@ export function ChatInput({ m }) {
           id="chatIn"
           rows={1}
           placeholder={m.placeholder}
-          maxLength={1000}
+          maxLength={10000}
           value={text}
           onChange={e => {
             setText(e.target.value);

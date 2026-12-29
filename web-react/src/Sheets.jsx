@@ -210,7 +210,7 @@ export function MsgEdit({ m }) {
         <h3>메시지 수정</h3>
         <Close />
       </div>
-      <textarea id="meIn" maxLength={1000} ref={ref} value={body} onChange={e => setBody(e.target.value)} />
+      <textarea id="meIn" maxLength={10000} ref={ref} value={body} onChange={e => setBody(e.target.value)} />
       <button
         className="primary"
         id="meOk"
