@@ -571,7 +571,7 @@ function renderStk() {
 }
 // (← 02-ui.js)
 function sendTyping() {
-  if (S.chatView !== 'room') return;
+  if (S.chatView !== 'room' || isGod()) return; // 개발자 모드에서는 '입력 중'도 보내지 않음
   const now = Date.now();
   if (now - _typingAt < 1500) return;
   _typingAt = now;

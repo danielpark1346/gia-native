@@ -1,5 +1,12 @@
 /* 켜기 3: 실시간 받기 */
 
+/* 개발자 모드(모든 가족 보기)일 때는 '접속 중'을 보내지 않음. 끄면 다시 보냄 */
+async function famPresence(ch) {
+  try {
+    if (isGod()) await ch.untrack();
+    else await ch.track({ nickname: S.me.nickname, at: Date.now() });
+  } catch (_) {}
+}
 /* 접속중 표시·입력중은 가족별 비공개 채널(fam:<가족id>)로 — 내가 속한 가족마다 하나씩.
    (예전엔 전체 사용자가 채널 하나('family-room')를 같이 써서 다른 가족의 접속자 이름·입력중이 섞여 보였고,
     사람이 늘수록 접속 변화가 모든 사람에게 퍼졌음) */
@@ -33,9 +40,7 @@ function joinFamChannels() {
       })
       .subscribe(async st => {
         if (st !== 'SUBSCRIBED') return;
-        try {
-          await ch.track({ nickname: S.me.nickname, at: Date.now() });
-        } catch (_) {}
+        await famPresence(ch);
         if (ch._joinedOnce) onFamRejoin(fid);
         ch._joinedOnce = true;
       }); // 끊겼다 다시 붙으면 놓친 것 채우기

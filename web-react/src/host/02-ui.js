@@ -123,6 +123,7 @@ async function setDev(patch) {
   if (wasGod !== isGod()) {
     const { error } = await DB.rpc.setGod({ p_on: isGod() });
     if (error) toast('모든 권한 전환 실패: ' + error.message);
+    Object.values(FAM_CH).forEach(ch => famPresence(ch));
   }
   applyRoleUI();
   renderDevBar();
