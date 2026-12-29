@@ -105,11 +105,35 @@ export function Toasts({ m }) {
 }
 
 /* ----- 앱 높이: 실제 보이는 영역 높이를 --app-h로 (콜드스타트·OTA 직후 100dvh 오측정, 키보드 열림 대비) ----- */
+const EDIT = 'textarea,[contenteditable="true"],input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=file]):not([type=range])';
+const editing = () => {
+  const a = document.activeElement;
+  return !!(a && a.matches && a.matches(EDIT) && a.getClientRects().length);
+};
 function setAppH() {
   try {
-    const h = Math.round((window.visualViewport && window.visualViewport.height) || window.innerHeight);
+    const vh = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+    // 글 쓰는 중이 아니면 키보드도 없음 → 줄어든 채 남은 값(키보드 있을 때 높이)을 믿지 않고 화면 전체 높이를 씀
+    const h = Math.round(editing() ? vh : Math.max(vh, window.innerHeight));
     if (h > 80) document.documentElement.style.setProperty('--app-h', h + 'px');
   } catch (_) {}
+}
+// 키보드가 내려갔다는 신호를 놓치면 화면이 키보드 높이만큼 잘린 채 남음 → 글 쓰는 중이 아닌데 키보드 상태면 스스로 되돌림
+export function healKb() {
+  try {
+    if (editing()) return false;
+    const b = document.body,
+      r = document.documentElement,
+      stuck = b.classList.contains('kb-open') || b.classList.contains('kb-android') || b.classList.contains('kb-sub');
+    const short = (parseFloat(r.style.getPropertyValue('--app-h')) || 0) < window.innerHeight - 4;
+    if (!stuck && !short) return false;
+    b.classList.remove('kb-open', 'kb-sub', 'kb-android');
+    r.style.setProperty('--kb', '0px');
+    setAppH();
+    return true;
+  } catch (_) {
+    return false;
+  }
 }
 const cmtFit = () => window.dispatchEvent(new Event('gia:cmtfit')); // 열린 댓글 시트가 스스로 맞춤(Comments.jsx)
 
@@ -401,6 +425,11 @@ export function AppEnv({ m }) {
           if (!document.querySelector('.chat-f textarea:focus, .cmt-f input:focus')) body.classList.remove('kb-open');
         }, 120);
     });
+    // 키보드 상태가 남아 화면이 잘리는 것 스스로 고치기: 화면을 만질 때, 글칸에서 나왔을 때, 1초마다 가볍게
+    on(document, 'pointerdown', () => setTimeout(healKb, 350), { passive: true });
+    on(document, 'focusout', () => setTimeout(healKb, 450));
+    const kbWatch = setInterval(() => document.visibilityState === 'visible' && healKb(), 1000);
+    off.push(() => clearInterval(kbWatch));
     // 앱 높이
     ['resize', 'orientationchange', 'pageshow'].forEach(ev =>
       on(window, ev, () => {
@@ -459,7 +488,12 @@ export function AppEnv({ m }) {
     };
     if (native && P && P.App && P.App.addListener) {
       const A = P.App;
-      listen(A, 'appStateChange', ({ isActive }) => act.appActive(!!isActive)); // 복귀 시 새로고침 / 백그라운드 갈 때 아이콘 배지
+      listen(A, 'appStateChange', ({ isActive }) => {
+        // 안드로이드: 글 쓰다 다른 앱으로 가면 키보드가 내려갔다는 신호가 안 오기도 함 → 나갈 때 글칸에서 빠져나와 상태를 맞춤 (쓰던 글은 그대로)
+        if (!isActive && editing() && Cap.getPlatform && Cap.getPlatform() === 'android') document.activeElement.blur();
+        if (isActive) [0, 500].forEach(t => setTimeout(healKb, t));
+        act.appActive(!!isActive);
+      }); // 복귀 시 새로고침 / 백그라운드 갈 때 아이콘 배지
       listen(A, 'backButton', () => {
         if (runBack()) return;
         if (act.stkOpen()) {
@@ -503,6 +537,7 @@ export function AppEnv({ m }) {
       listen(KB, 'keyboardWillHide', () => {
         root.style.setProperty('--kb', '0px');
         body.classList.remove('kb-open', 'kb-sub', 'kb-android');
+        [0, 80, 350].forEach(t => setTimeout(setAppH, t));
         setTimeout(cmtFit, 60);
         setTimeout(placeProg, 60);
         setTimeout(placeProg, 320);

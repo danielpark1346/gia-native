@@ -334,7 +334,10 @@ function b64ToU8(b) {
 // 실제 innerHeight를 재서 .app 높이(--app-h)에 고정. 진입/복귀/리사이즈마다 재측정.
 function setAppH() {
   try {
-    const h = Math.round((window.visualViewport && window.visualViewport.height) || window.innerHeight);
+    const vh = (window.visualViewport && window.visualViewport.height) || window.innerHeight,
+      ae = document.activeElement,
+      typing = !!(ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName));
+    const h = Math.round(typing ? vh : Math.max(vh, window.innerHeight)); // 글 쓰는 중이 아니면 키보드 때 높이를 쓰지 않음
     if (h > 80) document.documentElement.style.setProperty('--app-h', h + 'px');
   } catch (_) {}
 }
