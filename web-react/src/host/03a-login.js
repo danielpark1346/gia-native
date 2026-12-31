@@ -85,7 +85,19 @@ function bootFail(why, soft) {
   b.onclick = () => location.reload();
   d.append(t, t2, b);
   document.body.appendChild(d);
+  // 인터넷이 돌아오면 누르지 않아도 다시 들어감
+  if (!soft) window.addEventListener('online', () => d.isConnected && location.reload(), { once: true });
 }
+// 이 폰에 로그인이 저장돼 있는지. 끝난 로그인은 라이브러리가 스스로 지우므로, 남아 있는데 못 읽었으면 연결 문제임
+function hasSavedLogin() {
+  try {
+    return Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k) && k !== OLD_SB.store);
+  } catch (_) {
+    return false;
+  }
+}
+// 서버 쪽 잠깐 장애(로그인이 틀린 게 아님)
+const isSrvErr = (e, st) => !!e && (st >= 500 || e.status >= 500 || /^(57|53|08|PGRST00)/.test(String(e.code || '')));
 
 function isNetErr(e) {
   return (
@@ -188,12 +200,14 @@ async function boot() {
   await adoptOldSession();
   const {
     data: { session },
+    error: seErr,
   } = await DB.auth.getSession();
   if (localStorage.getItem('jia_relog')) {
     localStorage.removeItem('jia_relog');
     return show('gate');
   } // 로그아웃 후엔 세션 유지하되 번호 재인증 유도
-  if (!session) return show('gate');
+  // 인터넷이 약해 로그인 갱신을 못 한 것 → 문자 인증이 아니라 "다시 시도"
+  if (!session) return hasSavedLogin() ? bootFail(seErr || new Error('로그인 갱신 실패')) : show('gate');
   await afterAuth();
 }
 
@@ -230,9 +244,10 @@ const onbPhoto = async () => {
 async function afterAuth() {
   const {
     data: { session },
+    error: seErr,
   } = await DB.auth.getSession();
   const uid = session?.user?.id;
-  if (!uid) return show('gate');
+  if (!uid) return hasSavedLogin() ? bootFail(seErr || new Error('로그인 갱신 실패')) : show('gate');
   MY_UID = uid;
   // 계정이 바뀌었으면(다른 user_id) 저장된 활성가족·아기 선택 초기화 → 꼬임 방지
   const uidChanged = localStorage.getItem('jia_fam_uid') !== uid;
@@ -255,8 +270,8 @@ async function afterAuth() {
   }
   // 내가 속한 모든 가족(스페이스) 조회 → 활성 가족 결정
   BOOT_STEP = '내 가족 목록';
-  const { data: spaces, error: spErr } = await DB.rpc.mySpaces();
-  if (spErr && isNetErr(spErr)) return bootFail(spErr); // 연결 문제면 로그인 화면이 아니라 "다시 시도"
+  const { data: spaces, error: spErr, status: spSt } = await DB.rpc.mySpaces();
+  if (spErr && (isNetErr(spErr) || isSrvErr(spErr, spSt))) return bootFail(spErr); // 연결 문제면 로그인 화면이 아니라 "다시 시도"
   S.spaces = Array.isArray(spaces) ? spaces : [];
   let noInv = false;
   if (!S.spaces.length) {
