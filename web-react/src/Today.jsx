@@ -716,7 +716,17 @@ function BreastBody({ wk, todayK }) {
   ];
   const top = Math.max(...st.slots),
     mix = st.mix.filter(x => x.n),
-    mixN = mix.reduce((a, x) => a + x.n, 0);
+    mixN = mix.reduce((a, x) => a + x.n, 0),
+    pvN = pv.mix.reduce((a, x) => a + x.n, 0),
+    pct = (list, n) => Math.round((list[0].n / n) * 100),
+    old = pv.days >= 3;
+  // 비율이 지난주에서 어떻게 달라졌는지 한 줄로
+  const was = (name, a, b) => (
+    <p className="bp-was">
+      지난주 {name} {a}% → <b>{b}%</b>
+      {a === b ? ' 그대로예요' : ` ${Math.abs(b - a)}%p ${b > a ? '늘었어요 ▲' : '줄었어요 ▼'}`}
+    </p>
+  );
   return (
     <>
       <div className="bp-tiles">
@@ -728,7 +738,7 @@ function BreastBody({ wk, todayK }) {
           </div>
         ))}
       </div>
-      {mix.length > 1 ? (
+      {mix.length > 1 || (old && pvN > pv.n) ? (
         <section className="bp-sec">
           <h4>모유 · 젖병 비율 (먹은 횟수)</h4>
           <div className="bp-lr" aria-hidden="true">
@@ -743,6 +753,7 @@ function BreastBody({ wk, todayK }) {
               </span>
             ))}
           </div>
+          {old ? was('모유', pct(pv.mix, pvN), pct(st.mix, mixN)) : null}
         </section>
       ) : null}
       {st.lPct != null ? (
@@ -760,6 +771,7 @@ function BreastBody({ wk, todayK }) {
               <b style={{ color: BR }}>■</b> 오른쪽 {100 - st.lPct}% · {hmT(st.rMin)}
             </span>
           </div>
+          {old && pv.lPct != null ? was('왼쪽', pv.lPct, st.lPct) : null}
         </section>
       ) : null}
       <section className="bp-sec">
