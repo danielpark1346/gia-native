@@ -49,6 +49,10 @@ export function breastStats(logs, from, to, now) {
     rMin: r / 60,
     lPct: l + r > 0 ? Math.round((l / (l + r)) * 100) : null,
     slots,
+    mix: ['breast', ...BOTTLE].map(k => {
+      const a = all.filter(x => x.kind === k && x.s >= from && x.s < to);
+      return { k, n: a.length, ml: a.reduce((x, f) => x + (f.ml || 0), 0) };
+    }),
   };
 }
 
@@ -56,7 +60,7 @@ export function breastStats(logs, from, to, now) {
 export function breastBars(logs, from) {
   const out = [];
   logs
-    .filter(x => x.kind === 'breast')
+    .filter(x => x.kind === 'breast' || BOTTLE.includes(x.kind))
     .forEach(f => {
       const end = f.s + Math.max(1, feedMin(f)) * MIN;
       let s = f.s;
@@ -65,7 +69,7 @@ export function breastBars(logs, from) {
           stop = from + (d + 1) * DAY,
           e = Math.min(end, stop);
         if (d >= 0 && d < 7)
-          out.push({ d, a: (s - from - d * DAY) / DAY, b: (e - from - d * DAY) / DAY, l: f.l + f.r > 0 ? f.l / (f.l + f.r) : null });
+          out.push({ k: f.kind, d, a: (s - from - d * DAY) / DAY, b: (e - from - d * DAY) / DAY, l: f.l + f.r > 0 ? f.l / (f.l + f.r) : null });
         s = e;
       }
     });

@@ -635,7 +635,8 @@ export function WeekPattern({ m }) {
 
 /* ===== 모유 패턴: 7일 모유수유만 (횟수·간격·좌우·시간대) ===== */
 const BL = '#FF8FA3',
-  BR = '#7C6CF0';
+  BR = '#7C6CF0',
+  MIX = { breast: ['모유', BL], formula: ['분유', '#F59A3C'], pumped: ['유축', '#E3BE2E'] };
 const hmT = min => {
   const t = Math.round(min),
     h = Math.floor(t / 60);
@@ -673,6 +674,7 @@ function BreastDays({ wk, todayK }) {
       {breastBars(wk.logs, wk.from).map((b, i) => {
         const h = Math.max(3, (b.b - b.a) * ph),
           lw = b.l == null ? bw : bw * b.l;
+        if (b.k !== 'breast') return <rect key={i} x={x(b.d)} y={y(b.a)} width={bw} height={h} fill={MIX[b.k][1]} />;
         return (
           <g key={i}>
             {lw > 0 ? <rect x={x(b.d)} y={y(b.a)} width={lw} height={h} fill={BL} /> : null}
@@ -712,7 +714,9 @@ function BreastBody({ wk, todayK }) {
     ['평균 간격', st.gap == null ? '—' : hmT(st.gap), cmp(st.gap, pv.gap, hmT, 5)],
     ['한 번에', st.each == null ? '—' : hmT(st.each), cmp(st.each, pv.each, hmT, 1)],
   ];
-  const top = Math.max(...st.slots);
+  const top = Math.max(...st.slots),
+    mix = st.mix.filter(x => x.n),
+    mixN = mix.reduce((a, x) => a + x.n, 0);
   return (
     <>
       <div className="bp-tiles">
@@ -724,6 +728,23 @@ function BreastBody({ wk, todayK }) {
           </div>
         ))}
       </div>
+      {mix.length > 1 ? (
+        <section className="bp-sec">
+          <h4>모유 · 젖병 비율 (먹은 횟수)</h4>
+          <div className="bp-lr" aria-hidden="true">
+            {mix.map(x => (
+              <i key={x.k} style={{ flex: x.n, background: MIX[x.k][1] }} />
+            ))}
+          </div>
+          <div className="bp-lrt">
+            {mix.map(x => (
+              <span key={x.k}>
+                <b style={{ color: MIX[x.k][1] }}>■</b> {MIX[x.k][0]} {Math.round((x.n / mixN) * 100)}% · {x.n}회{x.ml ? ` ${x.ml}ml` : ''}
+              </span>
+            ))}
+          </div>
+        </section>
+      ) : null}
       {st.lPct != null ? (
         <section className="bp-sec">
           <h4>왼쪽 · 오른쪽</h4>
@@ -743,10 +764,25 @@ function BreastBody({ wk, todayK }) {
       ) : null}
       <section className="bp-sec">
         <h4>언제 먹었나요</h4>
+        <div className="bp-key">
+          <span>
+            <b style={{ color: BL }}>■</b> 왼쪽
+          </span>
+          <span>
+            <b style={{ color: BR }}>■</b> 오른쪽
+          </span>
+          {mix
+            .filter(x => x.k !== 'breast')
+            .map(x => (
+              <span key={x.k}>
+                <b style={{ color: MIX[x.k][1] }}>■</b> {MIX[x.k][0]}
+              </span>
+            ))}
+        </div>
         <BreastDays wk={wk} todayK={todayK} />
       </section>
       <section className="bp-sec">
-        <h4>자주 먹는 시간대</h4>
+        <h4>모유를 자주 먹는 시간대</h4>
         <div className="bp-slots">
           {st.slots.map((v, i) => (
             <div key={i} className={v === top ? 'bp-pk' : undefined}>

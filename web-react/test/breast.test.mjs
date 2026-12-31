@@ -34,3 +34,17 @@ test('자정을 넘긴 수유는 두 칸으로 나뉨', () => {
   assert.equal(x.length, 2);
   assert.deepEqual([x[0].d, x[1].d, x[0].b, x[1].a], [0, 1, 1, 0]);
 });
+test('모유·분유·유축 비율은 횟수로, 보는 7일만', () => {
+  const s = breastStats(
+    [{ ...bot(-1), ml: 50 }, b(0), { ...bot(3), ml: 80 }, { ...bot(6), ml: 60 }, b(9), { ...bot(12), kind: 'pumped', ml: 40 }],
+    F,
+    F + 7 * D,
+    F + D,
+  );
+  assert.deepEqual(s.mix, [
+    { k: 'breast', n: 2, ml: 0 },
+    { k: 'formula', n: 2, ml: 140 },
+    { k: 'pumped', n: 1, ml: 40 },
+  ]);
+  assert.equal(breastBars([bot(3)], F)[0].k, 'formula');
+});

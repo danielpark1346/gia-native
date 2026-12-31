@@ -298,6 +298,7 @@ function openBreastPattern() {
               e: l.ended_at ? new Date(l.ended_at).getTime() : null,
               l: l.left_sec || 0,
               r: l.right_sec || 0,
+              ml: l.amount_ml || 0,
             })),
         };
       },
