@@ -633,7 +633,9 @@ export function WeekPattern({ m }) {
   );
 }
 
-/* ===== 모유 패턴: 7일 모유수유만 (횟수·간격·시간대) ===== */
+/* ===== 모유 패턴: 7일 모유수유만 (횟수·간격·좌우·시간대) ===== */
+const BL = '#FF8FA3',
+  BR = '#7C6CF0';
 const hmT = min => {
   const t = Math.round(min),
     h = Math.floor(t / 60);
@@ -669,7 +671,14 @@ function BreastDays({ wk, todayK }) {
         </Fragment>
       ))}
       {breastBars(wk.logs, wk.from).map((b, i) => {
-        return <rect key={i} x={x(b.d)} y={y(b.a)} width={bw} height={Math.max(3, (b.b - b.a) * ph)} rx="1.5" fill="#FF8FA3" />;
+        const h = Math.max(3, (b.b - b.a) * ph),
+          lw = b.l == null ? bw : bw * b.l;
+        return (
+          <g key={i}>
+            {lw > 0 ? <rect x={x(b.d)} y={y(b.a)} width={lw} height={h} fill={BL} /> : null}
+            {lw < bw ? <rect x={x(b.d) + lw} y={y(b.a)} width={bw - lw} height={h} fill={BR} /> : null}
+          </g>
+        );
       })}
       {wk.days.map((d, i) => (
         <text
@@ -715,6 +724,23 @@ function BreastBody({ wk, todayK }) {
           </div>
         ))}
       </div>
+      {st.lPct != null ? (
+        <section className="bp-sec">
+          <h4>왼쪽 · 오른쪽</h4>
+          <div className="bp-lr" aria-hidden="true">
+            {st.lPct > 0 ? <i style={{ flex: st.lPct, background: BL }} /> : null}
+            {st.lPct < 100 ? <i style={{ flex: 100 - st.lPct, background: BR }} /> : null}
+          </div>
+          <div className="bp-lrt">
+            <span>
+              <b style={{ color: BL }}>■</b> 왼쪽 {st.lPct}% · {hmT(st.lMin)}
+            </span>
+            <span>
+              <b style={{ color: BR }}>■</b> 오른쪽 {100 - st.lPct}% · {hmT(st.rMin)}
+            </span>
+          </div>
+        </section>
+      ) : null}
       <section className="bp-sec">
         <h4>언제 먹었나요</h4>
         <BreastDays wk={wk} todayK={todayK} />

@@ -264,7 +264,7 @@ function solidDescribe(l) {
   if (p.r) out.push(SOLID_REACT[p.r]);
   return out;
 }
-// 모유 패턴 — 엄마·아빠만 봄. 지난주와 비교하려고 앞 7일도 같이 읽음
+// 모유 패턴 — 왼쪽·오른쪽 시간이 들어가서 엄마·아빠만. 지난주와 비교하려고 앞 7일도 같이 읽음
 function openBreastPattern() {
   const t = dkey(new Date());
   return openReactSheet(
