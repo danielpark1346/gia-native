@@ -793,7 +793,9 @@ function BreastBody({ wk, todayK }) {
         </section>
       ) : null}
       <section className="bp-sec">
-        <h4>언제 먹었나요</h4>
+        <h4>
+          언제 먹었나요 <small className="bp-tip">눌러서 골라 보세요</small>
+        </h4>
         <div className="fw-legs bp-key">
           {[['l', '왼쪽', BL], ['r', '오른쪽', BR], ...mix.filter(x => x.k !== 'breast').map(x => [x.k, ...MIX[x.k]])].map(([k, name, color]) => (
             <button key={k} type="button" className={'fw-leg' + (show[k] ? '' : ' off')} aria-pressed={!!show[k]} data-k={k} onClick={() => flip(k)}>
