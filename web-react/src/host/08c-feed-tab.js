@@ -293,6 +293,7 @@ const TODAY_ACT = {
   },
   cal: () => openTodayCal(),
   pattern: () => openWeekPattern(),
+  bfPattern: () => openBreastPattern(),
   growthLog: () => openGrowthHistory(),
   growthTap: () => {
     const day = S.logDate,

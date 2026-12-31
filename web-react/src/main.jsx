@@ -204,6 +204,7 @@ const SHEETS = {
   growthHistory: L('today', 'GrowthHistory'),
   growthForm: L('today', 'GrowthForm'),
   weekPattern: L('today', 'WeekPattern'),
+  breastPattern: L('today', 'BreastPattern'),
   logForm: L('today', 'LogForm'),
   logPicker: L('today', 'LogPicker'),
   voiceLog: L('today', 'VoiceLog'),
@@ -344,7 +345,7 @@ export { setProfileOpener } from './profile.js';
 export { parseHash } from './Frame.jsx';
 export { runBack } from './backstack.js';
 export { chatBottom } from './chatShared.jsx';
-export const version = 'react-219';
+export const version = 'react-220';
 export * as chatData from './data/chatSync.js'; // 채팅 데이터 계층 (host.js에서 GiaReact.chatData로 씀)
 export * as feedData from './data/feedData.js'; // 피드 데이터 계층
 export * as familyData from './data/familyData.js'; // 가족 데이터 계층

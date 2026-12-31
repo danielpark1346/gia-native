@@ -3,6 +3,7 @@ import { useActions } from './actions.js';
 import { VisPicker, Foot, Fold, visTag, withVis } from './Forms.jsx';
 import { babyName } from './babyName.js';
 import { looksDone, joinFollowUp } from './voicelog.js';
+import { breastStats, breastBars } from './breast.js';
 import { speechKind, listen, speechErrorText } from './speech.js';
 
 // 오늘(아기의 하루) 탭 + 바텀시트들: 날짜별 달력, 성장 곡선, 키·몸무게 기록, 주간 생활 패턴, 기록 입력, 기록 고르기.
@@ -166,9 +167,16 @@ export function TodayTab({ m }) {
       </div>
       <div className="day-head">
         <b>하루 흐름</b>
-        <button className="ghost" id="dPattern" title="주간 생활 패턴 비교" onClick={() => act.pattern()}>
-          📊 주간 패턴
-        </button>
+        <span className="day-pats">
+          <button className="ghost" id="dPattern" title="주간 생활 패턴 비교" onClick={() => act.pattern()}>
+            📊 주간 패턴
+          </button>
+          {m.parent !== false ? (
+            <button className="ghost" id="dBreast" title="모유수유 패턴만 보기" onClick={() => act.bfPattern()}>
+              🤱 모유 패턴
+            </button>
+          ) : null}
+        </span>
       </div>
       <div className="strip" id="dayStrip">
         {(m.strip || []).map((x, i) => (
@@ -621,6 +629,183 @@ export function WeekPattern({ m }) {
         </button>
       </div>
       <div id="pwBody">{wk ? <PatternChart days={wk.days} logs={wk.logs} strip={m.strip} todayK={m.today} /> : null}</div>
+    </>
+  );
+}
+
+/* ===== 모유 패턴: 7일 모유수유만 (횟수·간격·좌우·시간대) ===== */
+const BL = '#FF8FA3',
+  BR = '#7C6CF0';
+const hmT = min => {
+  const t = Math.round(min),
+    h = Math.floor(t / 60);
+  return h ? `${h}시간${t % 60 ? ` ${t % 60}분` : ''}` : `${t}분`;
+};
+const clock = t => {
+  const d = new Date(t),
+    h = d.getHours();
+  return `${h < 6 ? '새벽' : h < 12 ? '오전' : h < 18 ? '오후' : '밤'} ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`;
+};
+function BreastDays({ wk, todayK }) {
+  const W = 352,
+    H = 380,
+    PT = 8,
+    PB = 24,
+    PR = 28,
+    cw = (W - PR) / 7,
+    bw = Math.min(40, cw - 6),
+    ph = H - PT - PB,
+    y = f => PT + f * ph,
+    x = d => cw * d + (cw - bw) / 2;
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="7일 동안 모유수유한 시각" style={{ width: '100%', height: 'auto', display: 'block' }}>
+      {wk.days.map((d, i) => (
+        <rect key={d.k} x={x(i)} y={PT} width={bw} height={ph} rx="4" fill="var(--s1)" />
+      ))}
+      {[0, 3, 6, 9, 12, 15, 18, 21, 24].map(h => (
+        <Fragment key={h}>
+          <line x1="0" x2={W - PR} y1={y(h / 24)} y2={y(h / 24)} stroke="var(--line)" opacity=".4" />
+          <text x={W - PR + 5} y={y(h / 24) + 3} fontSize="9" fill="var(--sub)">
+            {String(h).padStart(2, '0')}
+          </text>
+        </Fragment>
+      ))}
+      {breastBars(wk.logs, wk.from).map((b, i) => {
+        const h = Math.max(3, (b.b - b.a) * ph),
+          lw = b.l == null ? bw : bw * b.l;
+        return (
+          <g key={i}>
+            {lw > 0 ? <rect x={x(b.d)} y={y(b.a)} width={lw} height={h} fill={BL} /> : null}
+            {lw < bw ? <rect x={x(b.d) + lw} y={y(b.a)} width={bw - lw} height={h} fill={BR} /> : null}
+          </g>
+        );
+      })}
+      {wk.days.map((d, i) => (
+        <text
+          key={'t' + d.k}
+          x={x(i) + bw / 2}
+          y={H - 7}
+          fontSize="10"
+          textAnchor="middle"
+          fill={d.k === todayK ? 'var(--accent)' : 'var(--sub)'}
+          fontWeight={d.k === todayK ? 700 : 400}
+        >
+          {d.day}일
+        </text>
+      ))}
+    </svg>
+  );
+}
+function BreastBody({ wk, todayK }) {
+  const st = breastStats(wk.logs, wk.from, wk.from + 7 * 864e5, wk.now),
+    pv = breastStats(wk.logs, wk.from - 7 * 864e5, wk.from, wk.now);
+  if (!st.n) return <p className="muted bp-none">이 주엔 모유수유 기록이 없어요.</p>;
+  // 지난주 기록이 사흘은 있어야 비교함
+  const cmp = (a, b, f, tiny) => {
+    if (a == null || b == null || pv.days < 3) return null;
+    const d = a - b;
+    return Math.abs(d) < tiny ? '지난주와 비슷' : `지난주보다 ${f(Math.abs(d))} ${d > 0 ? '늘었어요' : '줄었어요'}`;
+  };
+  const n1 = v => (Math.round(v * 10) / 10).toString();
+  const tiles = [
+    ['하루 평균', n1(st.perDay) + '회', cmp(st.perDay, pv.perDay, v => n1(v) + '회', 0.3)],
+    ['평균 간격', st.gap == null ? '—' : hmT(st.gap), cmp(st.gap, pv.gap, hmT, 5)],
+    ['한 번에', st.each == null ? '—' : hmT(st.each), cmp(st.each, pv.each, hmT, 1)],
+  ];
+  const top = Math.max(...st.slots);
+  return (
+    <>
+      <div className="bp-tiles">
+        {tiles.map(([k, v, c]) => (
+          <div key={k}>
+            <small>{k}</small>
+            <b>{v}</b>
+            {c ? <i>{c}</i> : null}
+          </div>
+        ))}
+      </div>
+      {st.lPct != null ? (
+        <section className="bp-sec">
+          <h4>왼쪽 · 오른쪽</h4>
+          <div className="bp-lr" aria-hidden="true">
+            {st.lPct > 0 ? <i style={{ flex: st.lPct, background: BL }} /> : null}
+            {st.lPct < 100 ? <i style={{ flex: 100 - st.lPct, background: BR }} /> : null}
+          </div>
+          <div className="bp-lrt">
+            <span>
+              <b style={{ color: BL }}>■</b> 왼쪽 {st.lPct}% · {hmT(st.lMin)}
+            </span>
+            <span>
+              <b style={{ color: BR }}>■</b> 오른쪽 {100 - st.lPct}% · {hmT(st.rMin)}
+            </span>
+          </div>
+        </section>
+      ) : null}
+      <section className="bp-sec">
+        <h4>언제 먹었나요</h4>
+        <BreastDays wk={wk} todayK={todayK} />
+      </section>
+      <section className="bp-sec">
+        <h4>자주 먹는 시간대</h4>
+        <div className="bp-slots">
+          {st.slots.map((v, i) => (
+            <div key={i} className={v === top ? 'bp-pk' : undefined}>
+              <em>{v ? v + '회' : ''}</em>
+              <i style={{ height: Math.max(2, (v / top) * 64) }} />
+              <small>{i * 3}시</small>
+            </div>
+          ))}
+        </div>
+      </section>
+      {st.long ? (
+        <p className="bp-long">
+          🌙 가장 길게 쉰 때 <b>{hmT(st.long.min)}</b>
+          <small>
+            {new Date(st.long.a).getDate()}일 {clock(st.long.a)} → {clock(st.long.b)}
+          </small>
+        </p>
+      ) : null}
+      <p className="muted bp-note">
+        하루 평균은 끝난 날 {st.days}일 기준이에요. 간격은 먹기 시작한 때부터 다음에 먹기 시작한 때까지고, 사이에 젖병을 먹었거나 12시간 넘게 빈 곳은
+        뺐어요.
+        <br />
+        🔒 엄마·아빠에게만 보여요
+      </p>
+    </>
+  );
+}
+export function BreastPattern({ m }) {
+  const act = useActions();
+  const [end, setEnd] = useState(m.end),
+    [wk, setWk] = useState(null);
+  useEffect(() => {
+    let dead = false;
+    act.load(end).then(r => {
+      if (!dead && r) setWk(r);
+    });
+    return () => {
+      dead = true;
+    };
+  }, [end]);
+  return (
+    <>
+      <Head>🤱 모유 패턴</Head>
+      <div className="fw-nav">
+        <button aria-label="이전 주" onClick={() => setEnd(e => act.shift(e, -7))}>
+          ‹
+        </button>
+        <b>{wk ? wk.range : ''}</b>
+        <button aria-label="다음 주" disabled={end >= m.today} onClick={() => setEnd(e => act.shift(e, 7))}>
+          ›
+        </button>
+      </div>
+      {wk ? (
+        wk.err ? (
+          <p className="muted bp-none">기록을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>
+        ) : (
+          <BreastBody wk={wk} todayK={m.today} />
+        )
+      ) : null}
     </>
   );
 }

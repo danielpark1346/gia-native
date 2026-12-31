@@ -264,3 +264,44 @@ function solidDescribe(l) {
   if (p.r) out.push(SOLID_REACT[p.r]);
   return out;
 }
+// 모유 패턴 — 왼쪽·오른쪽 시간이 들어가서 엄마·아빠만. 지난주와 비교하려고 앞 7일도 같이 읽음
+function openBreastPattern() {
+  const t = dkey(new Date());
+  return openReactSheet(
+    'breastPattern',
+    { key: 'bp' + Date.now(), end: t, today: t },
+    {
+      shift: (e, n) => {
+        const nk = addDays(e, n);
+        return nk > t ? t : nk;
+      },
+      load: async end => {
+        const days = Array.from({ length: 7 }, (_, i) => addDays(end, i - 6)),
+          from = parseKey(days[0]).getTime(),
+          to = from + 7 * 864e5;
+        const { data, error } = await byBaby(
+          DB.babyLogs.selectByStartedAtGteStartedAtLt3(new Date(from - 7.5 * 864e5).toISOString(), new Date(to).toISOString()),
+        );
+        if (error) return { err: true };
+        const md = k => k.slice(5).split('-').map(Number).join('/');
+        return {
+          range: `${md(days[0])} ~ ${md(days[6])}`,
+          atToday: end >= t,
+          from,
+          now: Date.now(),
+          days: days.map(k => ({ k, day: +k.slice(8) })),
+          logs: devFilter(data)
+            .filter(l => ['breast', 'formula', 'pumped'].includes(l.kind))
+            .map(l => ({
+              kind: l.kind,
+              s: new Date(l.started_at).getTime(),
+              e: l.ended_at ? new Date(l.ended_at).getTime() : null,
+              l: l.left_sec || 0,
+              r: l.right_sec || 0,
+            })),
+        };
+      },
+    },
+    true,
+  );
+}
