@@ -32,9 +32,7 @@ export function breastStats(logs, from, to, now) {
     if (a.kind === 'breast' && b.kind === 'breast' && b.s >= from && b.s < to && b.s - a.s <= 12 * HOUR)
       gaps.push({ a: a.s, b: b.s, min: (b.s - a.s) / MIN });
   }
-  const mins = feeds.map(feedMin).filter(x => x > 0),
-    l = feeds.reduce((x, f) => x + f.l, 0),
-    r = feeds.reduce((x, f) => x + f.r, 0);
+  const mins = feeds.map(feedMin).filter(x => x > 0);
   const slots = Array(8).fill(0);
   feeds.forEach(f => slots[Math.floor(((f.s - from) % DAY) / (3 * HOUR))]++);
   return {
@@ -45,9 +43,6 @@ export function breastStats(logs, from, to, now) {
     gap: avg(gaps.map(g => g.min)),
     long: gaps.reduce((m, g) => (!m || g.min > m.min ? g : m), null),
     each: avg(mins),
-    lMin: l / 60,
-    rMin: r / 60,
-    lPct: l + r > 0 ? Math.round((l / (l + r)) * 100) : null,
     slots,
   };
 }
@@ -64,8 +59,7 @@ export function breastBars(logs, from) {
         const d = Math.floor((s - from) / DAY),
           stop = from + (d + 1) * DAY,
           e = Math.min(end, stop);
-        if (d >= 0 && d < 7)
-          out.push({ d, a: (s - from - d * DAY) / DAY, b: (e - from - d * DAY) / DAY, l: f.l + f.r > 0 ? f.l / (f.l + f.r) : null });
+        if (d >= 0 && d < 7) out.push({ d, a: (s - from - d * DAY) / DAY, b: (e - from - d * DAY) / DAY });
         s = e;
       }
     });

@@ -6,13 +6,12 @@ const H = 36e5,
   F = Date.UTC(2026, 11, 24, 15);
 const b = (h, l = 10, r = 10) => ({ kind: 'breast', s: F + h * H, e: null, l: l * 60, r: r * 60 });
 const bot = h => ({ kind: 'formula', s: F + h * H, e: null, l: 0, r: 0 });
-test('횟수·간격·좌우: 오늘은 하루 평균에서 빠짐', () => {
+test('횟수·간격: 오늘은 하루 평균에서 빠짐', () => {
   const s = breastStats([b(0), b(3), b(6, 20, 10), b(24)], F, F + 7 * D, F + 25 * H);
   assert.equal(s.n, 4);
   assert.equal(s.perDay, 3);
   assert.equal(s.days, 1);
   assert.equal(Math.round(s.each), 23);
-  assert.equal(s.lPct, 56);
   assert.equal(s.gap, 180); // 6시 → 24시(18시간)는 기록이 빠진 것으로 봄
   assert.deepEqual(s.slots, [2, 1, 1, 0, 0, 0, 0, 0]);
 });
@@ -26,7 +25,6 @@ test('기록이 없거나 시간만 있어도 안 깨짐', () => {
   assert.equal(breastStats([], F, F + 7 * D, F).perDay, null);
   const s = breastStats([{ kind: 'breast', s: F, e: F + H / 2, l: 0, r: 0 }], F, F + 7 * D, F + H);
   assert.equal(s.each, 30);
-  assert.equal(s.lPct, null);
   assert.equal(s.perDay, 1);
 });
 test('자정을 넘긴 수유는 두 칸으로 나뉨', () => {
