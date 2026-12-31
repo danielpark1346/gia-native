@@ -647,7 +647,16 @@ const clock = t => {
     h = d.getHours();
   return `${h < 6 ? '새벽' : h < 12 ? '오전' : h < 18 ? '오후' : '밤'} ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
-function BreastDays({ wk, todayK }) {
+// 그림에 무엇을 보일지: 처음엔 모유(왼쪽·오른쪽)만. 고른 것은 이 폰에 기억
+const bpShow = () => {
+  const d = { l: true, r: true, formula: false, pumped: false };
+  try {
+    return { ...d, ...JSON.parse(localStorage.getItem('gia_bp_show') || '{}') };
+  } catch (_) {
+    return d;
+  }
+};
+function BreastDays({ wk, todayK, show }) {
   const W = 352,
     H = 380,
     PT = 8,
@@ -674,11 +683,12 @@ function BreastDays({ wk, todayK }) {
       {breastBars(wk.logs, wk.from).map((b, i) => {
         const h = Math.max(3, (b.b - b.a) * ph),
           lw = b.l == null ? bw : bw * b.l;
+        if (b.k !== 'breast' && !show[b.k]) return null;
         if (b.k !== 'breast') return <rect key={i} x={x(b.d)} y={y(b.a)} width={bw} height={h} fill={MIX[b.k][1]} />;
         return (
           <g key={i}>
-            {lw > 0 ? <rect x={x(b.d)} y={y(b.a)} width={lw} height={h} fill={BL} /> : null}
-            {lw < bw ? <rect x={x(b.d) + lw} y={y(b.a)} width={bw - lw} height={h} fill={BR} /> : null}
+            {lw > 0 && (show.l || (b.l == null && show.r)) ? <rect x={x(b.d)} y={y(b.a)} width={lw} height={h} fill={BL} /> : null}
+            {lw < bw && show.r ? <rect x={x(b.d) + lw} y={y(b.a)} width={bw - lw} height={h} fill={BR} /> : null}
           </g>
         );
       })}
@@ -699,6 +709,14 @@ function BreastDays({ wk, todayK }) {
   );
 }
 function BreastBody({ wk, todayK }) {
+  const [show, setShow] = useState(bpShow);
+  const flip = k => {
+    const n = { ...show, [k]: !show[k] };
+    setShow(n);
+    try {
+      localStorage.setItem('gia_bp_show', JSON.stringify(n));
+    } catch (_) {}
+  };
   const st = breastStats(wk.logs, wk.from, wk.from + 7 * 864e5, wk.now),
     pv = breastStats(wk.logs, wk.from - 7 * 864e5, wk.from, wk.now);
   if (!st.n) return <p className="muted bp-none">이 주엔 모유수유 기록이 없어요.</p>;
@@ -776,22 +794,14 @@ function BreastBody({ wk, todayK }) {
       ) : null}
       <section className="bp-sec">
         <h4>언제 먹었나요</h4>
-        <div className="bp-key">
-          <span>
-            <b style={{ color: BL }}>■</b> 왼쪽
-          </span>
-          <span>
-            <b style={{ color: BR }}>■</b> 오른쪽
-          </span>
-          {mix
-            .filter(x => x.k !== 'breast')
-            .map(x => (
-              <span key={x.k}>
-                <b style={{ color: MIX[x.k][1] }}>■</b> {MIX[x.k][0]}
-              </span>
-            ))}
+        <div className="fw-legs bp-key">
+          {[['l', '왼쪽', BL], ['r', '오른쪽', BR], ...mix.filter(x => x.k !== 'breast').map(x => [x.k, ...MIX[x.k]])].map(([k, name, color]) => (
+            <button key={k} type="button" className={'fw-leg' + (show[k] ? '' : ' off')} aria-pressed={!!show[k]} data-k={k} onClick={() => flip(k)}>
+              <b style={{ color }}>■</b> {name}
+            </button>
+          ))}
         </div>
-        <BreastDays wk={wk} todayK={todayK} />
+        <BreastDays wk={wk} todayK={todayK} show={show} />
       </section>
       <section className="bp-sec">
         <h4>모유를 자주 먹는 시간대</h4>
