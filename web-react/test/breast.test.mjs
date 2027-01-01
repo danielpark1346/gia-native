@@ -16,11 +16,31 @@ test('횟수·간격·좌우: 오늘은 하루 평균에서 빠짐', () => {
   assert.equal(s.gap, 180); // 6시 → 24시(18시간)는 기록이 빠진 것으로 봄
   assert.deepEqual(s.slots, [2, 1, 1, 0, 0, 0, 0, 0]);
 });
-test('사이에 젖병이 있으면 간격에서 뺌, 첫날은 전날 밤 기록과 이어 셈', () => {
-  const s = breastStats([b(-2), b(1), bot(3), b(6), b(8)], F, F + 7 * D, F + 7 * D);
-  assert.equal(s.gap, 150);
-  assert.equal(s.long.min, 180);
-  assert.equal(s.n, 3);
+test('간격은 모유·젖병을 합쳐서, 이어 먹인 보충은 한 끼로', () => {
+  // 1시에 20분 먹이고 1시 30분에 분유 보충 → 한 끼
+  const s = breastStats([b(-2), b(1), { ...bot(1.5), ml: 40 }, { ...bot(4), ml: 80 }, b(8)], F, F + 7 * D, F + 7 * D);
+  assert.equal(s.n, 4);
+  assert.equal(s.perDay, 4);
+  assert.equal(s.gap, (180 + 180 + 240) / 3);
+  assert.equal(s.long.min, 240);
+  assert.equal(s.each, 20);
+  assert.equal(s.eachMl, 60);
+});
+test('분유만 먹이는 집도 나옴', () => {
+  const s = breastStats(
+    [
+      { ...bot(0), ml: 100 },
+      { ...bot(3), ml: 120 },
+    ],
+    F,
+    F + 7 * D,
+    F + D,
+  );
+  assert.equal(s.perDay, 2);
+  assert.equal(s.gap, 180);
+  assert.equal(s.each, null);
+  assert.equal(s.eachMl, 110);
+  assert.equal(s.lPct, null);
 });
 test('기록이 없거나 시간만 있어도 안 깨짐', () => {
   assert.equal(breastStats([], F, F + 7 * D, F).perDay, null);

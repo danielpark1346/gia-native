@@ -168,14 +168,14 @@ export function TodayTab({ m }) {
       <div className="day-head">
         <b>하루 흐름</b>
         <span className="day-pats">
+          {m.parent !== false ? (
+            <button className="ghost" id="dBreast" title="수유 패턴 보기" onClick={() => act.bfPattern()}>
+              🍼 수유 패턴
+            </button>
+          ) : null}
           <button className="ghost" id="dPattern" title="주간 생활 패턴 비교" onClick={() => act.pattern()}>
             📊 주간 패턴
           </button>
-          {m.parent !== false ? (
-            <button className="ghost" id="dBreast" title="모유수유 패턴만 보기" onClick={() => act.bfPattern()}>
-              🤱 모유 패턴
-            </button>
-          ) : null}
         </span>
       </div>
       <div className="strip" id="dayStrip">
@@ -633,7 +633,7 @@ export function WeekPattern({ m }) {
   );
 }
 
-/* ===== 모유 패턴: 7일 모유수유만 (횟수·간격·좌우·시간대) ===== */
+/* ===== 수유 패턴: 7일 모유·분유·유축 (횟수·간격·비율·좌우·시간대) ===== */
 const BL = '#FF8FA3',
   BR = '#7C6CF0',
   MIX = { breast: ['모유', BL], formula: ['분유', '#F59A3C'], pumped: ['유축', '#E3BE2E'] };
@@ -647,13 +647,12 @@ const clock = t => {
     h = d.getHours();
   return `${h < 6 ? '새벽' : h < 12 ? '오전' : h < 18 ? '오후' : '밤'} ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
-// 그림에 무엇을 보일지: 처음엔 모유(왼쪽·오른쪽)만. 고른 것은 이 폰에 기억
-const bpShow = () => {
-  const d = { l: true, r: true, formula: false, pumped: false };
+// 그림에 무엇을 보일지: 처음엔 모유만(모유 기록이 없는 주는 젖병). 누른 것만 이 폰에 기억
+const fpSaved = () => {
   try {
-    return { ...d, ...JSON.parse(localStorage.getItem('gia_bp_show') || '{}') };
+    return JSON.parse(localStorage.getItem('gia_fp_show') || '{}') || {};
   } catch (_) {
-    return d;
+    return {};
   }
 };
 function BreastDays({ wk, todayK, show }) {
@@ -668,7 +667,7 @@ function BreastDays({ wk, todayK, show }) {
     y = f => PT + f * ph,
     x = d => cw * d + (cw - bw) / 2;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="7일 동안 모유수유한 시각" style={{ width: '100%', height: 'auto', display: 'block' }}>
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="7일 동안 수유한 시각" style={{ width: '100%', height: 'auto', display: 'block' }}>
       {wk.days.map((d, i) => (
         <rect key={d.k} x={x(i)} y={PT} width={bw} height={ph} rx="4" fill="var(--s1)" />
       ))}
@@ -709,17 +708,19 @@ function BreastDays({ wk, todayK, show }) {
   );
 }
 function BreastBody({ wk, todayK }) {
-  const [show, setShow] = useState(bpShow);
-  const flip = k => {
-    const n = { ...show, [k]: !show[k] };
-    setShow(n);
-    try {
-      localStorage.setItem('gia_bp_show', JSON.stringify(n));
-    } catch (_) {}
-  };
+  const [saved, setSaved] = useState(fpSaved);
   const st = breastStats(wk.logs, wk.from, wk.from + 7 * 864e5, wk.now),
     pv = breastStats(wk.logs, wk.from - 7 * 864e5, wk.from, wk.now);
-  if (!st.n) return <p className="muted bp-none">이 주엔 모유수유 기록이 없어요.</p>;
+  if (!st.n) return <p className="muted bp-none">이 주엔 수유 기록이 없어요.</p>;
+  const hasBf = st.mix[0].n > 0,
+    show = { l: true, r: true, formula: !hasBf, pumped: !hasBf, ...saved };
+  const flip = k => {
+    const n = { ...saved, [k]: !show[k] };
+    setSaved(n);
+    try {
+      localStorage.setItem('gia_fp_show', JSON.stringify(n));
+    } catch (_) {}
+  };
   // 지난주 기록이 사흘은 있어야 비교함
   const cmp = (a, b, f, tiny) => {
     if (a == null || b == null || pv.days < 3) return null;
@@ -727,14 +728,20 @@ function BreastBody({ wk, todayK }) {
     return Math.abs(d) < tiny ? '지난주와 비슷' : `지난주보다 ${f(Math.abs(d))} ${d > 0 ? '늘었어요' : '줄었어요'}`;
   };
   const n1 = v => (Math.round(v * 10) / 10).toString();
+  const ml = v => Math.round(v) + 'ml';
   const tiles = [
     ['하루 평균', n1(st.perDay) + '회', cmp(st.perDay, pv.perDay, v => n1(v) + '회', 0.3)],
     ['평균 간격', st.gap == null ? '—' : hmT(st.gap), cmp(st.gap, pv.gap, hmT, 5)],
-    ['한 번에', st.each == null ? '—' : hmT(st.each), cmp(st.each, pv.each, hmT, 1)],
+    st.each != null && st.eachMl != null
+      ? ['한 번에', `${hmT(st.each)} · ${ml(st.eachMl)}`, '모유 · 젖병']
+      : st.eachMl != null
+        ? ['한 번에', ml(st.eachMl), cmp(st.eachMl, pv.eachMl, ml, 5)]
+        : ['한 번에', st.each == null ? '—' : hmT(st.each), cmp(st.each, pv.each, hmT, 1)],
   ];
   const top = Math.max(...st.slots),
     mix = st.mix.filter(x => x.n),
     mixN = mix.reduce((a, x) => a + x.n, 0),
+    pmix = pv.mix.filter(x => x.n),
     pvN = pv.mix.reduce((a, x) => a + x.n, 0),
     pct = (list, n) => Math.round((list[0].n / n) * 100),
     old = pv.days >= 3;
@@ -756,7 +763,7 @@ function BreastBody({ wk, todayK }) {
           </div>
         ))}
       </div>
-      {mix.length > 1 || (old && pvN > pv.n) ? (
+      {mix.length > 1 || (old && pmix.some(x => !mix.find(y => y.k === x.k))) ? (
         <section className="bp-sec">
           <h4>모유 · 젖병 비율 (먹은 횟수)</h4>
           <div className="bp-lr" aria-hidden="true">
@@ -771,12 +778,12 @@ function BreastBody({ wk, todayK }) {
               </span>
             ))}
           </div>
-          {old ? was('모유', pct(pv.mix, pvN), pct(st.mix, mixN)) : null}
+          {old && (hasBf || pv.mix[0].n) ? was('모유', pct(pv.mix, pvN), pct(st.mix, mixN)) : null}
         </section>
       ) : null}
       {st.lPct != null ? (
         <section className="bp-sec">
-          <h4>왼쪽 · 오른쪽</h4>
+          <h4>모유 왼쪽 · 오른쪽</h4>
           <div className="bp-lr" aria-hidden="true">
             {st.lPct > 0 ? <i style={{ flex: st.lPct, background: BL }} /> : null}
             {st.lPct < 100 ? <i style={{ flex: 100 - st.lPct, background: BR }} /> : null}
@@ -797,7 +804,15 @@ function BreastBody({ wk, todayK }) {
           언제 먹었나요 <small className="bp-tip">눌러서 골라 보세요</small>
         </h4>
         <div className="fw-legs bp-key">
-          {[['l', '왼쪽', BL], ['r', '오른쪽', BR], ...mix.filter(x => x.k !== 'breast').map(x => [x.k, ...MIX[x.k]])].map(([k, name, color]) => (
+          {[
+            ...(hasBf
+              ? [
+                  ['l', '왼쪽', BL],
+                  ['r', '오른쪽', BR],
+                ]
+              : []),
+            ...mix.filter(x => x.k !== 'breast').map(x => [x.k, ...MIX[x.k]]),
+          ].map(([k, name, color]) => (
             <button key={k} type="button" className={'fw-leg' + (show[k] ? '' : ' off')} aria-pressed={!!show[k]} data-k={k} onClick={() => flip(k)}>
               <b style={{ color }}>■</b> {name}
             </button>
@@ -806,7 +821,7 @@ function BreastBody({ wk, todayK }) {
         <BreastDays wk={wk} todayK={todayK} show={show} />
       </section>
       <section className="bp-sec">
-        <h4>모유를 자주 먹는 시간대</h4>
+        <h4>자주 먹는 시간대</h4>
         <div className="bp-slots">
           {st.slots.map((v, i) => (
             <div key={i} className={v === top ? 'bp-pk' : undefined}>
@@ -826,8 +841,8 @@ function BreastBody({ wk, todayK }) {
         </p>
       ) : null}
       <p className="muted bp-note">
-        하루 평균은 끝난 날 {st.days}일 기준이에요. 간격은 먹기 시작한 때부터 다음에 먹기 시작한 때까지고, 사이에 젖병을 먹었거나 12시간 넘게 빈 곳은
-        뺐어요.
+        하루 평균은 끝난 날 {st.days}일 기준이에요. 간격은 먹기 시작한 때부터 다음에 먹기 시작한 때까지예요. 20분 안에 이어 먹인 건 한 끼로 보고,
+        12시간 넘게 빈 곳은 뺐어요.
         <br />
         🔒 엄마·아빠에게만 보여요
       </p>
@@ -849,7 +864,7 @@ export function BreastPattern({ m }) {
   }, [end]);
   return (
     <>
-      <Head>🤱 모유 패턴</Head>
+      <Head>🍼 수유 패턴</Head>
       <div className="fw-nav">
         <button aria-label="이전 주" onClick={() => setEnd(e => act.shift(e, -7))}>
           ‹
