@@ -324,6 +324,11 @@ function firstsDone() {
   });
   return out;
 }
+// 접종·검진과 신청 기한: 화면과 나모의 대답이 같은 것을 씀
+function growInfo(t) {
+  const short = k => fmtDate(k).replace(/ \(.*\)$/, '');
+  return { label: short, applyEnd: short(addDays(String(S.fam.baby_birth).slice(0, 10), 59)), vax: typeof growVax === 'function' ? growVax(t) : [] };
+}
 async function openGrowNow(tab) {
   if (!S.fam.baby_birth) return toast('태어난 날을 먼저 적어 주세요');
   await TAB.load('cal').catch(() => {});
@@ -342,8 +347,7 @@ async function openGrowNow(tab) {
           can: isParent(),
           done: firstsDone(),
           tab,
-          label: k => fmtDate(k),
-          vax: typeof growVax === 'function' ? growVax(t) : [],
+          ...growInfo(t),
         },
         {
           did: async (k, day) => {
@@ -389,11 +393,11 @@ async function openGrowNow(tab) {
             closeModal();
             openNewPost();
           },
-          vaxDone: async key => {
+          vaxDone: async (key, top) => {
             const err = await aiVaxDone(key).catch(() => '인터넷 연결을 확인해 주세요');
             if (err) return toast('남기지 못했어요: ' + err);
             toast('캘린더에 완료로 남겼어요');
-            tab = 'vax';
+            tab = top ? null : 'vax';
             draw();
           },
           cal: () => {

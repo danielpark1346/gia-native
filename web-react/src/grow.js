@@ -86,7 +86,7 @@ const MY = '메이요 클리닉',
 // [며칠부터, 며칠까지, 갈래, 내용, 출처]
 export const CARE = [
   [0, 30, 'apply', '출생신고는 태어난 날부터 한 달 안에 해요.', '정부24'],
-  [0, 60, 'apply', '부모급여와 아동수당은 태어난 날부터 60일 안에 신청하면 태어난 달 것부터 받아요. 첫만남이용권도 함께 신청해요.', '복지로'],
+  [0, 59, 'apply', '부모급여와 아동수당은 태어난 날을 포함해 60일 안에 신청하면 태어난 달 것부터 받아요. 첫만남이용권도 함께 신청해요.', '복지로'],
   [0, 365, 'sleep', '낮잠도 밤잠도 등을 대고 눕혀요. 단단하고 평평한 잠자리에 베개, 이불, 인형은 두지 않아요.', A],
   [0, 182, 'sleep', '같은 방에서 재우되 잠자리는 따로 해요. 밤에 먹이고 살피기도 쉬워요.', A],
   [0, 365, 'sleep', '카시트나 유모차에서 잠들면 되도록 빨리 평평한 곳으로 옮겨 등을 대고 눕혀요.', A],
@@ -187,6 +187,16 @@ export function growAsk(text) {
   const s = String(text || '').replace(/\s+/g, '');
   if (s.length > 30 || /늦|못|안해|안하|안되|걱정|괜찮|정상|이상해|병원|약|오늘|어제|방금|했어요?$|했다$/.test(s)) return null;
   if (/(?:수유|분유|젖병|먹는|먹이는).{0,2}양?.{0,6}늘/.test(s) && /언제|어떻게|얼마|신호|때/.test(s)) return { k: 'feed' };
+  // '지금 지아는?' '요즘 뭐 챙겨야 해?' '이맘때 알려줘'
+  const w = s.replace(/^나모야?/, '').replace(/[?？.!~]+$/, '');
+  if (/^(?:지금|요즘|이맘때|요맘때)[가-힣]{0,6}(?:는|은)(?:어때|어떤때야)?(?:요)?$/.test(w) && !/날씨|시간|뉴스|기온/.test(w)) return { k: 'now' };
+  if (
+    /^(?:지금|요즘|이맘때|요맘때)(?:[가-힣]{0,6}(?:는|은))?(?:뭐|뭘|무엇을)?(?:챙길거|챙길것|챙겨야해|챙겨야돼|알아야해|알아둘거|알아둘것|알면좋아)?(?:알려줘|뭐야|있어)?(?:요)?$/.test(
+      w,
+    ) &&
+    /챙|알/.test(w)
+  )
+    return { k: 'now' };
   const past = /언제.{0,10}(?:했|었|았|웃었|섰)/.test(s),
     when = /언제|몇개월|몇달|며칠(?:쯤|부터)|몇일/.test(s);
   if (!when) return null;
@@ -199,43 +209,100 @@ export function growAsk(text) {
 export const SEE_TEXT =
   '갓 태어났을 때는 20~30cm 앞이 가장 잘 보이고 먼 곳은 흐릿해요. 두 달쯤이면 움직이는 사람을 눈으로 따라가고, 넉 달쯤이면 색을 더 잘 구분해요.';
 
-// ----- 한 번에 다 보여 주지 않기: 오늘 볼 것 최대 3개와, 눌러서 고르는 갈래 -----
-// vax: [{key,t,k:시작,end:끝,ev:잡아 둔 날}], today: 'YYYY-MM-DD'
-export function todayPick(d, vax, today, label) {
-  if (d == null || d < 0) return [];
-  const out = [],
-    due = (vax || []).filter(v => v.k <= today && !v.ev).sort((a, b) => (a.end < b.end ? -1 : 1))[0];
-  if (due) out.push({ tab: 'vax', i: '💉', t: due.t, s: `${label(due.end)}까지 받으면 돼요.` });
-  const f = feedTip(d);
-  if (f) out.push({ tab: 'feed', i: '🍼', t: f.t, s: f.s });
-  // 나머지는 날마다 하나씩 돌아가며
-  const pool = careOf(d)
-    .filter(c => !['doc', 'apply'].includes(c.k))
-    .flatMap(c => c.rows.map(x => ({ tab: c.k, i: [...c.t.split(' ')[0]].join(''), t: c.t.slice(c.t.indexOf(' ') + 1), s: x })));
-  // 갈래가 날마다 바뀌도록 7칸씩 건너뜀
-  for (let n = 0; out.length < 3 && n < pool.length; n++) {
-    const x = pool[(d * 7 + n) % pool.length];
-    if (!out.some(y => y.tab === x.tab)) out.push(x);
-  }
-  return out;
-}
+// ----- 갈래마다 가장 쓸모 있는 한 줄: 펼치지 않아도 핵심이 보임 -----
+// [며칠부터, 며칠까지, 갈래, 한 줄] (자세한 내용과 출처는 펼치면 나오는 CARE에 있음)
+export const KEY = [
+  [0, 90, 'doc', '체온이 38도 이상이면 바로 병원'],
+  [91, 182, 'doc', '38도를 넘거나 아파 보이면 진료'],
+  [183, 730, 'doc', '38도 넘는 열이 하루 넘게 가면 진료'],
+  [0, 365, 'sleep', '등을 대고, 베개와 이불 없이'],
+  [0, 20, 'care', '배꼽이 아물 때까지는 닦아 주기만'],
+  [21, 365, 'care', '목욕은 일주일에 세 번이면 충분해요'],
+  [0, 13, 'cry', '배고픔, 졸림, 기저귀부터 살펴봐요'],
+  [14, 90, 'cry', '6~8주 무렵에 가장 많이 울어요'],
+  [91, 120, 'cry', '배고픔, 졸림, 기저귀부터 살펴봐요'],
+  [0, 6, 'play', '얼굴을 보며 말 걸고 노래해 주세요'],
+  [7, 75, 'play', '하루 2~3번, 3~5분씩 엎드려 놀기'],
+  [76, 120, 'play', '얼굴을 보며 말 걸고 노래해 주세요'],
+  [0, 730, 'safe', '카시트는 뒷좌석에, 뒤를 보게'],
+  [0, 60, 'me', '엄마 산후 검진은 6주 무렵에'],
+  [61, 365, 'me', '우울함이 2주 넘게 가면 상담받기'],
+];
 const TILE = {
-  feed: '🍼 먹기',
-  vax: '💉 접종·검진',
-  doc: '🏥 병원 갈 때',
-  grow: '👶 크는 모습',
-  sleep: '💤 재우기',
-  care: '🛁 돌보기',
-  cry: '😢 울 때',
-  play: '🧸 놀기',
-  safe: '🛡️ 안전',
-  apply: '🎁 신청',
-  me: '💗 엄마 아빠',
-  tips: '📌 더 알기',
+  feed: ['🍼', '먹기'],
+  vax: ['💉', '접종·검진'],
+  doc: ['🏥', '병원 갈 때'],
+  apply: ['🎁', '신청할 것'],
+  grow: ['👶', '크는 모습'],
+  sleep: ['💤', '재우기'],
+  care: ['🛁', '돌보기'],
+  cry: ['😢', '울 때'],
+  play: ['🧸', '놀기'],
+  safe: ['🛡️', '안전'],
+  me: ['💗', '엄마 아빠'],
+  tips: ['📌', '알아두기'],
 };
-export function tilesOf(d, vaxN) {
-  const c = new Set(careOf(d).map(x => x.k));
+// m: { days, vax:[{t,k:시작,end:끝,ev,when}], today, done, applyEnd:'2월 5일' }, label: 날짜를 읽기 쉽게
+export function rowsOf(m, label) {
+  const d = m.days;
+  if (d == null || d < 0) return [];
+  const has = new Set(careOf(d).map(x => x.k)),
+    f = FEED_ROWS.find(([a, z]) => d >= a && d <= z),
+    vax = m.vax || [],
+    due = vax.filter(v => v.k <= m.today && !v.ev).sort((a, b) => (a.end < b.end ? -1 : 1))[0],
+    nx = growPlan(d, m.done || {}).soon[0],
+    tips = tipsOf(d),
+    say = {
+      feed: f && `${f[2]}, 분유 한 번에 ${f[3]}`,
+      vax: due ? `${due.t}, ${label(due.end)}까지` : vax[0] && (vax[0].ev ? `${vax[0].t}, ${vax[0].when}` : `${vax[0].t}, ${label(vax[0].k)}부터`),
+      apply: has.has('apply') && `부모급여·아동수당, ${m.applyEnd}까지`,
+      grow: nx ? `곧 만나요: ${nx.rows[0].t.replace(/ \(.*\)$/, '')}` : '처음 해낸 날을 남겨 보세요',
+      tips: tips.length && tips[d % tips.length].t,
+    };
   return Object.entries(TILE)
-    .filter(([k]) => k === 'grow' || (k === 'feed' ? !!feedStory(d) : k === 'vax' ? vaxN > 0 : k === 'tips' ? tipsOf(d).length > 0 : c.has(k)))
-    .map(([k, t]) => ({ k, i: t.slice(0, t.indexOf(' ')), t: t.slice(t.indexOf(' ') + 1) }));
+    .map(([k, [i, t]]) => ({
+      k,
+      i,
+      t,
+      s: k in say ? say[k] : has.has(k) && (KEY.find(x => x[2] === k && d >= x[0] && d <= x[1]) || [])[3],
+      hot: k === 'vax' && !!due,
+    }))
+    .filter(x => x.s);
+}
+
+// ----- 나모가 말해 주는 '지금': 아기는 지금 이래요 · 꼭 챙겨요 · 오늘은 이렇게. AI를 쓰지 않고 위의 확인된 내용으로만 -----
+const SAY = [
+  [0, 45, '20~30cm 앞이 가장 잘 보여요. 안고 먹일 때 엄마 아빠 얼굴을 보고 있는 거예요.'],
+  [46, 75, '움직이는 사람을 눈으로 따라가요. 천천히 움직이며 눈을 맞춰 주세요.'],
+  [76, 130, '목소리가 나는 쪽으로 고개를 돌려요. 말을 걸면 소리로 대답하기도 해요.'],
+  [131, 180, '가까이 있는 물건을 보고 손을 뻗기도 해요. 손이 닿을 곳에 장난감을 놓아 보세요.'],
+];
+const CRY = [14, 60, '6~8주 무렵까지는 우는 시간이 점점 늘 수 있어요. 안고 낮게 노래해 주면 차분해지기도 해요.'];
+export function namoSay(m, label) {
+  const d = m.days;
+  if (d == null || d < 0) return null;
+  const tips = tipsOf(d),
+    one = SAY.find(([a, z]) => d >= a && d <= z),
+    now = one ? one[2] : tips.length ? tips[d % tips.length].s : '',
+    due = (m.vax || []).filter(v => v.k <= m.today && !v.ev).sort((a, b) => (a.end < b.end ? -1 : 1))[0],
+    ev = (m.vax || []).find(v => v.ev),
+    f = feedTip(d),
+    pool = [
+      inSpurt(d) && '쑥 크는 때라 갑자기 많이 찾을 수 있어요. 원하는 만큼 먹여 주세요.',
+      d >= CRY[0] && d <= CRY[1] && CRY[2],
+      d >= 7 && d <= 75 && '깨어 있을 때 2~3번, 3~5분씩 옆에서 지켜보며 엎드려 놀게 해 주세요.',
+      f && f.s,
+      ...tips.map(x => x.s),
+    ].filter(x => x && x !== now);
+  return {
+    now,
+    must: due
+      ? { key: due.key, s: `${due.t}, ${label(due.end)}까지예요. 아직이면 예약해 주세요.` }
+      : ev
+        ? { s: `${ev.t}, ${ev.when}.` }
+        : d <= 59 && m.applyEnd
+          ? { s: `부모급여와 아동수당 신청은 ${m.applyEnd}까지예요.` }
+          : null,
+    today: pool.length ? pool[d % pool.length] : '',
+  };
 }

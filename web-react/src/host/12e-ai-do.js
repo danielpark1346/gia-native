@@ -313,6 +313,20 @@ async function aiGrow(g) {
   const data = { intro: true, go: 'grow', goText: '이맘때 이야기 더 보기' };
   if (g.k === 'see') return { body: GiaReact.SEE_TEXT + ' (출처: 미국소아과학회, CDC)', data };
   if (g.k === 'feed') return { body: GiaReact.FEED_TEXT + ' (출처: 미국소아과학회)', data };
+  if (g.k === 'now') {
+    try {
+      await Promise.all([TAB.load('today'), TAB.load('cal')]);
+      if (!S.events || !S.events.length) await loadEvents();
+      const t = dkey(new Date()),
+        i = growInfo(t),
+        s = GiaReact.namoSay({ days: ageDays(t), today: t, ...i }, i.label);
+      if (!s) return null;
+      const body = [s.now && `🌱 ${s.now}`, s.must && `📌 꼭 챙겨 주세요: ${s.must.s}`, s.today && `💡 ${s.today}`];
+      return { body: body.filter(Boolean).join('\n\n'), data: { ...data, go: 'now', goText: '지금 알아둘 것 모두 보기' } };
+    } catch (_) {
+      return null;
+    }
+  }
   const x = GiaReact.FIRSTS.find(f => f.k === g.k);
   let had = null;
   try {

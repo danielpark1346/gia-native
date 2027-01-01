@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useActions } from './actions.js';
+import { NamoLive } from './NamoLive.jsx';
 import { withNeun } from './babyName.js';
-import { growPlan, nowOf, monthText, feedStory, careOf, tipsOf, todayPick, tilesOf } from './grow.js';
+import { growPlan, nowOf, monthText, feedStory, careOf, tipsOf, rowsOf, namoSay } from './grow.js';
 
-// "이맘때" 시트: 오늘 볼 것 3개만 먼저, 나머지는 고른 갈래만 보여 줌
+// "이맘때" 시트: 갈래마다 핵심 한 줄이 바로 보이고, 누르면 그 자리에서 펼쳐짐
 function Row({ x, m, open, setOpen }) {
   const act = useActions(),
     [day, setDay] = useState(m.today),
@@ -231,77 +232,110 @@ function Growing({ m }) {
     </>
   );
 }
+// 나모가 먼저 말해 줌: 눌러서 찾지 않아도 지금 알아야 할 것이 보임
+function Say({ m }) {
+  const act = useActions(),
+    [busy, setBusy] = useState(false),
+    [mood, setMood] = useState('hi'),
+    s = namoSay(m, m.label);
+  useEffect(() => {
+    const t = setTimeout(() => setMood('talk'), 1400),
+      u = setTimeout(() => setMood(''), 4200);
+    return () => {
+      clearTimeout(t);
+      clearTimeout(u);
+    };
+  }, []);
+  if (!s) return null;
+  const mark = async () => {
+    setBusy(true);
+    await act.vaxDone(s.must.key, true);
+    setBusy(false);
+  };
+  return (
+    <section className="gn-say" id="gnSay">
+      <div className="gn-who">
+        <NamoLive mood={mood} size={52} />
+        <b>Namo</b>
+      </div>
+      <div className="gn-talk">
+        {s.now ? (
+          <p>
+            <b>지금 {withNeun(m.name)}</b>
+            {s.now}
+          </p>
+        ) : null}
+        {s.must ? (
+          <p className="must">
+            <b>꼭 챙겨 주세요</b>
+            {s.must.s}
+            {s.must.key && m.can ? (
+              <button type="button" className="gn-do" id="gnMust" disabled={busy} onClick={mark}>
+                {busy ? '남기는 중' : '✓ 이미 받았어요'}
+              </button>
+            ) : null}
+          </p>
+        ) : null}
+        {s.today ? (
+          <p>
+            <b>오늘 알아두면 좋아요</b>
+            {s.today}
+          </p>
+        ) : null}
+      </div>
+    </section>
+  );
+}
 export function GrowNow({ m }) {
   const act = useActions(),
-    tiles = tilesOf(m.days, m.vax.length),
-    pick = todayPick(m.days, m.vax, m.today, m.label),
+    rows = rowsOf(m, m.label),
     care = careOf(m.days),
-    [tab, setTab] = useState(tiles.some(x => x.k === m.tab) ? m.tab : null),
-    box = useRef(null);
-  const cur = tiles.find(x => x.k === tab);
-  // 고른 내용이 화면 아래에 가려지지 않게
+    [on, setOn] = useState(m.tab ? { [m.tab]: true } : {}),
+    first = useRef(null);
+  // 나모에서 '먹는 양 더 보기'처럼 한 갈래를 골라 들어온 경우
   useEffect(() => {
-    if (tab && box.current) box.current.scrollIntoView({ block: 'start', behavior: 'smooth' });
-  }, [tab]);
+    if (m.tab && first.current) first.current.scrollIntoView({ block: 'start' });
+  }, [m.tab]);
   return (
     <>
       <div className="sheet-h">
-        <h3>🌱 이맘때 {withNeun(m.name)}</h3>
+        <h3>🌱 지금 {withNeun(m.name)}</h3>
         <button data-close="" onClick={() => act.close()}>
           ✕
         </button>
       </div>
       <p className="gn-age">{m.age}</p>
-      <section className="gn-sec" id="gnToday">
-        <h4>오늘은 이것만</h4>
-        <ul>
-          {pick.map(x => (
-            <li key={x.tab}>
-              <button type="button" className="gn-pk" onClick={() => setTab(x.tab)}>
-                <span className="gn-i">{x.i}</span>
-                <span className="gn-t">
-                  <b>{x.t}</b>
-                  <small>{x.s}</small>
-                </span>
-                <i>›</i>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section className="gn-sec" id="gnPick" ref={box}>
-        <h4>궁금한 것만 골라 보세요</h4>
-        <div className="gn-tiles">
-          {tiles.map(x => (
-            <button
-              type="button"
-              key={x.k}
-              id={'gt-' + x.k}
-              className={x.k === 'doc' ? 'doc' : ''}
-              aria-pressed={tab === x.k}
-              onClick={() => setTab(tab === x.k ? null : x.k)}
-            >
-              <span>{x.i}</span>
-              {x.t}
+      <Say m={m} />
+      <h4 className="gn-h">더 알고 싶은 것을 눌러 보세요</h4>
+      <div className="gn-list2">
+        {rows.map(x => (
+          <section key={x.k} className={'gn-it' + (x.k === 'doc' ? ' doc' : '')} ref={x.k === m.tab ? first : null}>
+            <button type="button" id={'gt-' + x.k} className="gn-pk" aria-expanded={!!on[x.k]} onClick={() => setOn({ ...on, [x.k]: !on[x.k] })}>
+              <span className="gn-i">{x.i}</span>
+              <span className="gn-t">
+                <small>{x.t}</small>
+                <b className={x.hot ? 'hot' : ''}>{x.s}</b>
+              </span>
+              <i>▾</i>
             </button>
-          ))}
-        </div>
-        {cur ? (
-          <div className="gn-box" id={'gn-' + tab} key={tab}>
-            {tab === 'feed' ? (
-              <Feed d={m.days} />
-            ) : tab === 'vax' ? (
-              <Vax m={m} />
-            ) : tab === 'grow' ? (
-              <Growing m={m} />
-            ) : tab === 'tips' ? (
-              <Tips d={m.days} />
-            ) : (
-              <Care c={care.find(c => c.k === tab)} />
-            )}
-          </div>
-        ) : null}
-      </section>
+            {on[x.k] ? (
+              <div className="gn-box" id={'gn-' + x.k}>
+                {x.k === 'feed' ? (
+                  <Feed d={m.days} />
+                ) : x.k === 'vax' ? (
+                  <Vax m={m} />
+                ) : x.k === 'grow' ? (
+                  <Growing m={m} />
+                ) : x.k === 'tips' ? (
+                  <Tips d={m.days} />
+                ) : (
+                  <Care c={care.find(c => c.k === x.k)} />
+                )}
+              </div>
+            ) : null}
+          </section>
+        ))}
+      </div>
     </>
   );
 }

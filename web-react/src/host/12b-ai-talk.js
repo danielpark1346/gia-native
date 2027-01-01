@@ -158,9 +158,9 @@ const aiActions = {
     else if (t === 'album') setTab('album');
     else if (t === 'cal') setTab('cal');
     else if (t === 'feed') setTab('feed');
-    else if (t === 'grow')
+    else if (t === 'grow' || t === 'now')
       TAB.load('today')
-        .then(() => openGrowNow('feed'))
+        .then(() => openGrowNow(t === 'now' ? null : 'feed'))
         .catch(() => {});
     else setTab('today');
   },

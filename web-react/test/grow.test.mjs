@@ -13,8 +13,9 @@ import {
   CARE_NAME,
   careOf,
   tipsOf,
-  todayPick,
-  tilesOf,
+  rowsOf,
+  KEY,
+  namoSay,
 } from '../src/grow.js';
 test('이맘때 이야기: 갈래마다 하나씩, 출처가 꼭 있음', () => {
   for (const [a, z, h, s, src] of NOW) assert.ok(a <= z && h && s.length < 110 && src);
@@ -94,22 +95,47 @@ test('챙길 것 모음: 갈래와 출처가 맞고, 병원에 갈 때가 첫돌
   assert.ok(!tipsOf(24).some(x => /건강검진/.test(x.t)));
   assert.deepEqual(careOf(null), []);
 });
-test('오늘은 이것만: 세 개 이하, 급한 접종이 먼저, 날마다 바뀜', () => {
+test('갈래마다 핵심 한 줄: 펼칠 내용이 있는 갈래에는 늘 한 줄이 있음', () => {
   const V = [
       { key: 'a', t: 'B형간염 2차', k: '2027-01-08', end: '2027-02-08' },
       { key: 'b', t: '검진 1차', k: '2026-12-22', end: '2027-01-12' },
-      { key: 'c', t: '잡아 둔 것', k: '2026-12-20', end: '2027-01-05', ev: true },
     ],
-    f = x => x;
-  const p = todayPick(24, V, '2027-01-01', f);
-  assert.deepEqual(p.map(x => x.tab).slice(0, 2), ['vax', 'feed']);
-  assert.equal(p[0].t, '검진 1차');
-  for (let d = 0; d <= 1000; d++) {
-    const q = todayPick(d, [], '2027-01-01', f),
-      k = new Set(tilesOf(d, 0).map(x => x.k));
-    assert.ok(q.length <= 3, String(d));
-    for (const x of q) assert.ok(k.has(x.tab), d + x.tab);
+    f = x => x,
+    m = (days, vax = []) => ({ days, vax, today: '2027-01-01', done: {}, applyEnd: '2월 5일' });
+  const r = rowsOf(m(24, V), f);
+  assert.equal(r.length, 12);
+  assert.equal(r.find(x => x.k === 'vax').s, '검진 1차, 2027-01-12까지');
+  assert.ok(r.find(x => x.k === 'vax').hot);
+  assert.equal(r.find(x => x.k === 'feed').s, '한 달쯤, 분유 한 번에 90~120ml');
+  for (const [, , k, s] of KEY) assert.ok(CARE_NAME[k] && s.length <= 24, s);
+  for (let d = 0; d <= 900; d++) {
+    const k = new Set(rowsOf(m(d), f).map(x => x.k));
+    for (const c of careOf(d)) assert.ok(k.has(c.k), d + c.k);
+    assert.equal(k.has('feed'), !!feedStory(d), String(d));
   }
-  assert.ok(new Set([24, 25, 26, 27, 28].map(d => todayPick(d, V, '2027-01-01', f)[2].s)).size >= 4);
-  assert.deepEqual(todayPick(null, [], '', f), []);
+  assert.ok(!careOf(60).some(c => c.k === 'apply'));
+  assert.deepEqual(rowsOf(m(null), f), []);
+});
+test('나모가 말하는 지금: 늘 할 말이 있고, 급한 접종이 꼭 챙길 것', () => {
+  const f = x => x,
+    m = (days, vax = []) => ({ days, vax, today: '2027-01-01', applyEnd: '2월 5일' }),
+    V = [
+      { key: 'a', t: 'B형간염 2차', k: '2026-12-30', end: '2027-02-08' },
+      { key: 'b', t: '검진 1차', k: '2026-12-22', end: '2027-01-12' },
+    ];
+  const s = namoSay(m(24, V), f);
+  assert.equal(s.must.key, 'b');
+  assert.match(s.must.s, /2027-01-12까지/);
+  assert.match(namoSay(m(24), f).must.s, /2월 5일/);
+  assert.equal(namoSay(m(60), f).must, null);
+  for (let d = 0; d <= 1800; d++) {
+    const x = namoSay(m(d), f);
+    assert.ok(x.now, String(d));
+    assert.notEqual(x.now, x.today, String(d));
+  }
+  assert.ok(new Set([24, 25, 26, 27].map(d => namoSay(m(d), f).today)).size >= 3);
+  for (const q of ['지금 지아는?', '지금 지아는 어때?', '요즘 뭐 챙겨야 해?', '이맘때 알려줘', '지금 알아둘 것 알려줘', '나모야 지금 지아는'])
+    assert.deepEqual(growAsk(q), { k: 'now' }, q);
+  for (const q of ['지금 날씨는?', '지금 몇시야', '지금 지아 열나', '요즘 잠을 안 자', '지금 지아는 자고 있어', '지금 분유 먹었어'])
+    assert.ok(!growAsk(q) || growAsk(q).k !== 'now', q);
 });
