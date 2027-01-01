@@ -53,6 +53,7 @@ const LAZY = {
   upload: once(() => import('./Upload.jsx'), 'upload'),
   chat: once(() => import('./Chat.jsx'), 'chat'), // 채팅 화면: 처음 열 때 (켜자마자 뒤에서 먼저 받아 둠)
   today: once(() => import('./Today.jsx'), 'today'),
+  grow: once(() => import('./Grow.jsx'), 'grow'),
   feedTab: once(() => import('./FeedTab.jsx'), 'feedTab'), // 오늘·수유 탭: 처음 열 때
 };
 // 나눠 받는 화면: 받아 둔 뒤면 바로(같은 순간에) 그리고, 아직이면 받는 동안만 잠깐 비워 둠
@@ -205,6 +206,7 @@ const SHEETS = {
   growthForm: L('today', 'GrowthForm'),
   weekPattern: L('today', 'WeekPattern'),
   breastPattern: L('today', 'BreastPattern'),
+  growNow: L('grow', 'GrowNow'),
   logForm: L('today', 'LogForm'),
   logPicker: L('today', 'LogPicker'),
   voiceLog: L('today', 'VoiceLog'),
@@ -345,7 +347,7 @@ export { setProfileOpener } from './profile.js';
 export { parseHash } from './Frame.jsx';
 export { runBack } from './backstack.js';
 export { chatBottom } from './chatShared.jsx';
-export const version = 'react-224';
+export const version = 'react-225';
 export * as chatData from './data/chatSync.js'; // 채팅 데이터 계층 (host.js에서 GiaReact.chatData로 씀)
 export * as feedData from './data/feedData.js'; // 피드 데이터 계층
 export * as familyData from './data/familyData.js'; // 가족 데이터 계층
@@ -359,6 +361,7 @@ export { regionOf, parseEvent, patchEvent, followUp, dayOf, momentOf, evKind } f
 export { findIntent, findLoose, cantSee, fixTypo, isRec, whenOf, pastOf, appWhat } from './find.js'; // 나모: 앱 자료를 묻는 말
 export { nightSay, briefPick, briefMore } from './brief.js';
 export { stageTip, ageText, pickFew } from './stage.js'; // 나모: 생후 시기별 인사·소식 추리기
+export { FIRSTS, growPlan, growAsk, monthText, SEE_TEXT } from './grow.js'; // 지금 지아는: 이맘때 이야기·처음 해낸 일
 export { NAMO } from './namo.js'; // 육아 비서 나모의 얼굴
 export * as voice from './voicelog.js'; // 말로 기록 (규칙으로 읽기)
 export { setFrameHook } from './frames.js'; // 썸네일 없는 영상 고치기

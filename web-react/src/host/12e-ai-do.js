@@ -281,6 +281,11 @@ async function aiAnswer(raw) {
   if (AI_URGENT.test(text)) return { body: AI_URGENT_TEXT };
   const fu = await aiFollow(text);
   if (fu) return fu;
+  const gr = S.fam.baby_birth && GiaReact.growAsk(text);
+  if (gr) {
+    const a = await aiGrow(gr);
+    if (a) return a;
+  }
   const names = [aiBaby().name, S.fam.baby_name, S.fam.baby_first, ...Object.values(S.members || {}).map(m => m && m.nickname)].filter(Boolean),
     f = GiaReact.findIntent(text);
   if (f && Bn.covered(f, text, names)) return aiTag(await aiFind(f, text), f);
@@ -302,6 +307,21 @@ async function aiAnswer(raw) {
     if (ev) return ev;
   }
   return (await aiBrain(text)) || aiGuess(text);
+}
+// '뒤집기 언제 해?'(보통 언제) · '언제 뒤집었지?'(우리 아기 기록): 앱에 적어 둔 공식 자료와 '처음' 기록으로 바로 대답
+async function aiGrow(g) {
+  const data = { intro: true, go: 'grow', goText: '이맘때 이야기 더 보기' };
+  if (g.k === 'see') return { body: GiaReact.SEE_TEXT + ' (출처: 미국소아과학회, CDC)', data };
+  const x = GiaReact.FIRSTS.find(f => f.k === g.k);
+  let had = null;
+  try {
+    await Promise.all([TAB.load('today'), TAB.load('cal')]);
+    if (!S.events || !S.events.length) await loadEvents();
+    had = firstsDone()[g.k];
+  } catch (_) {}
+  if (had) return { body: `${x.did}은 ${had.label.replace(/ · (.*)$/, ' ($1)')}이에요. 💗`, data };
+  if (g.past) return { body: `아직 ‘${x.did}’을 남긴 기록이 없어요. 아래에서 날짜를 남길 수 있어요.`, data };
+  return { body: `${GiaReact.monthText(x.m)}이면 많은 아기가 ${x.t.replace(/ \(.*\)$/, '')}. 아기마다 속도는 달라요. (출처: CDC)`, data };
 }
 const aiTag = (r, k) => (r && r.data && !r.data.ctx && !r.data.card && r.kind !== 'text' ? { ...r, data: { ...r.data, card: k } } : r); // 다음 대화에서 '무엇을 보여 줬는지' 알 수 있게
 function aiRecAsk(r, text) {

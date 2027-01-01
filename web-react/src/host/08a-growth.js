@@ -306,3 +306,86 @@ function openBreastPattern() {
     true,
   );
 }
+// ----- 지금 지아는: 이맘때 이야기와 '처음' 기록. 처음은 캘린더 일정으로 남김(표시: first:아기:무엇) -----
+const firstRef = k => `first:${S.babyId}:${k}`;
+function firstsDone() {
+  const out = {};
+  GiaReact.FIRSTS.forEach(x => {
+    const e = (S.events || []).find(v => v.ref === firstRef(x.k));
+    if (!e) return;
+    const k = evDay(e),
+      n = ageDays(k);
+    out[x.k] = {
+      id: e.id,
+      day: k,
+      label: `${+k.slice(0, 4)}년 ${fmtDate(k).replace(/ \(.\)$/, '')}${n != null ? ` · 생후 ${n}일` : ''}`,
+      mine: canEditEv(e),
+    };
+  });
+  return out;
+}
+async function openGrowNow() {
+  if (!S.fam.baby_birth) return toast('태어난 날을 먼저 적어 주세요');
+  await TAB.load('cal').catch(() => {});
+  if (!S.events || !S.events.length) await loadEvents().catch(() => {});
+  const t = dkey(new Date()),
+    draw = () =>
+      openReactSheet(
+        'growNow',
+        {
+          key: 'gn' + Date.now(),
+          name: shortName(),
+          days: ageDays(t),
+          age: GiaReact.ageText(ageDays(t)),
+          birth: String(S.fam.baby_birth).slice(0, 10),
+          today: t,
+          can: isParent(),
+          done: firstsDone(),
+        },
+        {
+          did: async (k, day) => {
+            const x = GiaReact.FIRSTS.find(v => v.k === k);
+            if (!x || !/^\d{4}-\d\d-\d\d$/.test(day) || day > t || day < String(S.fam.baby_birth).slice(0, 10)) {
+              toast('날짜를 확인해 주세요');
+              return false;
+            }
+            const { error } = await DB.babyEvents.insert({
+              title: `${shortName()} ${x.did}`.slice(0, 60),
+              kind: 'anniv',
+              starts_at: fromLocalInput(`${day}T09:00`).toISOString(),
+              all_day: true,
+              remind_min: null,
+              done: true,
+              ref: firstRef(k),
+              vis_chon: 99,
+              vis_side: null,
+              memo: '',
+            });
+            if (error) {
+              toast('저장하지 못했어요. 잠시 뒤 다시 눌러 주세요');
+              return false;
+            }
+            await loadEvents();
+            toast(`💗 ${x.did}로 남겼어요`);
+            draw();
+            renderDay();
+            return true;
+          },
+          undo: async k => {
+            const e = firstsDone()[k];
+            if (!e || !(await ask('이 기록을 지울까요?', { ok: '지우기', bad: true }))) return;
+            const { error } = await DB.babyEvents.deleteById(e.id);
+            if (error) return toast('지우지 못했어요');
+            await loadEvents();
+            draw();
+            renderDay();
+          },
+          photo: () => {
+            closeModal();
+            openNewPost();
+          },
+        },
+        true,
+      );
+  draw();
+}

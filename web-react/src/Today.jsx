@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, Fragment } from 'react';
 import { useActions } from './actions.js';
 import { VisPicker, Foot, Fold, visTag, withVis } from './Forms.jsx';
-import { babyName } from './babyName.js';
+import { babyName, withNeun } from './babyName.js';
 import { looksDone, joinFollowUp } from './voicelog.js';
 import { breastStats, breastBars, feedNews } from './breast.js';
 import { speechKind, listen, speechErrorText } from './speech.js';
@@ -115,6 +115,13 @@ export function TodayTab({ m }) {
             })()
           : null}
       </div>
+      {m.now ? (
+        <button type="button" className="gn-line" id="dGrow" onClick={() => act.growNow()}>
+          <b>🌱 지금 {withNeun(babyName())}</b>
+          <span>{m.now.soon ? `곧 ${m.now.soon.t}` : '이맘때 이야기'}</span>
+          <i>›</i>
+        </button>
+      ) : null}
       <div className="sum" id="daySum">
         {m.sum
           ? (() => {

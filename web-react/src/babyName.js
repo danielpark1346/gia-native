@@ -13,3 +13,9 @@ export function withIga(n) {
   const c = s.charCodeAt(s.length - 1);
   return s + (c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? '이가' : '가');
 }
+// 받침에 맞는 '이는/는' ("도윤이는", "지아는")
+export function withNeun(n) {
+  const s = String(n || '');
+  const c = s.charCodeAt(s.length - 1);
+  return s + (c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? '이는' : '는');
+}

@@ -1,6 +1,7 @@
 // 화면 계산: today — 본체(host)에서 옮겨 옴 (tools/extract_model.mjs).
 // 바깥 상태·도우미는 deps(D)로 받음: D.이름 은 본체의 지금 값을 그대로 읽음.
- 
+
+import { growPlan } from '../grow.js';
 export function createToday(deps) {
   const D = deps; // 바깥 이름: D.이름 (getter라 늘 지금 값)
   function todayModel() {
@@ -35,6 +36,11 @@ export function createToday(deps) {
     );
     const sleepMin = L.filter(l => l.kind === 'sleep' && l.ended_at).reduce((a, l) => a + (new Date(l.ended_at) - new Date(l.started_at)) / 6e4, 0);
     const dp = L.filter(l => l.kind === 'diaper');
+    // 지금 지아는: 오늘을 볼 때만. 곧 만날 모습 하나를 날마다 바꿔 보여줌
+    if (n != null && n >= 0 && m.day.isToday) {
+      const g = growPlan(n).soon[0];
+      m.now = { soon: g ? g.rows[n % g.rows.length] : null };
+    }
     m.sum = {
       feeds: feeds.length,
       ml,

@@ -158,6 +158,10 @@ const aiActions = {
     else if (t === 'album') setTab('album');
     else if (t === 'cal') setTab('cal');
     else if (t === 'feed') setTab('feed');
+    else if (t === 'grow')
+      TAB.load('today')
+        .then(() => openGrowNow())
+        .catch(() => {});
     else setTab('today');
   },
 };

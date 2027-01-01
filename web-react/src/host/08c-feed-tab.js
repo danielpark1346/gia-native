@@ -294,6 +294,7 @@ const TODAY_ACT = {
   cal: () => openTodayCal(),
   pattern: () => openWeekPattern(),
   bfPattern: () => openBreastPattern(),
+  growNow: () => openGrowNow(),
   growthLog: () => openGrowthHistory(),
   growthTap: () => {
     const day = S.logDate,

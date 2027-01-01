@@ -429,6 +429,7 @@ function Chips({ list, busy }) {
 }
 /* ----- 생후 시기에 맞는 한마디 ----- */
 function Stage({ s }) {
+  const act = useActions();
   if (!s) return null;
   return (
     <div className="ai-card ai-stage">
@@ -438,6 +439,9 @@ function Stage({ s }) {
         {s.soft ? ' 아기마다 속도는 달라요.' : ''}
       </p>
       {s.src ? <small className="ai-src">출처: {s.src}</small> : null}
+      <button type="button" className="ai-btn" data-ai="grow" onClick={() => act.go('grow')}>
+        이맘때 이야기 더 보기
+      </button>
     </div>
   );
 }
