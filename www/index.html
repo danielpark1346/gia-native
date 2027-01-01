@@ -684,28 +684,32 @@ body.kb-open .cs-foot{padding-bottom:8px!important}
 .gn-ml+.gn-ml{border-top:1px solid var(--line)}
 .gn-ml span{flex:0 0 64px;color:var(--sub)}.gn-ml b{flex:1}.gn-ml small{color:var(--sub);font-size:calc(11.5px*var(--fz,1))}
 .gn-ml.on{background:color-mix(in srgb,var(--accent) 12%,transparent)}.gn-ml.on span{color:var(--accent);font-weight:700}
-.gn-sig{margin-top:8px}.gn-sec .gn-sig ul{background:none;border-radius:0;margin:6px 0 2px;padding-left:16px;list-style:disc}
-.gn-sig li{font-size:calc(13px*var(--fz,1));line-height:1.6}
 .gn-src{display:block;margin:6px 2px 0;color:var(--sub);font-size:calc(10.5px*var(--fz,1))}
 .ai-card .ai-src+.ai-btn{display:block;margin-top:10px}
-.gn-acc{background:var(--s1);border-radius:14px;margin:0 0 8px;padding:0 14px}
-.gn-acc summary{display:flex;align-items:center;gap:8px;min-height:52px;cursor:pointer;list-style:none}
-.gn-acc summary::-webkit-details-marker{display:none}
-.gn-acc summary b{flex:1;color:var(--ink);font-size:calc(14px*var(--fz,1))}
-.gn-acc summary small{color:var(--sub);font-size:calc(11.5px*var(--fz,1))}
-.gn-acc summary::after{content:"▾";color:var(--sub);transition:transform .15s}
-.gn-acc[open] summary::after{transform:rotate(180deg)}
-.gn-acc[open]{padding-bottom:14px}
-.gn-acc>ul{list-style:none;margin:0;padding:0}
-.gn-acc>.gn-dots{list-style:disc;padding-left:18px}
+.gn-pk{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:12px;min-height:60px;cursor:pointer}
+#gnToday li+li{border-top:1px solid var(--line)}
+.gn-pk b{font-size:calc(14px*var(--fz,1))}.gn-pk .gn-t small{font-size:calc(12.5px*var(--fz,1));line-height:1.5;margin-top:2px}.gn-pk i{font-style:normal;color:var(--dim)}
+#gnPick{scroll-margin-top:12px}
+.gn-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.gn-tiles button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:68px;padding:8px 2px;border:1.5px solid transparent;border-radius:14px;background:var(--s1);color:var(--ink);font:inherit;font-size:calc(12px*var(--fz,1));font-weight:600;white-space:nowrap;letter-spacing:-.02em;cursor:pointer}
+.gn-tiles span{font-size:21px;line-height:1}
+.gn-tiles .doc{background:color-mix(in srgb,var(--danger) 12%,var(--s1))}
+.gn-tiles [aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.gn-box{margin-top:12px;background:var(--s1);border-radius:16px;padding:14px}
+.gn-sec .gn-box ul{background:none;border-radius:0}
+.gn-box .gn-now{padding:0 0 12px;margin:0 0 12px;border-radius:0;border-bottom:1px solid var(--line)}
+.gn-sec .gn-box .gn-now ul,.gn-sec .gn-box .gn-dots{list-style:disc;padding-left:18px;margin:6px 0 2px}
+.gn-now li{font-size:calc(13px*var(--fz,1));line-height:1.6}
+.gn-big{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;padding:0 0 12px;margin:0 0 12px;border-bottom:1px solid var(--line)}
+.gn-big b{font-size:calc(20px*var(--fz,1));font-weight:800}.gn-big small{color:var(--sub);font-size:calc(12px*var(--fz,1))}
+.gn-box .gn-sec{margin:0 0 14px}.gn-box .gn-row{padding-left:0;padding-right:0}
+.gn-box .gn-list li:first-child{border-top:0;padding-top:0}
 .gn-dots li{font-size:calc(13.5px*var(--fz,1));line-height:1.6;margin-bottom:7px;word-break:keep-all}
 .gn-list li{padding:10px 0;border-top:1px solid var(--line)}
 .gn-list b{display:block;font-size:calc(13.5px*var(--fz,1))}.gn-list p{margin:3px 0;font-size:calc(13px*var(--fz,1));line-height:1.55;word-break:keep-all}
 .gn-list small{color:var(--sub);font-size:calc(11.5px*var(--fz,1))}
 .gn-119{margin:4px 0 8px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--danger) 12%,transparent);font-size:calc(13px*var(--fz,1));line-height:1.55;word-break:keep-all}
 .gn-cap{margin:0 0 4px;color:var(--sub);font-size:calc(12px*var(--fz,1))}
-.gn-acc .gn-ml{margin:0 -14px}.gn-acc .gn-sig{padding:10px 0 0;margin:8px 0 0;border-top:1px solid var(--line);border-radius:0}
-.gn-acc+.gn-sec{margin-top:22px}
 .gn-note{font-size:calc(11px*var(--fz,1));line-height:1.6;margin:0 2px 4px}
 .bp-news{margin:2px 0 14px;text-align:center}
 .bp-news b{display:block;font-size:calc(18px*var(--fz,1));line-height:1.4;word-break:keep-all}
@@ -1953,7 +1957,7 @@ body.boy .home-tab.on .home-ic{box-shadow:0 0 0 2px var(--accent),0 3px 10px rgb
 <span id="viewerSlot" style="display:contents"><div id="viewer" class="viewer hidden"><div class="viewer-box" id="viewerBox"></div><div id="viewerNav"></div><div class="viewer-bar"><button id="viewerSave">⬇ 저장</button><button id="viewerShare"><svg class="i" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-4px;width:18px;height:18px;margin-right:5px"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4"/></svg>공유</button></div><button id="viewerX" class="viewer-x">✕</button></div></span>
 
 <span id="toastSlot" style="display:contents"></span><span id="appEnvSlot" hidden></span><span id="layerSlot" style="display:contents"></span>
-<script type="module" src="react/gia-react.js?v=gia-v556"></script>
+<script type="module" src="react/gia-react.js?v=gia-v557"></script>
 <script>
 // React 화면 파일을 못 불러왔으면 빈 화면 대신 안내 (앱 OTA는 '정상 실행' 신호를 안 보내서 이전 버전으로 자동 되돌아감)
 // 화면 파일(모듈)은 문서를 다 읽은 뒤 실행되므로, 확인도 그 뒤(DOMContentLoaded)에 함
@@ -1965,6 +1969,6 @@ document.addEventListener('DOMContentLoaded', () => {
   document.body.appendChild(d);
 });
 </script>
-<script defer src="host.js?v=gia-v556"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
+<script defer src="host.js?v=gia-v557"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
 </body>
 </html>
