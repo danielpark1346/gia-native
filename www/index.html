@@ -659,10 +659,6 @@ body.kb-open .cs-foot{padding-bottom:8px!important}
 .bp-key{justify-content:flex-start;margin:0 0 8px}
 .bp-lr{display:flex;gap:2px;height:14px;border-radius:7px;overflow:hidden}
 .bp-lrt{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:calc(12px*var(--fz,1))}
-.gn-line{display:flex;align-items:center;gap:8px;width:100%;margin:0 0 12px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r);background:var(--s1);color:inherit;font:inherit;text-align:left;cursor:pointer}
-.gn-line b{flex:0 0 auto;font-size:calc(13.5px*var(--fz,1))}
-.gn-line span{flex:1;min-width:0;color:var(--sub);font-size:calc(12.5px*var(--fz,1));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.gn-line i{font-style:normal;color:var(--sub)}
 .gn-age{margin:-6px 0 14px;color:var(--accent);font-weight:700;font-size:calc(13px*var(--fz,1))}
 .gn-sec{margin:0 0 20px}
 .gn-sec h4{margin:0 0 8px;font-size:calc(14.5px*var(--fz,1))}
@@ -684,6 +680,32 @@ body.kb-open .cs-foot{padding-bottom:8px!important}
 .gn-day label{flex:1;min-width:0;margin:0;font-size:calc(12px*var(--fz,1));color:var(--sub)}
 .gn-day input{width:100%;box-sizing:border-box;margin-top:4px}
 .gn-pic,.gn-more{width:100%;margin-top:8px;border:0;border-radius:12px;padding:12px;background:var(--s2);color:inherit;font:inherit;font-size:calc(13px*var(--fz,1));cursor:pointer}
+.gn-ml{display:flex;align-items:baseline;gap:8px;padding:10px 14px;font-size:calc(13px*var(--fz,1))}
+.gn-ml+.gn-ml{border-top:1px solid var(--line)}
+.gn-ml span{flex:0 0 64px;color:var(--sub)}.gn-ml b{flex:1}.gn-ml small{color:var(--sub);font-size:calc(11.5px*var(--fz,1))}
+.gn-ml.on{background:color-mix(in srgb,var(--accent) 12%,transparent)}.gn-ml.on span{color:var(--accent);font-weight:700}
+.gn-sig{margin-top:8px}.gn-sec .gn-sig ul{background:none;border-radius:0;margin:6px 0 2px;padding-left:16px;list-style:disc}
+.gn-sig li{font-size:calc(13px*var(--fz,1));line-height:1.6}
+.gn-src{display:block;margin:6px 2px 0;color:var(--sub);font-size:calc(10.5px*var(--fz,1))}
+.ai-card .ai-src+.ai-btn{display:block;margin-top:10px}
+.gn-acc{background:var(--s1);border-radius:14px;margin:0 0 8px;padding:0 14px}
+.gn-acc summary{display:flex;align-items:center;gap:8px;min-height:52px;cursor:pointer;list-style:none}
+.gn-acc summary::-webkit-details-marker{display:none}
+.gn-acc summary b{flex:1;color:var(--ink);font-size:calc(14px*var(--fz,1))}
+.gn-acc summary small{color:var(--sub);font-size:calc(11.5px*var(--fz,1))}
+.gn-acc summary::after{content:"▾";color:var(--sub);transition:transform .15s}
+.gn-acc[open] summary::after{transform:rotate(180deg)}
+.gn-acc[open]{padding-bottom:14px}
+.gn-acc>ul{list-style:none;margin:0;padding:0}
+.gn-acc>.gn-dots{list-style:disc;padding-left:18px}
+.gn-dots li{font-size:calc(13.5px*var(--fz,1));line-height:1.6;margin-bottom:7px;word-break:keep-all}
+.gn-list li{padding:10px 0;border-top:1px solid var(--line)}
+.gn-list b{display:block;font-size:calc(13.5px*var(--fz,1))}.gn-list p{margin:3px 0;font-size:calc(13px*var(--fz,1));line-height:1.55;word-break:keep-all}
+.gn-list small{color:var(--sub);font-size:calc(11.5px*var(--fz,1))}
+.gn-119{margin:4px 0 8px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--danger) 12%,transparent);font-size:calc(13px*var(--fz,1));line-height:1.55;word-break:keep-all}
+.gn-cap{margin:0 0 4px;color:var(--sub);font-size:calc(12px*var(--fz,1))}
+.gn-acc .gn-ml{margin:0 -14px}.gn-acc .gn-sig{padding:10px 0 0;margin:8px 0 0;border-top:1px solid var(--line);border-radius:0}
+.gn-acc+.gn-sec{margin-top:22px}
 .gn-note{font-size:calc(11px*var(--fz,1));line-height:1.6;margin:0 2px 4px}
 .bp-news{margin:2px 0 14px;text-align:center}
 .bp-news b{display:block;font-size:calc(18px*var(--fz,1));line-height:1.4;word-break:keep-all}
@@ -706,6 +728,9 @@ body.kb-open .cs-foot{padding-bottom:8px!important}
 .day-head{display:flex;align-items:center;justify-content:space-between;margin:14px 2px 6px}
 .day-head b{font-size:calc(14px*var(--fz,1));color:var(--ink)}
 .day-head button{padding:6px 12px;font-size:calc(13px*var(--fz,1))}
+.day-head>b{flex:0 0 auto;white-space:nowrap}
+.day-pats{gap:4px}
+.day-pats button{padding:7px 8px;font-size:calc(12px*var(--fz,1));white-space:nowrap}
 .fw-legs{display:flex;flex-wrap:wrap;gap:6px 8px;justify-content:center;margin:6px 0 2px}
 .fw-leg{font-size:calc(11px*var(--fz,1));color:var(--ink);background:var(--s2);border:1px solid var(--line);border-radius:16px;padding:5px 11px;font-weight:600}
 .fw-leg.off{opacity:.38;text-decoration:line-through}
@@ -720,6 +745,12 @@ body.kb-open .cs-foot{padding-bottom:8px!important}
 .gt-log{flex:0 0 auto;font-size:calc(12px*var(--fz,1));font-weight:700;border-radius:10px;padding:8px 12px;white-space:nowrap;background:var(--s3);color:var(--ink)}
 .gt-card.click{cursor:pointer}
 @media(max-width:360px){.gt-card{gap:8px}.gt-item b{font-size:calc(16px*var(--fz,1))}.gt-tap{display:none}}
+.gt-card .gt-item{flex:0 0 auto;white-space:nowrap;gap:4px}
+.gt-card .gt-item i{font-style:normal}
+.gt-btns{display:flex;gap:5px;margin-left:auto;flex:0 0 auto}
+.gt-btns .gt-log{margin:0;padding:9px 8px;font-size:calc(12px*var(--fz,1));white-space:nowrap}
+@media(max-width:430px){.gt-card{gap:8px;padding:12px 10px}.gt-card .gt-item i,.gt-tap{display:none}.gt-card .gt-item span{font-size:calc(11.5px*var(--fz,1))}.gt-card .gt-item b{font-size:calc(14px*var(--fz,1))}}
+@media(max-width:340px){.gt-card{gap:6px;padding:12px 8px}.gt-card .gt-item{gap:2px}.gt-card .gt-item span{font-size:calc(10.5px*var(--fz,1))}.gt-card .gt-item b{font-size:calc(12px*var(--fz,1))}.gt-btns{gap:4px}.gt-btns .gt-log{padding:9px 5px;font-size:calc(11px*var(--fz,1))}}
 .ghlist{max-height:56dvh;overflow-y:auto}
 .gh-row{display:flex;align-items:center;gap:10px;padding:12px 2px;border-bottom:1px solid var(--line)}
 .gh-row.click{cursor:pointer}.gh-row.click:active{background:var(--s1)}
@@ -1922,7 +1953,7 @@ body.boy .home-tab.on .home-ic{box-shadow:0 0 0 2px var(--accent),0 3px 10px rgb
 <span id="viewerSlot" style="display:contents"><div id="viewer" class="viewer hidden"><div class="viewer-box" id="viewerBox"></div><div id="viewerNav"></div><div class="viewer-bar"><button id="viewerSave">⬇ 저장</button><button id="viewerShare"><svg class="i" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-4px;width:18px;height:18px;margin-right:5px"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4"/></svg>공유</button></div><button id="viewerX" class="viewer-x">✕</button></div></span>
 
 <span id="toastSlot" style="display:contents"></span><span id="appEnvSlot" hidden></span><span id="layerSlot" style="display:contents"></span>
-<script type="module" src="react/gia-react.js?v=gia-v555"></script>
+<script type="module" src="react/gia-react.js?v=gia-v556"></script>
 <script>
 // React 화면 파일을 못 불러왔으면 빈 화면 대신 안내 (앱 OTA는 '정상 실행' 신호를 안 보내서 이전 버전으로 자동 되돌아감)
 // 화면 파일(모듈)은 문서를 다 읽은 뒤 실행되므로, 확인도 그 뒤(DOMContentLoaded)에 함
@@ -1934,6 +1965,6 @@ document.addEventListener('DOMContentLoaded', () => {
   document.body.appendChild(d);
 });
 </script>
-<script defer src="host.js?v=gia-v555"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
+<script defer src="host.js?v=gia-v556"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
 </body>
 </html>
