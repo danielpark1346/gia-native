@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { NOW, FIRSTS, nowOf, growPlan, growAsk, monthText, feedStory, feedTip } from '../src/grow.js';
+import { NOW, FIRSTS, nowOf, growPlan, growAsk, monthText, feedStory, feedTip, CARE, CARE_NAME, careOf, tipsOf } from '../src/grow.js';
 test('이맘때 이야기: 갈래마다 하나씩, 출처가 꼭 있음', () => {
   for (const [a, z, h, s, src] of NOW) assert.ok(a <= z && h && s.length < 110 && src);
   for (let d = 0; d <= 180; d++) {
@@ -67,4 +67,15 @@ test('먹는 양: 어느 날이든 한 줄만 지금, 브리핑에는 날마다 
   assert.equal(growAsk('수유량 언제 늘려?').k, 'feed');
   assert.equal(growAsk('분유 양은 어떻게 늘려').k, 'feed');
   assert.equal(growAsk('오늘 수유량은?'), null);
+});
+test('챙길 것 모음: 갈래와 출처가 맞고, 병원에 갈 때가 첫돌까지 늘 있음', () => {
+  for (const [a, z, k, x, src] of CARE) assert.ok(a <= z && CARE_NAME[k] && x.length < 130 && src, x);
+  for (let d = 0; d <= 365; d++) {
+    const c = careOf(d);
+    assert.equal(c[0].k, 'doc', String(d));
+    assert.equal(c[0].rows.filter(x => /38도/.test(x)).length, 1, String(d));
+  }
+  assert.ok(tipsOf(24).length >= 2);
+  assert.ok(!tipsOf(24).some(x => /건강검진/.test(x.t)));
+  assert.deepEqual(careOf(null), []);
 });

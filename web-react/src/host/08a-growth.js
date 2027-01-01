@@ -341,6 +341,7 @@ async function openGrowNow() {
           today: t,
           can: isParent(),
           done: firstsDone(),
+          vax: typeof growVax === 'function' ? growVax(t) : [],
         },
         {
           did: async (k, day) => {
@@ -383,6 +384,10 @@ async function openGrowNow() {
           photo: () => {
             closeModal();
             openNewPost();
+          },
+          cal: () => {
+            closeModal();
+            setTab('cal');
           },
         },
         true,

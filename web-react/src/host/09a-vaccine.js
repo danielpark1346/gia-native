@@ -404,3 +404,23 @@ function openHealthAdd(opt = {}) {
     },
   );
 }
+// 아직 안 받은 접종·검진: 지금 기간이거나 한 달 반 안에 시작하는 것
+function growVax(t) {
+  const far = addDays(t, 45);
+  return VAX.filter(v => {
+    const e = vaxEvent(v);
+    return !(e && e.done) && vaxDate(v) <= far && vaxEnd(v) >= t;
+  })
+    .map(v => {
+      const e = vaxEvent(v);
+      return {
+        key: v.key,
+        t: v.t,
+        info: v.info || '',
+        k: vaxDate(v),
+        when: e ? `${fmtDate(evDay(e))}에 일정이 있어요` : `${fmtDate(vaxDate(v))} ~ ${fmtDate(vaxEnd(v))} 사이에 받아요`,
+      };
+    })
+    .sort((a, b) => (a.k < b.k ? -1 : 1))
+    .slice(0, 8);
+}
