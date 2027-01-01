@@ -198,3 +198,44 @@ export function growAsk(text) {
 }
 export const SEE_TEXT =
   '갓 태어났을 때는 20~30cm 앞이 가장 잘 보이고 먼 곳은 흐릿해요. 두 달쯤이면 움직이는 사람을 눈으로 따라가고, 넉 달쯤이면 색을 더 잘 구분해요.';
+
+// ----- 한 번에 다 보여 주지 않기: 오늘 볼 것 최대 3개와, 눌러서 고르는 갈래 -----
+// vax: [{key,t,k:시작,end:끝,ev:잡아 둔 날}], today: 'YYYY-MM-DD'
+export function todayPick(d, vax, today, label) {
+  if (d == null || d < 0) return [];
+  const out = [],
+    due = (vax || []).filter(v => v.k <= today && !v.ev).sort((a, b) => (a.end < b.end ? -1 : 1))[0];
+  if (due) out.push({ tab: 'vax', i: '💉', t: due.t, s: `${label(due.end)}까지 받으면 돼요.` });
+  const f = feedTip(d);
+  if (f) out.push({ tab: 'feed', i: '🍼', t: f.t, s: f.s });
+  // 나머지는 날마다 하나씩 돌아가며
+  const pool = careOf(d)
+    .filter(c => !['doc', 'apply'].includes(c.k))
+    .flatMap(c => c.rows.map(x => ({ tab: c.k, i: [...c.t.split(' ')[0]].join(''), t: c.t.slice(c.t.indexOf(' ') + 1), s: x })));
+  // 갈래가 날마다 바뀌도록 7칸씩 건너뜀
+  for (let n = 0; out.length < 3 && n < pool.length; n++) {
+    const x = pool[(d * 7 + n) % pool.length];
+    if (!out.some(y => y.tab === x.tab)) out.push(x);
+  }
+  return out;
+}
+const TILE = {
+  feed: '🍼 먹기',
+  vax: '💉 접종·검진',
+  doc: '🏥 병원 갈 때',
+  grow: '👶 크는 모습',
+  sleep: '💤 재우기',
+  care: '🛁 돌보기',
+  cry: '😢 울 때',
+  play: '🧸 놀기',
+  safe: '🛡️ 안전',
+  apply: '🎁 신청',
+  me: '💗 엄마 아빠',
+  tips: '📌 더 알기',
+};
+export function tilesOf(d, vaxN) {
+  const c = new Set(careOf(d).map(x => x.k));
+  return Object.entries(TILE)
+    .filter(([k]) => k === 'grow' || (k === 'feed' ? !!feedStory(d) : k === 'vax' ? vaxN > 0 : k === 'tips' ? tipsOf(d).length > 0 : c.has(k)))
+    .map(([k, t]) => ({ k, i: t.slice(0, t.indexOf(' ')), t: t.slice(t.indexOf(' ') + 1) }));
+}

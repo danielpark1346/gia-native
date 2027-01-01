@@ -1,6 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { NOW, FIRSTS, nowOf, growPlan, growAsk, monthText, feedStory, feedTip, CARE, CARE_NAME, careOf, tipsOf } from '../src/grow.js';
+import {
+  NOW,
+  FIRSTS,
+  nowOf,
+  growPlan,
+  growAsk,
+  monthText,
+  feedStory,
+  feedTip,
+  CARE,
+  CARE_NAME,
+  careOf,
+  tipsOf,
+  todayPick,
+  tilesOf,
+} from '../src/grow.js';
 test('이맘때 이야기: 갈래마다 하나씩, 출처가 꼭 있음', () => {
   for (const [a, z, h, s, src] of NOW) assert.ok(a <= z && h && s.length < 110 && src);
   for (let d = 0; d <= 180; d++) {
@@ -78,4 +93,23 @@ test('챙길 것 모음: 갈래와 출처가 맞고, 병원에 갈 때가 첫돌
   assert.ok(tipsOf(24).length >= 2);
   assert.ok(!tipsOf(24).some(x => /건강검진/.test(x.t)));
   assert.deepEqual(careOf(null), []);
+});
+test('오늘은 이것만: 세 개 이하, 급한 접종이 먼저, 날마다 바뀜', () => {
+  const V = [
+      { key: 'a', t: 'B형간염 2차', k: '2027-01-08', end: '2027-02-08' },
+      { key: 'b', t: '검진 1차', k: '2026-12-22', end: '2027-01-12' },
+      { key: 'c', t: '잡아 둔 것', k: '2026-12-20', end: '2027-01-05', ev: true },
+    ],
+    f = x => x;
+  const p = todayPick(24, V, '2027-01-01', f);
+  assert.deepEqual(p.map(x => x.tab).slice(0, 2), ['vax', 'feed']);
+  assert.equal(p[0].t, '검진 1차');
+  for (let d = 0; d <= 1000; d++) {
+    const q = todayPick(d, [], '2027-01-01', f),
+      k = new Set(tilesOf(d, 0).map(x => x.k));
+    assert.ok(q.length <= 3, String(d));
+    for (const x of q) assert.ok(k.has(x.tab), d + x.tab);
+  }
+  assert.ok(new Set([24, 25, 26, 27, 28].map(d => todayPick(d, V, '2027-01-01', f)[2].s)).size >= 4);
+  assert.deepEqual(todayPick(null, [], '', f), []);
 });

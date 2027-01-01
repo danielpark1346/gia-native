@@ -160,7 +160,7 @@ const aiActions = {
     else if (t === 'feed') setTab('feed');
     else if (t === 'grow')
       TAB.load('today')
-        .then(() => openGrowNow())
+        .then(() => openGrowNow('feed'))
         .catch(() => {});
     else setTab('today');
   },

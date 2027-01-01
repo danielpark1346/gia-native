@@ -418,6 +418,8 @@ function growVax(t) {
         t: v.t,
         info: v.info || '',
         k: vaxDate(v),
+        end: vaxEnd(v),
+        ev: !!e,
         when: e ? `${fmtDate(evDay(e))}에 일정이 있어요` : `${fmtDate(vaxDate(v))} ~ ${fmtDate(vaxEnd(v))} 사이에 받아요`,
       };
     })

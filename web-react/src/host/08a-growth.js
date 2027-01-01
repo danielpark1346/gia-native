@@ -324,7 +324,7 @@ function firstsDone() {
   });
   return out;
 }
-async function openGrowNow() {
+async function openGrowNow(tab) {
   if (!S.fam.baby_birth) return toast('태어난 날을 먼저 적어 주세요');
   await TAB.load('cal').catch(() => {});
   if (!S.events || !S.events.length) await loadEvents().catch(() => {});
@@ -341,6 +341,8 @@ async function openGrowNow() {
           today: t,
           can: isParent(),
           done: firstsDone(),
+          tab,
+          label: k => fmtDate(k),
           vax: typeof growVax === 'function' ? growVax(t) : [],
         },
         {
@@ -368,6 +370,7 @@ async function openGrowNow() {
             }
             await loadEvents();
             toast(`💗 ${x.did}로 남겼어요`);
+            tab = 'grow';
             draw();
             renderDay();
             return true;
@@ -378,12 +381,20 @@ async function openGrowNow() {
             const { error } = await DB.babyEvents.deleteById(e.id);
             if (error) return toast('지우지 못했어요');
             await loadEvents();
+            tab = 'grow';
             draw();
             renderDay();
           },
           photo: () => {
             closeModal();
             openNewPost();
+          },
+          vaxDone: async key => {
+            const err = await aiVaxDone(key).catch(() => '인터넷 연결을 확인해 주세요');
+            if (err) return toast('남기지 못했어요: ' + err);
+            toast('캘린더에 완료로 남겼어요');
+            tab = 'vax';
+            draw();
           },
           cal: () => {
             closeModal();
