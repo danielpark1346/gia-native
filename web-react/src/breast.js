@@ -33,33 +33,65 @@ export function breastStats(logs, from, to, now) {
     if (f.s - end > 20 * MIN) meals.push(f.s);
     end = Math.max(end, f.s + feedMin(f) * MIN);
   });
-  const gaps = [];
+  const gaps0 = [];
   for (let i = 1; i < meals.length; i++) {
     const a = meals[i - 1],
       b = meals[i];
-    if (b >= from && b < to && b - a <= 12 * HOUR) gaps.push({ a, b, min: (b - a) / MIN });
+    if (b - a <= 12 * HOUR) gaps0.push({ a, b, min: (b - a) / MIN });
   }
+  const gaps = gaps0.filter(g => g.b >= from && g.b < to);
   const l = bf.reduce((x, f) => x + f.l, 0),
     r = bf.reduce((x, f) => x + f.r, 0);
-  const slots = Array(8).fill(0);
-  feeds.forEach(f => slots[Math.floor(((f.s - from) % DAY) / (3 * HOUR))]++);
+  // 밤 = 밤 9시 ~ 아침 7시(앱의 다른 화면과 같음). d번째 날 아침에 끝난 밤을 그날 칸에 둠
+  const nights = Array.from({ length: 7 }, (_, d) => {
+    const a = from + d * DAY - 3 * HOUR,
+      b = a + 10 * HOUR;
+    if (b > now) return null;
+    // 절반 넘게 밤에 걸친 간격 중 가장 긴 것. 하나도 없으면 그날 밤은 기록이 없는 것
+    const g = gaps0.filter(x => Math.min(x.b, b) - Math.max(x.a, a) >= (x.b - x.a) / 2).reduce((m, x) => (!m || x.min > m.min ? x : m), null);
+    return g ? { d, rest: g.min, a: g.a, b: g.b, n: all.filter(x => x.s >= a && x.s < b).length } : null;
+  }).filter(Boolean);
   return {
     n: feeds.length,
     days: use.length,
     perDay: avg(use.map(d => byDay[d])),
     gap: avg(gaps.map(g => g.min)),
-    long: gaps.reduce((m, g) => (!m || g.min > m.min ? g : m), null),
+    nights,
+    nightN: avg(nights.map(x => x.n)),
+    nightRest: avg(nights.map(x => x.rest)),
     each: avg(bf.map(feedMin).filter(x => x > 0)),
     eachMl: avg(bot.map(f => f.ml)),
     lMin: l / 60,
     rMin: r / 60,
     lPct: l + r > 0 ? Math.round((l / (l + r)) * 100) : null,
-    slots,
     mix: ['breast', ...BOTTLE].map(k => {
       const a = feeds.filter(x => x.kind === k);
       return { k, n: a.length, ml: a.reduce((x, f) => x + (f.ml || 0), 0) };
     }),
   };
+}
+
+// 맨 위 한 줄: 지난주와 가장 많이 달라진 것 두 가지까지. 좋다·나쁘다는 말하지 않음
+export function feedNews(st, pv, hm) {
+  if (pv.days < 3 || st.days < 1) return [];
+  const n1 = v => String(Math.round(v * 10) / 10),
+    share = x => {
+      const t = x.mix.reduce((a, y) => a + y.n, 0);
+      return t ? (x.mix[0].n / t) * 100 : null;
+    },
+    nightOk = st.nights.length >= 3 && pv.nights.length >= 3;
+  return [
+    [nightOk ? st.nightRest : null, pv.nightRest, 15, 1.5, d => `밤에 ${hm(Math.abs(d))} 더 ${d > 0 ? '길게' : '짧게'} 쉬었어요`],
+    [nightOk ? st.nightN : null, pv.nightN, 0.4, 1.3, d => `밤 수유가 하루 ${n1(Math.abs(d))}번 ${d > 0 ? '늘었어요' : '줄었어요'}`],
+    [st.gap, pv.gap, 12, 1, d => `먹는 간격이 ${hm(Math.abs(d))} ${d > 0 ? '길어졌어요' : '짧아졌어요'}`],
+    [st.perDay, pv.perDay, 0.6, 1, d => `하루 ${n1(Math.abs(d))}번 ${d > 0 ? '더' : '덜'} 먹었어요`],
+    [share(st), share(pv), 8, 1, d => `모유 비율이 ${Math.round(Math.abs(d))}%p ${d > 0 ? '늘었어요' : '줄었어요'}`],
+  ]
+    .filter(([a, b, min]) => a != null && b != null && Math.abs(a - b) >= min)
+    .map(([a, b, min, w, say]) => ({ score: (Math.abs(a - b) / min) * w, text: say(a - b) }))
+    .sort((x, y) => y.score - x.score)
+    .slice(0, 2)
+    .map(x => x.text);
 }
 
 // 24시간 그림: 자정을 넘긴 수유는 다음 날 칸으로 이어서

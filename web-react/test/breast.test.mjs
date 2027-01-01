@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { breastStats, breastBars } from '../src/breast.js';
+import { breastStats, breastBars, feedNews } from '../src/breast.js';
 const H = 36e5,
   D = 24 * H,
   F = Date.UTC(2026, 11, 24, 15);
@@ -14,7 +14,6 @@ test('횟수·간격·좌우: 오늘은 하루 평균에서 빠짐', () => {
   assert.equal(Math.round(s.each), 23);
   assert.equal(s.lPct, 56);
   assert.equal(s.gap, 180); // 6시 → 24시(18시간)는 기록이 빠진 것으로 봄
-  assert.deepEqual(s.slots, [2, 1, 1, 0, 0, 0, 0, 0]);
 });
 test('간격은 모유·젖병을 합쳐서, 이어 먹인 보충은 한 끼로', () => {
   // 1시에 20분 먹이고 1시 30분에 분유 보충 → 한 끼
@@ -22,7 +21,6 @@ test('간격은 모유·젖병을 합쳐서, 이어 먹인 보충은 한 끼로'
   assert.equal(s.n, 4);
   assert.equal(s.perDay, 4);
   assert.equal(s.gap, (180 + 180 + 240) / 3);
-  assert.equal(s.long.min, 240);
   assert.equal(s.each, 20);
   assert.equal(s.eachMl, 60);
 });
@@ -67,4 +65,28 @@ test('모유·분유·유축 비율은 횟수로, 보는 7일만', () => {
     { k: 'pumped', n: 1, ml: 40 },
   ]);
   assert.equal(breastBars([bot(3)], F)[0].k, 'formula');
+});
+test('밤: 전날 밤 9시부터 아침 7시, 가장 길게 쉰 시간과 횟수', () => {
+  const s = breastStats([b(-4), b(-2), b(2), b(5), b(8), b(12), b(20), b(22)], F, F + 7 * D, F + D);
+  assert.equal(s.nights.length, 1);
+  assert.equal(s.nights[0].n, 3);
+  assert.equal(s.nights[0].rest, 240);
+  // 밤새 안 깬 날도 셈(20시 → 6시 30분)
+  const q = breastStats([b(-4), b(6.5)], F, F + 7 * D, F + D);
+  assert.equal(q.nights[0].rest, 630);
+});
+test('한 줄 요약: 많이 달라진 것부터 두 개, 비슷하면 비움', () => {
+  const wk = (from, step) => Array.from({ length: Math.floor(168 / step) }, (_, i) => b(from + i * step));
+  const logs = [...wk(-168, 2), ...wk(0, 4)],
+    st = breastStats(logs, F, F + 7 * D, F + 7 * D),
+    pv = breastStats(logs, F - 7 * D, F, F + 7 * D),
+    hm = m => Math.round(m) + '분';
+  const r = feedNews(st, pv, hm);
+  assert.equal(r.length, 2);
+  assert.ok(
+    r.every(x => /줄었어요|덜|길/.test(x)),
+    r.join(),
+  );
+  assert.deepEqual(feedNews(st, st, hm), []);
+  assert.deepEqual(feedNews(st, { ...pv, days: 2 }, hm), []);
 });

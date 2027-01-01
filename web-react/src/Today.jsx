@@ -3,7 +3,7 @@ import { useActions } from './actions.js';
 import { VisPicker, Foot, Fold, visTag, withVis } from './Forms.jsx';
 import { babyName } from './babyName.js';
 import { looksDone, joinFollowUp } from './voicelog.js';
-import { breastStats, breastBars } from './breast.js';
+import { breastStats, breastBars, feedNews } from './breast.js';
 import { speechKind, listen, speechErrorText } from './speech.js';
 
 // 오늘(아기의 하루) 탭 + 바텀시트들: 날짜별 달력, 성장 곡선, 키·몸무게 기록, 주간 생활 패턴, 기록 입력, 기록 고르기.
@@ -738,13 +738,15 @@ function BreastBody({ wk, todayK }) {
         ? ['한 번에', ml(st.eachMl), cmp(st.eachMl, pv.eachMl, ml, 5)]
         : ['한 번에', st.each == null ? '—' : hmT(st.each), cmp(st.each, pv.each, hmT, 1)],
   ];
-  const top = Math.max(...st.slots),
+  const news = feedNews(st, pv, hmT),
     mix = st.mix.filter(x => x.n),
     mixN = mix.reduce((a, x) => a + x.n, 0),
     pmix = pv.mix.filter(x => x.n),
     pvN = pv.mix.reduce((a, x) => a + x.n, 0),
     pct = (list, n) => Math.round((list[0].n / n) * 100),
-    old = pv.days >= 3;
+    old = pv.days >= 3,
+    nOld = old && pv.nights.length >= 3,
+    restTop = Math.max(1, ...st.nights.map(x => x.rest));
   // 비율이 지난주에서 어떻게 달라졌는지 한 줄로
   const was = (name, a, b) => (
     <p className="bp-was">
@@ -754,6 +756,20 @@ function BreastBody({ wk, todayK }) {
   );
   return (
     <>
+      <p className="bp-news">
+        {news.length ? (
+          <>
+            <b>{news[0]}</b>
+            <small>{news[1] ? news[1] + ' · ' : ''}지난주와 비교</small>
+          </>
+        ) : old ? (
+          <b>지난주와 비슷하게 먹고 있어요</b>
+        ) : (
+          <b>
+            하루 {n1(st.perDay)}번{st.gap == null ? '' : `, ${hmT(st.gap)}마다`} 먹었어요
+          </b>
+        )}
+      </p>
       <div className="bp-tiles">
         {tiles.map(([k, v, c]) => (
           <div key={k}>
@@ -763,6 +779,43 @@ function BreastBody({ wk, todayK }) {
           </div>
         ))}
       </div>
+      {st.nights.length ? (
+        <section className="bp-sec">
+          <h4>
+            🌙 밤에 가장 길게 쉰 시간 <small className="bp-tip">밤 9시~아침 7시</small>
+          </h4>
+          <div className="bp-nights">
+            {wk.days.map((d, i) => {
+              const n = st.nights.find(x => x.d === i);
+              return (
+                <div key={d.k} title={n ? `${clock(n.a)} → ${clock(n.b)}` : undefined}>
+                  {n ? (
+                    <em>
+                      {Math.floor(Math.round(n.rest) / 60)}시간
+                      <br />
+                      {Math.round(n.rest) % 60}분
+                    </em>
+                  ) : (
+                    <em>–</em>
+                  )}
+                  <i style={{ height: n ? Math.max(3, (n.rest / restTop) * 76) : 2, opacity: n ? 1 : 0.25 }} />
+                  <small className={d.k === todayK ? 'on' : undefined}>{d.day}일</small>
+                </div>
+              );
+            })}
+          </div>
+          <div className="bp-nsum">
+            <span>
+              쉰 시간 평균 <b>{hmT(st.nightRest)}</b>
+              {nOld ? <small>지난주 {hmT(pv.nightRest)}</small> : null}
+            </span>
+            <span>
+              밤 수유 하루 <b>{n1(st.nightN)}번</b>
+              {nOld ? <small>지난주 {n1(pv.nightN)}번</small> : null}
+            </span>
+          </div>
+        </section>
+      ) : null}
       {mix.length > 1 || (old && pmix.some(x => !mix.find(y => y.k === x.k))) ? (
         <section className="bp-sec">
           <h4>모유 · 젖병 비율 (먹은 횟수)</h4>
@@ -820,29 +873,9 @@ function BreastBody({ wk, todayK }) {
         </div>
         <BreastDays wk={wk} todayK={todayK} show={show} />
       </section>
-      <section className="bp-sec">
-        <h4>자주 먹는 시간대</h4>
-        <div className="bp-slots">
-          {st.slots.map((v, i) => (
-            <div key={i} className={v === top ? 'bp-pk' : undefined}>
-              <em>{v ? v + '회' : ''}</em>
-              <i style={{ height: Math.max(2, (v / top) * 64) }} />
-              <small>{i * 3}시</small>
-            </div>
-          ))}
-        </div>
-      </section>
-      {st.long ? (
-        <p className="bp-long">
-          🌙 가장 길게 쉰 때 <b>{hmT(st.long.min)}</b>
-          <small>
-            {new Date(st.long.a).getDate()}일 {clock(st.long.a)} → {clock(st.long.b)}
-          </small>
-        </p>
-      ) : null}
       <p className="muted bp-note">
         하루 평균은 끝난 날 {st.days}일 기준이에요. 간격은 먹기 시작한 때부터 다음에 먹기 시작한 때까지예요. 20분 안에 이어 먹인 건 한 끼로 보고,
-        12시간 넘게 빈 곳은 뺐어요.
+        12시간 넘게 빈 곳은 뺐어요. 밤은 그날 아침에 끝난 밤이에요.
         <br />
         🔒 엄마·아빠에게만 보여요
       </p>
