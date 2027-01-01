@@ -779,43 +779,6 @@ function BreastBody({ wk, todayK }) {
           </div>
         ))}
       </div>
-      {st.nights.length ? (
-        <section className="bp-sec">
-          <h4>
-            🌙 밤에 가장 길게 쉰 시간 <small className="bp-tip">밤 9시~아침 7시</small>
-          </h4>
-          <div className="bp-nights">
-            {wk.days.map((d, i) => {
-              const n = st.nights.find(x => x.d === i);
-              return (
-                <div key={d.k} title={n ? `${clock(n.a)} → ${clock(n.b)}` : undefined}>
-                  {n ? (
-                    <em>
-                      {Math.floor(Math.round(n.rest) / 60)}시간
-                      <br />
-                      {Math.round(n.rest) % 60}분
-                    </em>
-                  ) : (
-                    <em>–</em>
-                  )}
-                  <i style={{ height: n ? Math.max(3, (n.rest / restTop) * 76) : 2, opacity: n ? 1 : 0.25 }} />
-                  <small className={d.k === todayK ? 'on' : undefined}>{d.day}일</small>
-                </div>
-              );
-            })}
-          </div>
-          <div className="bp-nsum">
-            <span>
-              쉰 시간 평균 <b>{hmT(st.nightRest)}</b>
-              {nOld ? <small>지난주 {hmT(pv.nightRest)}</small> : null}
-            </span>
-            <span>
-              밤 수유 하루 <b>{n1(st.nightN)}번</b>
-              {nOld ? <small>지난주 {n1(pv.nightN)}번</small> : null}
-            </span>
-          </div>
-        </section>
-      ) : null}
       {mix.length > 1 || (old && pmix.some(x => !mix.find(y => y.k === x.k))) ? (
         <section className="bp-sec">
           <h4>모유 · 젖병 비율 (먹은 횟수)</h4>
@@ -873,9 +836,46 @@ function BreastBody({ wk, todayK }) {
         </div>
         <BreastDays wk={wk} todayK={todayK} show={show} />
       </section>
+      {st.nights.length ? (
+        <section className="bp-sec">
+          <h4>
+            🌙 밤에 가장 길게 쉰 시간 <small className="bp-tip">밤 9시~아침 7시</small>
+          </h4>
+          <div className="bp-nights">
+            {wk.days.map((d, i) => {
+              const n = st.nights.find(x => x.d === i);
+              return (
+                <div key={d.k} title={n ? `${clock(n.a)} → ${clock(n.b)}` : undefined}>
+                  {n ? (
+                    <em>
+                      {Math.floor(Math.round(n.rest) / 60)}시간
+                      <br />
+                      {Math.round(n.rest) % 60}분
+                    </em>
+                  ) : (
+                    <em>–</em>
+                  )}
+                  <i style={{ height: n ? Math.max(3, (n.rest / restTop) * 76) : 2, opacity: n ? 1 : 0.25 }} />
+                  <small className={d.k === todayK ? 'on' : undefined}>{d.day}일</small>
+                </div>
+              );
+            })}
+          </div>
+          <div className="bp-nsum">
+            <span>
+              쉰 시간 평균 <b>{hmT(st.nightRest)}</b>
+              {nOld ? <small>지난주 {hmT(pv.nightRest)}</small> : null}
+            </span>
+            <span>
+              밤 수유 하루 <b>{n1(st.nightN)}번</b>
+              {nOld ? <small>지난주 {n1(pv.nightN)}번</small> : null}
+            </span>
+          </div>
+        </section>
+      ) : null}
       <p className="muted bp-note">
         하루 평균은 끝난 날 {st.days}일 기준이에요. 간격은 먹기 시작한 때부터 다음에 먹기 시작한 때까지예요. 20분 안에 이어 먹인 건 한 끼로 보고,
-        12시간 넘게 빈 곳은 뺐어요. 밤은 그날 아침에 끝난 밤이에요.
+        12시간 넘게 빈 곳은 뺐어요. 밤은 그날 아침에 끝난 밤이에요. 기록이 빠지면 쉰 시간이 실제보다 길게 나올 수 있어요.
         <br />
         🔒 엄마·아빠에게만 보여요
       </p>
