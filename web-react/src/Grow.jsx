@@ -265,6 +265,14 @@ function Say({ m }) {
             {s.now}
           </p>
         ) : null}
+        {s.soon ? (
+          <p id="gnSoon">
+            <b>곧 만나요 · {s.soon.when}</b>
+            {s.soon.rows.map(x => (
+              <span key={x}>{x}</span>
+            ))}
+          </p>
+        ) : null}
         {s.must ? (
           <p className="must">
             <b>꼭 챙겨 주세요</b>

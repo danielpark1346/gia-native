@@ -229,11 +229,11 @@ export const KEY = [
   [61, 365, 'me', '우울함이 2주 넘게 가면 상담받기'],
 ];
 const TILE = {
+  grow: ['👶', '크는 모습'],
   feed: ['🍼', '먹기'],
   vax: ['💉', '접종·검진'],
   doc: ['🏥', '병원 갈 때'],
   apply: ['🎁', '신청할 것'],
-  grow: ['👶', '크는 모습'],
   sleep: ['💤', '재우기'],
   care: ['🛁', '돌보기'],
   cry: ['😢', '울 때'],
@@ -250,13 +250,12 @@ export function rowsOf(m, label) {
     f = FEED_ROWS.find(([a, z]) => d >= a && d <= z),
     vax = m.vax || [],
     due = vax.filter(v => v.k <= m.today && !v.ev).sort((a, b) => (a.end < b.end ? -1 : 1))[0],
-    nx = growPlan(d, m.done || {}).soon[0],
     tips = tipsOf(d),
     say = {
       feed: f && `${f[2]}, 분유 한 번에 ${f[3]}`,
       vax: due ? `${due.t}, ${label(due.end)}까지` : vax[0] && (vax[0].ev ? `${vax[0].t}, ${vax[0].when}` : `${vax[0].t}, ${label(vax[0].k)}부터`),
       apply: has.has('apply') && (m.applyEnd ? `부모급여·아동수당, ${m.applyEnd}까지` : '부모급여·아동수당, 신청했어요'),
-      grow: nx ? `곧 만나요: ${nx.rows[0].t.replace(/ \(.*\)$/, '')}` : '처음 해낸 날을 남겨 보세요',
+      grow: d <= 40 ? '보고 듣고 자는 모습, 처음 해낸 날' : d <= 180 ? '보고 듣는 모습, 처음 해낸 날' : '곧 할 수 있는 것, 처음 해낸 날',
       tips: tips.length && tips[d % tips.length].t,
     };
   return Object.entries(TILE)
@@ -294,8 +293,13 @@ export function namoSay(m, label) {
       f && f.s,
       ...tips.map(x => x.s),
     ].filter(x => x && x !== now);
+  const nx = growPlan(d, m.done || {}).soon[0];
   return {
     now,
+    // 곧 만날 모습: 가까운 묶음에서 두 개까지
+    soon: nx
+      ? { when: `${monthText(nx.m)}이면 많은 아기가 해요`, rows: nx.rows.slice(0, 2).map(x => `${x.i} ${x.t.replace(/ \(.*\)$/, '')}`) }
+      : null,
     must: due
       ? { key: due.key, s: `${due.t}, ${label(due.end)}까지예요. 아직이면 예약해 주세요.` }
       : ev

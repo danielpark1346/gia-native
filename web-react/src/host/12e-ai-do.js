@@ -320,9 +320,14 @@ async function aiGrow(g) {
       if (S.health == null) await loadHealth();
       const t = dkey(new Date()),
         i = growInfo(t),
-        s = GiaReact.namoSay({ days: ageDays(t), today: t, ...i }, i.label);
+        s = GiaReact.namoSay({ days: ageDays(t), today: t, done: firstsDone(), ...i }, i.label);
       if (!s) return null;
-      const body = [s.now && `🌱 ${s.now}`, s.must && `📌 꼭 챙겨 주세요: ${s.must.s}`, s.today && `💡 ${s.today}`];
+      const body = [
+        s.now && `🌱 ${s.now}`,
+        s.soon && `👶 곧 만나요 (${s.soon.when})\n${s.soon.rows.join('\n')}`,
+        s.must && `📌 꼭 챙겨 주세요: ${s.must.s}`,
+        s.today && `💡 ${s.today}`,
+      ];
       return { body: body.filter(Boolean).join('\n\n'), data: { ...data, go: 'now', goText: '지금 알아둘 것 모두 보기' } };
     } catch (_) {
       return null;
