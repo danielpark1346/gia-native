@@ -115,13 +115,6 @@ export function TodayTab({ m }) {
             })()
           : null}
       </div>
-      {m.now ? (
-        <button type="button" className="gn-line" id="dGrow" onClick={() => act.growNow()}>
-          <b>🌱 지금 {withNeun(babyName())}</b>
-          <span>{m.now.soon ? `곧 ${m.now.soon.t}` : '이맘때 이야기'}</span>
-          <i>›</i>
-        </button>
-      ) : null}
       <div className="sum" id="daySum">
         {m.sum
           ? (() => {
@@ -175,6 +168,11 @@ export function TodayTab({ m }) {
       <div className="day-head">
         <b>하루 흐름</b>
         <span className="day-pats">
+          {m.born ? (
+            <button className="ghost" id="dGrow" title="이맘때 아기 이야기와 처음 해낸 날" onClick={() => act.growNow()}>
+              🌱 지금 {withNeun(babyName())}
+            </button>
+          ) : null}
           {m.parent !== false ? (
             <button className="ghost" id="dBreast" title="수유 패턴 보기" onClick={() => act.bfPattern()}>
               🍼 수유 패턴

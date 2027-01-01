@@ -1,4 +1,4 @@
-import{u as i,j as d}from"./core-XdmnN0_k.js";const r=`<!DOCTYPE html>
+import{u as i,j as d}from"./core-BuewVADw.js";const r=`<!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
