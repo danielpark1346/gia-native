@@ -445,6 +445,21 @@ function Stage({ s }) {
     </div>
   );
 }
+/* ----- 이맘때 수유 이야기: 브리핑마다 하나씩 ----- */
+function FeedTip({ s }) {
+  const act = useActions();
+  if (!s) return null;
+  return (
+    <div className="ai-card" id="aiFeedTip">
+      <b className="ai-ct">🍼 {s.t}</b>
+      <p className="ai-note">{s.s} 아기마다 달라요.</p>
+      <small className="ai-src">출처: {s.src}</small>
+      <button type="button" className="ai-btn" data-ai="grow" onClick={() => act.go('grow')}>
+        먹는 양 더 보기
+      </button>
+    </div>
+  );
+}
 
 /* ----- 아침 브리핑: 한마디 + 오늘 챙길 것 하나. 나머지는 눌러야 펼쳐짐 ----- */
 function VaxRow({ it, v }) {
@@ -549,6 +564,7 @@ function Brief({ it }) {
           )}
         </div>
       ) : null}
+      {it.feed ? <FeedTip s={it.feed} /> : <Stage s={it.stage} />}
       <button type="button" className="ai-chip due" id="aiBriefMore" aria-expanded={on} onClick={() => setOn(!on)}>
         {on ? '접기' : it.more.length ? `더 보기 · ${it.more.join(', ')}` : '밤사이 기록 자세히'}
       </button>
@@ -560,7 +576,7 @@ function Brief({ it }) {
               {c.note ? <p className="ai-note">{c.note}</p> : <Kpis rows={c.kpis} />}
             </div>
           ))}
-          <Stage s={it.stage} />
+          {it.feed ? <Stage s={it.stage} /> : null}
           {vax.length ? (
             <div className="ai-card" id="aiVax">
               <b className="ai-ct">💉 접종·검진</b>
@@ -608,6 +624,7 @@ function AiCard({ it }) {
           <br />
           <em>{it.sub}</em>
         </div>
+        <FeedTip s={it.feed} />
         <Stage s={it.stage} />
       </>
     );

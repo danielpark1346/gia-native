@@ -361,7 +361,7 @@ export { regionOf, parseEvent, patchEvent, followUp, dayOf, momentOf, evKind } f
 export { findIntent, findLoose, cantSee, fixTypo, isRec, whenOf, pastOf, appWhat } from './find.js'; // 나모: 앱 자료를 묻는 말
 export { nightSay, briefPick, briefMore } from './brief.js';
 export { stageTip, ageText, pickFew } from './stage.js'; // 나모: 생후 시기별 인사·소식 추리기
-export { FIRSTS, growPlan, growAsk, monthText, SEE_TEXT } from './grow.js'; // 지금 지아는: 이맘때 이야기·처음 해낸 일
+export { FIRSTS, growPlan, growAsk, monthText, feedTip, SEE_TEXT, FEED_TEXT } from './grow.js'; // 지금 지아는: 이맘때 이야기·처음 해낸 일
 export { NAMO } from './namo.js'; // 육아 비서 나모의 얼굴
 export * as voice from './voicelog.js'; // 말로 기록 (규칙으로 읽기)
 export { setFrameHook } from './frames.js'; // 썸네일 없는 영상 고치기

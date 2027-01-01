@@ -312,6 +312,7 @@ async function aiAnswer(raw) {
 async function aiGrow(g) {
   const data = { intro: true, go: 'grow', goText: '이맘때 이야기 더 보기' };
   if (g.k === 'see') return { body: GiaReact.SEE_TEXT + ' (출처: 미국소아과학회, CDC)', data };
+  if (g.k === 'feed') return { body: GiaReact.FEED_TEXT + ' (출처: 미국소아과학회)', data };
   const x = GiaReact.FIRSTS.find(f => f.k === g.k);
   let had = null;
   try {

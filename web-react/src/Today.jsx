@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, Fragment } from 'react';
 import { useActions } from './actions.js';
 import { VisPicker, Foot, Fold, visTag, withVis } from './Forms.jsx';
-import { babyName, withNeun } from './babyName.js';
+import { babyName } from './babyName.js';
 import { looksDone, joinFollowUp } from './voicelog.js';
 import { breastStats, breastBars, feedNews } from './breast.js';
 import { speechKind, listen, speechErrorText } from './speech.js';
@@ -92,24 +92,43 @@ export function TodayTab({ m }) {
               return (
                 <div className={'gt-card' + (g.canRec ? ' click' : '')} onClick={() => act.growthTap()}>
                   <div className="gt-item">
-                    <span>📏 키</span>
+                    <span>
+                      <i>📏 </i>키
+                    </span>
                     <b>{g.h}</b>
                   </div>
                   <div className="gt-item">
-                    <span>⚖️ 몸무게</span>
+                    <span>
+                      <i>⚖️ </i>몸무게
+                    </span>
                     <b>{g.w}</b>
                   </div>
-                  <div className="gt-tap">{g.tap}</div>
-                  <button
-                    className="gt-log"
-                    id="gtLogBtn"
-                    onClick={e => {
-                      e.stopPropagation();
-                      act.growthLog();
-                    }}
-                  >
-                    📈 성장일지
-                  </button>
+                  {g.none ? <div className="gt-tap">{g.tap}</div> : null}
+                  <span className="gt-btns">
+                    {g.born ? (
+                      <button
+                        className="gt-log"
+                        id="dGrow"
+                        title="이맘때 아기 이야기와 처음 해낸 날"
+                        onClick={e => {
+                          e.stopPropagation();
+                          act.growNow();
+                        }}
+                      >
+                        🌱 이맘때
+                      </button>
+                    ) : null}
+                    <button
+                      className="gt-log"
+                      id="gtLogBtn"
+                      onClick={e => {
+                        e.stopPropagation();
+                        act.growthLog();
+                      }}
+                    >
+                      📈 성장일지
+                    </button>
+                  </span>
                 </div>
               );
             })()
@@ -168,11 +187,6 @@ export function TodayTab({ m }) {
       <div className="day-head">
         <b>하루 흐름</b>
         <span className="day-pats">
-          {m.born ? (
-            <button className="ghost" id="dGrow" title="이맘때 아기 이야기와 처음 해낸 날" onClick={() => act.growNow()}>
-              🌱 지금 {withNeun(babyName())}
-            </button>
-          ) : null}
           {m.parent !== false ? (
             <button className="ghost" id="dBreast" title="수유 패턴 보기" onClick={() => act.bfPattern()}>
               🍼 수유 패턴

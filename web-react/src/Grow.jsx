@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useActions } from './actions.js';
 import { withNeun } from './babyName.js';
-import { growPlan, nowOf, monthText } from './grow.js';
+import { growPlan, nowOf, monthText, feedStory } from './grow.js';
 
 // "지금 지아는" 시트: 이맘때 이야기 · 곧 만날 모습 · 우리 아기의 처음
 function Row({ x, m, open, setOpen }) {
@@ -43,12 +43,13 @@ export function GrowNow({ m }) {
     [open, setOpen] = useState(null),
     [more, setMore] = useState(false);
   const now = nowOf(m.days),
+    fs = feedStory(m.days),
     p = growPlan(m.days, m.done),
     rowP = { m, open, setOpen };
   return (
     <>
       <div className="sheet-h">
-        <h3>🌱 지금 {withNeun(m.name)}</h3>
+        <h3>🌱 이맘때 {withNeun(m.name)}</h3>
         <button data-close="" onClick={() => act.close()}>
           ✕
         </button>
@@ -64,6 +65,36 @@ export function GrowNow({ m }) {
               <small>출처: {x.src}</small>
             </div>
           ))}
+        </section>
+      ) : null}
+      {fs ? (
+        <section className="gn-sec" id="gnFeed">
+          <h4>
+            🍼 먹는 양은 이렇게 늘어요 <small>분유 기준, 한 번에</small>
+          </h4>
+          <ul>
+            {fs.rows.map(r => (
+              <li key={r.w} className={'gn-ml' + (r.on ? ' on' : '')}>
+                <span>{r.w}</span>
+                <b>{r.ml}</b>
+                <small>{r.often}</small>
+              </li>
+            ))}
+          </ul>
+          {fs.parts.map(x => (
+            <div className="gn-now gn-sig" key={x.t}>
+              <b>{x.t}</b>
+              {x.l.length ? (
+                <ul>
+                  {x.l.map(y => (
+                    <li key={y}>{y}</li>
+                  ))}
+                </ul>
+              ) : null}
+              <p>{x.s}</p>
+            </div>
+          ))}
+          <small className="gn-src">출처: {fs.src}</small>
         </section>
       ) : null}
       {p.soon.map((g, i) => (

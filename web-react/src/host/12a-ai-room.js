@@ -247,6 +247,7 @@ function aiItem(m) {
       hello: `${h < 11 ? '좋은 아침이에요' : '안녕하세요'}, ${S.me.nickname || ''}${h < 11 ? '! ☀️' : '!'}`,
       sub: c0.dday != null ? '' : c0.days != null ? `${c0.name} ${GiaReact.ageText(c0.days)}이에요.` : '',
       stage: c0.dday == null ? GiaReact.stageTip(c0.days) : null,
+      feed: c0.dday == null ? GiaReact.feedTip(c0.days) : null, // 수유 이야기는 접지 않고 늘 보임
       cards: cards.map(c => aiNightCard(c, cards.length > 1)),
       ...(() => {
         const home = (Array.isArray(d.home) ? d.home : []).slice(0, d.gov || d.tip ? 1 : 3),
@@ -325,6 +326,7 @@ function aiHi(items) {
     hello: `${hi}, ${S.me.nickname || ''}${h < 11 && h >= 5 ? '! ☀️' : h < 5 || h >= 18 ? '. 🌙' : '!'}`,
     sub: `${b.name} ${GiaReact.ageText(d)}이에요.`,
     stage: GiaReact.stageTip(d),
+    feed: GiaReact.feedTip(d),
   };
   const i = td.length ? items.findIndex(x => x.key === 's' + td[0].id) : -1;
   return i >= 0 ? [...items.slice(0, i + 1), it, ...items.slice(i + 1)] : [...items, { key: 'shi', sep: fmtDate(dkey(new Date())) }, it];

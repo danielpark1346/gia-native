@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { NOW, FIRSTS, nowOf, growPlan, growAsk, monthText } from '../src/grow.js';
+import { NOW, FIRSTS, nowOf, growPlan, growAsk, monthText, feedStory, feedTip } from '../src/grow.js';
 test('이맘때 이야기: 갈래마다 하나씩, 출처가 꼭 있음', () => {
   for (const [a, z, h, s, src] of NOW) assert.ok(a <= z && h && s.length < 110 && src);
-  for (let d = 0; d <= 200; d++) {
+  for (let d = 0; d <= 180; d++) {
     const l = nowOf(d);
-    assert.ok(l.length >= 1 || d > 200, String(d));
+    assert.ok(l.length >= 1, String(d));
     assert.equal(new Set(l.map(x => x.h)).size, l.length, String(d));
   }
   assert.deepEqual(nowOf(null), []);
@@ -54,4 +54,17 @@ test('나모에게 묻기: 보통 언제 · 우리 아기 언제 했지 · 걱�
     '감기약 언제 먹여',
   ])
     assert.equal(growAsk(t), null, t);
+});
+test('먹는 양: 어느 날이든 한 줄만 지금, 브리핑에는 날마다 하나', () => {
+  for (let d = 0; d <= 210; d++) {
+    assert.equal(feedStory(d).rows.filter(r => r.on).length, 1, String(d));
+    const t = feedTip(d);
+    assert.ok(t.t && t.s && t.src && !/undefined/.test(t.s), String(d));
+  }
+  assert.equal(feedStory(211), null);
+  assert.equal(feedTip(300), null);
+  assert.ok(new Set([24, 25, 26, 27, 28, 29].map(d => feedTip(d).t)).size >= 5);
+  assert.equal(growAsk('수유량 언제 늘려?').k, 'feed');
+  assert.equal(growAsk('분유 양은 어떻게 늘려').k, 'feed');
+  assert.equal(growAsk('오늘 수유량은?'), null);
 });

@@ -17,6 +17,8 @@ export function createToday(deps) {
         g = (D.S.growth || []).find(x => String(x.measured_on).slice(0, 10) === k);
       m.growth = {
         canRec,
+        none: !g || (g.height_cm == null && g.weight_kg == null),
+        born: D.ageDays(k) != null, // '지금 ○○는' 버튼
         h: g && g.height_cm != null ? `${g.height_cm}cm` : '—',
         w: g && g.weight_kg != null ? `${g.weight_kg}kg` : '—',
         tap: canRec ? (g ? '탭하면 수정' : '탭하면 기록') : '',
@@ -35,7 +37,6 @@ export function createToday(deps) {
     );
     const sleepMin = L.filter(l => l.kind === 'sleep' && l.ended_at).reduce((a, l) => a + (new Date(l.ended_at) - new Date(l.started_at)) / 6e4, 0);
     const dp = L.filter(l => l.kind === 'diaper');
-    m.born = n != null; // '지금 ○○는' 버튼
     m.sum = {
       feeds: feeds.length,
       ml,
