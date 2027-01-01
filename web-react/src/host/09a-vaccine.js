@@ -404,13 +404,21 @@ function openHealthAdd(opt = {}) {
     },
   );
 }
+// 받은 것: 완료로 표시했거나, 날짜가 지난 일정이거나(캘린더 화면과 같은 기준), 건강기록에 적은 것
 // 아직 안 받은 접종·검진: 지금 기간이거나 한 달 반 안에 시작하는 것
+function vaxGot(v, t) {
+  const e = vaxEvent(v);
+  if (e && (e.done || evDay(e) < t)) return true;
+  const flat = x => (x || '').replace(/\s/g, '').toLowerCase();
+  return (S.health || []).some(r => {
+    if (!['vaccine', 'checkup', 'test'].includes(r.kind)) return false;
+    const x = flat(r.title);
+    return x === flat(v.t) || (v.kw || []).some(k => x.includes(k));
+  });
+}
 function growVax(t) {
   const far = addDays(t, 45);
-  return VAX.filter(v => {
-    const e = vaxEvent(v);
-    return !(e && e.done) && vaxDate(v) <= far && vaxEnd(v) >= t;
-  })
+  return VAX.filter(v => !vaxGot(v, t) && vaxDate(v) <= far && vaxEnd(v) >= t)
     .map(v => {
       const e = vaxEvent(v);
       return {

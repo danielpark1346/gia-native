@@ -317,6 +317,7 @@ async function aiGrow(g) {
     try {
       await Promise.all([TAB.load('today'), TAB.load('cal')]);
       if (!S.events || !S.events.length) await loadEvents();
+      if (S.health == null) await loadHealth();
       const t = dkey(new Date()),
         i = growInfo(t),
         s = GiaReact.namoSay({ days: ageDays(t), today: t, ...i }, i.label);

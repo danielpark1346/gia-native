@@ -255,7 +255,7 @@ export function rowsOf(m, label) {
     say = {
       feed: f && `${f[2]}, 분유 한 번에 ${f[3]}`,
       vax: due ? `${due.t}, ${label(due.end)}까지` : vax[0] && (vax[0].ev ? `${vax[0].t}, ${vax[0].when}` : `${vax[0].t}, ${label(vax[0].k)}부터`),
-      apply: has.has('apply') && `부모급여·아동수당, ${m.applyEnd}까지`,
+      apply: has.has('apply') && (m.applyEnd ? `부모급여·아동수당, ${m.applyEnd}까지` : '부모급여·아동수당, 신청했어요'),
       grow: nx ? `곧 만나요: ${nx.rows[0].t.replace(/ \(.*\)$/, '')}` : '처음 해낸 날을 남겨 보세요',
       tips: tips.length && tips[d % tips.length].t,
     };
@@ -301,7 +301,7 @@ export function namoSay(m, label) {
       : ev
         ? { s: `${ev.t}, ${ev.when}.` }
         : d <= 59 && m.applyEnd
-          ? { s: `부모급여와 아동수당 신청은 ${m.applyEnd}까지예요.` }
+          ? { key: 'apply', s: `부모급여와 아동수당 신청은 ${m.applyEnd}까지예요.` }
           : null,
     today: pool.length ? pool[d % pool.length] : '',
   };

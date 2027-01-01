@@ -324,15 +324,25 @@ function firstsDone() {
   });
   return out;
 }
+// 부모급여·아동수당을 신청했다고 남겼는지 (엄마 아빠가 같이 봄)
+function applyGot() {
+  const b = currentBaby();
+  return (S.events || []).some(e => e.done && e.ref === 'apply:' + ((b && b.id) || S.babyId));
+}
 // 접종·검진과 신청 기한: 화면과 나모의 대답이 같은 것을 씀
 function growInfo(t) {
   const short = k => fmtDate(k).replace(/ \(.*\)$/, '');
-  return { label: short, applyEnd: short(addDays(String(S.fam.baby_birth).slice(0, 10), 59)), vax: typeof growVax === 'function' ? growVax(t) : [] };
+  return {
+    label: short,
+    applyEnd: applyGot() ? null : short(addDays(String(S.fam.baby_birth).slice(0, 10), 59)),
+    vax: typeof growVax === 'function' ? growVax(t) : [],
+  };
 }
 async function openGrowNow(tab) {
   if (!S.fam.baby_birth) return toast('태어난 날을 먼저 적어 주세요');
   await TAB.load('cal').catch(() => {});
   if (!S.events || !S.events.length) await loadEvents().catch(() => {});
+  if (S.health == null && typeof loadHealth === 'function') await loadHealth();
   const t = dkey(new Date()),
     draw = () =>
       openReactSheet(
@@ -392,6 +402,26 @@ async function openGrowNow(tab) {
           photo: () => {
             closeModal();
             openNewPost();
+          },
+          applied: async () => {
+            const b = currentBaby();
+            const { error } = await DB.babyEvents.insert({
+              title: '부모급여·아동수당 신청',
+              kind: 'todo',
+              starts_at: fromLocalInput(`${t}T09:00`).toISOString(),
+              all_day: true,
+              remind_min: null,
+              done: true,
+              ref: 'apply:' + ((b && b.id) || S.babyId),
+              vis_chon: 1,
+              vis_side: null,
+              memo: '',
+            });
+            if (error) return toast('남기지 못했어요. 잠시 뒤 다시 눌러 주세요');
+            await loadEvents();
+            toast('신청한 것으로 남겼어요');
+            tab = null;
+            draw();
           },
           vaxDone: async (key, top) => {
             const err = await aiVaxDone(key).catch(() => '인터넷 연결을 확인해 주세요');

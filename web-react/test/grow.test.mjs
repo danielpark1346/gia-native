@@ -127,6 +127,8 @@ test('나모가 말하는 지금: 늘 할 말이 있고, 급한 접종이 꼭 �
   assert.equal(s.must.key, 'b');
   assert.match(s.must.s, /2027-01-12까지/);
   assert.match(namoSay(m(24), f).must.s, /2월 5일/);
+  assert.equal(namoSay({ ...m(24), applyEnd: null }, f).must, null);
+  assert.match(rowsOf({ ...m(40), applyEnd: null, done: {} }, f).find(x => x.k === 'apply').s, /신청했어요/);
   assert.equal(namoSay(m(60), f).must, null);
   for (let d = 0; d <= 1800; d++) {
     const x = namoSay(m(d), f);

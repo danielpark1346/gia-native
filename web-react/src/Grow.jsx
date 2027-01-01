@@ -249,7 +249,7 @@ function Say({ m }) {
   if (!s) return null;
   const mark = async () => {
     setBusy(true);
-    await act.vaxDone(s.must.key, true);
+    await (s.must.key === 'apply' ? act.applied() : act.vaxDone(s.must.key, true));
     setBusy(false);
   };
   return (
@@ -271,7 +271,7 @@ function Say({ m }) {
             {s.must.s}
             {s.must.key && m.can ? (
               <button type="button" className="gn-do" id="gnMust" disabled={busy} onClick={mark}>
-                {busy ? '남기는 중' : '✓ 이미 받았어요'}
+                {busy ? '남기는 중' : s.must.key === 'apply' ? '✓ 이미 신청했어요' : '✓ 이미 받았어요'}
               </button>
             ) : null}
           </p>
