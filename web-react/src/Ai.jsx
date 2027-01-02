@@ -1,6 +1,7 @@
 import { useLayoutEffect, useEffect, useState } from 'react';
 import { useActions } from './actions.js';
 import { chatBottom } from './chatShared.jsx';
+import { FeedPlay, StagePlay, LiveNow, useLive } from './NowLive.jsx';
 
 // 나모(육아 비서) 방. 일반 대화방과 다르게 AI의 말은 말풍선, 숫자와 목록은 카드로 보여줌.
 // 무엇을 보여줄지(숫자·글)는 앱(host/12a~12f-ai-*.js)이 계산해서 넘기고, 여기서는 그리기만 함.
@@ -427,9 +428,24 @@ function Chips({ list, busy }) {
     </>
   );
 }
+/* ----- 다른 화면으로 보내지 않고 대화방 그 자리에서 펼침 ----- */
+function Unfold({ k, label }) {
+  const [on, setOn] = useState(false);
+  return (
+    <>
+      {on ? k === 'feed' ? <FeedPlay /> : <StagePlay /> : null}
+      <button type="button" className="ai-btn" data-play={k} aria-expanded={on} onClick={() => setOn(!on)}>
+        {on ? '접기' : label}
+      </button>
+    </>
+  );
+}
+function HiLive() {
+  const [x, now] = useLive();
+  return <LiveNow x={x} now={now} />;
+}
 /* ----- 생후 시기에 맞는 한마디 ----- */
 function Stage({ s }) {
-  const act = useActions();
   if (!s) return null;
   return (
     <div className="ai-card ai-stage">
@@ -439,24 +455,19 @@ function Stage({ s }) {
         {s.soft ? ' 아기마다 속도는 달라요.' : ''}
       </p>
       {s.src ? <small className="ai-src">출처: {s.src}</small> : null}
-      <button type="button" className="ai-btn" data-ai="grow" onClick={() => act.go('grow')}>
-        이맘때 이야기 더 보기
-      </button>
+      <Unfold k="grow" label="이맘때 이야기 더 보기" />
     </div>
   );
 }
 /* ----- 이맘때 수유 이야기: 브리핑마다 하나씩 ----- */
 function FeedTip({ s }) {
-  const act = useActions();
   if (!s) return null;
   return (
     <div className="ai-card" id="aiFeedTip">
       <b className="ai-ct">🍼 {s.t}</b>
       <p className="ai-note">{s.s} 아기마다 달라요.</p>
       <small className="ai-src">출처: {s.src}</small>
-      <button type="button" className="ai-btn" data-ai="grow" onClick={() => act.go('grow')}>
-        먹는 양 더 보기
-      </button>
+      <Unfold k="feed" label="먹는 양 더 보기" />
     </div>
   );
 }
@@ -624,6 +635,7 @@ function AiCard({ it }) {
           <br />
           <em>{it.sub}</em>
         </div>
+        <HiLive />
         <FeedTip s={it.feed} />
         <Stage s={it.stage} />
       </>
@@ -805,7 +817,9 @@ function AiCard({ it }) {
                 {a.t}
               </button>
             ))}
-            {d.go ? (
+            {d.go === 'grow' ? (
+              <Unfold k={d.play || 'grow'} label={d.play === 'feed' ? '먹는 양 더 보기' : '이맘때 이야기 더 보기'} />
+            ) : d.go ? (
               <button type="button" className="ai-btn" data-ai="go" onClick={() => act.go(d.go)}>
                 {d.goText || '자세히 보기'}
               </button>

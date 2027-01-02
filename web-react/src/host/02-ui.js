@@ -326,6 +326,7 @@ async function loadFeeds() {
   const { data, error } = await byBaby(DB.babyLogs.selectByKindIn(FEED));
   if (error && S.feeds?.length && S.feeds[0].baby_id === S.babyId) return; // 못 받았으면 보던 기록을 지우지 않음
   S.feeds = devFilter(data);
+  document.dispatchEvent(new Event('gia:logs')); // 나모의 '지금'도 바로 새로
   renderFeedStatus();
   renderFeedList();
   renderGuide();

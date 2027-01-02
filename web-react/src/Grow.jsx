@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useActions } from './actions.js';
 import { NamoLive } from './NamoLive.jsx';
+import { LiveNow, useLive } from './NowLive.jsx';
 import { withNeun } from './babyName.js';
 import { growPlan, nowOf, monthText, feedStory, careOf, tipsOf, rowsOf, namoSay } from './grow.js';
 
@@ -237,7 +238,8 @@ function Say({ m }) {
   const act = useActions(),
     [busy, setBusy] = useState(false),
     [mood, setMood] = useState('hi'),
-    s = namoSay(m, m.label);
+    s = namoSay(m, m.label),
+    [x, now] = useLive();
   useEffect(() => {
     const t = setTimeout(() => setMood('talk'), 1400),
       u = setTimeout(() => setMood(''), 4200);
@@ -259,9 +261,10 @@ function Say({ m }) {
         <b>Namo</b>
       </div>
       <div className="gn-talk">
+        <LiveNow x={x} now={now} />
         {s.now ? (
           <p>
-            <b>지금 {withNeun(m.name)}</b>
+            <b>이맘때 아기는</b>
             {s.now}
           </p>
         ) : null}

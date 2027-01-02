@@ -686,6 +686,37 @@ body.kb-open .cs-foot{padding-bottom:8px!important}
 .gn-ml.on{background:color-mix(in srgb,var(--accent) 12%,transparent)}.gn-ml.on span{color:var(--accent);font-weight:700}
 .gn-src{display:block;margin:6px 2px 0;color:var(--sub);font-size:calc(10.5px*var(--fz,1))}
 .ai-card .ai-src+.ai-btn{display:block;margin-top:10px}
+.lv{padding:13px 14px;border-radius:18px;background:color-mix(in srgb,var(--accent) 9%,var(--s1));border:1px solid color-mix(in srgb,var(--accent) 22%,transparent)}
+.lv.sleep{background:color-mix(in srgb,#7c6cf0 11%,var(--s1));border-color:color-mix(in srgb,#7c6cf0 26%,transparent)}
+.lv-h{display:flex;align-items:center;gap:6px;font-size:calc(12px*var(--fz,1));color:var(--accent)}.lv-h i{width:7px;height:7px;border-radius:50%;background:currentColor;animation:blink 2s infinite}
+.lv p,.gn-talk .lv p{margin:3px 0 10px;padding:0;border:0;font-size:calc(15px*var(--fz,1));line-height:1.5;font-weight:600;word-break:keep-all}
+.lv-t{display:flex;gap:6px}.lv-t span{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 2px;border-radius:13px;background:var(--bg);text-align:center}
+.lv-t em{font-style:normal;font-size:19px;line-height:1.2}.lv-t small{font-size:calc(10.5px*var(--fz,1));color:var(--sub);white-space:nowrap}.lv-t b{font-size:calc(12.5px*var(--fz,1));letter-spacing:-.03em;white-space:nowrap}
+.lv-d{display:block;margin-top:9px;font-size:calc(12px*var(--fz,1));color:var(--sub)}
+.gn-talk .lv{margin:10px 0 2px -4px;width:calc(100% + 8px);box-sizing:border-box;padding:11px 10px}
+.fp{margin-top:12px}
+.fp-b{display:flex;gap:2px;align-items:flex-end}
+.fp-b button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0;border:0;background:none;color:var(--sub);font:inherit;cursor:pointer}
+.fp-b svg{width:100%;max-width:38px;transition:transform .25s}.fp-b .on svg{transform:scale(1.14);transform-origin:bottom}
+.fp-b .fill{transform:scaleY(0);transform-origin:50% 72px;transform-box:view-box;transition:transform .9s cubic-bezier(.3,1.3,.5,1)}.fp-b.up .fill{transform:none}
+.fp-b button:nth-child(2) .fill{transition-delay:.08s}.fp-b button:nth-child(3) .fill{transition-delay:.16s}.fp-b button:nth-child(4) .fill{transition-delay:.24s}.fp-b button:nth-child(5) .fill{transition-delay:.32s}.fp-b button:nth-child(6) .fill{transition-delay:.4s}
+.fp-b i{font-style:normal;font-size:calc(10.5px*var(--fz,1));font-weight:700;background:var(--accent);color:#fff;border-radius:99px;padding:2px 7px;margin-bottom:6px;white-space:nowrap}
+.fp-b small{font-size:calc(10.5px*var(--fz,1));white-space:nowrap}.fp-b .on small{color:var(--accent);font-weight:700}
+.fp-v{margin-top:10px;padding:12px;border-radius:14px;background:color-mix(in srgb,var(--accent) 9%,transparent);text-align:center;animation:fpin .25s}
+.fp-v b{display:block;font-size:calc(24px*var(--fz,1));font-weight:800;margin:1px 0}.fp-v small{font-size:calc(12px*var(--fz,1));color:var(--sub)}
+@keyframes fpin{from{opacity:.2;transform:translateY(5px)}}
+.fp-m{margin:12px 0 0;font-size:calc(14px*var(--fz,1));line-height:1.55;word-break:keep-all}.fp-m b{display:block;font-size:calc(12px*var(--fz,1));color:var(--accent)}
+.fp-q{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.fp-q>small{font-size:calc(12px*var(--fz,1));color:var(--sub)}
+.fp-nm{display:flex;align-items:center;gap:10px;margin:6px 0 10px}.fp-nm b{font-size:calc(15px*var(--fz,1));line-height:1.45;word-break:keep-all}
+.fp-nm .nl,.sp-c .nl{flex:0 0 64px;width:64px;height:64px}
+.fp-a{display:flex;gap:6px}.fp-a button{flex:1;min-width:0;min-height:46px;padding:6px 2px;border-radius:13px;border:1.5px solid var(--line2);background:var(--bg);color:var(--ink);font:inherit;font-size:calc(12px*var(--fz,1));font-weight:700;letter-spacing:-.03em;word-break:keep-all;cursor:pointer}
+.fp-a .ok{border-color:var(--accent);background:var(--accent);color:#fff}.fp-a .no{opacity:.45}
+.fp-w{margin:10px 0;font-size:calc(13.5px*var(--fz,1));line-height:1.55;word-break:keep-all;animation:fpin .25s}
+.fp-s{margin:0 0 10px;font-size:calc(13px*var(--fz,1));line-height:1.55;word-break:keep-all}.fp-s b,.fp-s small{display:block}.fp-s small{color:var(--sub);font-size:calc(12px*var(--fz,1))}
+.sp-t{display:flex;gap:6px}.sp-t button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 2px;border-radius:13px;border:1.5px solid transparent;background:var(--bg);color:var(--ink);font:inherit;font-size:calc(12px*var(--fz,1));font-weight:700;white-space:nowrap;cursor:pointer}.sp-t span{font-size:20px;line-height:1.1}.sp-t [aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.sp-c{display:flex;gap:10px;align-items:flex-start;margin:12px 0 2px;animation:fpin .25s}.sp-c p{margin:0 0 4px;font-size:calc(14px*var(--fz,1));line-height:1.55;word-break:keep-all}.sp-c small{color:var(--sub);font-size:calc(12px*var(--fz,1))}
+.fp .ai-src{display:block;margin-top:10px}
+.ai-card .ai-note+.ai-btn,.ai-card .fp+.ai-btn{margin-top:10px}.ai-btns .fp{flex:0 0 100%;min-width:0}
 #gnSay{display:flex;gap:10px;align-items:flex-start;margin:0 0 20px}
 .gn-who{flex:0 0 52px;display:flex;flex-direction:column;align-items:center;gap:2px}.gn-who b{font-size:calc(11px*var(--fz,1));color:var(--sub);font-weight:600}
 .gn-talk{flex:1;min-width:0;background:var(--s1);border-radius:4px 18px 18px 18px;padding:4px 14px}
@@ -1966,7 +1997,7 @@ body.boy .home-tab.on .home-ic{box-shadow:0 0 0 2px var(--accent),0 3px 10px rgb
 <span id="viewerSlot" style="display:contents"><div id="viewer" class="viewer hidden"><div class="viewer-box" id="viewerBox"></div><div id="viewerNav"></div><div class="viewer-bar"><button id="viewerSave">⬇ 저장</button><button id="viewerShare"><svg class="i" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-4px;width:18px;height:18px;margin-right:5px"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5 15.4 6.5M8.6 13.5l6.8 4"/></svg>공유</button></div><button id="viewerX" class="viewer-x">✕</button></div></span>
 
 <span id="toastSlot" style="display:contents"></span><span id="appEnvSlot" hidden></span><span id="layerSlot" style="display:contents"></span>
-<script type="module" src="react/gia-react.js?v=gia-v560"></script>
+<script type="module" src="react/gia-react.js?v=gia-v561"></script>
 <script>
 // React 화면 파일을 못 불러왔으면 빈 화면 대신 안내 (앱 OTA는 '정상 실행' 신호를 안 보내서 이전 버전으로 자동 되돌아감)
 // 화면 파일(모듈)은 문서를 다 읽은 뒤 실행되므로, 확인도 그 뒤(DOMContentLoaded)에 함
@@ -1978,6 +2009,6 @@ document.addEventListener('DOMContentLoaded', () => {
   document.body.appendChild(d);
 });
 </script>
-<script defer src="host.js?v=gia-v560"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
+<script defer src="host.js?v=gia-v561"></script>   <!-- defer: 화면 파일(모듈) 다음에 실행 — 둘 다 문서 순서대로 -->
 </body>
 </html>

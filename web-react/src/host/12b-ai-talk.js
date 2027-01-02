@@ -148,6 +148,7 @@ const aiActions = {
   dueOff: () => aiDueOff(),
   regions: () => aiRegions(),
   intro: v => aiIntroPick(v),
+  live: () => nowLive(),
   vaxDone: (id, key) => aiVaxMark(id, key),
   vaxAdd: key => aiVaxAdd(key),
   govNo: (id, r) => aiGovNo(id, r),

@@ -360,6 +360,7 @@ async function openGrowNow(tab) {
           ...growInfo(t),
         },
         {
+          live: () => nowLive(),
           did: async (k, day) => {
             const x = GiaReact.FIRSTS.find(v => v.k === k);
             if (!x || !/^\d{4}-\d\d-\d\d$/.test(day) || day > t || day < String(S.fam.baby_birth).slice(0, 10)) {

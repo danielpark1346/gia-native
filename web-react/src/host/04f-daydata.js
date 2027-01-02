@@ -18,6 +18,29 @@ function dayRoll() {
   if (moved) S.logDate = t;
   return moved;
 }
+// 나모가 말하는 '지금': 최근 이틀 기록 + 지금 도는 재우기·수유 타이머
+async function nowLive() {
+  if (!S.fam.baby_birth || !S.babyId) return null;
+  const baby = S.babyId,
+    now = Date.now(),
+    { data, error } = await byBaby(
+      DB.babyLogs.selectByStartedAtGteStartedAtLt3(new Date(now - 48 * 36e5).toISOString(), new Date(now + 6e4).toISOString()),
+    );
+  if (error || S.babyId !== baby) return null;
+  const ms = t => (t ? +new Date(t) : null),
+    l = devFilter(data),
+    open = l.filter(r => r.kind === 'sleep' && !r.ended_at).pop();
+  return {
+    name: shortName(),
+    days: ageDays(dkey(new Date())),
+    rows: l.map(r => ({ k: r.kind, s: ms(r.started_at), e: ms(r.ended_at), l: r.left_sec || 0, r: r.right_sec || 0, ml: +r.amount_ml || 0 })),
+    sleep: open ? ms(open.started_at) : SL.start && (!SL.baby || SL.baby === baby) ? SL.start : null,
+    feeding: BT.start && (!BT.baby || BT.baby === baby) ? BT.start : null,
+    gap: intervalMin(),
+    done: typeof firstsDone === 'function' ? firstsDone() : {},
+    day0: +parseKey(dkey(new Date())),
+  };
+}
 async function loadDay() {
   dayRoll();
   const day = S.logDate,

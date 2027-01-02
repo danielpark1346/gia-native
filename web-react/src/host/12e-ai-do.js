@@ -312,7 +312,7 @@ async function aiAnswer(raw) {
 async function aiGrow(g) {
   const data = { intro: true, go: 'grow', goText: '이맘때 이야기 더 보기' };
   if (g.k === 'see') return { body: GiaReact.SEE_TEXT + ' (출처: 미국소아과학회, CDC)', data };
-  if (g.k === 'feed') return { body: GiaReact.FEED_TEXT + ' (출처: 미국소아과학회)', data };
+  if (g.k === 'feed') return { body: GiaReact.FEED_TEXT + ' (출처: 미국소아과학회)', data: { ...data, play: 'feed' } };
   if (g.k === 'now') {
     try {
       await Promise.all([TAB.load('today'), TAB.load('cal')]);
@@ -322,7 +322,10 @@ async function aiGrow(g) {
         i = growInfo(t),
         s = GiaReact.namoSay({ days: ageDays(t), today: t, done: firstsDone(), ...i }, i.label);
       if (!s) return null;
+      const lx = await nowLive(),
+        lv = lx && GiaReact.liveNow(lx, Date.now());
       const body = [
+        lv && `⏱️ ${lv.say}${lv.today ? '\n' + lv.today : ''}`,
         s.now && `🌱 ${s.now}`,
         s.soon && `👶 곧 만나요 (${s.soon.when})\n${s.soon.rows.join('\n')}`,
         s.must && `📌 꼭 챙겨 주세요: ${s.must.s}`,
