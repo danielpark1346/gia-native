@@ -1,5 +1,5 @@
 // Gia PC 앱: 창 하나에 giafamilysns.com/app(로그인 화면부터)을 띄움. 화면·기능 업데이트는 웹과 똑같이 자동.
-const { app, BrowserWindow, shell, Menu, session, Tray, ipcMain, screen, Notification, nativeImage } = require('electron');
+const { app, BrowserWindow, shell, Menu, session, Tray, ipcMain, screen, Notification, nativeImage, nativeTheme } = require('electron');
 const MAC = process.platform === 'darwin';
 const path = require('path');
 const HOME = 'https://giafamilysns.com/app';
@@ -14,6 +14,7 @@ else {
   const STORE = !!process.windowsStore;   // Microsoft Store 판: 앱 ID·바로가기·자동 실행은 Windows가 관리
   if (!STORE) app.setAppUserModelId('com.giafamily.gia.desktop');
   app.whenReady().then(() => {
+    nativeTheme.themeSource = savedTheme();   // 창 맨 위 줄: Windows 설정이 아니라 앱의 밝은/어두운 테마를 따라감
     // Windows 알림이 뜨려면 시작 메뉴 바로가기에 앱 ID가 들어 있어야 함 → 바로가기에 직접 적어 둠
     if (process.platform === 'win32' && app.isPackaged && !process.windowsStore) { try { const fs = require('fs');
       const lnk = path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Gia.lnk');
@@ -23,10 +24,22 @@ else {
   app.on('before-quit', () => { quitting = true; });
   app.on('window-all-closed', () => app.quit());
   app.on('activate', showWin);   // Mac: 독 아이콘을 누르면 숨겨 둔 창 다시 열기
+  ipcMain.on('gia-theme', (e, t) => setTheme(t));
   ipcMain.on('gia-show', showWin);
   ipcMain.on('gia-notify', (e, n) => popup(n || {}));
   ipcMain.on('gia-pop-click', (e, id) => { closePop(id); showWin(); if (win) win.webContents.send('gia-notify-click', id); });
   ipcMain.on('gia-pop-close', (e, id) => closePop(id));
+}
+
+// 앱에서 고른 테마를 기억해 두었다가 다음에 켤 때 처음부터 그 색으로 (고른 적이 없으면 밝게)
+const themeFile = () => path.join(app.getPath('userData'), 'theme');
+function savedTheme() { try { return require('fs').readFileSync(themeFile(), 'utf8') === 'dark' ? 'dark' : 'light'; } catch (_) { return 'light'; } }
+const winBg = () => (nativeTheme.themeSource === 'dark' ? '#000000' : '#F3EEE7');
+function setTheme(t) {
+  if (t !== 'dark' && t !== 'light') return;
+  if (nativeTheme.themeSource !== t) nativeTheme.themeSource = t;
+  try { if (win) win.setBackgroundColor(winBg()); } catch (_) {}
+  try { if (savedTheme() !== t) require('fs').writeFileSync(themeFile(), t); } catch (_) {}
 }
 
 function create() {
@@ -37,7 +50,7 @@ function create() {
     { label: '보기', submenu: [{ label: '새로고침', accelerator: 'Cmd+R', click: () => win && win.loadURL(HOME) }, { role: 'togglefullscreen', label: '전체 화면' }] },
     { role: 'windowMenu', label: '윈도우', submenu: [{ role: 'minimize', label: '최소화' }, { role: 'close', label: '닫기' }, { type: 'separator' }, { label: 'Gia 열기', click: showWin }] }]));
   win = new BrowserWindow({
-    width: 1180, height: 820, minWidth: 380, minHeight: 600, backgroundColor: '#000000', show: false, autoHideMenuBar: true,
+    width: 1180, height: 820, minWidth: 380, minHeight: 600, backgroundColor: winBg(), show: false, autoHideMenuBar: true,
     title: 'Gia', icon: path.join(__dirname, 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false, backgroundThrottling: false },
   });
