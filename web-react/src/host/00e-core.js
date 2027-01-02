@@ -382,6 +382,9 @@ function applyDisplay() {
   const mt = document.querySelector('meta[name="theme-color"]');
   if (mt) mt.setAttribute('content', BAR);
   try {
+    if (window.giaDesktop && window.giaDesktop.theme) window.giaDesktop.theme(light ? 'light' : 'dark'); // PC 앱: 창 맨 위 줄도 같은 밝기로
+  } catch (_) {}
+  try {
     const SB = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.StatusBar;
     if (SB && Capacitor.isNativePlatform()) {
       SB.setStyle({ style: light ? 'LIGHT' : 'DARK' }).catch(() => {});
